@@ -1,0 +1,99 @@
+<!-- title: Architecture -->
+<section id="shape">
+  <h2>The shape of the app</h2>
+  <p>Android TV app in Compose for TV. Each screen is a <b>feature</b> with a presenter (logic) and a screen (pixels); the presenter talks to the <b>SDK</b> (media servers) and the <b>store</b> (saved servers and users). Metro wires it all together.</p>
+<pre><code>MainActivity
+ └─ AppNavigation          the app's back stack (Navigation3 NavDisplay) + AppState (Navigator)
+     └─ entry&lt;Key&gt; → XRoute(navigator)           one per screen, in androidTvApp
+         ├─ rememberPresenter&lt;XPresenter&gt;()       from the Metro graph
+         ├─ rememberPresenterHost(...)            runs it (Molecule), gives state + send()
+         └─ XScreen(state, sink = host::send)     draws; sends events, never changes state
+
+XPresenter ── uses ──▶ ServerApi / UserApi / LibraryApi (sdk/api; made by sdk's MediaApis → sdk/jellyfin | sdk/plex)
+           ── uses ──▶ ServerStore (core/storage, SQLDelight)
+           ── calls ─▶ navigator.push / goTo / back</code></pre>
+</section>
+
+<section id="modules">
+  <h2>Modules</h2>
+  <table class="wrap">
+    <tr><th style="width:24%">Module</th><th>What's in it</th></tr>
+    <tr><td><code>androidTvApp</code></td><td>MainActivity, the Metro app graph, <code>AppNavigation</code> (registers every screen's entry, gives Main the session's presenters), <code>AppState</code> (the app's Navigator).</td></tr>
+    <tr><td><code>feature/&lt;x&gt;/api</code></td><td>Only the screen's <code>NavKey</code> (e.g. <code>ServerAdd</code>, <code>Main(tab)</code>). Other features depend on this to open the screen.</td></tr>
+    <tr><td><code>feature/&lt;x&gt;/impl</code></td><td>Route, Presenter, Models (state + events), Screen, Previews, presenter tests.</td></tr>
+    <tr><td><code>core/presenter</code></td><td><code>Presenter</code>, <code>StatefulPresenter</code> + <code>PresenterScope</code>, <code>PresenterHost</code>, <code>PresenterFactory</code>, <code>RetainedStore</code>. See <a href="/docs/presenters">Presenters</a>.</td></tr>
+    <tr><td><code>core/navigation</code></td><td><code>Navigator</code>, <code>NoOpNavigator</code>, <code>RecordingNavigator</code>. See <a href="/docs/navigation">Navigation</a>.</td></tr>
+    <tr><td><code>core/ui/components</code></td><td>Design system: scaffold, bars, glass controls, backgrounds, departure board. See <a href="/docs/components">UI components</a>.</td></tr>
+    <tr><td><code>core/ui/glass</code></td><td>The blur itself: <code>hazeGlass</code> (Haze on Android 13+, a frosted copy on older), <code>ProvideGlassBackground</code>, <code>FullScreenGlass</code>, image blur and colour sampling.</td></tr>
+    <tr><td><code>core/ui/loading</code></td><td><code>LoadingPhrases</code>: the loading lines and screen names in each language.</td></tr>
+    <tr><td><code>sdk/session</code></td><td>The signed-in user's scope: <code>SignInManager</code>, <code>SessionGraph</code>, the session-bound <code>LibraryApi</code> / <code>UserApi</code> (a 401 from either ends the session), <code>MediaCache</code>. See <a href="/docs/sessions">SignInManager</a>.</td></tr>
+    <tr><td><code>core/storage</code></td><td>SQLDelight database + <code>ServerStore</code>. See <a href="/docs/database">Database</a>.</td></tr>
+    <tr><td><code>sdk/api</code></td><td>The server APIs split by purpose, each package with its <code>model/</code> folder: <code>server</code> (<code>ServerApi</code>), <code>user</code> (<code>UserApi</code>), <code>library</code> (<code>LibraryApi</code>); plus <code>ApiResult</code> / <code>ApiError</code>.</td></tr>
+    <tr><td><code>sdk</code></td><td><code>MediaApis</code>: makes each API for a server type (<code>server(kind)</code>, <code>users(kind, session)</code>, <code>library(kind, session)</code>). Signed-in screens get theirs from the session graph (sdk/session). See <a href="/docs/sdk">SDK</a>.</td></tr>
+    <tr><td><code>sdk/jellyfin</code>, <code>sdk/plex</code></td><td>Each implements the three APIs (<code>JellyfinServerApi</code>, <code>JellyfinUserApi</code>, <code>JellyfinLibraryApi</code>, and the same for Plex) over one shared client.</td></tr>
+    <tr><td><code>sdk/plex</code></td><td>Our own Plex HTTP client (plex.tv + server APIs) used by <code>sdk/plex</code>.</td></tr>
+    <tr><td><code>integrations/trakt</code></td><td>The Trakt client (sign-in, scrobbling, history).</td></tr>
+  </table>
+</section>
+
+<section id="rules">
+  <h2>Dependency rules</h2>
+  <ul class="notes">
+    <li>A feature's <code>impl</code> may depend on other features' <code>api</code>, never their <code>impl</code>. To open Settings, depend on <code>feature:settings:api</code> and <code>push(Settings)</code>.</li>
+    <li>Only <code>androidTvApp</code> depends on every <code>impl</code>: it's where keys meet routes.</li>
+    <li>Features use the APIs from <code>sdk/api</code> (made by <code>MediaApis</code>, or injected from the session), never <code>server/*</code> directly, so a screen works for both servers.</li>
+    <li>Features use the database through <code>ServerStore</code>, never the generated queries.</li>
+  </ul>
+</section>
+
+<section id="feature">
+  <h2>Inside a feature</h2>
+  <table class="wrap">
+    <tr><th style="width:24%">File</th><th>Job</th></tr>
+    <tr><td><code>XModels.kt</code></td><td><code>XState : UiState</code> (what the screen shows, immutable) and <code>sealed interface XEvent : UiEvent</code> (what the user did).</td></tr>
+    <tr><td><code>XPresenter.kt</code></td><td>All the logic: loads data, handles events, navigates. Turns its <code>Internal</code> state into <code>XState</code>.</td></tr>
+    <tr><td><code>XRoute.kt</code></td><td>Glue: gets the presenter, runs it, collects state, hands <code>host::send</code> to the screen. No logic.</td></tr>
+    <tr><td><code>XScreen.kt</code></td><td>Draws <code>state</code>; calls <code>sink(XEvent…)</code> on input. No logic, no navigation.</td></tr>
+    <tr><td><code>XPreviews.kt</code></td><td><code>@Preview</code>s of the screen with fixed states.</td></tr>
+  </table>
+<pre><code>@Composable
+fun HomeRoute(navigator: Navigator, tabBar: @Composable () -> Unit) {
+    val presenter = rememberPresenter&lt;HomePresenter&gt;()
+    val host = rememberPresenterHost(presenter, initial = HomeState(), navigator = navigator)
+    val state by host.state.collectAsState()
+    HomeScreen(state = state, sink = host::send, tabBar = tabBar)
+}</code></pre>
+</section>
+
+<section id="di">
+  <h2>Dependency injection (Metro)</h2>
+  <ul class="notes">
+    <li>Everything lives in <code>AppScope</code>. Classes take their dependencies in an <code>@Inject</code> constructor.</li>
+    <li>Presenters register into a map keyed by class:
+<pre><code>@ContributesIntoMap(AppScope::class, binding = binding&lt;Presenter&lt;*, *&gt;&gt;())
+@ClassKey(HomePresenter::class)
+@Inject
+class HomePresenter(...) : StatefulPresenter&lt;...&gt;(Internal())</code></pre>
+      The <code>binding = …</code> part is required for <code>StatefulPresenter</code> subclasses: without it Metro keys them by <code>StatefulPresenter</code> and you get “No presenter bound”.</li>
+    <li><code>PresenterFactory</code> (provided as <code>LocalPresenterFactory</code> in MainActivity) makes a fresh presenter per screen; <code>rememberPresenter&lt;X&gt;()</code> calls it.</li>
+  </ul>
+</section>
+
+<section id="threads">
+  <h2>Threads</h2>
+  <ul class="notes">
+    <li>Presenters run on the main thread. <code>updateInternal</code> always applies there, so state changes never race.</li>
+    <li>SDK and store calls are <code>suspend</code> and switch to IO themselves; call them from presenter work without wrapping.</li>
+    <li>Slow work goes in <code>launch</code> / <code>launchOnce</code>, so the next event isn't kept waiting.</li>
+  </ul>
+</section>
+
+<section id="new-screen">
+  <h2>Adding a screen</h2>
+  <ol class="flow">
+    <li>Create <code>feature/&lt;x&gt;/api</code> with <code>@Serializable data object X : NavKey</code> (or a data class with arguments), and <code>feature/&lt;x&gt;/impl</code>. Include both in <code>settings.gradle.kts</code>.</li>
+    <li>In impl: <code>XModels</code>, <code>XPresenter</code> (with the Metro annotations above), <code>XRoute</code>, <code>XScreen</code>, <code>XPreviews</code>.</li>
+    <li>Add both modules to <code>androidTvApp</code>'s dependencies and register <code>entry&lt;X&gt; { XRoute(navigator = app) }</code> in <code>AppNavigation</code> (or in the <code>Main</code> shell's entries if it opens inside Main).</li>
+    <li>Open it from another presenter with <code>navigator.push(X)</code>; that feature depends on <code>feature:&lt;x&gt;:api</code>.</li>
+  </ol>
+</section>

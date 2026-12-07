@@ -1,0 +1,27 @@
+-- Version 1 → 2: saved_users.user_name became NOT NULL and user_image_url was added.
+-- Pre-release, so instead of converting old rows this wipes everything and starts over:
+-- drop every table, then create them in their current shape (copied from the .sq files).
+-- Users add their server again after the update.
+
+DROP TABLE IF EXISTS saved_users;
+DROP TABLE IF EXISTS saved_server;
+
+CREATE TABLE saved_server (
+    base_url TEXT NOT NULL PRIMARY KEY,
+    kind INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    added_at INTEGER NOT NULL,
+    last_used_at INTEGER NOT NULL
+);
+
+CREATE TABLE saved_users (
+    base_url TEXT NOT NULL REFERENCES saved_server(base_url) ON DELETE CASCADE,
+    user_id TEXT NOT NULL,
+    user_name TEXT NOT NULL,
+    user_image_url TEXT,
+    access_token TEXT NOT NULL,
+    last_used_at INTEGER NOT NULL,
+    PRIMARY KEY (base_url, user_id)
+);
+
+CREATE INDEX saved_users_last_used ON saved_users(last_used_at);

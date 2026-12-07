@@ -1,0 +1,8 @@
+-- Version 6 → 7: the backup lookup's candidate pages (copied from CommonSense.sq). Only adds a table.
+
+CREATE TABLE common_sense_candidate (
+    base_url TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    page_url TEXT NOT NULL,
+    PRIMARY KEY (base_url, item_id, page_url)
+);

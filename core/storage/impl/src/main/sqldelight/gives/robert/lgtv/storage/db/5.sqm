@@ -1,0 +1,24 @@
+-- Version 5 → 6: PINs and kids accounts (copied from AccountLock.sq). Only adds tables.
+
+CREATE TABLE account_pin (
+    base_url TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    pin_hash TEXT NOT NULL,
+    pin_salt TEXT NOT NULL,
+    set_at INTEGER NOT NULL,
+    PRIMARY KEY (base_url, user_id)
+);
+
+CREATE TABLE kids_account (
+    id TEXT NOT NULL PRIMARY KEY,
+    base_url TEXT NOT NULL,
+    parent_user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    max_age INTEGER NOT NULL,
+    pin_hash TEXT NOT NULL,
+    pin_salt TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    last_used_at INTEGER NOT NULL
+);
+
+CREATE INDEX kids_account_parent ON kids_account(base_url, parent_user_id);

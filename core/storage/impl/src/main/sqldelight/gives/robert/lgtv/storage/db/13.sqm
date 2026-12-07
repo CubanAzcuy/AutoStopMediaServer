@@ -1,0 +1,6 @@
+-- Version 13 → 14: a sub account's look and its time limit apart (copied from AccountLock.sq).
+-- 'timed' was the grid with a time limit; 'limited' is now 'simple'.
+
+ALTER TABLE sub_account ADD COLUMN timed INTEGER NOT NULL DEFAULT 0;
+UPDATE sub_account SET timed = 1, mode = 'grid' WHERE mode = 'timed';
+UPDATE sub_account SET mode = 'simple' WHERE mode = 'limited';

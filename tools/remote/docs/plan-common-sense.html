@@ -1,0 +1,96 @@
+<!-- title: Common Sense ratings (plan) -->
+<style>
+  .flow { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0 16px }
+  .step { background:#1b1630; border:1px solid var(--line); border-left:5px solid var(--c, #5fb3ff); border-radius:10px; padding:8px 12px; font-size:13.5px; max-width:230px }
+  .step b { display:block; margin-bottom:2px }
+  .arrow { color:var(--dim); font-size:20px }
+  .tables { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; margin:10px 0 }
+  .table { background:#1b1630; border:1px solid var(--line); border-top:4px solid var(--c, #5fb3ff); border-radius:12px; padding:10px 14px }
+  .table .name { font:700 13.5px ui-monospace, Menlo, monospace; margin-bottom:6px }
+  .table .col { font:12.5px ui-monospace, Menlo, monospace; color:var(--dim) } .table .col b { color:var(--text); font-weight:600 }
+</style>
+
+<section id="goal">
+  <h2>Goal</h2>
+  <p>Show Common Sense Media's age rating on a movie's or show's page; OK on it opens the full breakdown (overall, parents and kids say, the verdict, and each content area: violence, language…). The ratings come from Common Sense through an Apify actor, fetched once per title by a <b>Sync Common Sense</b> button in a new signed-in settings panel, and kept in the app's database so they're never fetched twice.</p>
+  <div class="note"><b>Built (2026-11-19).</b> Tables, <code>CatalogStore</code>, the Apify client, the settings panel (gear in Main's bar) and the badge with its breakdown sheet. The sync is <b>one Apify run for the whole library</b> (each run costs $0.10 to start at 1 GB, then $0.0005 a review), driven by WorkManager: a worker starts it, then a check every minute saves what's come in and queues the next. Titles are only marked "not found" when the run finished; one that ends early marks nothing.</div>
+</section>
+
+<section id="flow">
+  <h2>How it flows</h2>
+  <div class="flow">
+    <div class="step" style="--c:#9d5cff"><b>Movies / Shows load</b>fetchAll's items are saved to the database for this account</div><span class="arrow">→</span>
+    <div class="step" style="--c:#e5a00d"><b>Sync Common Sense</b>(signed-in settings panel) takes the titles without a rating yet</div><span class="arrow">→</span>
+    <div class="step" style="--c:#e5a00d"><b>WorkManager + Apify</b>one run for every title · a check each minute saves what's in · stopped once all are in</div><span class="arrow">→</span>
+    <div class="step"><b>Database</b>each result saved once (by its Common Sense URL) and linked to the titles it matched</div><span class="arrow">→</span>
+    <div class="step" style="--c:#9d5cff"><b>Details page</b>the badge ("6+") when the title has a link; OK opens the breakdown panel</div>
+  </div>
+</section>
+
+<section id="database">
+  <h2>Database (core/storage)</h2>
+  <p>Three new tables. The Common Sense rows are shared: two servers (or two accounts) with the same film point at one review, fetched once.</p>
+  <div class="tables">
+    <div class="table"><div class="name">library_item</div>
+      <div class="col"><b>base_url, user_id</b> the account it belongs to</div>
+      <div class="col"><b>item_id</b> the server's id</div>
+      <div class="col">type (movie / series), title, sort_name, year, overview, genres, poster…</div>
+      <div class="col">updated_at</div>
+      <p class="dim">Primary key: base_url + user_id + item_id. Refreshed on every Movies / Shows load; removed rows go.</p></div>
+    <div class="table" style="--c:#e5a00d"><div class="name">common_sense_review</div>
+      <div class="col"><b>csm_url</b> its page: the key</div>
+      <div class="col">title, release_year, media_type, age (6), mpaa ("PG"), overall, parents_say, kids_say, verdict, summary</div>
+      <div class="col">content_domains: violence, language, sex, consumerism, drinking/drugs, positive messages, role models, representation (0–5 each)</div>
+      <div class="col">fetched_at</div></div>
+    <div class="table" style="--c:#7ee2a8"><div class="name">library_item_common_sense</div>
+      <div class="col"><b>base_url, item_id</b> → <b>csm_url</b></div>
+      <div class="col">matched_at</div>
+      <p class="dim">The link. Per server, not per user: every user of a server sees the same film's rating. A title tried and not found gets a row with no csm_url, so a sync doesn't ask again.</p></div>
+  </div>
+</section>
+
+<section id="modules">
+  <h2>Modules</h2>
+  <table class="wrap">
+    <tr><th style="width:30%">Where</th><th>What</th></tr>
+    <tr><td><code>integrations/commonsense/api</code></td><td><code>CommonSenseApi</code> (look up titles), <code>CommonSenseReview</code>, <code>CommonSenseSync</code> (start; progress as a flow)</td></tr>
+    <tr><td><code>integrations/commonsense/impl</code></td><td>The Apify client (typed <code>@Serializable</code> start-run / run / dataset classes, on the injected Ktor client; token from local.properties), the sync (batches of 100, matching results to titles)</td></tr>
+    <tr><td><code>core/storage</code> api / impl</td><td><code>CatalogStore</code>: save an account's library, titles without a rating, save reviews and links, a title's review</td></tr>
+    <tr><td><code>feature/settings</code></td><td>The signed-in panel: the two existing options plus Sync Common Sense (progress, "42 of 310 rated")</td></tr>
+    <tr><td><code>feature/moviedetails</code></td><td>The badge in the facts row; the breakdown panel (glass sheet)</td></tr>
+  </table>
+</section>
+
+<section id="matching">
+  <h2>Matching results to titles</h2>
+  <p>Apify returns each result with the title it searched for (<code>matched_query</code>) and its year. A result links to the library title with that name when the years agree (or are a year apart: release dates differ by country). No year match: not linked, and marked tried.</p>
+</section>
+
+<section id="tiers">
+  <h2>When the search misses: the backups</h2>
+  <div class="flow">
+    <div class="step" style="--c:#e5a00d"><b>1. Search</b>one run, every title not looked up</div><span class="arrow">→</span>
+    <div class="step" style="--c:#9d5cff"><b>2. Suggested pages</b>the language model (Gemini first) suggests up to 3 review URLs per missed title (it knows US titles); plus slug guesses (plain, -0, -1); one run reads them all; a page is kept when its year and kind fit</div><span class="arrow">→</span>
+    <div class="step"><b>3. By hand</b>details page: OK on the facts line of an unrated title, enter its review address; read in the background, taken whatever its year</div>
+  </div>
+  <p class="dim">Tried on 20 titles the search missed: the backup found 8 (both Godzillas, Star Wars IV and V, Arrietty, Gone in 60 Seconds, Nausicaä, Aeon Flux) for $0.13. A wrong URL still costs a record ($0.0005) and comes back as "Oops!…": dropped.</p>
+</section>
+
+<section id="cost">
+  <h2>Cost and time</h2>
+  <ul class="notes">
+    <li>About $0.50 per 1,000 titles: a 1,000-title library is about $0.50 once; after that only new titles cost anything.</li>
+    <li>Each run is capped (<code>maxTotalChargeUsd</code>), so a stuck run can't spend your credit.</li>
+    <li>A run of 100 titles takes a few minutes: the sync shows progress and keeps going while you use the app.</li>
+  </ul>
+</section>
+
+<section id="questions">
+  <h2>Questions</h2>
+  <ul class="notes">
+    <li><b>Token:</b> one that may run the actor (Apify Console → Settings → API & Integrations).</li>
+    <li><b>Which actor:</b> the one you ran in the console (its name is in the run's page URL), so the app calls the same.</li>
+    <li><b>Where the panel opens:</b> the gear in Main's bar (signed in) opens the panel; the existing settings screen stays for before sign-in. OK?</li>
+    <li><b>The panel's options:</b> the two the settings screen has today (Component tests, Attributions) plus Sync Common Sense. Anything else signed-in only (switch user, sign out)?</li>
+  </ul>
+</section>

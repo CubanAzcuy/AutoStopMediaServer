@@ -1,0 +1,125 @@
+<!-- title: Navigation -->
+<section id="navigator">
+  <h2>Navigator</h2>
+  <p>Presenters navigate; screens never do. A presenter gets a <code>Navigator</code> (as <code>navigator</code> in its scope) and calls it when an event means “go somewhere”. Destinations are <code>NavKey</code>s from each feature's <code>api</code> module.</p>
+  <table class="wrap">
+    <tr><th style="width:30%">Call</th><th>Stack before → after</th><th>Use it for</th></tr>
+    <tr><td><code>push(X)</code></td><td><code>[A, B]</code> → <code>[A, B, X]</code></td><td>Going somewhere you come back from (Settings, Add server, a detail page).</td></tr>
+    <tr><td><code>goTo(R)</code></td><td><code>[A, B]</code> → <code>[R]</code></td><td>A new root: Back can't go behind it (after sign-in, switching server).</td></tr>
+    <tr><td><code>goTo(R, X, Y)</code></td><td><code>[A, B]</code> → <code>[R, X, Y]</code></td><td>A new root with screens on top, so Back walks down to R.</td></tr>
+    <tr><td><code>back()</code></td><td><code>[A, B]</code> → <code>[A]</code></td><td>Leaving this screen. Does nothing on the last one.</td></tr>
+  </table>
+  <p>The app's navigator is <code>AppState</code> (androidTvApp), over the Navigation3 back stack. Who's signed in isn't navigation: it lives in the session graph (see <a href="/docs/sessions">Sessions</a>).</p>
+</section>
+
+<section id="flow">
+  <h2>The app's flow</h2>
+<pre><code>Start ── session started ───────▶ goTo(ServerSelect(), Main())         stack: [ServerSelect, Main]
+      ├─ servers, no session ───▶ goTo(ServerSelect())                 stack: [ServerSelect]
+      └─ no servers ────────────▶ goTo(ServerAdd())                    stack: [ServerAdd]
+      (StartupCheck is still a stub that always answers AddServer)
+
+ServerAdd() ── signed in ───────▶ goTo(ServerSelect(url), Main())      stack: [ServerSelect(url), Main]
+ServerSelect ── server picked ──▶ (same screen) that server's users
+             ── user picked ────▶ session starts, push(Main())         stack: [ServerSelect, Main]
+             ── add user ───────▶ push(ServerAdd(url))                 its sign-in code, Back returns
+             ── add server ─────▶ push(ServerAdd())
+anywhere ── settings ───────────▶ push(Settings)                       Back returns
+any call ── 401 (token revoked) ▶ session ends, goTo(ServerSelect(url))  that server's users</code></pre>
+  <p class="dim">Back from Main returns to ServerSelect (on that server's users when it was deep linked there).</p>
+</section>
+
+<section id="keys">
+  <h2>Keys, and passing values between screens</h2>
+  <p>A screen's arguments go in its <b>key</b>. The key is saved with the back stack, and the presenter reads it with <code>key&lt;…&gt;()</code>.</p>
+<pre><code>// feature/settings/api
+@Serializable data object Settings : NavKey
+
+// feature/main/api: a key with arguments
+@Serializable data class Main(val tab: MainTab = MainTab.Home) : NavKey</code></pre>
+  <p>Register each key once in <code>AppNavigation</code> (or a shell's entries): <code>entry&lt;Settings&gt; { SettingsRoute(navigator = app) }</code>. A key with arguments reads them in its entry: <code>entry&lt;Main&gt; { key -&gt; MainRoute(navigator = app, tab = key.tab) { … } }</code>.</p>
+  <h3 id="passing">Passing a value: four steps</h3>
+<pre><code>// 1. The key carries it (feature/serverselect/api)
+@Serializable
+data class ServerSelect(val baseUrl: String? = null) : NavKey
+
+// 2. Whoever navigates passes it
+navigator.push(ServerSelect(server.baseUrl))
+
+// 3. AppNavigation and the route hand the key to the presenter
+entry&lt;ServerSelect&gt; { key -&gt; ServerSelectRoute(navigator = app, key = key) }
+val host = rememberPresenterHost(presenter, initial = ServerSelectState(), navigator = navigator, key = key)
+
+// 4. The presenter reads it (key&lt;T&gt;() fails if the route didn't pass it; navKey as? T is the lenient form)
+override suspend fun PresenterScope&lt;Internal&gt;.onStart() {
+    launchOnce(Work.Load) { load(key&lt;ServerSelect&gt;().baseUrl) }
+}</code></pre>
+  <ul class="notes">
+    <li><b>Pass ids, not objects</b> (<code>baseUrl</code>, <code>userId</code>, an item id) and look the rest up in the store or SDK. Keys are saved with the back stack, so they must be small and <code>@Serializable</code>, and an object in a key goes stale.</li>
+    <li><b>Every way to the screen must supply it.</b> Make the argument non-null when it's required, so the compiler finds every caller; give it a default when it's optional (a deep link).</li>
+    <li>Signed-in things (the server, user, token) aren't arguments: inside Main, inject <code>LibraryApi</code> / <code>UserApi</code> / <code>ActiveSession</code> from the session graph.</li>
+    <li>Tests set <code>presenter.navKey = ServerSelect(url)</code> before <code>present</code>.</li>
+  </ul>
+  <h3 id="deeplinks">Deep links into a screen's panel</h3>
+  <p>A screen with steps or panels opens partway by taking an optional argument; the presenter checks it on start. Back from a deep-linked step leaves the screen when there's nothing before it.</p>
+  <table class="wrap">
+    <tr><th style="width:34%">Key</th><th>Opens on</th></tr>
+    <tr><td><code>ServerSelect()</code></td><td>The server list.</td></tr>
+    <tr><td><code>ServerSelect(baseUrl)</code></td><td>That server's users.</td></tr>
+    <tr><td><code>ServerAdd()</code></td><td>Choose Jellyfin or Plex: add a new server.</td></tr>
+    <tr><td><code>ServerAdd(baseUrl)</code></td><td>That saved server's sign-in code: add a user. Back leaves.</td></tr>
+    <tr><td><code>Main(tab)</code></td><td>Main on that tab.</td></tr>
+  </table>
+</section>
+
+<section id="shell">
+  <h2>The Main shell: one bar, its own stack</h2>
+  <p><code>Main</code> is one entry on the app's stack that draws the top bar (tabs, settings) and its <b>own</b> NavDisplay underneath. Tabs and anything opened from them live on Main's inner stack; the bar stays put.</p>
+<pre><code>app stack:   [ ServerSelect, Main ]
+                             └─ Main's stack: [ Movies, MovieDetail ]   ← under the one top bar</code></pre>
+  <p>Screens inside get a <code>ShellNavigator</code>. It decides per call, so presenters don't need to know where they are:</p>
+  <table class="wrap">
+    <tr><th style="width:24%">Call</th><th>Key belongs in the shell (<code>inside(key)</code>)</th><th>Anything else</th></tr>
+    <tr><td><code>push(X)</code></td><td>onto Main's stack</td><td>onto the app's stack (over Main)</td></tr>
+    <tr><td><code>goTo(R, …)</code></td><td>replaces Main's stack (this is how a tab is picked)</td><td>replaces the app's stack</td></tr>
+    <tr><td><code>back()</code></td><td colspan="2">pops Main's stack while it has more than one screen, then leaves Main</td></tr>
+  </table>
+  <ul class="notes">
+    <li><code>inside</code> defaults to “is a tab” (<code>NavKey.isMainTab()</code>). Pass your own to <code>MainRoute</code> when detail pages should open inside the shell.</li>
+    <li>The selected tab is the bottom of Main's stack. Main's presenter watches it (<code>TabShown</code>), so the bar always matches what's showing.</li>
+    <li>Picking a tab is <code>goTo(tab)</code>: its stack starts fresh (tab history isn't kept).</li>
+  </ul>
+  <h3 id="register">Registering screens inside Main</h3>
+<pre><code>entry&lt;Main&gt; { main -&gt;
+    // (AppNavigation wraps this in the signed-in user's presenter factory: see Sessions)
+    MainRoute(navigator = app, tab = main.tab) { shell -&gt;
+        entry&lt;Home&gt; { HomeRoute(navigator = shell, tabBar = {}) }
+        entry&lt;Movies&gt; { MoviesRoute(navigator = shell, tabBar = {}) }
+        // detail pages that open inside Main go here too
+    }
+}</code></pre>
+  <h3 id="deeplink">Opening on a tab</h3>
+  <p><code>push(Main(MainTab.Movies))</code> opens Main on Movies. <code>goTo(ServerSelect(baseUrl), Main(MainTab.Search))</code> does it with that server's users behind.</p>
+  <h3 id="depth">Deeper nesting</h3>
+  <p>The same pattern nests: a screen inside Main can host its own NavDisplay with another <code>ShellNavigator(inner, outer = shell, inside = …)</code>. Each level handles its own keys and hands the rest up, like a chain.</p>
+</section>
+
+<section id="retained">
+  <h2>State on the back stack</h2>
+  <p>Each NavDisplay uses these decorators, so every screen keeps its presenter state while it's on the stack, including screens on Main's inner stack:</p>
+<pre><code>NavDisplay(
+    backStack = stack,
+    onBack = …,
+    entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberRetainedNavEntryDecorator()),
+    entryProvider = …,
+)</code></pre>
+  <p>A new NavDisplay must add both, or its screens start fresh every time they're shown. See <a href="/docs/presenters#lifecycle">Presenters → Lifecycle</a>.</p>
+</section>
+
+<section id="testing">
+  <h2>Testing navigation</h2>
+<pre><code>val navigator = RecordingNavigator()
+// … run the presenter with it, send an event …
+assertEquals(listOf(RecordingNavigator.Call.GoTo(ServerSelect(url), listOf(Main()))), navigator.calls)</code></pre>
+  <p><code>NoOpNavigator</code> does nothing: for previews and screens that never navigate.</p>
+</section>

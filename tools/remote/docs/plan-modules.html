@@ -1,0 +1,74 @@
+<!-- title: Module layout (plan) -->
+<style>
+  .trees { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin:10px 0 16px } @media (max-width:860px){ .trees { grid-template-columns:1fr } }
+  .mod { border:1.5px solid var(--c, var(--line)); border-radius:12px; padding:8px 12px 10px; margin-top:8px; background:rgba(255,255,255,.025) }
+  .mod > .name { font:700 13.5px ui-monospace, Menlo, monospace } .mod > .name small { font:400 12px system-ui; color:var(--dim); margin-left:6px }
+  .mod .from { font-size:12px; color:var(--dim); margin-top:2px }
+  .mod .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px }
+  .mod .chips span { background:var(--key); border-radius:6px; padding:1px 8px; font:12px ui-monospace, Menlo, monospace }
+  .sdk { --c:#5fb3ff } .ui { --c:#9d5cff } .ext { --c:#e5a00d } .rest { --c:#8a8f98 } .gone { opacity:.5; --c:#ff8f8f }
+</style>
+
+<section id="goal">
+  <h2>Goal</h2>
+  <p>Group the modules by what they're for. <b>sdk</b>: everything that talks to a media server (the contract, Jellyfin, Plex, the signed-in session). <b>ui</b>: everything drawn (components, glass, the loading board). <b>integrations</b>: other services (Seerr, Trakt). Plex's raw HTTP client merges into the Plex module.</p>
+  <div class="note"><b>Done (2026-11-19).</b> Modules moved as below, packages renamed to match (glass and loading too: <code>…lgtv.ui.glass</code>, <code>…lgtv.ui.loading</code>), <code>sdk/api</code> and <code>integrations/</code> as proposed. MediaApis kept its name (in <code>sdk/session</code>); support/plex's classes kept theirs (in <code>…sdk.plex.http</code>).</div>
+</section>
+
+<section id="trees">
+  <h2>Today and after</h2>
+  <div class="trees">
+    <div>
+      <h3 id="today">Today: 12 modules, 4 top-level folders</h3>
+      <div class="mod rest"><div class="name">core/<small>a bit of everything</small></div>
+        <div class="chips"><span>network</span><span>session</span><span>ui</span><span>glass</span><span>loading</span><span>presenter</span><span>navigation</span><span>storage</span><span>testing</span><span>ai</span></div>
+      </div>
+      <div class="mod rest"><div class="name">sdk/<small>one file: MediaApis</small></div></div>
+      <div class="mod rest"><div class="name">server/</div><div class="chips"><span>jellyfin</span><span>plex</span></div></div>
+      <div class="mod rest"><div class="name">support/<small>Plex's HTTP client next to unrelated services</small></div><div class="chips"><span>plex</span><span>seerr</span><span>trakt</span></div></div>
+    </div>
+    <div>
+      <h3 id="after">After</h3>
+      <div class="mod sdk"><div class="name">sdk/<small>talking to media servers</small></div>
+        <div class="mod sdk"><div class="name">sdk/api<small>the contract</small></div><div class="from">from core/network: LibraryApi, UserApi, ServerApi, ApiResult, ApiError, models</div></div>
+        <div class="mod sdk"><div class="name">sdk/jellyfin</div><div class="from">from server/jellyfin</div></div>
+        <div class="mod sdk"><div class="name">sdk/plex</div><div class="from">server/plex + support/plex merged (our Plex HTTP client is only used here)</div></div>
+        <div class="mod sdk"><div class="name">sdk/session<small>the signed-in user</small></div><div class="from">from core/session + sdk/MediaApis (becomes ServerClients)</div></div>
+      </div>
+      <div class="mod ui"><div class="name">ui/<small>everything drawn</small></div>
+        <div class="mod ui"><div class="name">ui/components</div><div class="from">from core/ui</div></div>
+        <div class="mod ui"><div class="name">ui/glass</div><div class="from">from core/glass</div></div>
+        <div class="mod ui"><div class="name">ui/loading</div><div class="from">from core/loading</div></div>
+      </div>
+      <div class="mod ext"><div class="name">integrations/<small>other services</small></div><div class="chips"><span>seerr</span><span>trakt</span></div></div>
+      <div class="mod rest"><div class="name">core/<small>app plumbing that isn't servers or drawing</small></div>
+        <div class="chips"><span>presenter</span><span>navigation</span><span>storage</span><span>testing</span><span>ai</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="moves">
+  <h2>What moves</h2>
+  <table class="wrap">
+    <tr><th style="width:30%">Today</th><th style="width:30%">After</th><th>Package</th></tr>
+    <tr><td><code>:core:network</code></td><td><code>:sdk:api</code></td><td><code>…lgtv.network</code> → <code>…lgtv.sdk.api</code></td></tr>
+    <tr><td><code>:server:jellyfin</code></td><td><code>:sdk:jellyfin</code></td><td><code>…lgtv.server.jellyfin</code> → <code>…lgtv.sdk.jellyfin</code></td></tr>
+    <tr><td><code>:server:plex</code> + <code>:support:plex</code></td><td><code>:sdk:plex</code></td><td>both → <code>…lgtv.sdk.plex</code> (the HTTP client in <code>…sdk.plex.http</code>)</td></tr>
+    <tr><td><code>:core:session</code> + <code>:sdk</code></td><td><code>:sdk:session</code></td><td><code>…lgtv.session</code> → <code>…lgtv.sdk.session</code></td></tr>
+    <tr><td><code>:core:ui</code></td><td><code>:ui:components</code></td><td><code>…lgtv.ui</code> (unchanged: it's already ui)</td></tr>
+    <tr><td><code>:core:glass</code></td><td><code>:ui:glass</code></td><td><code>…lgtv.glass</code> → <code>…lgtv.ui.glass</code>?</td></tr>
+    <tr><td><code>:core:loading</code></td><td><code>:ui:loading</code></td><td><code>…lgtv.loading</code> → <code>…lgtv.ui.loading</code>?</td></tr>
+    <tr><td><code>:support:seerr</code>, <code>:support:trakt</code></td><td><code>:integrations:seerr</code>, <code>:integrations:trakt</code></td><td>unchanged</td></tr>
+  </table>
+  <p class="dim">Done with git mv (history kept), one group per step, building and testing after each: sdk, then ui, then integrations.</p>
+</section>
+
+<section id="questions">
+  <h2>Open questions</h2>
+  <ul class="notes">
+    <li><b>Packages:</b> rename them to match (above), or only move the folders?</li>
+    <li><b>sdk/api's name:</b> <code>api</code>, <code>contract</code> or keep <code>network</code>?</li>
+    <li><b>Seerr and Trakt:</b> <code>integrations/</code>, or something else?</li>
+  </ul>
+</section>

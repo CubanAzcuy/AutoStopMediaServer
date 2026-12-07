@@ -1,0 +1,75 @@
+package gives.robert.lgtv.feature.search.impl.search
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import dev.chrisbanes.haze.HazeState
+import gives.robert.lgtv.ui.ScreenError
+import gives.robert.lgtv.ui.glass.onBackgroundColor
+import gives.robert.lgtv.ui.shelf.MediaShelf
+
+/** The gap at the screen's edges. */
+private val Edge = 48.dp
+
+/**
+ * Presentational only (state in, no sink): the Search tab under Main's bar. Results as a row of
+ * cards, the board while it works, or a hint before anything's been asked.
+ */
+@Composable
+fun SearchScreen(state: SearchState, hazeState: HazeState, modifier: Modifier = Modifier) {
+    val working = state.working
+    val results = state.results
+    val error = state.error
+    Box(modifier.fillMaxSize()) {
+        when {
+            working != null -> SearchWorking(working, Modifier.padding(start = Edge, top = 24.dp))
+            results != null -> Results(results)
+            error != null -> ScreenError("Couldn't search: $error")
+            else -> Hint()
+        }
+        state.modelNote?.let { note -> ModelNote(note) }
+    }
+}
+
+/** What was said (if spoken), then what was searched and the cards. */
+@Composable
+private fun Results(results: SearchResults) {
+    Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        results.heard?.let { heard -> Secondary(heard, Modifier.padding(horizontal = Edge)) }
+        results.guesses?.let { guesses -> Secondary(guesses, Modifier.padding(horizontal = Edge)) }
+        if (results.items.isEmpty()) {
+            Secondary(results.nothingFound, Modifier.padding(horizontal = Edge))
+        } else {
+            // A few results wrap onto lines; a lot make a row.
+            MediaShelf(results.heading, results.items)
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.Hint() {
+    Secondary(
+        "Type a title, or press the mic and describe a movie or show",
+        Modifier.align(Alignment.Center),
+    )
+}
+
+/** The model's progress, small, at the bottom left. */
+@Composable
+private fun BoxScope.ModelNote(note: String) {
+    Secondary(note, Modifier.align(Alignment.BottomStart).padding(Edge))
+}
+
+@Composable
+private fun Secondary(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = onBackgroundColor().copy(alpha = 0.8f), modifier = modifier)
+}

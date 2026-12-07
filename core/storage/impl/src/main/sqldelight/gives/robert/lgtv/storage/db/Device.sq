@@ -1,0 +1,13 @@
+-- This TV, as the servers know it: one row, made on first run and kept. Jellyfin keeps one
+-- sign-in per device id, so each TV needs its own.
+CREATE TABLE device (
+    slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 0),
+    device_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL           -- epoch millis
+);
+
+selectDeviceId:
+SELECT device_id FROM device WHERE slot = 0;
+
+insertDeviceId:
+INSERT OR IGNORE INTO device (slot, device_id, created_at) VALUES (0, ?, ?);

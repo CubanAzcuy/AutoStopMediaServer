@@ -1,0 +1,92 @@
+<!-- title: SDK compatibility -->
+<section id="methods">
+  <h2>SDK compatibility</h2>
+  <p class="dim">Every server API call (<code>ServerApi</code>, <code>UserApi</code>, <code>LibraryApi</code>), by what it's for. All return <code>ApiResult&lt;…&gt;</code> (Returns is the content type), <code>UserApi</code> and <code>LibraryApi</code> are bound to a session, so their calls take no <code>Session</code>. ✓ = works for that server, ✗ = not supported (a built call still exists and returns empty or an error). <span class="tag plan">planned</span> = not in the SDK yet; the marks say whether the server could support it.</p>
+  <h3 id="api-find">Finding a server <span class="dim" style="font-weight:400;font-size:13px">· 6 built, 0 planned</span></h3>
+  <p class="dim">Before anyone signs in: which backend, and where the server is.</p>
+  <table class="compat">
+    <tr><th style="width:23%">Method</th><th style="width:20%">Description</th><th style="width:14%">Returns</th><th class="mark">Jellyfin</th><th class="mark">Plex</th><th>Notes</th></tr>
+    <tr><td><code>kind</code></td><td>Which backend this is.</td><td><code>ServerKind</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td></td></tr>
+    <tr><td><code>signInFlow</code></td><td>Which comes first when adding a server.</td><td><code>SignInFlow</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>AddressFirst</code>: find the server, then sign in. Plex <code>AccountFirst</code>: sign in, then pick a server.</td></tr>
+    <tr><td><code>discover(window)</code></td><td>Servers answering on the local network, as they reply.</td><td><code>Flow&lt;ApiResult&lt;DiscoveredServer&gt;&gt;</code></td><td class="mark yes">✓</td><td class="mark no">✗</td><td>Jellyfin: UDP broadcast, about 4 s. Plex: no LAN discovery (empty flow); use <code>accountServers</code> after sign-in.</td></tr>
+    <tr><td><code>connect(address)</code></td><td>Checks a typed address and remembers the server.</td><td><code>ServerInfo</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Adds <code>http://</code> when there's no scheme. Plex: the name needs a token, so before sign-in it's usually <code>"Plex server"</code>.</td></tr>
+    <tr><td><code>accountServers()</code></td><td>Servers the signed-in account can use (its own and shared ones).</td><td><code>List&lt;AccountServer&gt;</code></td><td class="mark no">✗</td><td class="mark yes">✓</td><td>Jellyfin: always an empty list.</td></tr>
+    <tr><td><code>connect(server)</code></td><td>Connects to an account server, trying its addresses.</td><td><code>ServerSignIn</code></td><td class="mark no">✗</td><td class="mark yes">✓</td><td>Jellyfin: <code>Error(NotFound)</code>. Plex: same network, then internet, then relay; 4 s each. The returned session holds that server's own token.</td></tr>
+  </table>
+  <h3 id="api-signin">Signing in <span class="dim" style="font-weight:400;font-size:13px">· 2 built, 1 planned</span></h3>
+  <p class="dim">A code the user approves on another device; poll until it's approved.</p>
+  <table class="compat">
+    <tr><th style="width:23%">Method</th><th style="width:20%">Description</th><th style="width:14%">Returns</th><th class="mark">Jellyfin</th><th class="mark">Plex</th><th>Notes</th></tr>
+    <tr><td><code>startSignIn()</code></td><td>Starts a code sign-in.</td><td><code>SignInChallenge</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin: Quick Connect (6 characters), on the server from <code>connect</code>; must be enabled on the server. Plex: 4-character PIN at plex.tv/link; no server needed.</td></tr>
+    <tr><td><code>checkSignIn(challenge)</code></td><td>Polls the code: <code>null</code> until it's approved.</td><td><code>Session?</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin: a session for that server. Plex: the <b>account</b> session (<code>baseUrl</code> = plex.tv); pick a server next.</td></tr>
+    <tr class="planned"><td><code>signIn(username, password)</code> <span class="tag plan">planned</span></td><td>Sign in with a password instead of a code.</td><td><code>Session</code></td><td class="mark yes">✓</td><td class="mark no">✗</td><td>Jellyfin <code>authenticateUserByName</code>. Plex: code sign-in only for TV apps.</td></tr>
+  </table>
+  <h3 id="api-users">Users and profiles <span class="dim" style="font-weight:400;font-size:13px">· 3 built, 1 planned</span></h3>
+  <p class="dim">Who's watching: the profile picker and switching.</p>
+  <table class="compat">
+    <tr><th style="width:23%">Method</th><th style="width:20%">Description</th><th style="width:14%">Returns</th><th class="mark">Jellyfin</th><th class="mark">Plex</th><th>Notes</th></tr>
+    <tr><td><code>currentUser()</code></td><td>Who the session is signed in as, fresh.</td><td><code>UserProfile</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Plex: the plex.tv account, or the Home user after a switch.</td></tr>
+    <tr><td><code>listUsers()</code></td><td>The profiles to pick from, with avatars.</td><td><code>List&lt;UserProfile&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin: users on the server. Plex: the account's Plex Home users.</td></tr>
+    <tr><td><code>selectUser(user, pin)</code></td><td>Switches to another profile.</td><td><code>Session</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin: <code>pin</code> is the user's <b>password</b>. Plex: <code>pin</code> is the profile's 4-digit <b>PIN</b>.</td></tr>
+    <tr class="planned"><td><code>publicUsers()</code> <span class="tag plan">planned</span></td><td>Users shown on the login page, before sign-in.</td><td><code>List&lt;UserProfile&gt;</code></td><td class="mark yes">✓</td><td class="mark no">✗</td><td>Jellyfin <code>getPublicUsers</code>. Plex: Home users need a signed-in account.</td></tr>
+  </table>
+  <h3 id="api-libraries">Libraries <span class="dim" style="font-weight:400;font-size:13px">· 2 built, 3 planned</span></h3>
+  <p class="dim">Browsing what's on the server.</p>
+  <table class="compat">
+    <tr><th style="width:23%">Method</th><th style="width:20%">Description</th><th style="width:14%">Returns</th><th class="mark">Jellyfin</th><th class="mark">Plex</th><th>Notes</th></tr>
+    <tr><td><code>libraries()</code></td><td>The libraries this user can see.</td><td><code>List&lt;Library&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Mapped to <code>MOVIES / SHOWS / MUSIC / OTHER</code>.</td></tr>
+    <tr><td><code>items(library, start, limit)</code></td><td>One page of a library (a grid).</td><td><code>List&lt;MediaItem&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin: filtered to the library's main type. Plex: the section's default listing.</td></tr>
+    <tr class="planned"><td><code>browse(library, filter, …)</code> <span class="tag plan">planned</span></td><td>One grid call for the library tabs: by type, genre, network, favorites, sort.</td><td><code>List&lt;MediaItem&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>getItems</code> with filters. Plex <code>/sections/{id}/all</code> with filters.</td></tr>
+    <tr class="planned"><td><code>genres(library)</code> <span class="tag plan">planned</span></td><td>The genres to pick from.</td><td><code>List&lt;Category&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>genresApi</code>. Plex <code>/sections/{id}/genre</code>.</td></tr>
+    <tr class="planned"><td><code>collections(library)</code> <span class="tag plan">planned</span></td><td>Collections in a library.</td><td><code>List&lt;MediaItem&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin box sets. Plex <code>/sections/{id}/collections</code>.</td></tr>
+  </table>
+  <h3 id="api-home">Home rows <span class="dim" style="font-weight:400;font-size:13px">· 1 built, 3 planned</span></h3>
+  <p class="dim">The rows on a home or library page.</p>
+  <table class="compat">
+    <tr><th style="width:23%">Method</th><th style="width:20%">Description</th><th style="width:14%">Returns</th><th class="mark">Jellyfin</th><th class="mark">Plex</th><th>Notes</th></tr>
+    <tr><td><code>fetchHome()</code></td><td>The home screen's shelves, fetched in parallel. All or nothing. Each key once, in display order; empty shelves left out; the UI titles each <code>ShelfKey</code>.</td><td><code>Shelves</code> (<code>Map&lt;ShelfKey, List&lt;MediaItem&gt;&gt;</code>)</td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>getResumeItems</code> + <code>getLatestMedia</code> (movies and episodes, 12 each). Plex <code>/library/onDeck</code> + <code>/library/recentlyAdded</code>. In ActiveSdk as <code>fetchHome()</code>.</td></tr>
+    <tr class="planned"><td><code>continueWatching(library?)</code> <span class="tag plan">planned</span></td><td>Partly watched items.</td><td><code>List&lt;MediaItem&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>getResumeItems</code>. Plex <code>/hubs/continueWatching</code>.</td></tr>
+    <tr class="planned"><td><code>recentlyAdded(library)</code> <span class="tag plan">planned</span></td><td>Newest items in a library.</td><td><code>List&lt;MediaItem&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>getLatestMedia</code>. Plex <code>/sections/{id}/recentlyAdded</code>.</td></tr>
+    <tr class="planned"><td><code>shelves(library?)</code> <span class="tag plan">planned</span></td><td>Ready-made titled rows in one call.</td><td><code>List&lt;Shelf&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin: several calls at once, built into rows. Plex: one <code>/hubs</code> call; the server builds the rows.</td></tr>
+  </table>
+  <h3 id="api-movies">Movies <span class="dim" style="font-weight:400;font-size:13px">· 0 built, 4 planned</span></h3>
+  <p class="dim">Extra calls for a movies library and movie pages.</p>
+  <table class="compat">
+    <tr><th style="width:23%">Method</th><th style="width:20%">Description</th><th style="width:14%">Returns</th><th class="mark">Jellyfin</th><th class="mark">Plex</th><th>Notes</th></tr>
+    <tr class="planned"><td><code>recommendations(library)</code> <span class="tag plan">planned</span></td><td>"Because you watched X", "Starring Y" rows.</td><td><code>List&lt;Shelf&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>moviesApi.getMovieRecommendations</code>. Plex: part of <code>/hubs/sections/{id}</code>.</td></tr>
+    <tr class="planned"><td><code>similar(item)</code> <span class="tag plan">planned</span></td><td>"More like this" on a movie page.</td><td><code>List&lt;MediaItem&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>getSimilarItems</code>. Plex <code>/metadata/{id}/related</code>.</td></tr>
+    <tr class="planned"><td><code>favorites(library)</code> <span class="tag plan">planned</span></td><td>Items the user starred.</td><td><code>List&lt;MediaItem&gt;</code></td><td class="mark yes">✓</td><td class="mark no">✗</td><td>Jellyfin <code>isFavorite</code>. Plex has no local favorites (its watchlist is on plex.tv).</td></tr>
+    <tr class="planned"><td><code>details(itemId)</code> <span class="tag plan">planned</span></td><td>Full info for a movie page (overview, cast, ratings).</td><td><code>MediaDetails</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>getItem</code>. Plex <code>/library/metadata/{id}</code>.</td></tr>
+  </table>
+  <h3 id="api-tv">TV shows <span class="dim" style="font-weight:400;font-size:13px">· 0 built, 4 planned</span></h3>
+  <p class="dim">Extra calls for a shows library and show pages.</p>
+  <table class="compat">
+    <tr><th style="width:23%">Method</th><th style="width:20%">Description</th><th style="width:14%">Returns</th><th class="mark">Jellyfin</th><th class="mark">Plex</th><th>Notes</th></tr>
+    <tr class="planned"><td><code>nextUp(library?)</code> <span class="tag plan">planned</span></td><td>The next episode of each show in progress.</td><td><code>List&lt;MediaItem&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>getNextUp</code>. Plex: inside <code>/library/onDeck</code> (mixed with continue watching).</td></tr>
+    <tr class="planned"><td><code>seasons(show) / episodes(session, season)</code> <span class="tag plan">planned</span></td><td>A show's seasons, then a season's episodes.</td><td><code>List&lt;MediaItem&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>tvShowsApi</code>. Plex <code>/metadata/{id}/children</code>.</td></tr>
+    <tr class="planned"><td><code>upcoming(library)</code> <span class="tag plan">planned</span></td><td>Episodes airing soon.</td><td><code>List&lt;MediaItem&gt;</code></td><td class="mark yes">✓</td><td class="mark no">✗</td><td>Jellyfin <code>getUpcomingEpisodes</code>. Plex: no equivalent.</td></tr>
+    <tr class="planned"><td><code>networks(library)</code> <span class="tag plan">planned</span></td><td>The "TV Networks" picker.</td><td><code>List&lt;Category&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>studiosApi</code>. Plex <code>/sections/{id}/network</code> (newer servers) or <code>/studio</code>.</td></tr>
+  </table>
+  <h3 id="api-search">Search <span class="dim" style="font-weight:400;font-size:13px">· 1 built, 1 planned</span></h3>
+  <p class="dim">Finding things by name.</p>
+  <table class="compat">
+    <tr><th style="width:23%">Method</th><th style="width:20%">Description</th><th style="width:14%">Returns</th><th class="mark">Jellyfin</th><th class="mark">Plex</th><th>Notes</th></tr>
+    <tr><td><code>search(query)</code></td><td>Search across all libraries (up to 50).</td><td><code>List&lt;MediaItem&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Mixed types; filter by <code>type</code>. Jellyfin: movies, series, episodes, albums. Plex: whatever its search hubs hold.</td></tr>
+    <tr class="planned"><td><code>search(…, types, library)</code> <span class="tag plan">planned</span></td><td>Search for one type, or in one library ("movies only").</td><td><code>List&lt;MediaItem&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>includeItemTypes</code> / <code>parentId</code>. Plex <code>/sections/{id}/search?type=</code>.</td></tr>
+  </table>
+  <h3 id="api-playback">Playback <span class="dim" style="font-weight:400;font-size:13px">· 1 built, 1 planned</span></h3>
+  <p class="dim">Picking a file and keeping watch progress.</p>
+  <table class="compat">
+    <tr><th style="width:23%">Method</th><th style="width:20%">Description</th><th style="width:14%">Returns</th><th class="mark">Jellyfin</th><th class="mark">Plex</th><th>Notes</th></tr>
+    <tr><td><code>versions(itemId)</code></td><td>Files or editions of one item, for picking playback.</td><td><code>List&lt;MediaVersion&gt;</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Plex: HDR10 is a best guess from stream titles (TODO).</td></tr>
+    <tr class="planned"><td><code>markWatched / reportProgress</code> <span class="tag plan">planned</span></td><td>Keeps continue watching and next up current.</td><td><code>Unit</code></td><td class="mark yes">✓</td><td class="mark yes">✓</td><td>Jellyfin <code>playStateApi</code>. Plex <code>/:/scrobble</code>, <code>/:/timeline</code>.</td></tr>
+  </table>
+  <h3>Notes</h3>
+  <ul class="notes">
+    <li><b>Order differs.</b> Jellyfin: <code>connect</code> → <code>startSignIn</code> → poll. Plex: <code>startSignIn</code> → poll → <code>accountServers</code> → <code>connect(server)</code>. See <a href="#signin">Adding a server</a>.</li>
+    <li><b>Which session to keep.</b> Plex has two: the account session (plex.tv) from <code>checkSignIn</code>, and the server session from <code>connect(server)</code>. Save and use the server one.</li>
+    <li><b>Artwork URLs.</b> Plex image URLs carry the token, so don't log them. Jellyfin's don't.</li>
+    <li><b>Errors</b> are the same for both servers (see <a href="#errors">Errors</a>). One Jellyfin-only case: <code>Unauthorized</code> from <code>startSignIn</code> means Quick Connect is turned off on the server.</li>
+    <li><b>Not checked on real servers yet:</b> Plex's 4-character PIN flow end to end, plex.tv <code>/api/v2/user</code> fields, and whether the account id matches the Home user id; Jellyfin's <code>#/quickconnect</code> page path across versions.</li>
+  </ul>
+</section>

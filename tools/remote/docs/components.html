@@ -1,0 +1,99 @@
+<!-- title: UI components -->
+<section id="basics">
+  <h2>The one rule: hazeState</h2>
+  <p>Glass blurs what's behind it, so it needs to know what that is. Every background gives its content a <code>hazeState</code>; pass it to every glass component on top.</p>
+<pre><code>GeometricBackground { hazeState ->
+    GlassButton("Play", hazeState = hazeState, onClick = { sink(Event.Play) })
+}</code></pre>
+  <ul class="notes">
+    <li>Android 13+: blurs live (Haze). Android 12 and older: draws a pre-blurred copy of the background picture, so it looks the same.</li>
+    <li>Glass and text colours follow the picture behind (<code>LocalGlassColors</code>): dark picture, light glass.</li>
+    <li>Inside a glass container (card, panel), use the non-blurring pieces (<code>GlassTextField</code>, <code>glassInset</code>) rather than glass on glass.</li>
+    <li>Every component has previews in <code>core/ui/components</code> (<code>ComponentPreviews</code>, <code>glass/GlassPreviews</code>, <code>board/BoardPreviews</code>); the in-app Component gallery shows them live.</li>
+  </ul>
+</section>
+
+<section id="layout">
+  <h2>Layout: scaffold and bars</h2>
+  <table class="wrap">
+    <tr><th style="width:30%">Component</th><th>Use</th></tr>
+    <tr><td><code>Scaffold(topBar, content)</code></td><td>A screen with a bar on top. <code>content</code> gets the padding to keep clear of the bar.</td></tr>
+    <tr><td><code>TopAppBar(title, center, navigationIcon, actions)</code></td><td>Bar with a title on the left. <code>center</code> is an optional view in the middle (empty by default).</td></tr>
+    <tr><td><code>CenterAlignedTopAppBar(center, navigationIcon, actions)</code></td><td>Bar with a view in the middle, e.g. tabs. Main's bar.</td></tr>
+    <tr><td><code>SettingsAction(hazeState, onClick)</code></td><td>The round settings button for a bar's <code>actions</code>.</td></tr>
+    <tr><td><code>TabBar(tabs, selected, onSelect)</code></td><td>Simple row of tab buttons, generic over the key type: <code>TabBar&lt;NavKey?&gt;(…)</code>.</td></tr>
+    <tr><td><code>SectionScaffold(title, tabBar, onSettings)</code></td><td>Background + centered bar + settings, for a section screen standing alone.</td></tr>
+    <tr><td><code>ScreenHeader(title, hint)</code></td><td>Big title with an optional hint line, at the screen's standard inset.</td></tr>
+  </table>
+<pre><code>GeometricBackground { hazeState ->
+    Scaffold(topBar = {
+        CenterAlignedTopAppBar(
+            center = { TabBar(tabs, selected, onSelect = { sink(Event.TabSelected(it)) }) },
+            actions = { SettingsAction(hazeState, onClick = { sink(Event.SettingsClicked) }) },
+        )
+    }) { padding -> Content(Modifier.padding(padding)) }
+}</code></pre>
+</section>
+
+<section id="backgrounds">
+  <h2>Backgrounds</h2>
+  <table class="wrap">
+    <tr><th style="width:30%">Component</th><th>Use</th></tr>
+    <tr><td><code>GeometricBackground(seed, palette)</code></td><td>The app's generated shapes picture. Same seed, same layout (one per launch by default). Change <code>palette</code> to recolour; it crossfades. Each picture is drawn once off the main thread and kept.</td></tr>
+    <tr><td><code>ServerKind.palette()</code></td><td>The palette for a server: Jellyfin purple, Plex grey to black with yellows.</td></tr>
+    <tr><td><code>BackgroundImage(image)</code></td><td>Any picture (poster, backdrop) cropped to fill the screen, unblurred; glass on top blurs it.</td></tr>
+    <tr><td><code>ColorFieldBackground(image)</code></td><td>Just the picture's colours, smoothly stretched: a halo without the picture.</td></tr>
+    <tr><td><code>FullScreenGlass(blurRadius)</code> <span class="dim">(core/ui/glass)</span></td><td>A blur over the whole screen, with content on top.</td></tr>
+    <tr><td><code>ProvideGlassBackground(image)</code> <span class="dim">(core/ui/glass)</span></td><td>Tells glass which picture is behind it. The backgrounds above already do this.</td></tr>
+  </table>
+</section>
+
+<section id="glass">
+  <h2>Glass controls</h2>
+  <table class="wrap">
+    <tr><th style="width:30%">Component</th><th>Use</th></tr>
+    <tr><td><code>GlassButton(label, hazeState, onClick, icon?)</code></td><td>Standalone button; focus lifts it. Line icons up in a column with a fixed width and <code>contentAlignment = CenterStart</code>.</td></tr>
+    <tr><td><code>CircleGlassButton(label, hazeState, onClick) { icon }</code></td><td>Round icon button; the label slides out when focused. For bars and panels.</td></tr>
+    <tr><td><code>GlassCard(hazeState) { … }</code></td><td>Blurred, tinted card stacking its content in a column. <code>tintAlpha</code> and <code>blurRadius</code> set how see-through.</td></tr>
+    <tr><td><code>GlassTextField(value, onValueChange, label, …)</code></td><td>Text field for inside a card or panel. D-pad friendly: passing over it doesn't open the keyboard; OK does; the keyboard's action calls <code>onImeAction</code>. <code>errorText</code> shows the error state.</td></tr>
+    <tr><td><code>GlassSearchField(hazeState, query, …)</code></td><td>A search icon that widens into a field with a mic; collapses when left empty.</td></tr>
+    <tr><td><code>GlassSlider(value, onValueChange, range, step, hazeState)</code></td><td>LEFT/RIGHT change the value while focused.</td></tr>
+    <tr><td><code>ToggleGroup(toggles, hazeState, onClick)</code></td><td>Segmented choices (<code>Toggle(label, key, selected)</code>).</td></tr>
+    <tr><td><code>TabTray(tabs, onTabSelected, hazeState)</code></td><td>Glass tab tray with Search as its first tab. Hoist <code>rememberTabTrayState()</code> to close search on BACK.</td></tr>
+    <tr><td><code>SidePanel(visible, side, hazeState, size)</code></td><td>Panel sliding in from the start or end edge.</td></tr>
+    <tr><td><code>PlaybackBar(hazeState, onPrevious, onPlayPause, onNext, isPlaying)</code></td><td>Previous / play-pause / next; play morphs to pause.</td></tr>
+    <tr><td><code>StepDots(count, current)</code></td><td>Progress through a short flow. Not focusable.</td></tr>
+    <tr><td><code>Modifier.glassInset()</code></td><td>Makes a box look pressed into the glass (e.g. one character of a code).</td></tr>
+    <tr><td><code>Modifier.glassPill(input, selected, focused)</code></td><td>The pill behind a selectable item, for building your own tabs or chips.</td></tr>
+    <tr><td>Icons</td><td><code>CircleIcon.X.Glyph()</code>, <code>MenuIcon</code>, <code>SkipIcon</code>, <code>PlayPauseIcon(morph)</code>, <code>SearchIcon</code>, <code>GearIcon</code>, <code>MicIcon</code>.</td></tr>
+  </table>
+</section>
+
+<section id="loading">
+  <h2>Loading: the departure board</h2>
+  <table class="wrap">
+    <tr><th style="width:30%">Component</th><th>Use</th></tr>
+    <tr><td><code>DepartureBoard(destination, message, accent, style, frame)</code></td><td>A station board showing where you're going and one message. <code>BoardStyle.Flap</code> (split-flap) or <code>Led</code>.</td></tr>
+    <tr><td><code>LoadingBoard(destination, phrases, accent)</code></td><td>The board cycling through loading phrases.</td></tr>
+    <tr><td><code>FlapText</code></td><td>The split-flap text on its own.</td></tr>
+    <tr><td><code>LoadingPhrases</code> <span class="dim">(core/ui/loading)</span></td><td>Where the words come from, per language: inject it rather than hard-coding text.</td></tr>
+  </table>
+</section>
+
+<section id="other">
+  <h2>Other pieces</h2>
+  <table class="wrap">
+    <tr><th style="width:30%">Component</th><th>Use</th></tr>
+    <tr><td><code>RemoteImage(url, contentDescription, contentScale, placeholder)</code></td><td>An image from a URL (avatar, poster), loaded with Glide off the main thread at the size it's drawn. <code>placeholder</code> shows while loading and stays if the URL is null or fails.</td></tr>
+    <tr><td><code>rememberRemoteBitmap(url)</code></td><td>The picture at a URL as an <code>ImageBitmap</code> (null until loaded), for <code>BackgroundImage(poster)</code> or colour sampling. Same Glide caches.</td></tr>
+    <tr><td><code>GlideImage(model, …)</code></td><td>Glide's own composable, available through <code>core/ui/components</code> when you need its full options (needs <code>@OptIn(ExperimentalGlideComposeApi::class)</code>).</td></tr>
+    <tr><td><code>QrCode(data, size)</code></td><td>A QR code, e.g. for a sign-in link.</td></tr>
+    <tr><td><code>TvTextField(value, onValueChange)</code></td><td>Plain large text field (no glass).</td></tr>
+    <tr><td><code>TvPreviewSurface { … }</code></td><td>Wrap previews in it: app typography on a dark surface.</td></tr>
+  </table>
+<pre><code>@Preview(widthDp = 960, heightDp = 540)
+@Composable
+internal fun ServerSelectPreview() {
+    TvPreviewSurface { ServerSelectScreen(state = ServerSelectState(), sink = {}) }
+}</code></pre>
+</section>

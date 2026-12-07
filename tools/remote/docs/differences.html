@@ -1,0 +1,23 @@
+<!-- title: Plex vs Jellyfin -->
+<section id="differences">
+  <h2>Plex vs Jellyfin: every difference</h2>
+  <table>
+    <tr><th style="width:18%">Area</th><th><span class="tag jf">Jellyfin</span></th><th><span class="tag plex">Plex</span></th></tr>
+    <tr><td>Order</td><td>Address, then code (<code>AddressFirst</code>)</td><td>Code, then pick a server (<code>AccountFirst</code>)</td></tr>
+    <tr><td>Finding servers</td><td>LAN broadcast (<code>discover</code>)</td><td>The account's list from plex.tv (<code>accountServers</code>); no LAN discovery</td></tr>
+    <tr><td>Sign-in code</td><td>Quick Connect, 6 characters, approved in the server's web app; must be enabled on the server</td><td>4-character PIN, entered at plex.tv/link</td></tr>
+    <tr><td>QR / link URL</td><td><code>{server}/web/#/quickconnect</code></td><td><code>https://plex.tv/link</code></td></tr>
+    <tr><td>What a sign-in is for</td><td>One server</td><td>The account (all its servers)</td></tr>
+    <tr><td>Tokens</td><td>One per server and user</td><td>Account token for plex.tv; owned servers accept it; shared servers have their own (<code>AccountServer.accessToken</code>)</td></tr>
+    <tr><td>Server address</td><td>What you typed or discovered</td><td>Chosen from the server's connections (local, remote, relay; <code>*.plex.direct</code> https first)</td></tr>
+    <tr><td>Server name</td><td>Public, available before sign-in</td><td>Needs a token; comes from the account's server list</td></tr>
+    <tr><td>Users list</td><td>Users on the server</td><td>Plex Home users on the account (plex.tv)</td></tr>
+    <tr><td>Switching user</td><td>Sign in as them with their <b>password</b></td><td>Home switch with a 4-digit <b>PIN</b> (protected profiles only)</td></tr>
+    <tr><td>Avatars</td><td>Server URL, only when set</td><td>plex.tv URL</td></tr>
+    <tr><td>Artwork URLs</td><td>No token</td><td>Token in the URL; don't log them</td></tr>
+    <tr><td>Library listing</td><td>Filtered to the library's main type</td><td>The section's default listing</td></tr>
+    <tr><td>Search</td><td>Movies, series, episodes, albums</td><td>Whatever the hubs return (filter by <code>type</code>)</td></tr>
+    <tr><td>HDR10 / Dolby Vision</td><td>From the server's video range and DV profile fields</td><td>Read from stream titles; HDR10 is a best guess</td></tr>
+    <tr><td>Still to verify on real servers</td><td><code>#/quickconnect</code> page path across versions</td><td>The 4-character PIN flow end to end, <code>/api/v2/user</code> fields, account id vs Home user id</td></tr>
+  </table>
+</section>

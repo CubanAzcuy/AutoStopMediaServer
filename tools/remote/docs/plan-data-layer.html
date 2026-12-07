@@ -1,0 +1,163 @@
+<!-- title: Data layer: accounts and age-limited content (plan) -->
+<style>
+  .layers { display:grid; gap:10px; max-width:860px; margin:12px 0 18px }
+  .layer { border:1px solid var(--line); border-left:6px solid var(--c, #5fb3ff); border-radius:12px; padding:10px 14px; background:#1b1630 }
+  .layer .head { font-weight:700; margin-bottom:6px }
+  .layer .boxes { display:flex; flex-wrap:wrap; gap:8px }
+  .layer .box { background:#241d3d; border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:13px }
+  .layer .box code { font-size:12.5px }
+  .down { color:var(--dim); text-align:center; font-size:18px; line-height:1 }
+  .tables { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; margin:10px 0 }
+  .table { background:#1b1630; border:1px solid var(--line); border-top:4px solid var(--c, #5fb3ff); border-radius:12px; padding:10px 14px }
+  .table .name { font:700 13.5px ui-monospace, Menlo, monospace; margin-bottom:6px }
+  .table .col { font:12.5px ui-monospace, Menlo, monospace; color:var(--dim) } .table .col b { color:var(--text); font-weight:600 }
+  .flow { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0 16px }
+  .step { background:#1b1630; border:1px solid var(--line); border-left:5px solid var(--c, #5fb3ff); border-radius:10px; padding:8px 12px; font-size:13.5px; max-width:240px }
+  .step b { display:block; margin-bottom:2px }
+  .arrow { color:var(--dim); font-size:20px }
+</style>
+
+<section id="goal">
+  <h2>Goal</h2>
+  <p>Storage becomes plain tables and queries; the rules move into a new <b>data</b> layer of repositories. The session knows whether it's the <b>primary account (the owner)</b> or a <b>sub account</b>. Library content goes through a repository that applies a sub account's age limit, first on the server, then exactly in the app.</p>
+  <div class="note"><b>Status: built (2026-11-20).</b> Kids accounts are now <b>sub accounts</b> with an optional age (All ages: the full app). Migration 8 moves existing ones over and adds per-account favourites and picks. Back from the top of Main goes to Accounts. Common Sense has its own page (Settings → Common Sense).</div>
+</section>
+
+<section id="layers">
+  <h2>Layers</h2>
+  <div class="layers">
+    <div class="layer" style="--c:#9d5cff"><div class="head">Presenters (feature/*)</div>
+      <div class="boxes"><div class="box">Accounts</div><div class="box">Parental controls</div><div class="box">Home, Movies, Shows, Details, Search, Player</div></div></div>
+    <div class="down">↓ inject repositories only</div>
+    <div class="layer" style="--c:#e5a00d"><div class="head">data/* (new): the rules</div>
+      <div class="boxes">
+        <div class="box"><b>data/account</b>: <code>AccountRepository</code>: saved accounts, unlock with a PIN, start a session</div>
+        <div class="box"><b>data/account</b>: <code>SubAccountRepository</code>: the owner's PIN and sub accounts, from the active session; hashes PINs (<code>PinHasher</code>)</div>
+        <div class="box"><b>data/library</b>: <code>LibraryRepository</code>: content for the active session, age limit applied</div>
+      </div></div>
+    <div class="down">↓</div>
+    <div class="layer"><div class="head">Below: dumb</div>
+      <div class="boxes">
+        <div class="box"><b>core/storage</b>: rows in, rows out (no hashing, no rules)</div>
+        <div class="box"><b>sdk/jellyfin, sdk/plex</b>: the servers' calls, plus an optional rating ceiling</div>
+        <div class="box"><b>sdk/session</b>: which account is signed in</div>
+      </div></div>
+  </div>
+</section>
+
+<section id="session">
+  <h2>The session: owner or sub account</h2>
+  <div class="tables">
+    <div class="table" style="--c:#9d5cff"><div class="name">AccountSession (sealed)</div>
+      <div class="col">kind, serverName, server session (address, token, user)</div>
+      <p class="dim">What every session has: the server sign-in is always the owner's.</p></div>
+    <div class="table"><div class="name">PrimaryAccountOwner</div>
+      <div class="col">the saved user who signed in</div>
+      <p class="dim">The full app. Can manage its PIN and sub accounts (<code>SubAccountRepository</code> exists only here).</p></div>
+    <div class="table" style="--c:#7ee2a8"><div class="name">SubAccountSession</div>
+      <div class="col">owner (the parent's sign-in) + <b>subAccount</b>: id, name, maxAge (empty = all)</div>
+      <p class="dim">The simple app (Home only). Content through the age limit.</p></div>
+  </div>
+  <p>Code checks <code>is SubAccountSession</code>, not "is the kids field null". Replaces <code>ActiveSession.kids</code>.</p>
+</section>
+
+<section id="accounts">
+  <h2>data/account</h2>
+  <ul class="notes">
+    <li><b>AccountRepository</b> (app-wide, before sign-in): the Accounts screen's list (servers → users → their sub accounts, which are locked); <code>unlock(account, pin)</code> checks the hash and starts the right session; start-up resumes the last account only when it has no PIN.</li>
+    <li><b>SubAccountRepository</b> (inside an owner's session): reads the active session for the server address and user, so callers pass nothing but what the person typed:
+      <code>setPin(pin)</code>, <code>subAccounts</code> (a flow), <code>addSubAccount(name, pin, maxAge)</code>, <code>setMaxAge(id, age)</code>, <code>remove(id)</code>. Hashes with <code>PinHasher</code> (moved here from storage).</li>
+    <li><b>No parent PIN while signed in:</b> adding a sub account or changing its age doesn't ask for it.</li>
+  </ul>
+  <div class="flow">
+    <div class="step" style="--c:#e5a00d"><b>Add sub account</b>Parental controls</div><span class="arrow">→</span>
+    <div class="step"><b>Name</b></div><span class="arrow">→</span>
+    <div class="step"><b>PIN</b>then again</div><span class="arrow">→</span>
+    <div class="step" style="--c:#7ee2a8"><b>Age limit</b>All ages, or up to 2…17</div>
+  </div>
+</section>
+
+<section id="library">
+  <h2>data/library: content with the age limit</h2>
+  <div class="flow">
+    <div class="step" style="--c:#9d5cff"><b>Presenter asks</b>e.g. 12 random movies</div><span class="arrow">→</span>
+    <div class="step" style="--c:#e5a00d"><b>Server filters</b>ask for ratings up to one step above the age (Jellyfin <code>maxOfficialRating</code>, Plex <code>contentRating</code> list); ask for extra</div><span class="arrow">→</span>
+    <div class="step"><b>App filters exactly</b>your age, else Common Sense, else the rating ≤ the age; nothing unrated</div><span class="arrow">→</span>
+    <div class="step" style="--c:#7ee2a8"><b>Shown</b>trimmed to 12: only what can be opened</div>
+  </div>
+  <p>One step above, because Common Sense can make a title younger than its rating (a PG-13 Common Sense calls 10+): the server lets those through and the app decides.</p>
+  <table class="wrap">
+    <tr><th>Age limit</th><th>Server asked for up to</th></tr>
+    <tr><td>2–3</td><td>TV-Y (4)</td></tr>
+    <tr><td>4</td><td>G / TV-G (5)</td></tr>
+    <tr><td>5–6</td><td>TV-Y7 (7)</td></tr>
+    <tr><td>7–9</td><td>PG / TV-PG (10)</td></tr>
+    <tr><td>10–12</td><td>PG-13 (13)</td></tr>
+    <tr><td>13</td><td>TV-14 (14)</td></tr>
+    <tr><td>14–16</td><td>R / TV-MA (17)</td></tr>
+    <tr><td>17, All ages</td><td>no filter</td></tr>
+  </table>
+  <p class="dim">For the owner, the repository passes straight through (and saves the library for Common Sense, as CachingLibraryApi does now). AgeLimitedLibraryApi in sdk/session goes away.</p>
+</section>
+
+<section id="modules">
+  <h2>Modules</h2>
+  <table class="wrap">
+    <tr><th style="width:32%">Where</th><th>What</th></tr>
+    <tr><td><code>data/account/api</code> · <code>impl</code></td><td>AccountRepository, SubAccountRepository; PinHasher in impl</td></tr>
+    <tr><td><code>data/library/api</code> · <code>impl</code></td><td>LibraryRepository, the age rule, the rating ceilings</td></tr>
+    <tr><td><code>core/storage</code></td><td>AccountLockStore → plain rows (PinRow, SubAccountRow), no hashing or checks</td></tr>
+    <tr><td><code>sdk/session</code></td><td>AccountSession, PrimaryAccountOwner, SubAccountSession</td></tr>
+    <tr><td><code>sdk/jellyfin</code>, <code>sdk/plex</code></td><td>An optional rating ceiling on their list calls</td></tr>
+  </table>
+</section>
+
+<section id="answers">
+  <h2>Answers</h2>
+  <ul class="notes">
+    <li><b>Modules:</b> <code>data/account</code> and <code>data/library</code>, api / impl.</li>
+    <li><b>Presenters:</b> the session's only LibraryApi is the LibraryRepository, so every screen goes through it; details and the player inject it for the picks.</li>
+    <li><b>Changing your PIN:</b> asks for the current one first.</li>
+    <li><b>Plex and unrated titles:</b> Plex is told which ratings to <i>leave out</i> (<code>contentRating!=</code>), so unrated titles still come back and Common Sense, or a review linked by hand, can let them through. Plex's own Common Sense ages aren't read yet: no Plex server is saved to check what it sends.</li>
+    <li><b>All ages:</b> the full app; only age-limited sub accounts get Home only.</li>
+  </ul>
+</section>
+
+<section id="age">
+  <h2>A title's age</h2>
+  <p>The first that says: <b>your own age</b> for the title (Common Sense page → the title → Set the age yourself), then <b>Common Sense</b>, then the <b>rating</b>. None: hidden from age-limited accounts. An episode takes what it lacks from its show.</p>
+  <table class="wrap">
+    <tr><th>Rating</th><th>Age</th></tr>
+    <tr><td>TV-Y</td><td>4</td></tr>
+    <tr><td>G, TV-G</td><td>5</td></tr>
+    <tr><td>TV-Y7</td><td>7</td></tr>
+    <tr><td>PG, TV-PG</td><td>10</td></tr>
+    <tr><td>PG-13</td><td>13</td></tr>
+    <tr><td>TV-14</td><td>14</td></tr>
+    <tr><td>R, TV-MA</td><td>17</td></tr>
+    <tr><td>NC-17</td><td>18</td></tr>
+  </table>
+  <p class="dim">The server is still asked for ratings up to one step above the limit, so a title whose own or Common Sense age is <i>more</i> than a step below its rating (an R set to 10) won't come back from the server.</p>
+</section>
+
+<section id="per-account">
+  <h2>Per account on this TV</h2>
+  <div class="tables">
+    <div class="table" style="--c:#7ee2a8"><div class="name">account_favorite</div>
+      <div class="col"><b>base_url, account_id, item_id</b>, added_at</div>
+      <p class="dim">Favourites for every account (the owner's too): a sub account signs in as its parent, so the server can't keep them apart.</p></div>
+    <div class="table" style="--c:#7ee2a8"><div class="name">item_choice</div>
+      <div class="col"><b>base_url, account_id, item_id</b></div>
+      <div class="col">version_id (quality), audio_id + audio_language, subtitle_id + subtitle_language (none: off)</div>
+      <p class="dim">The last picks for a title, from details or the player; used next time it opens. Ids first, then the same language (another file).</p></div>
+      <div class="table" style="--c:#9d5cff"><div class="name">account_progress</div>
+      <div class="col"><b>base_url, account_id, item_id</b>, position_ms, played, updated_at</div>
+      <p class="dim">A sub account's watching. It signs in as its parent, so the server's resume points are the parent's: a sub account's playback isn't reported to the server; its Continue watching, resume points and watched marks come from here (90% through: watched).</p></div>
+  </div>
+  <p class="dim">account_id: the user's id, or <code>sub:&lt;id&gt;</code> for a sub account. Removing the server clears them all.</p>
+</section>
+
+<section id="common-sense-page">
+  <h2>Common Sense page</h2>
+  <p>Settings → Common Sense: <b>Sync now</b> (with progress), <b>Couldn't find</b> (looked up, no review), then <b>Every title</b> with its age. OK on any title enters (or changes) its review address; it's read in the background and taken whatever its year.</p>
+</section>

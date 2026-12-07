@@ -1,0 +1,6 @@
+-- Version 16 → 17: how this TV draws things (copied from DisplaySetting.sq).
+
+CREATE TABLE display_setting (
+    slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 0),
+    loading_style TEXT NOT NULL
+);

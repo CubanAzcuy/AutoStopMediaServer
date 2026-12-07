@@ -1,0 +1,46 @@
+<!-- title: Database -->
+<section id="tables">
+  <h2>Database tables</h2>
+  <p>SQLDelight, in <code>core/storage/src/main/sqldelight/…/db</code>. The file is <code>looking_glass.db</code>, schema version 2. Foreign keys are on, so deleting a server deletes its users.</p>
+<pre><code>saved_server                                   saved_users
+──────────────────────────────────             ───────────────────────────────────────────
+base_url      TEXT  PK                ◀────────  base_url       TEXT  FK → saved_server ON DELETE CASCADE
+kind          INTEGER (ServerKind)               user_id        TEXT            PK = (base_url, user_id)
+name          TEXT                               user_name      TEXT
+added_at      INTEGER  epoch ms                  user_image_url TEXT  nullable
+last_used_at  INTEGER  epoch ms                  access_token   TEXT
+                                                 last_used_at   INTEGER  epoch ms (indexed)</code></pre>
+  <p class="dim"><code>kind</code> is stored as a fixed code (Jellyfin 0, Plex 1) by <code>ServerKindAdapter</code>, not the enum's position. A user id is only unique within its server, so the key is the pair.</p>
+  <table>
+    <tr><th>Query (.sq)</th><th>Does</th></tr>
+    <tr><td><code>saved_server.upsert</code></td><td>Adds the server, or updates its kind and name, keeping <code>added_at</code> and its users.</td></tr>
+    <tr><td><code>saved_server.selectAll / selectByUrl / selectLastUsed / touch / delete / count</code></td><td></td></tr>
+    <tr><td><code>saved_users.upsert</code></td><td>INSERT OR REPLACE (a new token replaces the old one).</td></tr>
+    <tr><td><code>saved_users.selectLastSession</code></td><td>The most recently used user on any server, joined with its server: what to resume at start.</td></tr>
+    <tr><td><code>saved_users.selectForServer / selectOne / touch / delete</code></td><td></td></tr>
+  </table>
+</section>
+
+<section id="store">
+  <h2>ServerStore (inject this, not the database)</h2>
+  <p>Every call runs off the main thread. The <code>observe…</code> flows re-emit whenever their table changes.</p>
+  <table>
+    <tr><th style="width:46%">Call</th><th>Does</th></tr>
+    <tr><td><code>observeServers(): Flow&lt;List&lt;SavedServer&gt;&gt;</code></td><td>Saved servers, most recently used first.</td></tr>
+    <tr><td><code>servers()</code> · <code>server(baseUrl)</code> · <code>hasServers()</code></td><td>One-off reads.</td></tr>
+    <tr><td><code>saveServer(baseUrl, kind, name)</code></td><td>Add, or update kind and name.</td></tr>
+    <tr><td><code>removeServer(baseUrl)</code></td><td>Also removes its users.</td></tr>
+    <tr><td><code>observeUsers(baseUrl)</code> · <code>users(baseUrl)</code></td><td>That server's users, most recent first.</td></tr>
+    <tr><td><code>saveUser(baseUrl, userId, userName, imageUrl, accessToken)</code></td><td>Stores a sign-in and marks the user and server as used. The server must be saved first, or it throws.</td></tr>
+    <tr><td><code>touchUser(baseUrl, userId)</code></td><td>Marks the user and server as used (switching to them).</td></tr>
+    <tr><td><code>removeUser(baseUrl, userId)</code></td><td>Sign out: forgets the token.</td></tr>
+    <tr><td><code>lastSession(): SavedSession?</code></td><td><code>SavedSession(server, user)</code> for the most recent sign-in, or null.</td></tr>
+  </table>
+  <p><code>SavedServer(baseUrl, kind, name, addedAtMillis, lastUsedAtMillis)</code> · <code>SavedUser(baseUrl, userId, userName, imageUrl?, accessToken, lastUsedAtMillis)</code></p>
+  <div class="note"><b>What to save:</b> <span class="tag plex">Plex</span> save the server's <code>baseUrl</code> and the <b>server session's</b> token from <code>ServerSignIn</code>, never the plex.tv account session. <span class="tag jf">JF</span> the session from <code>checkSignIn</code> is already the server's.</div>
+</section>
+
+<section id="migrations">
+  <h2>Changing the schema</h2>
+  <p>Before release, edit the <code>CREATE TABLE</code> in the <code>.sq</code> file and add the next <code>N.sqm</code> (<code>1.sqm</code> takes version 1 to 2). It drops every table and recreates them in the new shape, as <code>1.sqm</code> does, so installed copies start empty. <code>verifyMigrations</code> is off while migrations just wipe. After release, switch to real <code>ALTER TABLE</code> migrations and snapshots; the steps are in <code>core/storage/build.gradle.kts</code>.</p>
+</section>

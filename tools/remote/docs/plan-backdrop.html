@@ -1,0 +1,131 @@
+<!-- title: Backdrop colours (plan) -->
+<section id="goal">
+  <h2>Goal</h2>
+  <p>The background behind a screen takes the colours of the item in focus: move onto a movie card and the screen fades to that poster's 5×5 colour field, and the glass on top re-tints to match. Any screen can use it (Home, Search, a detail page, ServerSelect), not just Main.</p>
+  <div class="note"><b>Status: plan only.</b> Nothing here is built yet. Pieces marked <span class="tag plan">exists</span> are already in the code.</div>
+</section>
+
+<section id="decisions">
+  <h2>Decisions</h2>
+  <table class="wrap">
+    <tr><th style="width:30%">Question</th><th>Decision</th><th style="width:30%">Why</th></tr>
+    <tr><td>What triggers it?</td><td><b>Focus</b> on a card (<code>onFocusChanged</code>, only when focus <i>arrives</i>).</td><td>Focus is TV's "hover" (Google's immersive-list pattern). Click is too late; visibility says nothing about what the user is on.</td></tr>
+    <tr><td>What do we cache?</td><td>The <b>colours</b> (<code>GlassColors</code>: 25 colours, ~100 bytes) per item, not images.</td><td>An item's colours never change. Refocusing becomes a map lookup: no Glide, no decode.</td></tr>
+    <tr><td>Where does the signal live?</td><td><b>Above the NavDisplay</b> (app-wide), not in Main.</td><td>Other screens need it too.</td></tr>
+    <tr><td>One app background, or one per screen?</td><td><b>Start with one per screen</b> (option B): each screen keeps its own background, but they share the signal, cache and pipeline.</td><td>Small change, screen by screen; <code>hazeState</code> keeps working as today. A single app-wide background (option A) needs <code>LocalHazeState</code> and every screen dropping its own background: possible later.</td></tr>
+    <tr><td>Who owns <code>Backdrop</code>?</td><td>The composition (<code>MainActivity</code>), <b>not Metro</b>.</td><td>It's UI state, like the back stack (AppState is created in composition too). Presenters don't need it.</td></tr>
+    <tr><td>Cache lifetime</td><td>The activity; <b>cleared when the user switches</b>.</td><td>Tiny, UI data. Keeps <code>sdk/session</code> free of <code>core/ui/glass</code>.</td></tr>
+    <tr><td>How fast does it react?</td><td>Wait <b>~200 ms</b> after focus stops moving; a newer focus cancels older work.</td><td>Holding the D-pad passes a dozen cards a second.</td></tr>
+  </table>
+</section>
+
+<section id="flow">
+  <h2>How it flows</h2>
+<pre><code>card gets focus ── Modifier.showsInBackdrop(id, imageUrl) ──▶ backdrop.focused = id
+                                                                    │ (debounce 200 ms, latest wins)
+                                                                    ▼
+                           cache[id]? ── yes ──▶ colours
+                               │ no
+                               ▼
+               loadRemoteBitmap(url, 96×54)   (Glide: disk cache, so no download if a card showed it)
+                               ▼
+                         sampleColors()  → 25 colours ──▶ cache[id] = colours
+                                                                    ▼
+                                    colours.colorField(192×108)  (off the main thread)
+                                                                    ▼
+                                             backdrop.field = the smooth image
+                                                                    ▼
+          each screen's BackdropBackground → BackgroundImage(field) → crossfades, re-tints the glass
+</code></pre>
+  <p class="dim">The screen's content is never recomposed for a colour change: <code>BackgroundImage</code> crossfades only its picture layer and updates <code>LocalGlassColors</code> through <code>ProvideGlassBackground</code>.</p>
+</section>
+
+<section id="pieces">
+  <h2>Where each piece lives</h2>
+  <p>Rule: each module only knows what's below it.</p>
+
+  <h3 id="pieces-glass"><code>core/ui/glass</code>: pure colour / image tools</h3>
+  <table class="wrap">
+    <tr><th style="width:36%">Object</th><th style="width:24%">File</th><th>Notes</th></tr>
+    <tr><td><code>GlassColors</code> (grid, average, isDark)</td><td><code>GlassBackground.kt</code></td><td><span class="tag plan">exists</span> The 25 colours. Already has <code>gridImage()</code>.</td></tr>
+    <tr><td><code>ImageBitmap.sampleColors()</code></td><td><code>ImageTools.kt</code></td><td><span class="tag plan">exists</span> Image → <code>GlassColors</code>.</td></tr>
+    <tr><td><code>GlassColors.colorField(w, h)</code></td><td><code>ImageTools.kt</code></td><td><b>New.</b> Move the smoothing loop out of <code>core/ui/components/glass/Background.kt</code> so it works from cached colours (no image). <code>core/ui/components</code>'s <code>ImageBitmap.colorField()</code> then calls <code>sampleColors().colorField()</code>.</td></tr>
+  </table>
+
+  <h3 id="pieces-ui"><code>core/ui/components</code>: shared UI pieces (has Glide)</h3>
+  <table class="wrap">
+    <tr><th style="width:36%">Object</th><th style="width:24%">File</th><th>Notes</th></tr>
+    <tr><td><code>loadRemoteBitmap(context, url, w, h)</code></td><td><code>RemoteImage.kt</code></td><td><b>New.</b> The Glide code inside <code>rememberRemoteBitmap</code>, as a <code>suspend fun</code> (which <code>rememberRemoteBitmap</code> then calls).</td></tr>
+    <tr><td><code>BackdropColorCache</code></td><td><code>glass/Backdrop.kt</code></td><td><b>New.</b> LRU map <code>id → GlassColors</code> (cap ~500), synchronized.</td></tr>
+    <tr><td><code>Backdrop</code></td><td><code>glass/Backdrop.kt</code></td><td><b>New.</b> Holds the focused item, runs the pipeline (once, for the whole app), exposes <code>field</code>. <code>focus(id, url)</code>, <code>show(…)</code>, <code>clear()</code>.</td></tr>
+    <tr><td><code>LocalBackdrop</code></td><td><code>glass/Backdrop.kt</code></td><td><b>New.</b> <code>staticCompositionLocalOf&lt;Backdrop?&gt; { null }</code>.</td></tr>
+    <tr><td><code>Modifier.showsInBackdrop(id, imageUrl)</code></td><td><code>glass/Backdrop.kt</code></td><td><b>New.</b> On a card: <code>onFocusChanged { if (it.isFocused) backdrop.focus(…) }</code>. Does no work itself.</td></tr>
+    <tr><td><code>BackdropBackground { hazeState -&gt; }</code></td><td><code>glass/Background.kt</code></td><td><b>New.</b> Drop-in for <code>GeometricBackground</code>: one <code>BackgroundImage(backdrop.field ?: geometric)</code>. Must stay <b>one</b> composable (switching between two different backgrounds would rebuild the screen and lose focus).</td></tr>
+  </table>
+
+  <h3 id="pieces-app"><code>androidTvApp</code>: created and wired</h3>
+  <table class="wrap">
+    <tr><th style="width:36%">Object</th><th style="width:24%">Where</th><th>Notes</th></tr>
+    <tr><td>The one <code>Backdrop</code></td><td><code>MainActivity</code></td><td><code>remember { Backdrop(…) }</code>, provided next to <code>LocalPresenterFactory</code>, above <code>AppNavigation</code>. Its pipeline runs in a scope from here.</td></tr>
+    <tr><td>Clear on user switch</td><td><code>MainActivity</code> / <code>AppNavigation</code></td><td>Collect <code>graph.sessions.current</code> → <code>backdrop.clear()</code>. Only the app sees both, so <code>core/ui/components</code> never learns about sessions.</td></tr>
+  </table>
+
+  <h3 id="pieces-screens">Feature screens: use it, don't own it</h3>
+  <table class="wrap">
+    <tr><th style="width:36%">Use</th><th>Where</th></tr>
+    <tr><td><code>Modifier.showsInBackdrop(item.id, item.imageUrl)</code></td><td>Card composables (Home's <code>MediaCard</code> first).</td></tr>
+    <tr><td><code>BackdropBackground { … }</code> instead of <code>GeometricBackground { … }</code></td><td>Each screen that should follow it (Main first).</td></tr>
+    <tr><td><code>backdrop.clear()</code> / <code>backdrop.show(…)</code></td><td>Screens with no cards: Settings clears; a detail page shows its item; ServerSelect could show its server type's palette.</td></tr>
+  </table>
+</section>
+
+<section id="costs">
+  <h2>What each focus costs</h2>
+  <table class="wrap">
+    <tr><th style="width:40%">Case</th><th>Work</th></tr>
+    <tr><td>Scrolling quickly past cards</td><td>Nothing: the debounce and <code>collectLatest</code> drop the in-between ones.</td></tr>
+    <tr><td>Item focused before</td><td>Cache lookup + a 192×108 field (~1 ms, off the main thread).</td></tr>
+    <tr><td>First focus, same URL as the card shows</td><td>A 96×54 decode from Glide's <b>disk cache</b>. No download.</td></tr>
+    <tr><td>First focus, different URL (e.g. backdrop vs poster)</td><td>One small download, then cached.</td></tr>
+    <tr><td>With server colours (later)</td><td>A lookup even the first time: colours arrive with the item list.</td></tr>
+  </table>
+</section>
+
+<section id="gotchas">
+  <h2>Notes and gotchas</h2>
+  <ul class="notes">
+    <li><b>Key the cache by server too.</b> Item ids are only unique per server (Plex's are plain numbers). Use <code>"$baseUrl/$itemId"</code>, or rely on clearing the cache when the user switches.</li>
+    <li><b>Why not <code>GlassBackground.forImage</code>?</b> It already caches colours, but keyed by the <code>ImageBitmap</code> object and only the last 4. <code>rememberRemoteBitmap</code> makes a new object each load, so it would miss. The per-item cache fixes that.</li>
+    <li><b>Ignore focus leaving</b>, or the background flickers between cards.</li>
+    <li><b>Back restores itself</b>: returning to Home re-focuses the last card, which fires <code>onFocusChanged</code> and sets the backdrop again.</li>
+    <li><b>Detail pages</b> set it without focus: <code>backdrop.show(item.id, item.imageUrl)</code> once on open (or from the presenter through state).</li>
+    <li><b>Run the pipeline once</b> (in <code>Backdrop</code>), not in each screen's background: during a transition two screens are on screen, and they should share one decode.</li>
+    <li><b>Existing locals stay.</b> <code>LocalGlassBackground</code> / <code>LocalGlassColors</code> keep flowing <i>down</i> from the background to the glass; <code>LocalBackdrop</code> is the new <i>upward</i> signal from a card to the background.</li>
+  </ul>
+</section>
+
+<section id="later">
+  <h2>Later: colours from the server</h2>
+  <p>Skip the download entirely: the colours come with the item list.</p>
+  <table class="wrap">
+    <tr><th style="width:36%">Object</th><th>Where</th></tr>
+    <tr><td><code>MediaItem.colors</code> (a few ARGB ints)</td><td><code>sdk/api/library/model/MediaItem.kt</code></td></tr>
+    <tr><td>Jellyfin: <code>imageBlurHashes</code> → decode a BlurHash to a small grid</td><td><code>sdk/jellyfin</code>, in <code>JellyfinClient.toMediaItem</code> (a short pure-Kotlin decoder)</td></tr>
+    <tr><td>Plex: <code>UltraBlurColors</code> (four corner colours)</td><td><code>sdk/plex</code>, in <code>PlexClient.toMediaItem</code>; add the field to <code>PlexMetadata</code>. Check which server versions send it.</td></tr>
+    <tr><td>Using them</td><td><code>showsInBackdrop(id, imageUrl, colors = item.colors)</code>: the pipeline puts them in the cache and skips decoding.</td></tr>
+  </table>
+</section>
+
+<section id="steps">
+  <h2>Order to build it</h2>
+  <ol class="flow">
+    <li><code>core/ui/glass</code>: <code>GlassColors.colorField(w, h)</code> (move the loop).</li>
+    <li><code>core/ui/components</code>: <code>loadRemoteBitmap</code> (pull out of <code>rememberRemoteBitmap</code>).</li>
+    <li><code>core/ui/components/glass/Backdrop.kt</code>: <code>BackdropColorCache</code>, <code>Backdrop</code> (with the pipeline), <code>LocalBackdrop</code>, <code>Modifier.showsInBackdrop</code>.</li>
+    <li><code>core/ui/components/glass/Background.kt</code>: <code>BackdropBackground</code>.</li>
+    <li><code>MainActivity</code>: create and provide the <code>Backdrop</code>; clear it on user switch.</li>
+    <li>Main: <code>GeometricBackground</code> → <code>BackdropBackground</code>. Home's <code>MediaCard</code>: add <code>showsInBackdrop</code>.</li>
+    <li>Check on the SHIELD: scroll fast (no flicker), refocus (instant), Back to Home (restores).</li>
+    <li>Later: server colours (<code>MediaItem.colors</code>), then other screens (Search, detail, ServerSelect).</li>
+  </ol>
+</section>

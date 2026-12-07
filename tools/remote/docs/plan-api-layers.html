@@ -1,0 +1,371 @@
+<!-- title: Server API layers (plan) -->
+<style>
+  .legend { display:flex; flex-wrap:wrap; gap:14px; margin:8px 0 14px; font-size:13px; color:var(--dim) }
+  .legend span::before { content:""; display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; background:var(--c) }
+  .chain { display:flex; flex-direction:column; max-width:820px; margin:10px 0 18px }
+  .node { border:1px solid var(--line); border-left:5px solid var(--c); border-radius:12px; background:#1b1630;
+          padding:10px 14px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:4px 16px }
+  .node .name { font-weight:700 } .node .file { font:12px ui-monospace, Menlo, monospace; color:var(--dim) }
+  .node .does { font-size:13.5px; grid-row:span 2 } .node .does code { white-space:normal }
+  .node.thin { opacity:.75 }
+  .arrow { position:relative; height:34px; margin-left:30px; border-left:2px solid var(--dim) }
+  .arrow::after { content:""; position:absolute; left:-7px; bottom:-1px; border:6px solid transparent; border-top:8px solid var(--dim); border-bottom:0 }
+  .arrow span { position:absolute; left:14px; top:7px; font:12px ui-monospace, Menlo, monospace; color:var(--dim); white-space:nowrap }
+  .flag { display:inline-block; font-size:11px; font-weight:700; border-radius:6px; padding:1px 7px; margin:3px 4px 0 0;
+          background:rgba(255,107,107,.15); color:#ff9b9b }
+  .good { background:rgba(110,231,160,.14); color:#7ee2a8 }
+  .side { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px }
+  .side div { border:1px dashed var(--line); border-radius:8px; padding:4px 10px; font-size:12.5px }
+  .doll { border:1.5px solid var(--c); border-radius:14px; padding:10px 14px 14px; margin-top:10px; background:rgba(255,255,255,.025) }
+  .doll > .label { font-weight:700 } .doll > .label small { font-weight:400; color:var(--dim); margin-left:8px }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px } @media (max-width:700px){ .row2 { grid-template-columns:1fr } }
+  .compare { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin:8px 0 16px } @media (max-width:800px){ .compare { grid-template-columns:1fr } }
+  .compare h3 { margin:0 0 4px }
+  .pill { display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-left:5px solid var(--c); border-radius:10px;
+          background:#1b1630; padding:7px 12px; margin-bottom:6px; font-size:13.5px }
+  .pill b { min-width:22px; height:22px; border-radius:50%; background:var(--key); display:inline-grid; place-items:center; font-size:12px }
+  .c-screen { --c:#9d5cff } .c-session { --c:#5fb3ff } .c-server { --c:#aa5cc3 } .c-sdk { --c:#8a8f98 } .c-di { --c:#e5a00d }
+  .files { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin:10px 0 16px }
+  .fcard { background:#1b1630; border:1px solid var(--line); border-top:4px solid #5fb3ff; border-radius:12px; padding:10px 14px }
+  .fcard.bad { border-top-color:#ff8f8f } .fcard.ok { border-top-color:#7ee2a8 } .fcard.gone { opacity:.55; border-top-color:var(--dim) }
+  .fcard .fname { font:600 13px ui-monospace, Menlo, monospace; color:var(--dim); margin-bottom:6px }
+  .fcard .cls { display:inline-block; background:var(--key); border-radius:6px; padding:2px 8px; margin:0 4px 4px 0; font-weight:700; font-size:13.5px }
+  .fcard .cls small { font-weight:400; color:var(--dim) } .fcard p { font-size:13.5px; margin:6px 0 }
+</style>
+<section id="map">
+  <h2>Every class in core/session, and how they connect</h2>
+  <div class="note"><b>Done (2026-11-18): SessionGuard removed.</b> Each server API's <code>run</code> now ends with <code>.onUnauthorized(onUnauthorized)</code>; the session graph passes <code>{ signInManager.rejected(active) }</code>. <code>SessionApis.kt</code> became <code>CachingLibraryApi.kt</code> (only the 6 caching calls) and <code>SwitchingUserApi.kt</code> (only <code>selectUser</code>). The map below still shows the old shape.</div>
+  <p>Two lifetimes: the dashed box lives as long as the app; the blue box is made when someone signs in and thrown away when they leave. Each arrow says what one class does to the next; the red one is the 401 path.</p>
+<svg viewBox="0 0 900 520" style="width:100%;max-width:900px;display:block;margin:12px 0" role="img" aria-label="Classes in core/session and how they connect">
+<style>.t{font:700 14px system-ui;fill:#eee8ff} .s{font:11.5px ui-monospace,Menlo,monospace;fill:#a99cc9} .l{font:11.5px system-ui;fill:#a99cc9} .r{font:600 11.5px system-ui;fill:#ff9b9b} .z{font:600 12px system-ui;fill:#a99cc9;letter-spacing:.06em}</style>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a99cc9"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ff9b9b"/></marker>
+</defs>
+<rect x="8" y="8" width="884" height="112" rx="14" fill="none" stroke="#3a3159" stroke-dasharray="6 5"/>
+<text x="24" y="30" class="z">WHOLE APP (AppScope)</text>
+<rect x="8" y="148" width="884" height="364" rx="14" fill="rgba(95,179,255,.05)" stroke="#5fb3ff" stroke-opacity=".5"/>
+<text x="24" y="168" class="z">ONE SIGNED-IN USER (SessionGraph)</text>
+<rect x="40" y="46" width="220" height="56" rx="10" fill="#1b1630" stroke="#5fb3ff" stroke-width="2"/><text x="150.0" y="70" text-anchor="middle" class="t">SignInManager</text><text x="150.0" y="89" text-anchor="middle" class="s">SignInManager.kt</text>
+<rect x="340" y="46" width="220" height="56" rx="10" fill="#1b1630" stroke="#9d5cff" stroke-width="2"/><text x="450.0" y="70" text-anchor="middle" class="t">Sign-in screens</text><text x="450.0" y="89" text-anchor="middle" class="s">Start, ServerAdd, ServerSelect</text>
+<rect x="640" y="46" width="220" height="56" rx="10" fill="#1b1630" stroke="#e5a00d" stroke-width="2"/><text x="750.0" y="70" text-anchor="middle" class="t">MediaApis</text><text x="750.0" y="89" text-anchor="middle" class="s">:sdk/MediaApis.kt</text>
+<rect x="40" y="190" width="200" height="56" rx="10" fill="#1b1630" stroke="#5fb3ff" stroke-width="2"/><text x="140.0" y="214" text-anchor="middle" class="t">ActiveSession</text><text x="140.0" y="233" text-anchor="middle" class="s">SessionGraph.kt</text>
+<rect x="340" y="190" width="220" height="56" rx="10" fill="#1b1630" stroke="#9d5cff" stroke-width="2"/><text x="450.0" y="214" text-anchor="middle" class="t">Presenters inside Main</text><text x="450.0" y="233" text-anchor="middle" class="s">home, movies, details, player…</text>
+<rect x="640" y="190" width="220" height="56" rx="10" fill="#1b1630" stroke="#e5a00d" stroke-width="2"/><text x="750.0" y="214" text-anchor="middle" class="t">SessionProviders</text><text x="750.0" y="233" text-anchor="middle" class="s">SessionProviders.kt</text>
+<rect x="40" y="300" width="220" height="56" rx="10" fill="#1b1630" stroke="#5fb3ff" stroke-width="2"/><text x="150.0" y="324" text-anchor="middle" class="t">SessionLibraryApi</text><text x="150.0" y="343" text-anchor="middle" class="s">SessionApis.kt</text>
+<rect x="340" y="300" width="220" height="56" rx="10" fill="#1b1630" stroke="#5fb3ff" stroke-width="2"/><text x="450.0" y="324" text-anchor="middle" class="t">ActiveSdk</text><text x="450.0" y="343" text-anchor="middle" class="s">ActiveSdk.kt</text>
+<rect x="640" y="300" width="220" height="56" rx="10" fill="#1b1630" stroke="#5fb3ff" stroke-width="2"/><text x="750.0" y="324" text-anchor="middle" class="t">SessionUserApi</text><text x="750.0" y="343" text-anchor="middle" class="s">SessionApis.kt</text>
+<rect x="40" y="420" width="220" height="56" rx="10" fill="#1b1630" stroke="#5fb3ff" stroke-width="2"/><text x="150.0" y="444" text-anchor="middle" class="t">MediaCache</text><text x="150.0" y="463" text-anchor="middle" class="s">MediaCache.kt</text>
+<rect x="340" y="420" width="220" height="56" rx="10" fill="#1b1630" stroke="#5fb3ff" stroke-width="2"/><text x="450.0" y="444" text-anchor="middle" class="t">SessionGuard</text><text x="450.0" y="463" text-anchor="middle" class="s">SessionApis.kt</text>
+<rect x="640" y="420" width="220" height="56" rx="10" fill="#1b1630" stroke="#5fb3ff" stroke-width="2"/><text x="750.0" y="444" text-anchor="middle" class="t">SearchQuery</text><text x="750.0" y="463" text-anchor="middle" class="s">SearchQuery.kt</text>
+<path d="M338,74 H262" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#ah)"/><text x="274" y="66" class="l">signIn</text>
+<path d="M150,102 V188" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#ah)"/><text x="158" y="140" class="l">makes the graph</text>
+<path d="M750,102 V188" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#ah)"/><text x="758" y="140" class="l">Jellyfin or Plex APIs</text>
+<path d="M200,190 V180 H700 V188" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#ah)"/><text x="420" y="176" class="l">kind + session</text>
+<path d="M450,246 V298" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#ah)"/><text x="458" y="276" class="l">inject</text>
+<path d="M750,246 V298" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#ah)"/><text x="758" y="276" class="l">makes</text>
+<path d="M680,246 V272 H150 V298" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#ah)"/><text x="160" y="266" class="l">makes</text>
+<path d="M340,328 H262" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#ah)"/><text x="278" y="320" class="l">holds</text>
+<path d="M560,328 H638" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#ah)"/><text x="582" y="320" class="l">holds</text>
+<path d="M150,356 V418" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#ah)"/><text x="158" y="394" class="l">fills</text>
+<path d="M230,356 L340,432" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#ah)"/><text x="270" y="386" class="l">every call</text>
+<path d="M670,356 L560,432" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#ah)"/><text x="592" y="386" class="l">every call</text>
+<path d="M450,476 V494 H22 V74 H38" fill="none" stroke="#ff9b9b" stroke-dasharray="5 4" stroke-width="1.6" marker-end="url(#ahr)"/>
+<text x="466" y="498" class="r">a 401 → signInManager.rejected(): the graph is thrown away</text>
+</svg>
+  <h3 id="sessions-class">SignInManager: who starts and ends a user</h3>
+  <p><code>DefaultSignInManager</code> owns the signed-in user's graph. Four places start one, a 401 from any server API ends one, and AppNavigation listens to both flows.</p>
+<svg viewBox="0 0 900 450" style="width:100%;max-width:900px;display:block;margin:12px 0" role="img" aria-label="Who calls SignInManager and what listens to it">
+<style>.t{font:700 14px system-ui;fill:#eee8ff} .s{font:11.5px ui-monospace,Menlo,monospace;fill:#a99cc9} .l{font:11.5px system-ui;fill:#a99cc9} .r{font:600 11.5px system-ui;fill:#ff9b9b} .m{font:12.5px ui-monospace,Menlo,monospace;fill:#eee8ff} .d{font:12px system-ui;fill:#a99cc9}</style>
+<defs>
+<marker id="bh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a99cc9"/></marker>
+<marker id="bhr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ff9b9b"/></marker>
+</defs>
+<rect x="20" y="20" width="230" height="56" rx="10" fill="#1b1630" stroke="#9d5cff" stroke-width="2"/><text x="135.0" y="44" text-anchor="middle" class="t">StartupCheck</text><text x="135.0" y="63" text-anchor="middle" class="s">launch: resume last user</text>
+<rect x="20" y="90" width="230" height="56" rx="10" fill="#1b1630" stroke="#9d5cff" stroke-width="2"/><text x="135.0" y="114" text-anchor="middle" class="t">ServerSelectPresenter</text><text x="135.0" y="133" text-anchor="middle" class="s">picked a saved user</text>
+<rect x="20" y="160" width="230" height="56" rx="10" fill="#1b1630" stroke="#9d5cff" stroke-width="2"/><text x="135.0" y="184" text-anchor="middle" class="t">ServerAddPresenter</text><text x="135.0" y="203" text-anchor="middle" class="s">just signed in</text>
+<rect x="20" y="230" width="230" height="56" rx="10" fill="#1b1630" stroke="#5fb3ff" stroke-width="2"/><text x="135.0" y="254" text-anchor="middle" class="t">SwitchingUserApi.selectUser</text><text x="135.0" y="273" text-anchor="middle" class="s">switched user</text>
+<rect x="20" y="320" width="230" height="56" rx="10" fill="#1b1630" stroke="#5fb3ff" stroke-width="2"/><text x="135.0" y="344" text-anchor="middle" class="t">Server APIs</text><text x="135.0" y="363" text-anchor="middle" class="s">a call got a 401 (onUnauthorized)</text>
+<rect x="330" y="60" width="250" height="250" rx="12" fill="#1b1630" stroke="#5fb3ff" stroke-width="2.5"/>
+<text x="455" y="88" text-anchor="middle" class="t">DefaultSignInManager</text>
+<text x="455" y="106" text-anchor="middle" class="s">one per app</text>
+<text x="346" y="140" class="m">signIn(active)</text><text x="346" y="156" class="d">new SessionGraph → signedIn</text>
+<text x="346" y="184" class="m">signOut()</text><text x="346" y="200" class="d">signedIn = null (nobody calls it yet)</text>
+<text x="346" y="228" class="m">rejected(active)</text><text x="346" y="244" class="d">forget token, sign out, emit kickedOut</text>
+<line x1="346" y1="258" x2="564" y2="258" stroke="#3a3159"/>
+<text x="346" y="278" class="m">signedIn</text><text x="420" y="278" class="d">StateFlow&lt;SessionGraph?&gt;</text>
+<text x="346" y="298" class="m">kickedOut</text><text x="420" y="298" class="d">SharedFlow&lt;baseUrl&gt;</text>
+<path d="M250,48 L328,134" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#bh)"/><text x="270" y="76" class="l">signIn</text>
+<path d="M250,118 L328,136" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#bh)"/>
+<path d="M250,188 L328,138" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#bh)"/>
+<path d="M250,258 L328,140" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#bh)"/>
+<path d="M250,348 L328,226" fill="none" stroke="#ff9b9b" stroke-dasharray="5 4" stroke-width="1.6" marker-end="url(#bhr)"/><text x="262" y="356" class="r">rejected(active)</text>
+<rect x="650" y="230" width="230" height="56" rx="10" fill="#1b1630" stroke="#9d5cff" stroke-width="2"/><text x="765.0" y="254" text-anchor="middle" class="t">AppNavigation</text><text x="765.0" y="273" text-anchor="middle" class="s">shows Main, built from the graph</text>
+<rect x="650" y="320" width="230" height="56" rx="10" fill="#1b1630" stroke="#9d5cff" stroke-width="2"/><text x="765.0" y="344" text-anchor="middle" class="t">AppNavigation</text><text x="765.0" y="363" text-anchor="middle" class="s">goes to ServerSelect(baseUrl)</text>
+<path d="M580,274 L648,260" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#bh)"/><text x="590" y="258" class="l">signedIn</text>
+<path d="M580,294 L648,346" fill="none" stroke="#ff9b9b" stroke-dasharray="5 4" stroke-width="1.6" marker-end="url(#bhr)"/><text x="626" y="304" class="r">kickedOut</text>
+<rect x="330" y="380" width="250" height="56" rx="10" fill="#1b1630" stroke="#e5a00d" stroke-width="2"/><text x="455.0" y="404" text-anchor="middle" class="t">SessionGraph.Factory</text><text x="455.0" y="423" text-anchor="middle" class="s">Metro: createSessionGraph(active)</text>
+<rect x="650" y="60" width="230" height="56" rx="10" fill="#1b1630" stroke="#5fb3ff" stroke-width="2"/><text x="765.0" y="84" text-anchor="middle" class="t">ServerStore</text><text x="765.0" y="103" text-anchor="middle" class="s">removeUser(baseUrl, userId)</text>
+<path d="M420,312 V378" fill="none" stroke="#a99cc9" stroke-width="1.6" marker-end="url(#bh)"/><text x="428" y="352" class="l">signIn makes the graph</text>
+<path d="M580,232 Q620,180 700,118" fill="none" stroke="#ff9b9b" stroke-dasharray="5 4" stroke-width="1.6" marker-end="url(#bhr)"/><text x="612" y="196" class="r">rejected forgets the token</text>
+</svg>
+  <ul class="notes">
+    <li><b>Nobody calls <code>signOut()</code></b>: there's no sign-out yet. Users change by <code>start</code>ing a new one, which replaces the graph.</li>
+    <li><code>expire</code> ignores a 401 from a session that's already gone (a slow request from the previous user).</li>
+    <li><b>Done:</b> the private flows are <code>_signedIn</code> / <code>_kickedOut</code>, matching their public names.</li>
+    <li><b>Done:</b> <code>Sessions</code> is now <code>SignInManager</code>: <code>signedIn</code> (the graph), <code>kickedOut</code> (servers that rejected us), <code>signIn</code> / <code>signOut</code> / <code>rejected</code>.</li>
+  </ul>
+  <h3 id="files-today">What's in each file today</h3>
+  <p class="dim">Red top: the file name doesn't tell you what's inside.</p>
+<div class="files">
+  <div class="fcard"><div class="fname">ActiveSdk.kt</div><div class="cls">ActiveSdk</div><p>The one object presenters inject: every signed-in call (library + users). Has no code: forwards to the two APIs.</p><p class="dim">Used by home, movies, shows, details, player, main, music, search.</p></div>
+  <div class="fcard"><div class="fname">MediaCache.kt</div><div class="cls">MediaCache</div><p>What's been loaded this session (items by id, library pages), so screens can show it at once.</p><p class="dim">Used by home, main, music, search.</p></div>
+  <div class="fcard bad"><div class="fname">SearchQuery.kt</div><div class="cls">SearchQuery</div><p>The text in Main's search box. Nothing to do with sessions; it's here only so it resets per user.</p><span class="flag">belongs to Main</span></div>
+  <div class="fcard bad"><div class="fname">SessionApis.kt</div><div class="cls">SessionGuard</div><div class="cls">SessionLibraryApi</div><div class="cls">SessionUserApi</div><p>The wrappers that add the 401 check (and the cache) around the server's APIs.</p><span class="flag">3 classes, the name says none of them</span></div>
+  <div class="fcard bad"><div class="fname">SessionGraph.kt</div><div class="cls">SessionScope</div><div class="cls">ActiveSession <small>+ ActiveSession(savedServer, savedUser)</small></div><div class="cls">SessionGraph <small>+ Factory</small></div><p>The Metro graph for one user, plus <b>ActiveSession</b> (who's signed in, where), which the screens before sign-in use too.</p><span class="flag">ActiveSession is hidden in here</span></div>
+  <div class="fcard"><div class="fname">SessionProviders.kt</div><div class="cls">SessionProviders</div><p>Metro wiring: builds the session's LibraryApi and UserApi from MediaApis and wraps them.</p></div>
+  <div class="fcard"><div class="fname">SignInManager.kt</div><div class="cls">SignInManager <small>interface</small></div><div class="cls">DefaultSignInManager</div><p>App-wide: starts a SessionGraph on sign-in, ends it, and expires it on a 401.</p><p class="dim">Used by the app, start, serveradd, serverselect.</p></div>
+</div>
+  <h3 id="files-proposed">After the plan below</h3>
+  <p class="dim">One class (or one tight pair) per file, named for it.</p>
+<div class="files">
+  <div class="fcard ok"><div class="fname">SignInManager.kt</div><div class="cls">SignInManager</div><div class="cls">DefaultSignInManager</div><p>Unchanged.</p></div>
+  <div class="fcard ok"><div class="fname">ActiveSession.kt</div><div class="cls">ActiveSession <small>+ from saved</small></div><p>Its own file.</p></div>
+  <div class="fcard ok"><div class="fname">SessionGraph.kt</div><div class="cls">SessionScope</div><div class="cls">SessionGraph</div><p>Only the graph.</p></div>
+  <div class="fcard ok"><div class="fname">ServerClients.kt</div><div class="cls">ServerClients</div><p>Moved in from <code>:sdk</code> (today's MediaApis): the app's Jellyfin and Plex clients; makes a session's APIs with the 401 hook.</p></div>
+  <div class="fcard ok"><div class="fname">SessionProviders.kt</div><div class="cls">SessionProviders</div><p>Two short <code>@Provides</code>, no wrappers.</p></div>
+  <div class="fcard ok"><div class="fname">ActiveSdk.kt</div><div class="cls">ActiveSdk</div><p>Holds <code>active</code>, <code>library</code>, <code>users</code>.</p></div>
+  <div class="fcard ok"><div class="fname">CachingLibraryApi.kt</div><div class="cls">CachingLibraryApi</div><p>Only the 6 calls that cache.</p></div>
+  <div class="fcard ok"><div class="fname">MediaCache.kt</div><div class="cls">MediaCache</div><p>Unchanged.</p></div>
+  <div class="fcard"><div class="fname">SearchQuery.kt → feature/main</div><div class="cls">SearchQuery</div><p>Moves to Main (still per user via <code>SessionScope</code>).</p></div>
+  <div class="fcard gone"><div class="fname">SessionApis.kt</div><p>Deleted: SessionGuard, SessionLibraryApi, SessionUserApi.</p></div>
+</div>
+</section>
+
+<section id="questions">
+  <h2>Questions, answered</h2>
+  <h3 id="q-provider">What is the lambda <code>{ active.session }</code> (SessionProvider)?</h3>
+  <p>A function the API calls before every request to ask "which session am I?". It made sense when the APIs lived for the whole app and the session could change under them. Now every user gets a new graph with new APIs, so the answer never changes. <b>Plan: pass the <code>Session</code> itself.</b></p>
+  <h3 id="q-guard">JellyfinLibraryApi already has the session, so why isn't the guard there?</h3>
+  <p>Because the guard calls <code>SignInManager.rejected</code>, and <code>SignInManager</code> lives in core/session, which server/jellyfin can't import (core/session already depends on it, so that would be a loop). <b>Plan: it should be there, as a plain callback</b>: <code>onUnauthorized: suspend () -&gt; Unit</code>. The server module never needs to know what <code>SignInManager</code> is; the session graph passes <code>{ signInManager.rejected(session) }</code>.</p>
+  <h3 id="q-cache">Does MediaCache call the API? Do we ever read from it?</h3>
+  <p>It sits to the side: it never calls anything; the wrapper writes into it after each call. And <b>nothing reads it.</b> No presenter calls <code>cache.item</code>, <code>cache.libraries</code> or <code>cache.libraryItems</code>. Today it only costs memory.</p>
+  <table class="wrap">
+    <tr><th style="width:30%">Option</th><th>How</th><th style="width:30%">When it's worth it</th></tr>
+    <tr><td><b>A. Delete it</b></td><td>Remove MediaCache and the cache lines in the wrapper.</td><td>Until a screen needs it.</td></tr>
+    <tr><td><b>B. Side cache, presenters read</b></td><td>The API always goes to the server. A presenter shows <code>cache.item(id)</code> at once, then fetches: e.g. Movie details shows the card's title/poster while the full details load.</td><td>When a screen should never open blank.</td></tr>
+    <tr><td><b>C. Read-through</b> (API checks the cache first)</td><td>The API returns the cached copy and skips the server.</td><td>Rarely: you'd show stale watched/resume state. Not recommended.</td></tr>
+  </table>
+  <div class="note"><b>Decision (2026-11-18): keep MediaCache for now.</b> It stays to the side (the plan's <code>CachingLibraryApi</code> keeps filling it); nothing reads it yet.</div>
+  <h3 id="q-graph">What is a "graph"?</h3>
+  <p>Metro's container of objects. Each class says what it needs in its constructor; Metro builds them in the right order. It's called a graph because the "needs" arrows between classes form one. There are two:</p>
+  <div class="files">
+    <div class="fcard"><div class="fname">AppGraph</div><p>Made once when the app starts. Holds app-wide things: <code>SignInManager</code>, <code>ServerStore</code>, <code>MediaApis</code>, sign-in screens' presenters.</p></div>
+    <div class="fcard"><div class="fname">SessionGraph (child of AppGraph)</div><p>Made by <code>signInManager.signIn(…)</code> when someone signs in; thrown away when they leave. Holds that user's APIs and Main's presenters. <code>@SingleIn(SessionScope::class)</code> means "one per signed-in user".</p></div>
+  </div>
+  <h3 id="q-provides">What is <code>fun library(active, apis, guard, cache): LibraryApi</code>?</h3>
+  <p>A recipe, not something our code calls. <code>@Provides</code> tells Metro: "when anything in the session graph asks for a <code>LibraryApi</code>, make it like this". Metro fills the four parameters from the graph itself. After the plan it shrinks to:</p>
+<pre><code>@Provides @SingleIn(SessionScope::class)
+fun library(session: Session, servers: ServerClients, sessions: Sessions): LibraryApi =
+    servers.libraryFor(session, onUnauthorized = { signInManager.rejected(session) })</code></pre>
+  <h3 id="q-active">ActiveSession is weird</h3>
+  <p>Agreed. There are two types for "who's signed in":</p>
+  <div class="files">
+    <div class="fcard bad"><div class="fname">Session (core/network)</div><div class="cls">baseUrl</div><div class="cls">accessToken</div><div class="cls">user</div></div>
+    <div class="fcard bad"><div class="fname">ActiveSession (core/session)</div><div class="cls">kind</div><div class="cls">serverName</div><div class="cls">session: Session</div><p>Session plus two fields, with a name that doesn't say how it differs.</p></div>
+    <div class="fcard ok"><div class="fname">Plan: one Session</div><div class="cls">kind</div><div class="cls">serverName</div><div class="cls">baseUrl</div><div class="cls">accessToken</div><div class="cls">user</div><p>Delete ActiveSession. The graph is started with a <code>Session</code>; <code>Session(savedServer, savedUser)</code> moves to core/storage next to those types.</p></div>
+  </div>
+</section>
+
+<section id="today">
+  <h2>What happens today when a screen calls the server</h2>
+  <p>Follow one call, <code>sdk.similar(itemId, 12)</code> from the movie details presenter, all the way to the network. Every box is a real class or function; each arrow is the call it makes next. Red tags mark what makes it hard to follow.</p>
+  <div class="legend"><span class="c-screen">screen</span><span class="c-session">core/session (signed-in layer)</span><span class="c-server">server/jellyfin (our code)</span><span class="c-sdk">Jellyfin SDK (not ours)</span><span class="c-di">wiring (Metro / :sdk)</span></div>
+  <div class="chain">
+    <div class="node c-screen"><div class="name">MovieDetailsPresenter</div><div class="does">asks for similar movies</div><div class="file">feature/moviedetails</div></div>
+    <div class="arrow"><span>sdk.similar(itemId, 12)</span></div>
+    <div class="node c-session"><div class="name">ActiveSdk</div><div class="does">No code of its own: <code>LibraryApi by library</code> just forwards.<br><span class="flag">extra hop</span></div><div class="file">core/session/ActiveSdk.kt</div></div>
+    <div class="arrow"><span>similar(itemId, 12)</span></div>
+    <div class="node c-session"><div class="name">SessionLibraryApi</div><div class="does"><code>guard.check(server.similar(…))</code> then <code>cache.put(…)</code><div class="side"><div><b>SessionGuard</b>: a 401 ends the session</div><div><b>MediaCache</b>: remembers the items</div></div><br><span class="flag">copied for all 15 calls</span></div><div class="file">core/session/SessionApis.kt</div></div>
+    <div class="arrow"><span>server.similar(itemId, 12)</span></div>
+    <div class="node c-server"><div class="name">JellyfinLibraryApi.similar</div><div class="does"><code>run { s -&gt; … }</code>, a private helper at the bottom of the file<br><span class="flag">one-letter name</span></div><div class="file">server/jellyfin/JellyfinLibraryApi.kt</div></div>
+    <div class="arrow"><span>client.run(sessionProvider, block)</span></div>
+    <div class="node c-server"><div class="name">JellyfinClient.run</div><div class="does">Calls the lambda <code>{ active.session }</code> to get the session, which never changes.<br><span class="flag">lambda for a fixed value</span></div><div class="file">server/jellyfin/JellyfinClient.kt</div></div>
+    <div class="arrow"><span>call(session.baseUrl) { block(session) }</span></div>
+    <div class="node c-server"><div class="name">JellyfinClient.call</div><div class="does">IO thread, try/catch → <code>ApiResult.Content</code> or <code>ApiResult.Error</code></div><div class="file">server/jellyfin/JellyfinClient.kt</div></div>
+    <div class="arrow"><span>block(session), JellyfinClient as hidden receiver</span></div>
+    <div class="node c-server"><div class="name">apiForSession(s)</div><div class="does">Makes a <b>new</b> Jellyfin <code>ApiClient</code> on every call.<br><span class="flag">misleading name</span><span class="flag">new client per call</span></div><div class="file">server/jellyfin/JellyfinClient.kt</div></div>
+    <div class="arrow"><span>.libraryApi.getSimilarItems(…)</span></div>
+    <div class="node c-sdk"><div class="name">Jellyfin SDK libraryApi</div><div class="does">The HTTP request. Its <code>libraryApi</code> is a different "LibraryApi" from ours.<br><span class="flag">name clash</span></div><div class="file">org.jellyfin.sdk</div></div>
+    <div class="arrow"><span>.content.items.mapNotNull { it.toMediaItem(s, null) }</span></div>
+    <div class="node c-server"><div class="name">toMediaItem</div><div class="does">Model conversion, living in a file called "Client".<br><span class="flag">wrong file</span></div><div class="file">server/jellyfin/JellyfinClient.kt</div></div>
+  </div>
+  <p>And who built those layers. Each box wraps the one inside it; Metro makes them when the user signs in:</p>
+  <div class="doll c-session"><div class="label">ActiveSdk<small>core/session · wraps the LibraryApi below (and a UserApi)</small></div>
+    <div class="doll c-session"><div class="label">SessionLibraryApi<small>made by SessionProviders.library(active, apis, guard, cache)</small></div>
+      <div class="row2">
+        <div class="doll c-session"><div class="label">SessionGuard<small>401 → sessions.expire</small></div></div>
+        <div class="doll c-session"><div class="label">MediaCache<small>items by id</small></div></div>
+      </div>
+      <div class="doll c-di"><div class="label">apis.library(active.kind) { active.session }<small>MediaApis, the one file in the :sdk module · when (kind)</small></div>
+        <div class="row2">
+          <div class="doll c-server"><div class="label">JellyfinLibraryApi<small>(jellyfinClient, sessionProvider)</small></div>
+            <div class="doll c-server"><div class="label">JellyfinClient<small>one for the app</small></div></div>
+            <div class="doll c-sdk"><div class="label">SessionProvider<small>the lambda { active.session }</small></div></div>
+          </div>
+          <div class="doll c-server" style="--c:var(--plex)"><div class="label">PlexLibraryApi<small>(plexClient, sessionProvider)</small></div>
+            <div class="doll c-server" style="--c:var(--plex)"><div class="label">PlexClient<small>one for the app</small></div></div>
+            <div class="doll c-sdk"><div class="label">SessionProvider<small>same lambda</small></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<section id="why-confusing">
+  <h2>Why it's confusing</h2>
+  <table class="wrap">
+    <tr><th style="width:28%">Problem</th><th>Where</th><th style="width:34%">Effect</th></tr>
+    <tr><td><b>Seven hops</b> for one request</td><td>ActiveSdk → SessionLibraryApi → JellyfinLibraryApi → private run → JellyfinClient.run → call → block</td><td>You can't read a call top to bottom; each hop lives in a different file (and two different modules).</td></tr>
+    <tr><td><b>Five things called "library api"</b></td><td>our <code>LibraryApi</code> interface, <code>SessionLibraryApi</code>, <code>JellyfinLibraryApi</code>, the Jellyfin SDK's <code>.libraryApi</code>, support/plex's <code>LibraryApi</code> class</td><td>Reading <code>server(s).libraryApi</code> or <code>apiForSession(s).libraryApi</code> you can't tell which one it is.</td></tr>
+    <tr><td><b>A lambda for a value that never changes</b></td><td><code>SessionProvider = () -&gt; Session</code>, passed as <code>{ active.session }</code></td><td>A session graph is thrown away on every user switch, so the session is fixed for the API's whole life. The lambda only adds a hop and a type alias.</td></tr>
+    <tr><td><b>Hidden receiver + one-letter name</b></td><td><code>run { s -&gt; apiForSession(s).… }</code>: <code>apiForSession</code> and <code>toMediaItem</code> come from <code>JellyfinClient</code> silently</td><td>Nothing on the line says where <code>apiForSession</code> comes from, and <code>s</code> says nothing.</td></tr>
+    <tr><td><b>A new SDK client every call</b></td><td><code>apiForSession(session)</code> → <code>jellyfin.createApi(…)</code></td><td>The name says "for session" but it's "make a client"; it should be made once per session.</td></tr>
+    <tr><td><b>The guard is hand-copied 15 times</b></td><td><code>SessionLibraryApi</code> / <code>SessionUserApi</code>: every method is <code>guard.check(server.x(…))</code></td><td>Every new API method needs a matching line here, plus the fakes. Forget one and a 401 doesn't end the session.</td></tr>
+    <tr><td><b>Three ways to inject the same thing</b></td><td><code>ActiveSdk</code>, <code>LibraryApi</code>, <code>UserApi</code></td><td>Presenters mix them; the docs say "either".</td></tr>
+    <tr><td><b>Files hold the wrong things</b></td><td><code>JellyfinClient.kt</code> (259 lines): SDK setup + error mapping + every model conversion. <code>PlexClient.kt</code>: the same. <code>SessionApis.kt</code> holds <code>SessionGuard</code> too. The <code>:sdk</code> module is one file.</td><td>"Where does BaseItemDto become a MediaItem?" answer: in a file called Client.</td></tr>
+  </table>
+</section>
+
+<section id="proposal">
+  <h2>Proposal: one connection per session, guard inside it</h2>
+  <p>The idea: the thing that already sees every request (<code>JellyfinClient.call</code>) also handles the 401. Make it once per session, holding the session and the SDK client. Then the session wrappers and the provider lambda go away.</p>
+  <div class="legend"><span class="c-screen">screen</span><span class="c-session">core/session (signed-in layer)</span><span class="c-server">server/jellyfin (our code)</span><span class="c-sdk">Jellyfin SDK (not ours)</span><span class="c-di">wiring (Metro / :sdk)</span></div>
+  <div class="compare">
+    <div><h3>Today: 7 hops</h3>
+      <div class="pill c-session"><b>1</b>ActiveSdk</div>
+      <div class="pill c-session"><b>2</b>SessionLibraryApi + SessionGuard</div>
+      <div class="pill c-server"><b>3</b>JellyfinLibraryApi</div>
+      <div class="pill c-server"><b>4</b>private run { s -&gt; }</div>
+      <div class="pill c-server"><b>5</b>JellyfinClient.run + SessionProvider</div>
+      <div class="pill c-server"><b>6</b>JellyfinClient.call</div>
+      <div class="pill c-server"><b>7</b>apiForSession (new client)</div>
+    </div>
+    <div><h3>Proposed: 2 hops</h3>
+      <div class="pill c-server"><b>1</b>JellyfinLibraryApi(connection)</div>
+      <div class="pill c-server"><b>2</b>JellyfinConnection.request: IO, errors, 401</div>
+      <p class="dim" style="margin-top:10px">ActiveSdk just holds the APIs (<code>sdk.library</code>), so it isn't a hop. The cache only wraps the 6 calls that cache.</p>
+    </div>
+  </div>
+  <div class="chain">
+    <div class="node c-screen"><div class="name">MovieDetailsPresenter</div><div class="does">asks for similar movies</div><div class="file">feature/moviedetails</div></div>
+    <div class="arrow"><span>sdk.library.similar(itemId, 12)</span></div>
+    <div class="node c-server"><div class="name">JellyfinLibraryApi(connection)</div><div class="does"><code>connection.request { server -&gt; server.libraryApi.getSimilarItems(…) }</code></div><div class="file">server/jellyfin/JellyfinLibraryApi.kt</div></div>
+    <div class="arrow"><span>request { … }</span></div>
+    <div class="node c-server"><div class="name">JellyfinConnection</div><div class="does">One per session: holds the session and the SDK client (made <b>once</b>). IO thread, errors → <code>ApiResult</code>, 401 → <code>onUnauthorized()</code>.<br><span class="flag good">guard in one place</span><span class="flag good">no lambda</span></div><div class="file">server/jellyfin/JellyfinConnection.kt</div></div>
+    <div class="arrow"><span>server.libraryApi.getSimilarItems(…)</span></div>
+    <div class="node c-sdk"><div class="name">Jellyfin SDK libraryApi</div><div class="does">The HTTP request.</div><div class="file">org.jellyfin.sdk</div></div>
+  </div>
+
+  <p>The same call, written out:</p>
+<pre><code>// server/jellyfin/JellyfinLibraryApi.kt
+class JellyfinLibraryApi(private val connection: JellyfinConnection) : LibraryApi {
+
+    override suspend fun similar(itemId: String, limit: Int): ApiResult&lt;List&lt;MediaItem&gt;&gt; =
+        connection.request { server ->
+            server.libraryApi.getSimilarItems(
+                itemId = itemId.toUUID(),
+                userId = connection.userId,
+                limit = limit,
+                fields = LIST_FIELDS,
+            ).content.items.mapNotNull { item -> item.toMediaItem(connection.session, libraryId = null) }
+        }
+}
+
+// server/jellyfin/JellyfinConnection.kt
+/** One signed-in session on one Jellyfin server: its SDK client, made once, and how requests run. */
+class JellyfinConnection(
+    val session: Session,
+    private val sdkClient: ApiClient,
+    private val onUnauthorized: suspend () -> Unit,
+) {
+    val userId: UUID? = session.userId?.toUUID()
+
+    /** [block] on the IO threads; a failure becomes an ApiError, and a 401 ends the session. */
+    suspend fun &lt;T&gt; request(block: suspend (server: ApiClient) -> T): ApiResult&lt;T&gt; {
+        val result = callCatching(session.baseUrl) { block(sdkClient) }
+        if (result.errorOrNull() is ApiError.Unauthorized) onUnauthorized()
+        return result
+    }
+}</code></pre>
+  <p>Built once, in the session graph, with names that say what they are:</p>
+<pre><code>// core/session/SessionProviders.kt
+@Provides @SingleIn(SessionScope::class)
+fun library(active: ActiveSession, servers: ServerClients, sessions: Sessions): LibraryApi =
+    servers.libraryFor(active.kind, active.session, onUnauthorized = { signInManager.rejected(active) })</code></pre>
+  <h3 id="what-goes">What goes away</h3>
+  <ul class="notes">
+    <li><code>SessionLibraryApi</code>, <code>SessionUserApi</code>, <code>SessionGuard</code>: the guard is in the connection, once.</li>
+    <li><code>SessionProvider</code> (the lambda type) and every <code>{ active.session }</code>.</li>
+    <li>The private <code>run { s -&gt; }</code> helper at the bottom of each API class, and <code>apiForSession</code>.</li>
+    <li>Hidden receivers: <code>toMediaItem</code> becomes a plain top-level function in its own file, imported like anything else.</li>
+  </ul>
+  <h3 id="cache">The cache</h3>
+  <p><code>MediaCache</code> is filled today by <code>SessionLibraryApi</code>. Keep that, but only for the calls that fill it, using Kotlin delegation so nothing else needs a line:</p>
+<pre><code>/** The session's LibraryApi, remembering what it loads in [cache]. Everything else passes straight through. */
+internal class CachingLibraryApi(private val server: LibraryApi, private val cache: MediaCache) : LibraryApi by server {
+    override suspend fun fetchAll(type: LibraryType) = server.fetchAll(type).also { result -> result.contentOrNull()?.let(cache::put) }
+    override suspend fun search(query: String) = …   // the 6 calls that cache, nothing else
+}</code></pre>
+  <h3 id="one-entry">One thing to inject</h3>
+  <p><code>ActiveSdk</code> stops pretending to be both APIs; it <b>holds</b> them, so a call says which one it is:</p>
+<pre><code>class ActiveSdk(val active: ActiveSession, val library: LibraryApi, val users: UserApi)
+
+sdk.library.fetchAll(LibraryType.MOVIES)
+sdk.users.currentUser()</code></pre>
+  <p class="dim">Presenters inject <code>ActiveSdk</code> only. Tests build one with fakes: <code>ActiveSdk(active, FakeLibrary(…), FakeUsers())</code>.</p>
+</section>
+
+<section id="files">
+  <h2>File layout</h2>
+  <table class="wrap">
+    <tr><th style="width:36%">Today</th><th>Proposed</th></tr>
+    <tr><td><code>core/network</code>: interfaces, models, ApiResult, ApiError, Ids, HTTP client</td><td>Same contents, renamed <b><code>core/api</code></b> (it's the contract, not networking), packages <code>api.library</code>, <code>api.user</code>, <code>api.server</code>, <code>api.model</code>.</td></tr>
+    <tr><td><code>sdk/MediaApis.kt</code>: the only file in its module</td><td>Becomes <code>ServerClients</code> (the app-wide Jellyfin + Plex clients and "make the APIs for this kind"). Moves into <code>core/session</code>; the <code>:sdk</code> module is deleted.</td></tr>
+    <tr><td><code>core/session/SessionApis.kt</code>: guard + 2 wrappers</td><td>Only <code>CachingLibraryApi.kt</code> remains.</td></tr>
+    <tr><td><code>server/jellyfin/JellyfinClient.kt</code> (SDK setup, errors, all conversions)</td><td>One file per job:
+      <br><code>JellyfinClient.kt</code>: the SDK instance, makes connections
+      <br><code>JellyfinConnection.kt</code>: one session; <code>request</code>
+      <br><code>JellyfinErrors.kt</code>: exception → ApiError
+      <br><code>JellyfinMediaItems.kt</code>: BaseItemDto → MediaItem, Extra, Artwork, BlurHash
+      <br><code>JellyfinUsers.kt</code>: UserDto → UserProfile
+      <br><code>JellyfinStreams.kt</code>: today's JellyfinVersions + device profile
+      <br>then <code>JellyfinLibraryApi</code>, <code>JellyfinUserApi</code>, <code>JellyfinServerApi</code></td></tr>
+    <tr><td><code>server/plex/PlexClient.kt</code> (same mix)</td><td>Same split: <code>PlexConnection</code>, <code>PlexErrors</code>, <code>PlexMediaItems</code>, <code>PlexUsers</code>, <code>PlexStreams</code>.</td></tr>
+    <tr><td><code>support/plex</code>: our raw Plex HTTP client; its classes are named <code>LibraryApi</code>, <code>UserApi</code>…</td><td>Renamed <code>PlexLibraryEndpoints</code>, <code>PlexUserEndpoints</code>… so they never clash with our interfaces. (It's our Plex "SDK", the twin of the Jellyfin SDK.)</td></tr>
+  </table>
+</section>
+
+<section id="naming">
+  <h2>Naming rules that come with it</h2>
+  <ul class="notes">
+    <li>No one-letter names: <code>session</code>, <code>server</code>, <code>item</code>, <code>result</code>, never <code>s</code>, <code>it</code> in anything longer than one short line.</li>
+    <li>A name says what it is: <code>sdkClient</code> (Jellyfin's ApiClient), <code>connection</code> (one session), <code>ServerClients</code> (both servers' clients).</li>
+    <li>"Api" is only for our interfaces and their implementations; the raw clients' pieces are "Endpoints".</li>
+  </ul>
+</section>
+
+<section id="steps">
+  <h2>Steps (each one builds and passes on its own)</h2>
+  <table class="wrap">
+    <tr><th style="width:5%">#</th><th>Step</th><th style="width:30%">Touches</th></tr>
+    <tr><td>1</td><td>Split <code>JellyfinClient.kt</code> / <code>PlexClient.kt</code> into the files above; conversions become top-level functions. No behaviour change.</td><td>server/jellyfin, server/plex</td></tr>
+    <tr><td>2</td><td>Add <code>JellyfinConnection</code> / <code>PlexConnection</code>; API classes take a connection; delete <code>run</code>, <code>apiForSession</code>, <code>SessionProvider</code>.</td><td>server/*, MediaApis</td></tr>
+    <tr><td>3</td><td>401 handling moves into the connection; delete <code>SessionGuard</code>, <code>SessionLibraryApi</code>, <code>SessionUserApi</code>; add <code>CachingLibraryApi</code>.</td><td>core/session + its test</td></tr>
+    <tr><td>4</td><td><code>ActiveSdk</code> holds <code>library</code> / <code>users</code>; presenters call <code>sdk.library.…</code>; fakes simplify.</td><td>every feature presenter + tests</td></tr>
+    <tr><td>5</td><td>Move <code>MediaApis</code> into core/session as <code>ServerClients</code>; delete <code>:sdk</code>. Rename <code>core/network</code> → <code>core/api</code>; rename support/plex classes.</td><td>gradle files, imports</td></tr>
+  </table>
+  <div class="note"><b>Status: plan only.</b> Nothing here is built. Open questions: is <code>sdk.library.x()</code> better than today's <code>sdk.x()</code> for you? And keep <code>core/network</code>'s name, or rename it to <code>core/api</code>?</div>
+</section>

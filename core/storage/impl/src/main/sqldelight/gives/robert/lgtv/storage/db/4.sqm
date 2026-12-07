@@ -1,0 +1,4 @@
+-- Version 4 → 5: forgets every "looked up, not found" mark again. The first full sync marked
+-- titles not found when their reviews were still arriving, or whose year Common Sense gives
+-- differently (US releases); matching now allows for both, so they're asked about again.
+DELETE FROM library_item_common_sense WHERE review_url IS NULL;

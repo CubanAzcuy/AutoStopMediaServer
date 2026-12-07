@@ -1,0 +1,37 @@
+-- Signed-in users, per server. A user id is only unique within its server, so the key is both.
+CREATE TABLE saved_users (
+    base_url TEXT NOT NULL REFERENCES saved_server(base_url) ON DELETE CASCADE,
+    user_id TEXT NOT NULL,
+    user_name TEXT NOT NULL,
+    user_image_url TEXT,                  -- avatar, ready to load; null if none
+    access_token TEXT NOT NULL,
+    last_used_at INTEGER NOT NULL,        -- epoch millis
+    PRIMARY KEY (base_url, user_id)
+);
+
+CREATE INDEX saved_users_last_used ON saved_users(last_used_at);
+
+selectForServer:
+SELECT * FROM saved_users WHERE base_url = ? ORDER BY last_used_at DESC;
+
+selectOne:
+SELECT * FROM saved_users WHERE base_url = ? AND user_id = ?;
+
+-- The most recent sign-in on any server, with its server: what to resume on start.
+selectLastSession:
+SELECT saved_users.*, saved_server.kind, saved_server.name
+FROM saved_users
+JOIN saved_server ON saved_server.base_url = saved_users.base_url
+ORDER BY saved_users.last_used_at DESC
+LIMIT 1;
+
+-- Every column is given, so replacing the row is safe.
+upsert:
+INSERT OR REPLACE INTO saved_users (base_url, user_id, user_name, user_image_url, access_token, last_used_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+touch:
+UPDATE saved_users SET last_used_at = ? WHERE base_url = ? AND user_id = ?;
+
+delete:
+DELETE FROM saved_users WHERE base_url = ? AND user_id = ?;

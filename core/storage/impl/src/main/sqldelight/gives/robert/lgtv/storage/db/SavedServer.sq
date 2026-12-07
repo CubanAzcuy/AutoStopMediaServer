@@ -1,0 +1,36 @@
+import gives.robert.lgtv.sdk.api.server.ServerKind;
+
+-- Servers the user has added. One row per server address.
+CREATE TABLE saved_server (
+    base_url TEXT NOT NULL PRIMARY KEY,
+    kind INTEGER AS ServerKind NOT NULL,  -- stored as a fixed code, see ServerKindAdapter
+    name TEXT NOT NULL,
+    added_at INTEGER NOT NULL,            -- epoch millis
+    last_used_at INTEGER NOT NULL         -- epoch millis
+);
+
+selectAll:
+SELECT * FROM saved_server ORDER BY last_used_at DESC;
+
+selectByUrl:
+SELECT * FROM saved_server WHERE base_url = ?;
+
+selectLastUsed:
+SELECT * FROM saved_server ORDER BY last_used_at DESC LIMIT 1;
+
+-- Adds a server, or updates its kind/name if it's already saved (keeping added_at and its users).
+upsert {
+    UPDATE saved_server SET kind = :kind, name = :name, last_used_at = :now WHERE base_url = :base_url;
+    INSERT OR IGNORE INTO saved_server (base_url, kind, name, added_at, last_used_at)
+    VALUES (:base_url, :kind, :name, :now, :now);
+}
+
+touch:
+UPDATE saved_server SET last_used_at = ? WHERE base_url = ?;
+
+-- Also deletes the server's users (ON DELETE CASCADE).
+delete:
+DELETE FROM saved_server WHERE base_url = ?;
+
+count:
+SELECT count(*) FROM saved_server;

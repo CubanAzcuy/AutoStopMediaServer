@@ -1,0 +1,7 @@
+-- Version 11 → 12: sub account modes, and each saved title's length (copied from AccountLock.sq
+-- and LibraryItem.sq). Existing sub accounts: All ages becomes full, an age limit limited.
+
+ALTER TABLE sub_account ADD COLUMN mode TEXT NOT NULL DEFAULT 'limited';
+UPDATE sub_account SET mode = 'full' WHERE max_age IS NULL;
+
+ALTER TABLE library_item ADD COLUMN runtime_ms INTEGER;

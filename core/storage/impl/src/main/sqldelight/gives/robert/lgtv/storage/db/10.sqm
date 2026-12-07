@@ -1,0 +1,11 @@
+-- Version 10 → 11: a sub account's watch progress (copied from AccountItem.sq).
+
+CREATE TABLE account_progress (
+    base_url TEXT NOT NULL,
+    account_id TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    position_ms INTEGER NOT NULL,       -- where it stopped; 0 when watched or not started
+    played INTEGER NOT NULL,            -- 1: watched to the end
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (base_url, account_id, item_id)
+);
