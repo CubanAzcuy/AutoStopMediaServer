@@ -1,0 +1,11 @@
+-- Version 17 → 18: each account's Trakt sign-in (copied from TraktLink.sq).
+
+CREATE TABLE trakt_link (
+    base_url TEXT NOT NULL,
+    account_id TEXT NOT NULL,
+    username TEXT NOT NULL,
+    access_token TEXT NOT NULL,
+    refresh_token TEXT NOT NULL,
+    expires_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (base_url, account_id)
+);

@@ -1,0 +1,22 @@
+# Gradle / Kotlin
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+**/build/
+*.class
+.kotlin/
+
+# Local machine config (sdk.dir etc.)
+local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+
+# macOS
+.DS_Store
+
+# Native (CMake) build files
+.cxx/

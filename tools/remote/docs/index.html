@@ -1,0 +1,27 @@
+<!-- title: Overview -->
+<section id="start">
+  <h2>Looking Glass docs</h2>
+  <p>How the app is put together and how to use its pieces. Each page stands on its own; the sidebar lists the sections of the page you're on.</p>
+  <p class="dim">These pages are hand-written: when code changes, the page about it may lag. Code comments are the source of truth.</p>
+</section>
+
+<section id="guide">
+  <h2>Guide</h2>
+  <div class="pages">
+    <a href="/docs/architecture"><div class="card"><h4>Architecture</h4><p class="dim">Modules, what depends on what, and how one screen flows from tap to pixels.</p></div></a>
+    <a href="/docs/presenters"><div class="card"><h4>Presenters</h4><p class="dim">StatefulPresenter: Internal state, events, work, watchers, launchOnce, retention, tests.</p></div></a>
+    <a href="/docs/navigation"><div class="card"><h4>Navigation</h4><p class="dim">Navigator, push vs goTo, the Main shell and its own stack, deep links to a tab.</p></div></a>
+    <a href="/docs/sessions"><div class="card"><h4>Sessions</h4><p class="dim">The signed-in user's scope: LibraryApi, UserApi, MediaCache, what happens on a 401.</p></div></a>
+    <a href="/docs/components"><div class="card"><h4>UI components</h4><p class="dim">core/ui/components: scaffold and bars, backgrounds, glass controls, loading boards, previews.</p></div></a>
+  </div>
+</section>
+
+<section id="data">
+  <h2>Data</h2>
+  <div class="pages">
+    <a href="/docs/sdk"><div class="card"><h4>SDK</h4><p class="dim">ServerApi, UserApi, LibraryApi, adding a server, models, errors.</p></div></a>
+    <a href="/docs/compatibility"><div class="card"><h4>SDK compatibility</h4><p class="dim">Every call, by area, with Jellyfin / Plex support.</p></div></a>
+    <a href="/docs/database"><div class="card"><h4>Database</h4><p class="dim">Tables, ServerStore, migrations.</p></div></a>
+    <a href="/docs/differences"><div class="card"><h4>Plex vs Jellyfin</h4><p class="dim">Everything that behaves differently between the two.</p></div></a>
+  </div>
+</section>

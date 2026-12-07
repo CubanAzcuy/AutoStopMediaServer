@@ -1,0 +1,88 @@
+-- Each user's movies and shows, as last loaded from their server (Movies / Shows, or a sync).
+-- Enough to look a title up (Common Sense) and show it. Goes with the user (ON DELETE CASCADE).
+CREATE TABLE library_item (
+    base_url TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    item_id TEXT NOT NULL,              -- the server's id
+    kind TEXT NOT NULL,                 -- 'movie' or 'show'
+    title TEXT NOT NULL,
+    sort_name TEXT NOT NULL,
+    year INTEGER,
+    overview TEXT,
+    genres TEXT NOT NULL,               -- '|' between genres; '' for none
+    official_rating TEXT,
+    poster_url TEXT,
+    updated_at INTEGER NOT NULL,        -- epoch millis of the load that last saw it
+    runtime_ms INTEGER,                 -- its length (timed sub accounts only show what fits)
+    PRIMARY KEY (base_url, user_id, item_id),
+    FOREIGN KEY (base_url, user_id) REFERENCES saved_users(base_url, user_id) ON DELETE CASCADE
+);
+
+upsert:
+INSERT OR REPLACE INTO library_item
+(base_url, user_id, item_id, kind, title, sort_name, year, overview, genres, official_rating, poster_url, updated_at, runtime_ms)
+VALUES ?;
+
+-- After a load: what it didn't see is gone from the server.
+deleteNotSeenSince:
+DELETE FROM library_item WHERE base_url = ? AND user_id = ? AND kind = ? AND updated_at < ?;
+
+-- Titles never looked up on Common Sense (no link row, not even "not found").
+selectNotLookedUp:
+SELECT library_item.* FROM library_item
+LEFT JOIN library_item_common_sense AS link
+    ON link.base_url = library_item.base_url AND link.item_id = library_item.item_id
+WHERE library_item.base_url = ? AND library_item.user_id = ? AND link.item_id IS NULL
+ORDER BY library_item.sort_name;
+
+-- Each of the owner's titles' length, where the server gave one.
+selectRuntimes:
+SELECT item_id, runtime_ms FROM library_item WHERE base_url = ? AND user_id = ? AND runtime_ms IS NOT NULL;
+
+selectOne:
+SELECT * FROM library_item WHERE base_url = ? AND user_id = ? AND item_id = ?;
+
+-- What says how old a viewer should be, for each of the owner's titles: its rating, the age from
+-- its Common Sense review, and the age set by hand (each null: none).
+selectAgeFacts:
+SELECT library_item.item_id, library_item.official_rating, common_sense_review.age_recommendation, own.age AS own_age
+FROM library_item
+LEFT JOIN library_item_common_sense AS link
+    ON link.base_url = library_item.base_url AND link.item_id = library_item.item_id
+LEFT JOIN common_sense_review ON common_sense_review.url = link.review_url
+LEFT JOIN item_own_age AS own
+    ON own.base_url = library_item.base_url AND own.item_id = library_item.item_id
+WHERE library_item.base_url = ? AND library_item.user_id = ?;
+
+-- Every title of the owner's with where it stands on Common Sense: looked_up 0 (never asked),
+-- else its review's page and age (both NULL: looked up, not found); and any age set by hand.
+-- For the Common Sense page.
+selectRatings:
+SELECT library_item.*, (link.item_id IS NOT NULL) AS looked_up, link.review_url, common_sense_review.age_recommendation, own.age AS own_age
+FROM library_item
+LEFT JOIN library_item_common_sense AS link
+    ON link.base_url = library_item.base_url AND link.item_id = library_item.item_id
+LEFT JOIN common_sense_review ON common_sense_review.url = link.review_url
+LEFT JOIN item_own_age AS own
+    ON own.base_url = library_item.base_url AND own.item_id = library_item.item_id
+WHERE library_item.base_url = ? AND library_item.user_id = ?
+ORDER BY library_item.sort_name;
+
+-- An age set by hand for a title (per server, like its Common Sense link): when you disagree with
+-- Common Sense and the rating, it's the one the age limits use.
+CREATE TABLE item_own_age (
+    base_url TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    age INTEGER NOT NULL,
+    set_at INTEGER NOT NULL,
+    PRIMARY KEY (base_url, item_id)
+);
+
+setOwnAge:
+INSERT OR REPLACE INTO item_own_age (base_url, item_id, age, set_at) VALUES (?, ?, ?, ?);
+
+selectOwnAge:
+SELECT age FROM item_own_age WHERE base_url = ? AND item_id = ?;
+
+clearOwnAge:
+DELETE FROM item_own_age WHERE base_url = ? AND item_id = ?;

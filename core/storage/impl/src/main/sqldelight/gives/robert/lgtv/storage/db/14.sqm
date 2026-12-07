@@ -1,0 +1,15 @@
+-- Version 14 → 15: "bad ending" reports from the player (copied from EndingReport.sq).
+
+CREATE TABLE ending_report (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    base_url TEXT NOT NULL,
+    account_id TEXT NOT NULL,
+    account_name TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    file_path TEXT,
+    position_ms INTEGER NOT NULL,
+    runtime_ms INTEGER,
+    reported_at INTEGER NOT NULL,
+    sent_at INTEGER
+);

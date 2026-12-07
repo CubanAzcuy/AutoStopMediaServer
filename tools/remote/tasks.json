@@ -1,0 +1,359 @@
+[
+  {
+    "id": "49e84f70-87b8-4701-b3be-dedebc3dec09",
+    "title": "Card style: VHS spine",
+    "notes": "Poster image at the top; the title running top to bottom along the spine; rating and HDR / format (4K, DV, HDR10) at the bottom. Reference: the Disney VHS spine shelf. Might not work at TV distance: prototype first and see how it reads. Component built: VhsSpine in core/ui/badge (title art down the spine, picture window, rating, VHS mark, cassette foot); see Component tests → VHS spines. Still to do: use it as a card style.",
+    "tag": "cards",
+    "status": "todo"
+  },
+  {
+    "id": "86692db8-ee19-478b-b1f6-fe70b6da5cf3",
+    "title": "Card style: poster",
+    "notes": "Just the poster image.",
+    "tag": "cards",
+    "status": "todo"
+  },
+  {
+    "id": "7a9a05e6-a56e-4e9d-810b-d3cdf1b79cc1",
+    "title": "Card style: expanded",
+    "notes": "Wider when it's the focused item (grows from poster width to the wide/backdrop image).",
+    "tag": "cards",
+    "status": "todo"
+  },
+  {
+    "id": "a31ada36-f451-43a2-aa64-f502c7aaf631",
+    "title": "Card style: header / key (Home only)",
+    "notes": "Same wide image as the expanded card, as Home's header. Starts playing a trailer when it's a movie. Cycles through the last 5 recent items (decide: recently added or recently watched).",
+    "tag": "cards",
+    "status": "todo"
+  },
+  {
+    "id": "eeb4fbc3-9620-41d9-ada3-37f5d6f078f0",
+    "title": "MediaItem fields the cards need",
+    "notes": "Rating (community/critic), HDR/format flags for the spine, a wide backdrop/thumb URL for expanded + header, a trailer URL for the header, watch progress for Continue watching. Jellyfin and Plex both.",
+    "tag": "api",
+    "status": "todo"
+  },
+  {
+    "id": "39c593fd-91b5-405f-ab3e-d697a5278a86",
+    "title": "Header source: last 5 recent",
+    "notes": "A call (or ShelfKey) for the header's 5 items once 'recent' is decided.",
+    "tag": "api",
+    "status": "todo"
+  },
+  {
+    "id": "a1954867-e872-4cc2-8d94-4944eb0be6ab",
+    "title": "Draw Home's shelves",
+    "notes": "state.shelves.forEach { (key, items) -> title + row of cards }. Map each ShelfKey to a localized string (ShelfKey.title()).",
+    "tag": "home",
+    "status": "todo"
+  },
+  {
+    "id": "73e4004b-f5c4-49d3-b411-675411e83431",
+    "title": "Fill the tab screens",
+    "notes": "Search, Movies, Music, Shows are empty content screens now (Main draws the bar).",
+    "tag": "home",
+    "status": "todo"
+  },
+  {
+    "id": "eb8cd6c1-3f18-4b3c-829f-2f2550de7046",
+    "title": "Split Sign in from Add server",
+    "notes": "Add server: find/connect, save the server. Sign in: code + poll, save the user, start the session. The APIs already support it (ServerApi).",
+    "tag": "flow",
+    "status": "todo"
+  },
+  {
+    "id": "1a2fff1b-cc97-41c6-9a88-4a3ccc2492f9",
+    "title": "Restore the last session on launch",
+    "notes": "SavedSessionCheck: last saved user → session + Home; saved servers → ServerSelect; nothing → ServerAdd. No server call first; a revoked token 401s → ServerSelect(baseUrl).",
+    "tag": "flow",
+    "status": "done"
+  },
+  {
+    "id": "e1420d7e-33d9-4cce-9df1-7a6cb6994c3b",
+    "title": "Refresh user name/avatar",
+    "notes": "On session start (or ServerSelect open): sdk.currentUser() → store.saveUser.",
+    "tag": "flow",
+    "status": "todo"
+  },
+  {
+    "id": "92460ca9-b25d-4d9c-b447-0d9a4f31e53a",
+    "title": "Delete SectionScaffold?",
+    "notes": "Unused now that Main draws the bar. Delete, or keep for a standalone screen.",
+    "tag": "flow",
+    "status": "todo"
+  },
+  {
+    "id": "128bf5a1-60b5-4630-9154-61a48ffbe44a",
+    "title": "Check on the SHIELD",
+    "notes": "Focus landing on first frame (SideEffect changes), search field + tab tray (rewritten for performance), ServerSelect avatars and Back, Main's toggle bar, Glide avatars.",
+    "tag": "test",
+    "status": "todo"
+  },
+  {
+    "id": "7ca286b1-a68f-45ef-bfb5-d9c36866c218",
+    "title": "Check Plex HDR10 detection",
+    "notes": "PlexLibraryApi reads HDR10 from stream titles: confirm against real Plex metadata.",
+    "tag": "test",
+    "status": "todo"
+  },
+  {
+    "id": "0a32482c-3166-4efb-bb07-10059939748a",
+    "title": "Baseline profile",
+    "notes": "Set up :baselineprofile + profileinstaller, then run generateBaselineProfile on a device.",
+    "tag": "release",
+    "status": "todo"
+  },
+  {
+    "id": "a5112eb8-6186-4ba5-ba93-192a676e9212",
+    "title": "Remove the prefilled address",
+    "notes": "ServerAddPresenter.PrefillAddress is Rob's server for dev: set to \"\".",
+    "tag": "release",
+    "status": "todo"
+  },
+  {
+    "id": "ea4543bb-42c2-4d05-b77d-a813519b2c6e",
+    "title": "Real database migrations",
+    "notes": "The schema wipes on upgrade (1.sqm) and verifyMigrations is off: write real migrations before shipping.",
+    "tag": "release",
+    "status": "todo"
+  },
+  {
+    "id": "9d87b67e-baad-48f5-a933-9e77a230e487",
+    "title": "Search screen: show results for the bar's query",
+    "tag": "home",
+    "status": "todo",
+    "notes": "Inject SearchQuery (session-scoped) in SearchPresenter, collect text (debounce ~300ms; search at once on submitted), call sdk.search(q), draw results. Main's bar already writes the query."
+  },
+  {
+    "id": "6842a4bf-5ae9-4b71-bca2-484a04dba201",
+    "title": "Backdrop colours follow the focused card",
+    "tag": "cards",
+    "status": "todo",
+    "notes": "Plan: /docs/plan-backdrop (where each piece lives, the flow, decisions, build order). Cache colours per item, signal above the NavDisplay, per-screen BackdropBackground."
+  },
+  {
+    "id": "b032cc33-06ea-45f1-88af-be5632fb06aa",
+    "title": "Movie details: header",
+    "notes": "Title art (state.item.artwork.logo, else the title in the display font), backdrop, the metadata line and badges (AgeRatingBadge, VideoBadges(selectedVersion.video)), community / critic scores (item.ratings), tagline and overview. Screen: feature/moviedetails/impl/MovieDetailsScreen.kt (empty placeholder now).",
+    "tag": "details",
+    "status": "todo"
+  },
+  {
+    "id": "a7ca81e5-a842-4647-a131-db2438eb704a",
+    "title": "Movie details: action buttons",
+    "notes": "Play (state.onPlay; show 'Resume from …' when state.resumePosition is set), Restart (state.onRestart, null when not started), Versions (state.versions / selectedVersion / onVersionSelected; only show with 2+), Language (audioTracks / selectedAudio / onAudioSelected), Subtitles (subtitles / selectedSubtitle / onSubtitleSelected(null) = Off), Trailer (state.onTrailer, null when none), More.",
+    "tag": "details",
+    "status": "todo"
+  },
+  {
+    "id": "4a0be2b2-0857-4cb4-9082-c23adebce66a",
+    "title": "Movie details: More menu",
+    "notes": "Mark watched / unwatched (state.watched, onToggleWatched), Favourite (state.favorite, onToggleFavorite: null on Plex, which has no favourites, so hide it), Media info (onMediaInfo). Show state.notice when an action fails.",
+    "tag": "details",
+    "status": "todo"
+  },
+  {
+    "id": "cdcf1649-42d2-460c-b8e8-11c526ac1204",
+    "title": "Movie details: media info panel",
+    "notes": "Shown while state.mediaInfoOpen; close with onCloseMediaInfo (and BACK). Every version: container, bitrate, video (resolution, codec, HDR / DV profile + fallback), audio tracks (language, codec, channels, Atmos / DTS:X), subtitles (language, codec, forced, external).",
+    "tag": "details",
+    "status": "todo"
+  },
+  {
+    "id": "be9ead84-3bdd-435e-8612-9dd3f58f22fa",
+    "title": "Movie details: People shelf",
+    "notes": "state.people (photo imageUrl, name, role = character for actors; kind ACTOR / DIRECTOR / WRITER / PRODUCER). Click: onPersonClick (no person page yet: logs).",
+    "tag": "details",
+    "status": "todo"
+  },
+  {
+    "id": "765418f7-6732-41cf-9a7d-61eb93f506c3",
+    "title": "Movie details: Chapters shelf",
+    "notes": "state.chapters (still imageUrl, name, start time). Click: onChapterClick (will start playback there once the player exists).",
+    "tag": "details",
+    "status": "todo"
+  },
+  {
+    "id": "7ed34b18-66d0-4ca2-b456-2dd059458d4c",
+    "title": "Movie details: Extras shelf",
+    "notes": "state.extras (artwork, name, kind: trailer / featurette / deleted scene…, runtime). Click: onExtraClick (needs the player).",
+    "tag": "details",
+    "status": "todo"
+  },
+  {
+    "id": "3f004620-3258-4956-8ae2-94e88a8b2717",
+    "title": "Movie details: More like this shelf",
+    "notes": "state.moreLikeThis (MediaItems, same cards as Home). Click: onMoreLikeThisClick opens that movie's details on top.",
+    "tag": "details",
+    "status": "todo"
+  },
+  {
+    "id": "6762bcc3-6405-4da5-9b9d-41c19c163903",
+    "title": "TV details page",
+    "notes": "Like the movie page, for a series: seasons and episodes. Needs API first (seasons, episodes of a season, next up); Home's click on a series only logs for now.",
+    "tag": "details",
+    "status": "todo"
+  },
+  {
+    "id": "68ccdb14-5bb0-498f-b8cf-3d0f33b79a78",
+    "title": "Player: what the device can play",
+    "notes": "Probe once at startup: hardware video decoders by codec, profile and max size (MediaCodecList), audio passthrough to a receiver (AudioCapabilities: TrueHD, DTS, Atmos), HDR / Dolby Vision on the display.",
+    "tag": "player",
+    "status": "todo"
+  },
+  {
+    "id": "614125fc-2485-460d-a443-2dc0c3e28efe",
+    "title": "Player: file details for the choice",
+    "notes": "Add to VideoTrack: codec profile (\"High 10\", \"Main 10\"), bit depth, interlaced. Map from Jellyfin (MediaStream.Profile, BitDepth, IsInterlaced) and Plex (profile, bitDepth, scanType).",
+    "tag": "player",
+    "status": "todo"
+  },
+  {
+    "id": "8947cc60-4266-4dc8-b776-bc4d032235d8",
+    "title": "Player: choose the player",
+    "notes": "Decided 2026-11-16: three players. One plain Kotlin function: (picked version + item, device abilities) → ExoPlayer / mpv / VLC / server transcode. 1) Anime → mpv (most faithful ASS, plays Hi10P). Anime = genre \"Anime\" (both servers tag it), else Animation + Japanese original audio, else the picked subtitles are ASS/SSA. 2) Not anime, hardware can decode it → ExoPlayer (all 4K, HDR, Dolby Vision, passthrough). 3) Not anime, hardware can't (interlaced, VC-1/MPEG-2 without hardware, AVI/WMV, disc images, Hi10P that isn't anime) → VLC. 4) Nothing on the box can (e.g. 4K in a codec with no hardware) → server transcode, played by ExoPlayer. Open question: anime in 4K HDR / Dolby Vision: mpv's HDR on Android is weaker; maybe ExoPlayer + libass for those. Unit tests with sample files and devices. Android 7 (API 24/25): libmpv needs 8+ (manifest overrides it), so on 7 anime goes to VLC, never mpv.",
+    "tag": "player",
+    "status": "todo"
+  },
+  {
+    "id": "9d46d3b2-e19f-42c6-86f6-8db567ef3ef0",
+    "title": "Player: player interface + Media3",
+    "notes": "One interface the player presenter drives (play, pause, seek, pick tracks, position out); the stub becomes Media3 ExoPlayer. Direct play first, then remux, then transcode. Resume point and chapters already arrive as startMs.",
+    "tag": "player",
+    "status": "todo"
+  },
+  {
+    "id": "97b0dd41-0141-4151-b7a0-b977b33efe0d",
+    "title": "Player: ASS subtitles on Media3",
+    "notes": "libass add-on for Media3 (check peerless2012 libass-android; Jellyfin Android TV may use it). Fonts from the MKV attachments (Jellyfin serves them). Draw as a layer over the video, not a Media3 video effect (keeps HDR). PGS / SRT stay on Media3's own.",
+    "tag": "player",
+    "status": "todo"
+  },
+  {
+    "id": "8a32f51f-5831-4d65-b3c7-ca92cdd70f83",
+    "title": "Player: mpv (anime)",
+    "notes": "Decided: mpv plays anime. No official Android build: use a community libmpv build or build it ourselves (LGPL-only, -Dgpl=false). Thin JNI wrapper (commands + property observers), a SurfaceView for the video, map its track ids to ours. ASS through libass with the MKV's fonts. ~15–25 MB on ARM64; load its native libs only when used. Licence notice on Attributions.",
+    "tag": "player",
+    "status": "todo"
+  },
+  {
+    "id": "f62bfc53-719b-415d-a34f-2a083ac784e8",
+    "title": "Player: VLC (unsupported files)",
+    "notes": "Decided: VLC plays what's not anime and the hardware can't decode (interlaced, VC-1/MPEG-2 without hardware, AVI/WMV, disc images). Official Android library (org.videolan.android:libvlc-all), VLCVideoLayout for the video. ~20–30 MB on ARM64. With mpv too: ~40–50 MB extra in all (FFmpeg twice), three players to test every feature on, two FFmpeg copies to patch. Load native libs only when used. Licence notice on Attributions.",
+    "tag": "player",
+    "status": "todo"
+  },
+  {
+    "id": "bea5ef36-54a5-4f6b-9307-920050787b38",
+    "title": "Player: tell the server the same rules",
+    "notes": "The device profile sent to Jellyfin / Plex should match the choice above, so the server doesn't transcode a file the fallback could play (or direct-play one nothing here can).",
+    "tag": "player",
+    "status": "todo"
+  },
+  {
+    "id": "828d3338-082d-4499-a5d4-022c802b66f4",
+    "title": "Player: control labels",
+    "notes": "The stub reuses PlaybackBar, whose buttons say Previous / Next; on the player they skip ±10 s. Give the bar skip labels (or a variant) for the player.",
+    "tag": "player",
+    "status": "todo"
+  },
+  {
+    "id": "2642373b-d923-4c7d-aeca-a594989b499a",
+    "title": "AI search: describe it, find it",
+    "notes": "A search feature, not a game. The user describes a movie or gives trivia about it (typed or by voice, e.g. \"the one where he can't make new memories and tattoos clues on himself\"); the model guesses which movie it is; the app then searches the library for its guesses and shows the matches. Ask for the top 3 guesses (title + year), search each with the normal search (sdk.search), and show library matches first; a guess that isn't in the library can say so. The library check also catches a made-up title: no match, not shown as a result. Later idea for better hits: find candidates in the library first (words in the description vs overviews, cast, taglines) and let the model choose among them.",
+    "tag": "ai-search",
+    "status": "todo"
+  },
+  {
+    "id": "50037a80-e1a8-4a07-88b5-1454ed987c39",
+    "title": "AI search: llama.cpp on the device",
+    "notes": "Compile llama.cpp into the app with the NDK (CMake + a small JNI layer), for arm64-v8a and armeabi-v7a (abiFilters). 32-bit: -mfpu=neon-vfpv4; 64-bit: NEON / dotprod. Or start from an existing Kotlin wrapper that already builds it (names suggested: llama-kotlin-android, Llamatik; check they're real and maintained). Native libs load only when the game opens.",
+    "tag": "ai-search",
+    "status": "todo"
+  },
+  {
+    "id": "6c88d322-e115-41e7-9bb8-45e2f42d0244",
+    "title": "AI search: download the model",
+    "notes": "Models are ready-made .gguf files, nothing to convert. First choice: Gemma 3 1B instruct, Google's QAT Q4_0 (~720 MB; mirror ggml-org/gemma-3-1b-it-qat-GGUF, no login). Alternatives: bartowski / unsloth quantizations. Download on first open into filesDir with a progress screen; check the hash; check free space first. Gemma's terms of use still apply when downloading from a mirror: read them before shipping.",
+    "tag": "ai-search",
+    "status": "todo"
+  },
+  {
+    "id": "9083ed87-a9e7-4931-8726-9c734c565c0e",
+    "title": "AI search: Gemma on 32- and 64-bit",
+    "notes": "64-bit boxes: Gemma 3 4B instruct (Google's QAT Q4_0 GGUF; check the exact file size, roughly 2.5–3 GB). 32-bit boxes: Gemma 3 1B (QAT Q4_0, ~720 MB): a 32-bit process can't hold the 4B. Same engine choice as before: llama.cpp built for both, Android installs the matching one. Before downloading the 4B, check RAM (ActivityManager.MemoryInfo; it needs ~3 GB+ total, about 2.5–3 GB just for the model while running) and free storage; if either is short, use the 1B instead and say why. Our SHIELD (2019 Pro, checked 2026-11-16): arm64, 3 GB RAM, but only 1.9 GB free on /data, so the 4B won't download there until space is freed; RAM is tight with the app and the player also running.",
+    "tag": "ai-search",
+    "status": "todo"
+  },
+  {
+    "id": "b9febacb-2bd5-40f0-be09-4f83e32bf5a5",
+    "title": "AI search: prompt and settings",
+    "notes": "Temperature 0.1–0.2 (higher makes small models invent titles); Gemma's chat template; 2–3 examples in the system prompt of description → answer; answer only as JSON: up to 3 {title, year}, most likely first. One description per call, no chat history; n_ctx ~512, reuse the cached system prompt. Measure time to answer on the SHIELD and a slow box (it should feel like a search, a few seconds at most).",
+    "tag": "ai-search",
+    "status": "todo"
+  },
+  {
+    "id": "9769b94a-bb2b-4493-97a1-dec2dd2ba713",
+    "title": "AI search: check the research",
+    "notes": "The plan came from a chat answer; check before building: that LiteRT-LM really has no 32-bit build (the reason for llama.cpp), which TV boxes are actually 32-bit (e.g. the Google TV Streamer claim), Q4_0 ARM repacking speed vs Q4_K_M, and how much the native libs add to the app size.",
+    "tag": "ai-search",
+    "status": "todo"
+  },
+  {
+    "id": "a8f09f2f-e546-4b3b-9126-73c8c2406fc9",
+    "title": "AI search: on the Search tab",
+    "notes": "Where it lives: the Search tab, as a \"describe it\" mode beside the normal search box, using the existing voice input (VoiceInput / mic button) so it can be spoken. Shows the model's guesses as they arrive, then the library results; the first use downloads the model (see the download card).",
+    "tag": "ai-search",
+    "status": "todo"
+  },
+  {
+    "id": "ed6a56cc-c005-45e9-8fed-2d0b8f13c7fa",
+    "title": "Movies / Shows: A–Z jump panel on the right",
+    "notes": "For you to build. A narrow column of letters (# A B … Z) down the right edge of the VHS wall (VhsGrid in core/ui shelf/VhsGrid.kt). RIGHT from the wall moves into it; UP/DOWN picks a letter; the grid scrolls (gridState.animateScrollToItem) to the first title under that letter. The list arrives sorted A–Z ignoring a leading The/A/An (Jellyfin sort names; Plex titleSort), so the presenter can work out each letter's first index once, in toUiState, using the same rule. Letters with nothing are dimmed and skipped. LEFT goes back to the spine it came from.",
+    "tag": "cards",
+    "status": "todo"
+  },
+  {
+    "id": "fa7de90d-2db1-4e57-aa9c-033b7797f8e8",
+    "title": "VHS wall: fetch pictures before they scroll on screen",
+    "notes": "For you to build. Posters in the spine windows (RemoteImage / Glide) and the title art (rememberRemoteBitmap) only start loading when a spine is composed, so fast scrolling shows empty windows. Prefetch the rows just off screen by some % of the viewport: e.g. watch the grid's layoutInfo (visible item indexes) and ask Glide to preload the next N items' posters at their drawn size (Glide.with(ctx).load(url).preload(w, h)), and call loadRemoteBitmap for their title art so the decoded cache (RemoteImage.kt) already holds it. Compose's LazyGrid prefetch (LazyLayoutCacheWindow / a larger prefetch strategy) is another lever. Keep it to IO threads; cancel when the direction changes.",
+    "tag": "cards",
+    "status": "todo"
+  },
+  {
+    "id": "b41b3e83-e448-424e-92c2-9fabfbf60e46",
+    "title": "Server API layers: simplify (plan)",
+    "notes": "One connection per session with the 401 check inside it; delete SessionGuard / SessionLibraryApi / SessionProvider; split JellyfinClient / PlexClient into files by job; ActiveSdk holds library + users. See Docs → Plans → Server API layers.",
+    "tag": "api",
+    "status": "todo"
+  },
+  {
+    "id": "fb9741f7-445d-49e8-9445-fc137059bd45",
+    "title": "Common Sense ratings: library in the database, sync via Apify, badge + breakdown on details",
+    "notes": "See Docs → Plans → Common Sense ratings. Built: one Apify run per sync, checked every minute; badge in the facts line.",
+    "tag": "feature",
+    "status": "done"
+  },
+  {
+    "id": "acbe614b-879f-43ea-b276-7197427c2ed8",
+    "title": "PINs and kids accounts: PIN on sign-in, kids accounts with an age limit, kids Home",
+    "notes": "See Docs → Plans → PINs and kids accounts. Built.",
+    "tag": "feature",
+    "status": "done"
+  },
+  {
+    "id": "968f01fe-5ba5-4b6c-8522-41457aad079d",
+    "title": "Data layer: account and library repositories, owner vs sub-account sessions, server-side age filter",
+    "notes": "See Docs → Plans → Data layer. Built: sub accounts (optional age), repositories, server rating ceiling, per-account favourites and picks, Common Sense page, Back → Accounts.",
+    "tag": "feature",
+    "status": "done"
+  },
+  {
+    "id": "ee6179f5-804f-4055-ad59-75d528072904",
+    "title": "Sub account modes: full, limited, timed (time allowance); library cache moved into the repository",
+    "notes": "See Docs → Plans → Sub account modes. Built.",
+    "tag": "feature",
+    "status": "done"
+  }
+]

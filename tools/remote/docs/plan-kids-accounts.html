@@ -1,0 +1,76 @@
+<!-- title: PINs and kids accounts (plan) -->
+<style>
+  .flow { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0 16px }
+  .step { background:#1b1630; border:1px solid var(--line); border-left:5px solid var(--c, #5fb3ff); border-radius:10px; padding:8px 12px; font-size:13.5px; max-width:240px }
+  .step b { display:block; margin-bottom:2px }
+  .arrow { color:var(--dim); font-size:20px }
+  .tables { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; margin:10px 0 }
+  .table { background:#1b1630; border:1px solid var(--line); border-top:4px solid var(--c, #5fb3ff); border-radius:12px; padding:10px 14px }
+  .table .name { font:700 13.5px ui-monospace, Menlo, monospace; margin-bottom:6px }
+  .table .col { font:12.5px ui-monospace, Menlo, monospace; color:var(--dim) } .table .col b { color:var(--text); font-weight:600 }
+  .home { display:grid; gap:8px; max-width:520px; margin:10px 0 }
+  .home div { background:#1b1630; border:1px solid var(--line); border-radius:10px; padding:8px 12px; font-size:13.5px }
+  .home .big { height:56px; border-left:5px solid #9d5cff }
+</style>
+
+<section id="goal">
+  <h2>Goal</h2>
+  <p>A 4-digit PIN on an account, and, under an account with a PIN, <b>kids accounts</b>: each with its own PIN and an age limit, showing only titles suitable up to that age, in a simpler app (Home only).</p>
+  <div class="note"><b>Superseded by Plans → Data layer</b> (kids accounts became sub accounts). <b>Status: built (2026-11-20)</b>, all five layers. Answers: spotlight "recent" = recently added; the PIN is set in Settings → Parental controls; forgotten PIN = remove the server and add it again; with a PIN on, the app always opens on Accounts.</div>
+</section>
+
+<section id="rules">
+  <h2>Rules (as agreed)</h2>
+  <ul class="notes">
+    <li><b>PIN:</b> signing in to <i>any</i> account asks for that account's PIN (a parent's 4 digits; a kids account has its own). Changing a kids account's age asks for the parent's PIN. Later: time limits per kids account.</li>
+    <li><b>Age of a title:</b> the lower of Common Sense's age and the age its MPAA / TV rating stands for (G, TV-Y 0 · TV-Y7 7 · PG, TV-PG 8 · PG-13 13 · TV-14 14 · R, TV-MA 17 · NC-17 18). <b>Neither: hidden</b> in kids accounts.</li>
+    <li><b>Kids app:</b> Home only: no gear, no tab bar.</li>
+    <li><b>Kids details:</b> picking anything (episodes too) opens its page with only the top: title, facts, description, buttons. No cast, extras, chapters or More like this.</li>
+  </ul>
+</section>
+
+<section id="database">
+  <h2>Database (built)</h2>
+  <div class="tables">
+    <div class="table"><div class="name">account_pin</div>
+      <div class="col"><b>base_url, user_id</b> the saved user</div>
+      <div class="col">pin_hash, pin_salt (PBKDF2), set_at</div></div>
+    <div class="table" style="--c:#7ee2a8"><div class="name">kids_account</div>
+      <div class="col"><b>id</b> UUID</div>
+      <div class="col">base_url, parent_user_id: the parent (must have a PIN)</div>
+      <div class="col">name, <b>max_age</b>, pin_hash, pin_salt, created_at, last_used_at</div></div>
+  </div>
+  <p class="dim">No foreign key to saved_users on purpose: saving a user replaces its row, which would cascade and wipe these on every sign-in. Removing a user (a rejected token does) keeps them; removing the server deletes them.</p>
+</section>
+
+<section id="home">
+  <h2>Kids Home</h2>
+  <div class="home">
+    <div class="big"><b>Spotlight</b>: 5: the 2 most recently added + 3 random (all within the age)</div>
+    <div><b>Continue watching</b>: only the last one watched</div>
+    <div><b>TV</b>: up to 12 random <b>episodes</b></div>
+    <div><b>Movies</b>: up to 12 random movies</div>
+  </div>
+  <p class="dim">No Latest row. Every title checked against the age (Common Sense from the database, the rating from the server).</p>
+</section>
+
+<section id="layers">
+  <h2>Build order</h2>
+  <div class="flow">
+    <div class="step" style="--c:#7ee2a8"><b>1. Data ✓</b>tables, AccountLockStore, suitableAge()</div><span class="arrow">→</span>
+    <div class="step"><b>2. PIN pad ✓</b>a 4-digit entry component (core/ui), D-pad and number keys</div><span class="arrow">→</span>
+    <div class="step"><b>3. Accounts ✓</b>PIN before sign-in; set PIN; add a kids account (name, age, PIN); kids rows listed under their parent</div><span class="arrow">→</span>
+    <div class="step" style="--c:#9d5cff"><b>4. Kids session ✓</b>ActiveSession knows the kids account; an age filter over LibraryApi</div><span class="arrow">→</span>
+    <div class="step" style="--c:#9d5cff"><b>5. Kids app ✓</b>Home only, the kids Home rows, the short details page</div>
+  </div>
+</section>
+
+<section id="answers">
+  <h2>Answers</h2>
+  <ul class="notes">
+    <li><b>Spotlight "2 recent":</b> recently added.</li>
+    <li><b>Where a PIN is set:</b> Settings → Parental controls (Set / Change PIN); "Add kids account" appears once there is one.</li>
+    <li><b>Forgotten PIN:</b> remove the server and add it again (clears its PINs and kids accounts).</li>
+    <li><b>Start-up:</b> when the last account has a PIN, the app always opens on Accounts, which lists the kids accounts too.</li>
+  </ul>
+</section>

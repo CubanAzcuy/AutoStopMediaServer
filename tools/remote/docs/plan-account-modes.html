@@ -1,0 +1,107 @@
+<!-- title: Sub accounts: look and time limit (plan) -->
+<style>
+  .modes { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin:10px 0 16px }
+  .mode { background:#1b1630; border:1px solid var(--line); border-top:5px solid var(--c, #5fb3ff); border-radius:12px; padding:10px 14px; font-size:13.5px }
+  .mode b { display:block; font-size:15px; margin-bottom:4px }
+  .layers { display:grid; gap:10px; max-width:860px; margin:12px 0 18px }
+  .layer { border:1px solid var(--line); border-left:6px solid var(--c, #5fb3ff); border-radius:12px; padding:10px 14px; background:#1b1630 }
+  .layer .head { font-weight:700; margin-bottom:6px }
+  .layer .boxes { display:flex; flex-wrap:wrap; gap:8px }
+  .layer .box { background:#241d3d; border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:13px }
+  .down { color:var(--dim); text-align:center; font-size:18px; line-height:1 }
+  .flow { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0 16px }
+  .step { background:#1b1630; border:1px solid var(--line); border-left:5px solid var(--c, #5fb3ff); border-radius:10px; padding:8px 12px; font-size:13.5px; max-width:240px }
+  .step b { display:block; margin-bottom:2px }
+  .arrow { color:var(--dim); font-size:20px }
+  .tables { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; margin:10px 0 }
+  .table { background:#1b1630; border:1px solid var(--line); border-top:4px solid var(--c, #5fb3ff); border-radius:12px; padding:10px 14px }
+  .table .name { font:700 13.5px ui-monospace, Menlo, monospace; margin-bottom:6px }
+  .table .col { font:12.5px ui-monospace, Menlo, monospace; color:var(--dim) } .table .col b { color:var(--text); font-weight:600 }
+</style>
+
+<section id="goal">
+  <h2>Goal</h2>
+  <p>A sub account gets a <b>mode</b>, picked in Parental controls, instead of "the age decides the app". The age limit stays as it is (All ages, or up to an age). The library a sub account sees is worked out in the repository layer, from the app's own database. The SDKs only talk to the servers and keep nothing.</p>
+  <div class="note"><b>Update (2026-11-21): look and time limit are now separate.</b> A sub account has a <b>look</b> (Full app, Simple, Poster grid) and, on its own, a <b>time limit</b> (on or off) that works with any look. Old accounts: Limited → Simple; Timed → Poster grid with the time limit on (migration 13). Titles get a little grace over the time left (see below).</div>
+  <div class="note"><b>Status: built (2026-11-20).</b> Modes in Parental controls; "How long?" after a timed account's PIN; the clock in data/library (WatchClock); MediaCache moved into data/library. Existing sub accounts: All ages → Full, an age → Limited.</div>
+</section>
+
+<section id="modes">
+  <h2>The three modes</h2>
+  <div class="modes">
+    <div class="mode" style="--c:#7ee2a8"><b>Full</b>The whole app: tabs, search, details pages, settings (not Parental controls). The age limit still filters everything.</div>
+    <div class="mode" style="--c:#e5a00d"><b>Limited</b>The simple app: the kids Home only, the overview page, no tabs or gear. Back goes to Accounts. What "age-limited" means today.</div>
+    <div class="mode" style="--c:#9d5cff"><b>Timed</b>Limited, plus time picked at sign-in. Only titles that fit in the time left are shown; when it runs out (or nothing fits any more), it goes back to Accounts with "Time's up".</div>
+  </div>
+</section>
+
+<section id="looks">
+  <h2>The looks (2026-11-21)</h2>
+  <div class="modes">
+    <div class="mode" style="--c:#7ee2a8"><b>Full app</b>Tabs, search, details. After a video ends: its details page.</div>
+    <div class="mode" style="--c:#e5a00d"><b>Simple</b>Its own Home with rows, and an overview page per title. After a video ends: the title's overview.</div>
+    <div class="mode" style="--c:#9d5cff"><b>Poster grid</b>25 posters, shortest first. OK plays straight away. A Search button opens a search that lists episodes (a show is opened out into its episodes), OK plays. After a video (or Back): the grid, with what was watched and what no longer fits swapped for new titles; the rest stay.</div>
+  </div>
+  <p><b>Time's up</b> (2026-11-21): when the time runs out, or nothing is short enough for what's left, a <b>"Time's up"</b> popup comes up over whatever screen is showing (after the title playing finishes); its <b>OK</b> (or BACK) signs out to Accounts. Leaving by hand and 15 minutes idle still sign out straight away.</p>
+  <p><b>When a video ends</b> (any look): black, with the controls up, for 3 seconds, then it leaves as above. It waits while the playback panel is open.</p>
+  <p><b>Report a bad ending</b>: a line in the player's playback panel. Saved on the TV (who, the title with its show, where it was); emailing it on isn't built yet: the TV has no way to send mail by itself.</p>
+  <table class="wrap">
+    <tr><th>Time left</th><th>10 m</th><th>15 m</th><th>30 m</th><th>1 h</th><th>1 h 30</th><th>1 h 45</th><th>2 h</th><th>3 h</th><th>6 h</th></tr>
+    <tr><td>Grace</td><td>2 m</td><td>3 m</td><td>5 m</td><td>7 m</td><td>9 m</td><td>11 m</td><td>13 m</td><td>15 m</td><td>28 m</td></tr>
+  </table>
+  <p class="dim">In between: a straight line between the two nearest. Past 3 h, each doubling adds the last two (Fibonacci-like). The time picker gained 1 h 45.</p>
+</section>
+
+<section id="timed">
+  <h2>Timed: how the time works</h2>
+  <div class="flow">
+    <div class="step" style="--c:#9d5cff"><b>Sign in</b>the sub account's PIN, then <b>how long?</b> (15 min to 3 h)</div><span class="arrow">→</span>
+    <div class="step"><b>Watching uses it</b>only time spent playing counts</div><span class="arrow">→</span>
+    <div class="step" style="--c:#e5a00d"><b>Home</b>only titles that fit in the time left (what's left of one part-way counts)</div><span class="arrow">→</span>
+    <div class="step" style="--c:#7ee2a8"><b>Time's up</b>the title playing finishes, then back to Accounts; also when nothing fits any more</div>
+  </div>
+  <p><b>Idle:</b> browsing is free, but 15 minutes on Home without picking anything signs it out too.</p>
+  <p>A title's length is saved in the database with the library, so the filter works from what's saved as well as what the server sends.</p>
+</section>
+
+<section id="layers">
+  <h2>Moving the cache out of the SDK</h2>
+  <div class="layers">
+    <div class="layer" style="--c:#9d5cff"><div class="head">Presenters</div>
+      <div class="boxes"><div class="box">inject LibraryRepository only: no MediaCache</div></div></div>
+    <div class="down">↓</div>
+    <div class="layer" style="--c:#e5a00d"><div class="head">data/library (the repository): all the rules and all the caching</div>
+      <div class="boxes">
+        <div class="box">in-memory cache (today's MediaCache, moved here)</div>
+        <div class="box">saved library: every title with its rating, Common Sense age, length</div>
+        <div class="box">the account's filters: age, then time left</div>
+        <div class="box">the account's watching, favourites, picks</div>
+      </div></div>
+    <div class="down">↓</div>
+    <div class="layer"><div class="head">sdk/jellyfin, sdk/plex, sdk/session: servers only</div>
+      <div class="boxes"><div class="box">no cache; sdk/session only knows who's signed in</div></div></div>
+  </div>
+  <p class="dim">Home, Main and Music use <code>MediaCache</code> directly today; they'd ask the repository instead ("what's already loaded").</p>
+</section>
+
+<section id="database">
+  <h2>Database</h2>
+  <div class="tables">
+    <div class="table" style="--c:#7ee2a8"><div class="name">sub_account (+ column)</div>
+      <div class="col"><b>mode</b> full / limited / timed</div>
+      <p class="dim">Existing ones: All ages → full, an age → limited. The time is picked at each sign-in, so it isn't stored.</p></div>
+    <div class="table"><div class="name">library_item (+ column)</div>
+      <div class="col"><b>runtime_ms</b> the title's length</div>
+      <p class="dim">Episodes saved too (with their show), so the TV row can be filtered by length.</p></div>
+  </div>
+</section>
+
+<section id="answers">
+  <h2>Answers</h2>
+  <ul class="notes">
+    <li><b>The time:</b> asked for at sign-in, after the PIN, each time; when it's used up, back to Accounts.</li>
+    <li><b>What counts:</b> watching. Browsing is free, but 15 minutes without picking anything signs it out.</li>
+    <li><b>Mid-show:</b> the title playing finishes (only titles that fit are offered).</li>
+    <li><b>Full + age limit:</b> yes, the age limit filters everything in every mode.</li>
+  </ul>
+</section>

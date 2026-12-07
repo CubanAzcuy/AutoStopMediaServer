@@ -1,0 +1,151 @@
+<!-- title: Presenters -->
+<section id="idea">
+  <h2>The idea</h2>
+  <p>A presenter fetches data and keeps it in one object, its <b>internal state</b>. That object alone makes the UI state, the same way every time, so a screen is reproducible from its internal state.</p>
+<pre><code>screen ── sink(event) ──▶ onEvent ─┐
+onStart ─ launch / launchOnce ─────┼──▶ updateInternal { copy(…) } ──▶ Internal ──▶ toUiState() ──▶ screen
+whileSet({ it.x }) { … } ──────────┘</code></pre>
+  <ul class="notes">
+    <li><b>Internal</b>: everything the presenter tracks, including what the screen never sees (the SDK, a session, a sign-in challenge).</li>
+    <li><b>UI state</b> (<code>XState</code>): only what the screen draws, plus the callbacks for its actions. Made by <code>toUiState()</code>, a pure function of Internal: no lookups, no side effects, no new lambdas.</li>
+    <li><b>Events</b> reach <code>onEvent</code> one at a time, in order, whether the screen sent them (<code>sink</code> in the route) or a callback did. The UI never changes state itself.</li>
+  </ul>
+  <h3 id="callbacks">Callbacks in the UI state</h3>
+<pre><code>// Made once, as properties: every state holds the same instances.
+private val onAddServerClick: () -> Unit = { sink(AddServerClicked) }
+private val onSelectServerClick: (SavedServer) -> Unit = { sink(SelectServerClicked(it)) }
+
+override fun Internal.toUiState() = State(
+    servers = servers,
+    onAddServerClick = onAddServerClick,          // referenced, never written here as { … }
+    onSelectServerClick = onSelectServerClick,
+)</code></pre>
+  <ul class="notes">
+    <li><code>sink</code> (from <code>StatefulPresenter</code>) sends the event into the same lane as the screen's events.</li>
+    <li>Pass data as the lambda's argument (<code>(SavedServer) -> Unit</code>); don't capture it (<code>{ sink(Picked(step.server)) }</code>). A captured lambda is new every run, so states with the same data stop being <code>==</code> and Compose recomposes instead of skipping.</li>
+    <li>The screen just calls them: <code>Button(onClick = { panel.onSelectServerClick(server) })</code>.</li>
+    <li>Coming back to a screen makes a new presenter (new instances, one recomposition). The callbacks' channel is kept with the screen, so a click on the first frame, which still shows the old state, isn't lost.</li>
+  </ul>
+</section>
+
+<section id="shape">
+  <h2>Writing one</h2>
+<pre><code>@ContributesIntoMap(AppScope::class, binding = binding&lt;Presenter&lt;*, *&gt;&gt;())
+@ClassKey(ServerSelectPresenter::class)
+@Inject
+class ServerSelectPresenter(
+    private val store: ServerStore,
+) : StatefulPresenter&lt;ServerSelectEvent, ServerSelectState, ServerSelectPresenter.Internal&gt;(Internal()) {
+
+    data class Internal(val servers: List&lt;SavedServer&gt;? = null)
+
+    private enum class Work { Load }
+
+    // ── Start ──
+    override suspend fun PresenterScope&lt;Internal&gt;.onStart() {
+        launchOnce(Work.Load) { loadServers() }
+    }
+
+    // ── Self mutations ──
+    private suspend fun PresenterScope&lt;Internal&gt;.loadServers() {
+        val servers = store.servers()                 // fetch first…
+        updateInternal { copy(servers = servers) }    // …then update (the lambda can't suspend)
+    }
+
+    // ── Events in ──
+    override suspend fun PresenterScope&lt;Internal&gt;.onEvent(event: ServerSelectEvent) {
+        when (event) {
+            ServerSelectEvent.AddServerClicked -> navigator.push(ServerAdd)
+            ServerSelectEvent.SettingsClicked -> navigator.push(Settings)
+        }
+    }
+
+    // ── Internal state out ──
+    override fun Internal.toUiState() = ServerSelectState(servers = servers.orEmpty())
+}</code></pre>
+  <h3 id="order">File order</h3>
+  <ol class="flow">
+    <li><code>onStart</code> (always present, even empty)</li>
+    <li>Self mutations: the work <code>onStart</code> sets off, and what it leads to</li>
+    <li><code>onEvent</code>: a <code>when</code> handing each event to a small handler</li>
+    <li>Handlers + their work, in the order <code>onEvent</code> lists them</li>
+    <li><code>toUiState</code> last</li>
+  </ol>
+  <h3 id="rules">Rules</h3>
+  <ul class="notes">
+    <li><code>Internal</code> is a public nested <code>data class</code> (or <code>data object</code> when there's nothing to track). Kotlin won't let a public presenter's supertype name a private type.</li>
+    <li>Keep <code>onEvent</code> quick: decide, update, start or cancel work. Anything that awaits the network goes in <code>launch</code>.</li>
+    <li>No <code>@Composable</code>, <code>remember</code> or <code>LaunchedEffect</code> in presenters.</li>
+    <li>Work keys are a private <code>enum class Work</code>.</li>
+  </ul>
+</section>
+
+<section id="scope">
+  <h2>PresenterScope: what handlers can do</h2>
+  <table class="wrap">
+    <tr><th style="width:30%">Call</th><th>What it does</th></tr>
+    <tr><td><code>internalState</code></td><td>The current Internal.</td></tr>
+    <tr><td><code>updateInternal { copy(…) }</code></td><td>Replaces Internal with a changed copy, on the main thread. Each update sees the one before, so none are lost. The lambda's receiver is Internal: write <code>copy(…)</code>, not <code>it.copy(…)</code>.</td></tr>
+    <tr><td><code>launch(key) { … }</code></td><td>Runs work in its own coroutine so the caller returns at once. Same key again cancels the running one first. No key: just runs until done.</td></tr>
+    <tr><td><code>launchOnce(key) { … }</code></td><td>Like <code>launch</code>, but once per screen: after it has <b>finished</b>, later calls do nothing. Cancelled half-way (you left the screen)? It runs again next time. For first loads.</td></tr>
+    <tr><td><code>cancel(key)</code></td><td>Stops the work under <code>key</code>.</td></tr>
+    <tr><td><code>whileSet({ it.x }) { x -> … }</code></td><td>Runs the block while <code>x</code> is non-null: starts when it appears, restarts when it changes, stops when it goes back to null. E.g. poll a sign-in code while one is showing.</td></tr>
+    <tr><td><code>navigator</code></td><td><code>push</code>, <code>goTo</code>, <code>back</code>. See <a href="/docs/navigation">Navigation</a>.</td></tr>
+    <tr><td><code>key&lt;ServerSelect&gt;()</code></td><td>The screen's key with its arguments (<code>key&lt;ServerSelect&gt;().baseUrl</code>); see <a href="/docs/navigation#passing">Passing values</a>. The route must pass it: <code>rememberPresenterHost(…, key = key)</code>. Tests set <code>presenter.navKey</code>.</td></tr>
+  </table>
+  <div class="note">Clearing a <code>whileSet</code> value cancels its running block, including the code after the line that cleared it. If finishing up must survive that (e.g. navigate after success), do it in its own <code>launch(Work.Finish)</code>.</div>
+</section>
+
+<section id="lifecycle">
+  <h2>Lifecycle and the back stack</h2>
+  <p>Internal state is <b>kept while the screen is on the back stack</b>, even under other screens, and dropped when it's popped.</p>
+  <table class="wrap">
+    <tr><th style="width:30%">When</th><th>What happens</th></tr>
+    <tr><td>Screen opens</td><td>Internal starts from the constructor's <code>Internal()</code>. <code>onStart</code> runs.</td></tr>
+    <tr><td>Another screen pushed on top</td><td>All work stops (launches, watchers). Internal and the last UI state are kept.</td></tr>
+    <tr><td>Back to it</td><td>The kept UI state shows on the first frame. <code>onStart</code> runs <b>again</b> with the kept Internal: watchers restart; <code>launchOnce</code> work that finished is skipped.</td></tr>
+    <tr><td>Popped (Back off it, or <code>goTo</code> replaced the stack)</td><td>Internal is dropped. Opening it again starts fresh.</td></tr>
+    <tr><td>Process death</td><td>Not kept (memory only).</td></tr>
+  </table>
+  <h3 id="onstart">What goes in onStart</h3>
+<pre><code>override suspend fun PresenterScope&lt;Internal&gt;.onStart() {
+    launchOnce(Work.Load) { load() }               // first load: once
+    whileSet({ it.challenge }) { poll(it) }        // watchers: every time it shows
+}</code></pre>
+  <p>To refresh on purpose (pull again after an event), call <code>launch(Work.Load) { load() }</code>.</p>
+  <p class="dim">How it's kept: <code>rememberRetainedNavEntryDecorator()</code> on each NavDisplay gives every entry a <code>RetainedStore</code>; <code>rememberPresenterHost</code> hands it to the presenter. Nested NavDisplays (Main's) keep theirs inside their parent entry's store.</p>
+</section>
+
+<section id="host">
+  <h2>Running one (routes)</h2>
+<pre><code>val presenter = rememberPresenter&lt;XPresenter&gt;()
+val host = rememberPresenterHost(presenter, initial = XState(), navigator = navigator)
+val state by host.state.collectAsState()
+XScreen(state = state, sink = host::send)</code></pre>
+  <ul class="notes">
+    <li><code>initial</code> is shown until the presenter's first state (or the kept one, coming back).</li>
+    <li><code>host.send</code> queues events; none are dropped, and <code>onEvent</code> takes them one at a time, in order.</li>
+    <li>The presenter stops when the route leaves composition.</li>
+  </ul>
+</section>
+
+<section id="testing">
+  <h2>Testing</h2>
+<pre><code>@Before fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())   // updateInternal uses Main
+@After fun resetMain() = Dispatchers.resetMain()
+
+@Test fun addServerOpensServerAdd() = runTest {
+    val navigator = RecordingNavigator()
+    val events = Channel&lt;ServerSelectEvent&gt;(Channel.UNLIMITED)
+    moleculeFlow(RecompositionMode.Immediate) {
+        ServerSelectPresenter(FakeStore()).present(events.receiveAsFlow(), navigator)
+    }.test {
+        awaitItem()
+        events.send(ServerSelectEvent.AddServerClicked)
+        // …
+        assertEquals(listOf(RecordingNavigator.Call.Push(ServerAdd)), navigator.calls)
+        cancelAndIgnoreRemainingEvents()
+    }
+}</code></pre>
+  <p>Tests have no back stack, so nothing is retained and <code>launchOnce</code> runs for every new presenter. Pass fakes for the SDK and store through the constructor; make delays injectable (e.g. <code>pollInterval = Duration.ZERO</code>).</p>
+</section>

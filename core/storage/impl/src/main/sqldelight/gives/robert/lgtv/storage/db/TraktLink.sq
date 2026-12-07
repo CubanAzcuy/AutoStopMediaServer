@@ -1,0 +1,21 @@
+-- Each account's Trakt sign-in on this TV (by server and account: a sub account links its own).
+-- The tokens are Trakt's; expires_at_ms is when the access token runs out (the data layer
+-- refreshes it before then).
+CREATE TABLE trakt_link (
+    base_url TEXT NOT NULL,
+    account_id TEXT NOT NULL,
+    username TEXT NOT NULL,
+    access_token TEXT NOT NULL,
+    refresh_token TEXT NOT NULL,
+    expires_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (base_url, account_id)
+);
+
+selectLink:
+SELECT username, access_token, refresh_token, expires_at_ms FROM trakt_link WHERE base_url = ? AND account_id = ?;
+
+saveLink:
+INSERT OR REPLACE INTO trakt_link (base_url, account_id, username, access_token, refresh_token, expires_at_ms) VALUES (?, ?, ?, ?, ?, ?);
+
+removeLink:
+DELETE FROM trakt_link WHERE base_url = ? AND account_id = ?;

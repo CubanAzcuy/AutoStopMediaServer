@@ -1,0 +1,49 @@
+-- Version 2 → 3: the library and Common Sense tables (copied from LibraryItem.sq and CommonSense.sq).
+-- Only adds tables: saved servers and users are kept.
+
+CREATE TABLE library_item (
+    base_url TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    sort_name TEXT NOT NULL,
+    year INTEGER,
+    overview TEXT,
+    genres TEXT NOT NULL,
+    official_rating TEXT,
+    poster_url TEXT,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (base_url, user_id, item_id),
+    FOREIGN KEY (base_url, user_id) REFERENCES saved_users(base_url, user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE common_sense_review (
+    url TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    year INTEGER,
+    media_type TEXT,
+    age_recommendation INTEGER,
+    official_rating TEXT,
+    overall_rating INTEGER,
+    parents_say INTEGER,
+    kids_say INTEGER,
+    verdict TEXT,
+    positive_messages INTEGER,
+    positive_role_models INTEGER,
+    diverse_representations INTEGER,
+    violence INTEGER,
+    sex INTEGER,
+    language INTEGER,
+    consumerism INTEGER,
+    drinking_drugs_smoking INTEGER,
+    fetched_at INTEGER NOT NULL
+);
+
+CREATE TABLE library_item_common_sense (
+    base_url TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    review_url TEXT REFERENCES common_sense_review(url) ON DELETE SET NULL,
+    linked_at INTEGER NOT NULL,
+    PRIMARY KEY (base_url, item_id)
+);

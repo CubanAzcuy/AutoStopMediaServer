@@ -1,0 +1,3 @@
+-- Version 3 → 4: forgets every "looked up, not found" mark. The first syncs marked titles not
+-- found when their lookup failed rather than finished; they're asked about again.
+DELETE FROM library_item_common_sense WHERE review_url IS NULL;

@@ -1,0 +1,143 @@
+<!-- title: Tasks -->
+<style>
+  .board { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; }
+  .col { background:#1b1630; border:1px solid var(--line); border-radius:14px; padding:12px; min-height:120px; }
+  .col h3 { margin:2px 4px 10px; font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); }
+  .col h3 b { color:var(--text); }
+  .task { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+  .task .t { font-weight:600; }
+  .task .n { color:var(--dim); font-size:13px; white-space:pre-wrap; margin-top:4px; }
+  .task .row { display:flex; gap:6px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  .task button, .add button { background:var(--key); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px 8px; font:inherit; font-size:12px; cursor:pointer; }
+  .task button:hover, .add button:hover { border-color:var(--accent); }
+  .task .tag { margin-left:auto; }
+  .done .task .t { text-decoration:line-through; color:var(--dim); }
+  .add { display:grid; grid-template-columns:2fr 3fr 1fr auto; gap:8px; margin-top:10px; }
+  .add input, .add textarea { background:#0f0c18; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 8px; font:inherit; font-size:14px; }
+  .add textarea { resize:vertical; min-height:34px; }
+  .filters { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 14px; }
+  .filters button { background:transparent; color:var(--dim); border:1px solid var(--line); border-radius:999px; padding:2px 10px; cursor:pointer; font:inherit; font-size:12px; }
+  .filters button.on { color:var(--text); border-color:var(--accent); }
+  #status { font-size:12px; color:var(--dim); margin-left:8px; }
+  @media (max-width: 860px) { .board { grid-template-columns:1fr; } .add { grid-template-columns:1fr; } }
+</style>
+
+<section id="board">
+  <h2>Task board <span id="status"></span></h2>
+  <p class="dim">Things still to do. Saved to <code>tools/remote/tasks.json</code> on every change (local to this repo).</p>
+  <div class="filters" id="filters"></div>
+  <div class="board">
+    <div class="col" data-status="todo"><h3>To do <b></b></h3><div class="list"></div></div>
+    <div class="col" data-status="doing"><h3>Doing <b></b></h3><div class="list"></div></div>
+    <div class="col done" data-status="done"><h3>Done <b></b></h3><div class="list"></div></div>
+  </div>
+  <form class="add" id="add">
+    <input id="new-title" placeholder="New task" required maxlength="200">
+    <textarea id="new-notes" placeholder="Notes (optional)" maxlength="4000"></textarea>
+    <input id="new-tag" placeholder="tag" maxlength="32">
+    <button type="submit">Add</button>
+  </form>
+</section>
+
+<script>
+(() => {
+  const ORDER = ['todo', 'doing', 'done'];
+  let tasks = [];
+  let filter = null;
+  const $ = (s, el = document) => el.querySelector(s);
+  const status = (msg) => { $('#status').textContent = msg; };
+
+  async function load() {
+    const r = await fetch('/tasks.json');
+    tasks = await r.json();
+    render();
+  }
+
+  async function save() {
+    status('saving…');
+    try {
+      const r = await fetch('/tasks.json', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tasks }) });
+      if (!r.ok) throw new Error((await r.json()).error || r.status);
+      tasks = await r.json();
+      status('saved');
+    } catch (e) {
+      status('not saved: ' + e.message);
+    }
+    render();
+  }
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function button(label, title, onClick) {
+    const b = el('button', null, label);
+    b.title = title;
+    b.type = 'button';
+    b.onclick = onClick;
+    return b;
+  }
+
+  function render() {
+    const tags = [...new Set(tasks.map(t => t.tag).filter(Boolean))].sort();
+    const filters = $('#filters');
+    filters.replaceChildren(...[null, ...tags].map(tag => {
+      const b = el('button', tag === filter ? 'on' : '', tag ?? 'all');
+      b.type = 'button';
+      b.onclick = () => { filter = tag; render(); };
+      return b;
+    }));
+
+    for (const col of document.querySelectorAll('.col')) {
+      const s = col.dataset.status;
+      const shown = tasks.filter(t => t.status === s && (!filter || t.tag === filter));
+      $('h3 b', col).textContent = shown.length;
+      $('.list', col).replaceChildren(...shown.map(card));
+    }
+  }
+
+  function card(t) {
+    const c = el('div', 'task');
+    c.append(el('div', 't', t.title));
+    if (t.notes) c.append(el('div', 'n', t.notes));
+    const row = el('div', 'row');
+    const i = ORDER.indexOf(t.status);
+    if (i > 0) row.append(button('←', 'Move back', () => { t.status = ORDER[i - 1]; save(); }));
+    if (i < ORDER.length - 1) row.append(button('→', 'Move on', () => { t.status = ORDER[i + 1]; save(); }));
+    row.append(button('edit', 'Edit', () => {
+      const title = prompt('Task', t.title);
+      if (title == null || !title.trim()) return;
+      const notes = prompt('Notes', t.notes || '');
+      t.title = title.trim();
+      if (notes != null) t.notes = notes;
+      save();
+    }));
+    row.append(button('✕', 'Delete', () => {
+      if (confirm('Delete "' + t.title + '"?')) { tasks = tasks.filter(x => x !== t); save(); }
+    }));
+    if (t.tag) row.append(el('span', 'tag tag plan', t.tag));
+    c.append(row);
+    return c;
+  }
+
+  $('#add').onsubmit = (e) => {
+    e.preventDefault();
+    const title = $('#new-title').value.trim();
+    if (!title) return;
+    tasks.push({
+      id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+      title,
+      notes: $('#new-notes').value.trim(),
+      tag: $('#new-tag').value.trim() || (filter ?? ''),
+      status: 'todo',
+    });
+    $('#new-title').value = ''; $('#new-notes').value = '';
+    save();
+  };
+
+  load().catch(e => status('could not load: ' + e.message));
+})();
+</script>

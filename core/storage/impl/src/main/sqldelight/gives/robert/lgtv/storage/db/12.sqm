@@ -1,0 +1,3 @@
+-- Version 12 → 13: how many times a sub account has watched each title (copied from AccountItem.sq).
+
+ALTER TABLE account_progress ADD COLUMN play_count INTEGER NOT NULL DEFAULT 0;

@@ -1,0 +1,3 @@
+-- Version 7 → 8: forgets the "looked up, not found" marks once more, so the titles the search
+-- missed get the new backup (suggested review pages) on the next sync.
+DELETE FROM library_item_common_sense WHERE review_url IS NULL;

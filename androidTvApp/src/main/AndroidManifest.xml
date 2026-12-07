@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- libmpv needs Android 8 (API 26); the app supports 7 (24). Kept in: mpv is only ever
+         chosen on 8 and up (see the player choice), so on 7 its code is never loaded. -->
+    <uses-sdk tools:overrideLibrary="dev.jdtech.mpv" />
+
+    <!-- Talking to Jellyfin/Plex servers, and the UDP broadcast that finds them on the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="true" />
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
+    <!-- usesCleartextTraffic: home servers are usually plain http on a LAN address (e.g. http://192.168.1.20:8096),
+         which Android 9+ blocks by default. A per-domain allowlist can't cover arbitrary LAN IPs. -->
+    <application
+        android:name=".LookingGlassApplication"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <meta-data
+            android:name="preloaded_fonts"
+            android:resource="@array/preloaded_fonts" />
+
+
+        <!-- WorkManager starts from LookingGlassApplication (its workers get the app graph's
+             factories), not by itself at launch. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+    </application>
+
+</manifest>

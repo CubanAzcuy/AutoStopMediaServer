@@ -1,0 +1,71 @@
+<!-- title: Sessions -->
+<section id="idea">
+  <h2>Two lifetimes</h2>
+  <p>Some things live as long as the app; others belong to whoever is signed in and must go when they do. They live in two Metro graphs (code in <code>sdk/session</code>):</p>
+<pre><code>AppGraph (AppScope): the whole app
+  ServerStore, MediaApis, SignInManager, the screens before sign-in (Start, ServerSelect, ServerAdd, Settings)
+   │
+   └─ SessionGraph (SessionScope): one signed-in user, from sign-in until sign-out / switch / 401
+        ActiveSession   who and where: server kind and name + Session (address, token, user)
+        LibraryApi      browsing, bound to this session (Jellyfin or Plex); a 401 ends the session
+        UserApi         the user and other profiles, bound to this session; a 401 ends the session
+        ActiveSdk       both in one object (LibraryApi + UserApi, by delegation)
+        MediaCache      what they've loaded, to show instantly next time
+        presenters for Main and the screens inside it</code></pre>
+  <p>Switching user starts a <b>new</b> SessionGraph: the last user's caches and screens go with theirs. Nothing to clear by hand.</p>
+</section>
+
+<section id="sessions">
+  <h2>SignInManager: starting and ending</h2>
+  <table class="wrap">
+    <tr><th style="width:32%">Call</th><th>When</th></tr>
+    <tr><td><code>signInManager.signIn(active)</code></td><td>After a sign-in (ServerAdd), or picking a saved user (ServerSelect: <code>ActiveSession(savedServer, savedUser)</code>).</td></tr>
+    <tr><td><code>signInManager.signOut()</code></td><td>Signing out.</td></tr>
+    <tr><td><code>signInManager.rejected(active)</code></td><td>The server rejected the token (401). The server APIs call it for you on any 401 (their <code>run</code> helper ends in <code>.onUnauthorized(onUnauthorized)</code>, which the session graph sets to <code>{ signInManager.rejected(active) }</code>): it forgets that saved token, ends the session and emits the server on <code>signInManager.kickedOut</code>; AppNavigation then goes to <code>ServerSelect(baseUrl)</code>.</td></tr>
+    <tr><td><code>signInManager.signedIn</code></td><td><code>StateFlow&lt;SessionGraph?&gt;</code>: null when nobody's signed in.</td></tr>
+  </table>
+  <p class="dim">Tokens don't expire on a timer (neither Jellyfin nor Plex has refresh tokens), so there's nothing to refresh: a session lasts until a 401 says otherwise.</p>
+</section>
+
+<section id="sdk">
+  <h2>LibraryApi and UserApi: calls without a Session</h2>
+  <p>The session graph builds them from the <code>ActiveSession</code> (the right server type, reading the session on every call) with the 401 hook; <code>CachingLibraryApi</code> remembers what it loads in <code>MediaCache</code>. Inject <code>ActiveSdk</code> for all of them in one object, or <code>LibraryApi</code> / <code>UserApi</code> alone:</p>
+<pre><code>class MoviesPresenter(private val sdk: ActiveSdk, private val cache: MediaCache) …
+
+sdk.libraries()                 // also stored in cache.libraries
+sdk.items(library, 0, 50)       // and cache.libraryItems(library.id)
+sdk.search("dune")
+sdk.versions(itemId)
+sdk.fetchHome()                 // Shelves; their items go in the cache
+sdk.currentUser() / listUsers()
+sdk.selectUser(user, pin)       // success starts that user's session (a fresh graph)</code></pre>
+  <p>A 401 from any of these ends the session (see above), so screens don't handle sign-out themselves.</p>
+</section>
+
+<section id="cache">
+  <h2>MediaCache: show first, refresh after</h2>
+<pre><code>override suspend fun PresenterScope&lt;Internal&gt;.onStart() {
+    cache.libraryItems(library.id)?.let { items -&gt; updateInternal { copy(items = items) } }  // instant
+    launchOnce(Work.Load) { load() }                                                       // fresh
+}</code></pre>
+  <p>In memory only, for the session. Add more per-user caches the same way:</p>
+<pre><code>@SingleIn(SessionScope::class)
+@Inject
+class WatchState(private val library: LibraryApi) { … }</code></pre>
+</section>
+
+<section id="presenters">
+  <h2>Session presenters</h2>
+  <p>Presenters for Main and the screens inside it contribute to <code>SessionScope</code>, so they can inject <code>LibraryApi</code>, <code>UserApi</code>, <code>MediaCache</code> and anything else per user:</p>
+<pre><code>@ContributesIntoMap(SessionScope::class, binding = binding&lt;Presenter&lt;*, *&gt;&gt;())
+@ClassKey(MoviesPresenter::class)
+@Inject
+class MoviesPresenter(private val sdk: ActiveSdk) : StatefulPresenter&lt;…&gt;(Internal())</code></pre>
+  <ul class="notes">
+    <li>AppNavigation gives Main the signed-in user's presenter factory (<code>LocalPresenterFactory provides graph.presenterFactory</code>), keyed on the graph: a different user rebuilds Main.</li>
+    <li>The session graph's map has the app's presenters too, so screens pushed from inside Main still resolve.</li>
+    <li>Screens before sign-in stay on <code>AppScope</code>. They can't inject session things; the compiler says so.</li>
+    <li>Main with no session (e.g. restored after the app was killed) sends you to <code>ServerSelect()</code>.</li>
+    <li>Module: add <code>implementation(project(":core:session"))</code>.</li>
+  </ul>
+</section>

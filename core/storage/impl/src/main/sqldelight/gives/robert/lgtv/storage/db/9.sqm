@@ -1,0 +1,9 @@
+-- Version 9 → 10: ages set by hand for titles (copied from LibraryItem.sq).
+
+CREATE TABLE item_own_age (
+    base_url TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    age INTEGER NOT NULL,
+    set_at INTEGER NOT NULL,
+    PRIMARY KEY (base_url, item_id)
+);

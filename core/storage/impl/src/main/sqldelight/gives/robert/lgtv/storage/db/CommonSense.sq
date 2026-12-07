@@ -1,0 +1,63 @@
+-- Common Sense Media reviews, one per review page (url). Shared: any server's copy of a film
+-- links to the same row, so it's fetched once.
+CREATE TABLE common_sense_review (
+    url TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    year INTEGER,
+    media_type TEXT,
+    age_recommendation INTEGER,
+    official_rating TEXT,
+    overall_rating INTEGER,
+    parents_say INTEGER,
+    kids_say INTEGER,
+    verdict TEXT,
+    -- Content areas, 0–5 each (null: not rated).
+    positive_messages INTEGER,
+    positive_role_models INTEGER,
+    diverse_representations INTEGER,
+    violence INTEGER,
+    sex INTEGER,
+    language INTEGER,
+    consumerism INTEGER,
+    drinking_drugs_smoking INTEGER,
+    fetched_at INTEGER NOT NULL
+);
+
+-- Which review a server's title is. Per server, not per user: every user of a server sees the
+-- same film's rating. review_url null: looked up and not found (so a sync doesn't ask again).
+CREATE TABLE library_item_common_sense (
+    base_url TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    review_url TEXT REFERENCES common_sense_review(url) ON DELETE SET NULL,
+    linked_at INTEGER NOT NULL,
+    PRIMARY KEY (base_url, item_id)
+);
+
+-- The backup: review pages that might be a title's, found when the search missed it (asked of
+-- the language model, and guessed from the title). Kept while the pages are being read.
+CREATE TABLE common_sense_candidate (
+    base_url TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    page_url TEXT NOT NULL,
+    PRIMARY KEY (base_url, item_id, page_url)
+);
+
+addCandidate:
+INSERT OR IGNORE INTO common_sense_candidate (base_url, item_id, page_url) VALUES (?, ?, ?);
+
+selectCandidates:
+SELECT item_id, page_url FROM common_sense_candidate WHERE base_url = ?;
+
+clearCandidates:
+DELETE FROM common_sense_candidate WHERE base_url = ?;
+
+upsertReview:
+INSERT OR REPLACE INTO common_sense_review VALUES ?;
+
+link:
+INSERT OR REPLACE INTO library_item_common_sense (base_url, item_id, review_url, linked_at) VALUES (?, ?, ?, ?);
+
+selectForItem:
+SELECT common_sense_review.* FROM library_item_common_sense AS link
+JOIN common_sense_review ON common_sense_review.url = link.review_url
+WHERE link.base_url = ? AND link.item_id = ?;

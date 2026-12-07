@@ -1,0 +1,7 @@
+-- Version 15 → 16: this TV's own device id (copied from Device.sq).
+
+CREATE TABLE device (
+    slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 0),
+    device_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);

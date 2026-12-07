@@ -1,0 +1,74 @@
+-- PINs and sub accounts: rows only (hashing and the rules are data/account's). Not tied to
+-- saved_users with a foreign key: saving a user replaces its row (INSERT OR REPLACE deletes then
+-- inserts), which would cascade and wipe these on every sign-in. Removing a user keeps them (a
+-- rejected token removes the user; signing in again finds them); removing the server deletes them
+-- (SqlServerStore.removeServer).
+
+-- A saved user's 4-digit PIN, salted and hashed. Asked before signing in as them.
+CREATE TABLE account_pin (
+    base_url TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    pin_hash TEXT NOT NULL,             -- hex
+    pin_salt TEXT NOT NULL,             -- hex
+    set_at INTEGER NOT NULL,            -- epoch millis
+    PRIMARY KEY (base_url, user_id)
+);
+
+-- A sub account under a saved user (the parent, the primary account owner): it plays through the
+-- parent's server sign-in, has its own PIN, shows only titles suitable up to max_age (NULL: every
+-- title), and has a look, in mode: 'full' (the whole app), 'simple' (its own Home only) or 'grid'
+-- (a grid of posters); timed (1) asks for a time at each sign-in and only offers what fits.
+CREATE TABLE sub_account (
+    id TEXT NOT NULL PRIMARY KEY,       -- random UUID
+    base_url TEXT NOT NULL,             -- the parent: base_url + parent_user_id
+    parent_user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    max_age INTEGER,                    -- shows titles suitable for this age and younger; NULL: all
+    pin_hash TEXT NOT NULL,
+    pin_salt TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    last_used_at INTEGER NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'simple',
+    timed INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX sub_account_parent ON sub_account(base_url, parent_user_id);
+
+setPin:
+INSERT OR REPLACE INTO account_pin (base_url, user_id, pin_hash, pin_salt, set_at) VALUES (?, ?, ?, ?, ?);
+
+selectPin:
+SELECT * FROM account_pin WHERE base_url = ? AND user_id = ?;
+
+deletePin:
+DELETE FROM account_pin WHERE base_url = ? AND user_id = ?;
+
+insertSubAccount:
+INSERT INTO sub_account VALUES ?;
+
+selectSubAccounts:
+SELECT * FROM sub_account WHERE base_url = ? AND parent_user_id = ? ORDER BY created_at;
+
+selectSubAccount:
+SELECT * FROM sub_account WHERE id = ?;
+
+setMaxAge:
+UPDATE sub_account SET max_age = ? WHERE id = ?;
+
+setLook:
+UPDATE sub_account SET mode = ? WHERE id = ?;
+
+setTimed:
+UPDATE sub_account SET timed = ? WHERE id = ?;
+
+touchSubAccount:
+UPDATE sub_account SET last_used_at = ? WHERE id = ?;
+
+deleteSubAccount:
+DELETE FROM sub_account WHERE id = ?;
+
+deleteSubAccountsOnServer:
+DELETE FROM sub_account WHERE base_url = ?;
+
+deletePinsOnServer:
+DELETE FROM account_pin WHERE base_url = ?;

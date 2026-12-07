@@ -1,0 +1,144 @@
+<!-- title: The library, untangled (plan) -->
+<style>
+  .stack { display:grid; gap:8px; max-width:880px; margin:12px 0 18px }
+  .layer { border:1px solid var(--line); border-left:6px solid var(--c, #5fb3ff); border-radius:12px; padding:9px 14px; background:#1b1630; font-size:13.5px }
+  .layer b { display:block; font-size:14.5px; margin-bottom:2px }
+  .layer code { font-size:12.5px }
+  .down { color:var(--dim); text-align:center; font-size:18px; line-height:1 }
+  .side { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; margin:10px 0 18px }
+  .panel { border:1px solid var(--line); border-radius:14px; padding:12px 14px; background:#16122a }
+  .panel h3 { margin:0 0 10px; font-size:15px }
+  .boxes { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 }
+  .box { background:#241d3d; border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:13px }
+  .box.bad { border-color:#e0605a }
+  .box.good { border-color:#7ee2a8 }
+  .flow { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0 16px }
+  .step { background:#1b1630; border:1px solid var(--line); border-left:5px solid var(--c, #5fb3ff); border-radius:10px; padding:8px 12px; font-size:13.5px; max-width:250px }
+  .step b { display:block; margin-bottom:2px }
+  .arrow { color:var(--dim); font-size:20px }
+  .states { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin:10px 0 }
+  .state { border:1px solid var(--line); border-top:5px solid var(--c, #5fb3ff); border-radius:12px; padding:10px 14px; background:#1b1630; font-size:13.5px }
+  .state .name { font:700 13.5px ui-monospace, Menlo, monospace; margin-bottom:6px }
+  pre.code { background:#120f22; border:1px solid var(--line); border-radius:10px; padding:10px 14px; font-size:12.5px; overflow-x:auto }
+</style>
+
+<section id="why">
+  <h2>Why this page</h2>
+  <p>The library code grew one wrapper at a time, and now it's hard to follow. This page maps what's there today, says what's wrong with it, and proposes one plain repository instead. <b>Built on 2026-11-22</b>: see <a href="#done">Done</a> for what landed and where it differs from the proposal.</p>
+</section>
+
+<section id="today">
+  <h2>Today: six wrappers, each pretending to be the server</h2>
+  <p>Every screen calls <code>sdk.details(…)</code>, <code>sdk.fetchHome()</code> and so on. That call passes down through up to six classes. Each one implements the server's whole interface (<code>LibraryApi</code>, 17 calls) and changes a few of them:</p>
+  <div class="stack">
+    <div class="layer" style="--c:#9d5cff"><b>Presenters</b>inject <code>ActiveSdk</code> (is a <code>LibraryApi</code>) and sometimes <code>LibraryRepository</code> (also a <code>LibraryApi</code>). Same object, two names.</div>
+    <div class="down">↓</div>
+    <div class="layer" style="--c:#e5a00d"><b>6. AccountLibraryRepository</b>favourites and picks, per account on this TV</div>
+    <div class="down">↓</div>
+    <div class="layer" style="--c:#e5a00d"><b>5. TimedLibraryApi</b><i>timed accounts only:</i> drops titles that don't fit, tells the clock</div>
+    <div class="down">↓</div>
+    <div class="layer" style="--c:#e5a00d"><b>4. LocalWatchLibraryApi</b><i>sub accounts only:</i> their own resume points and watched marks</div>
+    <div class="down">↓</div>
+    <div class="layer" style="--c:#e5a00d"><b>3. CachingLibraryApi</b>writes what it loads into <code>MediaCache</code>; saves the owner's full lists for Common Sense</div>
+    <div class="down">↓</div>
+    <div class="layer" style="--c:#e5a00d"><b>2. AgeLimitedLibraryApi</b><i>age-limited sub accounts only:</i> drops titles over the age</div>
+    <div class="down">↓</div>
+    <div class="layer"><b>1. The server</b><code>JellyfinLibraryApi</code> / <code>PlexLibraryApi</code>, asked for ratings up to a ceiling</div>
+  </div>
+  <p class="dim"><code>LibraryProviders</code> stacks them with <code>if</code>s: "if age-limited, wrap; if a sub account, wrap; if timed, wrap".</p>
+</section>
+
+<section id="wrong">
+  <h2>What's wrong with it</h2>
+  <ul class="notes">
+    <li><b>Everything is a <code>LibraryApi</code>.</b> Each wrapper has to look like the server, so <code>class CachingLibraryApi(server: LibraryApi) : LibraryApi by server</code>. You can't tell from a presenter which rules ran. A call that a wrapper forgets to override slips past its rule silently: <code>possibleStreams</code> and <code>extras</code> skip the time rule today.</li>
+    <li><b>The "X as X" binding.</b> <code>fun library(repository: LibraryRepository): LibraryApi = repository</code> exists only so <code>ActiveSdk</code> (in sdk/session, which can't see data/library) still hands out the wrapped one. It's a work-around for the layering, not a feature.</li>
+    <li><b>Some accounts get a rule, some don't.</b> The age rule is a separate class that's only stacked for age-limited accounts. It would be simpler as one rule every account has, with "no limit" meaning it keeps everything.</li>
+    <li><b>MediaCache is write-only.</b> CachingLibraryApi fills it, and nothing reads it. It grows for the whole session (every item ever loaded) and is never used.</li>
+    <li><b>Time and time-up are two flows plus two calls.</b> <code>timeLeft</code>, <code>timeUp</code>, <code>timesUp()</code>, <code>end()</code>. A presenter (Home) has to decide "nothing fits" and call <code>timesUp</code>. One global route shows the popup over every screen.</li>
+  </ul>
+</section>
+
+<section id="proposal">
+  <h2>Proposed: one repository, small rules inside it</h2>
+  <div class="side">
+    <div class="panel">
+      <h3>Presenters see</h3>
+      <div class="boxes"><div class="box good"><b>LibraryRepository</b></div><div class="box good"><b>WatchClock</b></div><div class="box good"><b>EndingReports</b> / <b>EndingReportEmails</b></div></div>
+      <p class="dim">Its own interface, named for what screens ask: <code>home()</code>, <code>movies()</code>, <code>shows()</code>, <code>search(query)</code>, <code>title(id)</code>, <code>episodes(showId)</code>, <code>nextEpisode</code>, <code>previousEpisode</code>, <code>streams(…)</code>, <code>setFavorite</code>, <code>setWatched</code>, <code>reportPlayback</code>, <code>choice</code>… <b>Not</b> a <code>LibraryApi</code>. No presenter sees <code>LibraryApi</code> or <code>ActiveSdk</code>'s library calls.</p>
+    </div>
+    <div class="panel">
+      <h3>Inside data/library/impl</h3>
+      <div class="boxes"><div class="box"><b>DefaultLibraryRepository</b> calls the server once, then runs every title through the rules</div></div>
+      <div class="boxes">
+        <div class="box"><b>AgeRule</b> every account; no limit keeps all</div>
+        <div class="box"><b>TimeRule</b> every account; untimed keeps all</div>
+        <div class="box"><b>AccountWatching</b> sub accounts' own resume points (owner: the server's)</div>
+        <div class="box"><b>AccountItems</b> favourites and picks</div>
+        <div class="box"><b>CatalogSaver</b> the owner's lists, for Common Sense</div>
+      </div>
+      <p class="dim">The server's <code>LibraryApi</code> is a constructor argument here and nowhere else.</p>
+    </div>
+  </div>
+  <div class="flow">
+    <div class="step" style="--c:#9d5cff"><b>Presenter</b><code>library.home()</code></div><span class="arrow">→</span>
+    <div class="step" style="--c:#e5a00d"><b>Repository</b>asks the server (with the age ceiling)</div><span class="arrow">→</span>
+    <div class="step" style="--c:#e5a00d"><b>Rules</b>keep? (age, time) then adjust (watching, favourite)</div><span class="arrow">→</span>
+    <div class="step" style="--c:#7ee2a8"><b>Back</b>only what this account may see, as it should see it</div>
+  </div>
+  <pre class="code">// Each rule does one job, and every account has all of them.
+internal interface TitleRule {
+    /** Whether this account may see [title]. */
+    suspend fun keeps(title: MediaItem): Boolean = true
+    /** [title] as this account sees it (its own resume point, its favourite mark). */
+    suspend fun adjust(title: MediaItem): MediaItem = title
+}</pre>
+  <p><b>Folders</b> (data/library/impl): <code>repository/</code> (the repository, its providers), <code>rules/</code> (one file per rule), <code>clock/</code> (DefaultWatchClock, TimeGrace), <code>reports/</code> (DefaultEndingReports).</p>
+</section>
+
+<section id="clock">
+  <h2>The clock: one flow, two states</h2>
+  <p><code>timeLeft</code> and <code>timeUp</code> become one <code>StateFlow&lt;WatchSession&gt;</code>. <code>timesUp()</code> goes: the clock works out "nothing fits" itself, from the shortest title this account may watch (it has the saved lengths and ages). <code>end(why)</code> stays, for leaving and the idle sign-out.</p>
+  <div class="states">
+    <div class="state" style="--c:#7ee2a8"><div class="name">Active(minutesLeft: Int?)</div>Watching is allowed. <code>minutesLeft</code> counts down while playing; <code>null</code> for an account with no time limit.</div>
+    <div class="state" style="--c:#e0605a"><div class="name">Ended(reason: EndReason)</div>No time left, or nothing short enough for what's left. Emitted once the title playing has finished.</div>
+  </div>
+  <pre class="code">sealed interface WatchSession {
+    data class Active(val minutesLeft: Int?) : WatchSession
+    data class Ended(val reason: EndReason) : WatchSession
+}
+enum class EndReason { NO_TIME_LEFT, NOTHING_FITS }</pre>
+  <p><b>The popup:</b> the global TimeUpRoute goes. The pages a timed account browses (Home, the title overview, the grid's search) watch <code>clock.session</code>; on <code>Ended</code> their presenter puts a <code>timeUp</code> notice in its state, and the screen shows the blocking "Time's up" popup. OK signs out. The player doesn't show it: the title finishes, it goes back to Home, and Home shows it.</p>
+</section>
+
+<section id="answers">
+  <h2>Your questions</h2>
+  <ul class="notes">
+    <li><b>Will MediaCache stay small; should it be an LRU?</b> It isn't small: nothing is ever removed. But nothing reads it either, so the plan is to <b>delete it</b>. If screens later want "show the last list instantly", that would be a bounded LRU (<code>androidx.collection.LruCache</code>, a few hundred titles) inside the repository.</li>
+    <li><b>LocalWatchLibraryApi vs AgeLimitedLibraryApi; shouldn't they all be age limited?</b> They do different jobs. The age one <i>hides</i> titles; the local-watch one <i>replaces resume points</i> (a sub account signs in as its parent, so the server's resume points are the parent's). But yes: every account should go through the same rules, with "no limit" and "the owner" as plain settings, not missing layers.</li>
+    <li><b>Why does everything take in and expose LibraryApi?</b> History. The SDK came first and screens called it directly. The age limit, then watching, then time were each added as a wrapper with the same interface, so no screen had to change. That's the shortcut the proposal undoes.</li>
+    <li><b>"Import to import"?</b> If you meant <code>library(repository: LibraryRepository): LibraryApi = repository</code>: it hands the same object out under the server's name, so ActiveSdk gets the wrapped one. It goes away with the proposal. If you meant something else, point me to it.</li>
+    <li><b>CachingLibraryApi "seems so wrong"?</b> Agreed. It caches into something unused, and saving the owner's list for Common Sense is a side effect hidden in a "cache". That save becomes the CatalogSaver rule, named for what it does.</li>
+  </ul>
+</section>
+
+<section id="done">
+  <h2>Done (2026-11-22)</h2>
+  <ul class="notes">
+    <li><b>Email is its own repository:</b> <code>data/email</code> (api: <code>EndingReportEmails.sendUnsent()</code>; impl: Gmail). EndingReports only saves; the player's presenter calls both.</li>
+    <li><b>Time:</b> no more <code>() -&gt; Long</code> clocks. Saved timestamps use an injected <code>kotlin.time.Clock</code> (<code>Clock.System</code>; tests: <code>TestClock</code>). Elapsed time uses <code>TimeSource.Monotonic</code> marks (tests: <code>TestTimeSource</code> / the test scheduler's).</li>
+    <li><b>Folders:</b> a module with more than one presenter has a folder (package) per presenter: moviedetails <code>details/</code> + <code>overview/</code>; accounts <code>accounts/</code> + <code>parental/</code>; main <code>main/</code> + <code>timeup/</code>; search <code>search/</code> + <code>gridsearch/</code>. What both use stays at the top.</li>
+  </ul>
+</section>
+
+<section id="questions">
+  <h2>Decided and built</h2>
+  <ul class="notes">
+    <li><b>Untimed accounts:</b> <code>Active(minutesLeft = null)</code>, named <code>WatchSession.Unlimited</code>.</li>
+    <li><b>"Time's up" pages:</b> Home, the title overview and the grid search each watch <code>clock.session</code> and show the popup (<code>TimeUpPopup</code>, core/ui). The global <code>TimeUpRoute</code> is gone.</li>
+    <li><b>ActiveSdk:</b> removed. Presenters inject <code>LibraryRepository</code>, and <code>AccountSession</code> for who's signed in. Nothing used its user calls.</li>
+    <li><b>One difference from the proposal:</b> Home still tells the clock <code>nothingFits()</code>. The clock can't see the library, so it can't tell by itself.</li>
+    <li><b>Folders:</b> <code>repository/</code> (DefaultLibraryRepository, CatalogSaver, providers), <code>rules/</code> (TitleRule, AgeRule, TimeRule), <code>watching/</code> (ServerWatching for the owner, LocalWatching for a sub account), <code>clock/</code>, <code>reports/</code>. MediaCache and the six wrappers are deleted.</li>
+    <li><b>Playback reports</b> go out in the repository's session scope, and ending-report emails in the email repository's app scope, so the player no longer makes a scope of its own.</li>
+  </ul>
+</section>

@@ -1,0 +1,12 @@
+-- How this TV draws things, picked in Settings: one row. loading_style is the loading board's
+-- look ('flip' or 'led'); the app decides what the codes mean.
+CREATE TABLE display_setting (
+    slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 0),
+    loading_style TEXT NOT NULL
+);
+
+selectLoadingStyle:
+SELECT loading_style FROM display_setting WHERE slot = 0;
+
+saveLoadingStyle:
+INSERT OR REPLACE INTO display_setting (slot, loading_style) VALUES (0, ?);

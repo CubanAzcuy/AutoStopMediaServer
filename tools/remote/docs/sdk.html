@@ -1,0 +1,96 @@
+<!-- title: SDK -->
+<section id="calling">
+  <h2>Calling the SDK</h2>
+  <p>The server APIs are split by purpose, each in its own package in <code>sdk/api</code> with a <code>model/</code> folder for its types:</p>
+  <table class="wrap">
+    <tr><th style="width:22%">API</th><th>For</th><th style="width:30%">Bound to</th></tr>
+    <tr><td><code>server.ServerApi</code></td><td>Finding a server and signing in: <code>discover</code>, <code>connect</code>, <code>startSignIn(server)</code>, <code>checkSignIn</code>, <code>accountServers</code>, <code>connect(account, server)</code>. Stateless.</td><td>nothing (screens before sign-in)</td></tr>
+    <tr><td><code>user.UserApi</code></td><td><code>currentUser</code>, <code>listUsers</code>, <code>selectUser</code></td><td>a session</td></tr>
+    <tr><td><code>library.LibraryApi</code></td><td><code>libraries</code>, <code>items</code>, <code>search</code>, <code>versions</code>, <code>fetchHome</code></td><td>a session</td></tr>
+  </table>
+<pre><code>// Before sign-in (ServerAdd): MediaApis is injected, server(kind) picks Jellyfin or Plex.
+val api: ServerApi = apis.server(ServerKind.JELLYFIN)
+
+// Signed in (screens inside Main): inject the session-bound ones, no Session to pass.
+class HomePresenter(private val sdk: ActiveSdk) … { sdk.fetchHome() }   // ActiveSdk = LibraryApi + UserApi
+
+// tests: FakeApis(FakeJellyfin()) for MediaApis, or a small fake LibraryApi.</code></pre>
+  <p>Every call is <code>suspend</code> and returns <code>ApiResult</code>: <code>Content(value)</code> or <code>Error(type: ApiError)</code>. Calls never throw, except coroutine cancellation passing through. They switch threads themselves, so call them straight from a presenter's <code>launch(key) { … }</code>.</p>
+<pre><code>when (val result = library.libraries()) {
+    is ApiResult.Content -&gt; updateInternal { copy(libraries = result.value) }
+    is ApiResult.Error -&gt; updateInternal { copy(error = result.type.message) }
+}</code></pre>
+  <h3>Helpers on ApiResult</h3>
+  <table><tr><th>Helper</th><th>Does</th></tr>
+    <tr><td><code>then { next }</code></td><td>Chains a second call that runs only if the first succeeded: <code>api.connect(a).then { info -&gt; api.startSignIn(info) }</code></td></tr>
+    <tr><td><code>map { }</code></td><td>Transforms the content and keeps the error.</td></tr>
+    <tr><td><code>fold(onContent, onError)</code></td><td>One value from either case.</td></tr>
+    <tr><td><code>onContent { }</code> / <code>onError { }</code></td><td>Side effects, then returns the same result.</td></tr>
+    <tr><td><code>contentOrNull()</code> / <code>errorOrNull()</code> / <code>getOrThrow()</code></td><td>Unwrap.</td></tr>
+  </table>
+  <h3>After sign-in</h3>
+  <p>After sign-in, start the user's session with <code>sessions.start(ActiveSession(kind, serverName, session))</code>. Screens inside Main then inject <code>LibraryApi</code> / <code>UserApi</code>, already bound to that session. See <a href="/docs/sessions">Sessions</a>.</p>
+</section>
+
+<section id="signin">
+  <h2>Adding a server <span class="tag diff">differs</span></h2>
+  <p><code>sdk.signInFlow</code> tells you the order. Both use a code the user approves on another device, and you poll with <code>checkSignIn</code> until it returns a <code>Session</code>.</p>
+  <div class="cols">
+    <div class="card"><h4><span class="tag jf">Jellyfin</span> <code>AddressFirst</code></h4>
+      <ol class="flow">
+        <li><code>discover()</code> finds servers on the network (UDP 7359, about 4 s), or the user types an address.</li>
+        <li><code>connect(address)</code> returns <code>ServerInfo</code> (real name and version).</li>
+        <li><code>startSignIn()</code> starts Quick Connect: a 6-character code, with <code>url</code> = <code>{server}/web/#/quickconnect</code>.</li>
+        <li>Poll <code>checkSignIn(challenge)</code> every ~3 s until it returns a <code>Session</code> with <code>user</code> set.</li>
+        <li>Save it: <code>saveServer</code>, then <code>saveUser</code>.</li>
+      </ol>
+      <p class="dim">Quick Connect has to be turned on in the server's dashboard; otherwise <code>startSignIn</code> fails with <code>Unauthorized</code>.</p>
+    </div>
+    <div class="card"><h4><span class="tag plex">Plex</span> <code>AccountFirst</code></h4>
+      <ol class="flow">
+        <li><code>startSignIn()</code> straight away, with no address: a 4-character PIN, with <code>url</code> = <code>https://plex.tv/link</code>.</li>
+        <li>Poll <code>checkSignIn(challenge)</code> until it returns the <b>account</b> session (<code>baseUrl</code> = plex.tv, <code>user</code> = the account).</li>
+        <li><code>accountServers(session)</code> lists the account's own and shared servers.</li>
+        <li><code>connect(session, server)</code> tries each address (same network, then internet, then relay; 4 s each) and returns <code>ServerSignIn(server, session)</code>, whose session holds <b>that server's</b> token.</li>
+        <li>Save that server and session, not the account one.</li>
+      </ol>
+      <p class="dim">Typing an address still works: <code>connect(address)</code>. If the account is already signed in, reuse its token with <code>account.copy(baseUrl = info.baseUrl)</code>, so no second code is needed.</p>
+    </div>
+  </div>
+</section>
+
+<section id="models">
+  <h2>Models</h2>
+  <table class="wrap">
+    <tr><th style="width:22%">Type</th><th>Fields</th><th>Notes</th></tr>
+    <tr><td><code>Session</code></td><td><code>baseUrl, accessToken, user: UserProfile?</code> · <code>userId</code> (= <code>user?.id</code>)</td><td>Pass it to every call. <span class="tag plex">Plex</span> the account session before a server is picked has <code>baseUrl</code> = <code>https://plex.tv</code>.</td></tr>
+    <tr><td><code>UserProfile</code></td><td><code>id, name, requiresPin, imageUrl?</code></td><td><code>imageUrl</code> can be loaded as-is, with no headers. <span class="tag jf">JF</span> <code>/UserImage?userId=…&amp;tag=…</code>, only if the user set one. <span class="tag plex">Plex</span> a plex.tv avatar URL. <span class="tag plex">Plex</span> the account from <code>currentUser</code> / <code>checkSignIn</code> always has <code>requiresPin = false</code>.</td></tr>
+    <tr><td><code>ServerInfo</code></td><td><code>name, version?, baseUrl</code></td><td></td></tr>
+    <tr><td><code>DiscoveredServer</code></td><td><code>id, name, address</code></td><td>From <code>discover()</code>; <code>address</code> is the base URL.</td></tr>
+    <tr><td><code>SignInChallenge</code></td><td><code>code, pollId, url?</code></td><td>Show <code>code</code>; make the QR code from <code>url</code>. <code>pollId</code> is only for the backend.</td></tr>
+    <tr><td><code>AccountServer</code></td><td><code>id, name, owned, addresses, accessToken</code></td><td><span class="tag plex">Plex</span> only. <code>addresses</code> is ordered best first and includes a plain <code>http://ip:port</code> fallback for routers that block <code>*.plex.direct</code>. Shared servers have their own <code>accessToken</code>.</td></tr>
+    <tr><td><code>ServerSignIn</code></td><td><code>server: ServerInfo, session: Session</code></td><td>Result of <code>connect(session, server)</code>.</td></tr>
+    <tr><td><code>Library</code></td><td><code>id, name, type: LibraryType</code></td><td><code>MOVIES, SHOWS, MUSIC, OTHER</code></td></tr>
+    <tr><td><code>MediaItem</code></td><td><code>id, name, year?, type: ItemType, libraryId?, imageUrl?</code></td><td><code>ItemType</code>: <code>MOVIE, SERIES, EPISODE, ALBUM, TRACK, OTHER</code>. <code>libraryId</code> is null in search results. <span class="tag jf">JF</span> <code>imageUrl</code> = <code>{base}/Items/{id}/Images/Primary</code> (no token). <span class="tag plex">Plex</span> the token is in the URL (<code>?X-Plex-Token=</code>), so don't log these.</td></tr>
+    <tr><td><code>MediaVersion</code></td><td><code>id, displayName, resolutionHeight, bitrateBps, dolbyVisionProfile?, hasHdr10, audioLanguages, subtitleLanguages</code></td><td>For the playback policy.</td></tr>
+  </table>
+</section>
+
+<section id="errors">
+  <h2>Errors (<code>ApiError</code>)</h2>
+  <p>Each has a plain-English <code>message</code>. Handle them with <code>when</code>.</p>
+  <table>
+    <tr><th>Error</th><th>When</th></tr>
+    <tr><td><code>NotConnected</code></td><td>A call that needs <code>connect()</code> came first (a bug in the caller).</td></tr>
+    <tr><td><code>Unreachable(address)</code></td><td>Wrong host or port, server off, or no network. <span class="tag plex">Plex</span> also when none of an account server's addresses answered.</td></tr>
+    <tr><td><code>Timeout</code></td><td>The server was too slow.</td></tr>
+    <tr><td><code>InsecureConnection</code></td><td>The HTTPS handshake or certificate failed.</td></tr>
+    <tr><td><code>Unauthorized</code> (401)</td><td>Token missing, wrong or expired: sign in again. <span class="tag jf">JF</span> also when Quick Connect is turned off on the server.</td></tr>
+    <tr><td><code>Forbidden</code> (403)</td><td>Signed in, but this user isn't allowed to do that.</td></tr>
+    <tr><td><code>NotFound(what)</code></td><td>404, or the thing isn't there.</td></tr>
+    <tr><td><code>ServerError(status)</code> / <code>HttpStatus(status)</code></td><td>5xx / any other status.</td></tr>
+    <tr><td><code>InvalidResponse</code></td><td>The response couldn't be read.</td></tr>
+    <tr><td><code>SignInRejected(user)</code></td><td>Sign-in answered without a token (wrong password or PIN).</td></tr>
+    <tr><td><code>Unknown(cause)</code></td><td>Anything else.</td></tr>
+  </table>
+</section>
