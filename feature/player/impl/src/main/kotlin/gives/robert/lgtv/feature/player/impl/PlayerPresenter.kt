@@ -112,23 +112,13 @@ class PlayerPresenter(
         val tracks = rememberTrackPicks(library)
         val scope = rememberRetainedScope()
 
-        /** The server's answer: the first plays, unless one is the same kind as [keep] (what was playing before a pick). */
-        fun show(answer: ApiResult<List<PlaybackStream>>, keep: PlaybackStream? = null) {
-            val offered = answer.contentOrNull().orEmpty()
-            val same = offered.indexOfFirst { it.method == keep?.method && it.format == keep.format }
-            streams = Streams(offered, selected = same.coerceAtLeast(0))
-            error = when (answer) {
-                is ApiResult.Error -> answer.type.message
-                is ApiResult.Content -> "The server has no way to play this here".takeIf { offered.isEmpty() }
-            }
-        }
-
         StartedOnceEffect {
             when (val loaded = loadPlayback(opened)) {
                 is ApiResult.Error -> error = loaded.type.message
                 is ApiResult.Content -> {
                     tracks.start(loaded.value.picks)
-                    show(loaded.value.streams)
+                    streams = streamsOf(loaded.value.streams)
+                    error = problemOf(loaded.value.streams)
                     item = loaded.value.item
                     neighbours = loadPlayback.neighbours(loaded.value.item)
                 }
@@ -153,7 +143,11 @@ class PlayerPresenter(
             item?.let { title -> controller?.play(playing, startMs, title.name, title.artwork.tall) }
         }
         WhileSetEffect(asking) { picks ->
-            item?.let { title -> show(loadPlayback.streams(title.id, picks), keep = streams.playing) }
+            item?.let { title ->
+                val answer = loadPlayback.streams(title.id, picks)
+                streams = streamsOf(answer, keep = streams.playing)
+                error = problemOf(answer)
+            }
             asking = null
         }
 
@@ -258,6 +252,19 @@ class PlayerPresenter(
             ),
             eventSink,
         )
+    }
+
+    /** The server's answer: the first plays, unless one is the same kind as [keep] (what was playing before a pick). */
+    private fun streamsOf(answer: ApiResult<List<PlaybackStream>>, keep: PlaybackStream? = null): Streams {
+        val offered = answer.contentOrNull().orEmpty()
+        val same = offered.indexOfFirst { it.method == keep?.method && it.format == keep.format }
+        return Streams(offered, selected = same.coerceAtLeast(0))
+    }
+
+    /** Why nothing can play, or null. */
+    private fun problemOf(answer: ApiResult<List<PlaybackStream>>): String? = when (answer) {
+        is ApiResult.Error -> answer.type.message
+        is ApiResult.Content -> "The server has no way to play this here".takeIf { answer.value.isEmpty() }
     }
 
     /** The title, the picks as the details page's chips word them, the settings, and where the tracks are. */
