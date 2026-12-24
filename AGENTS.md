@@ -141,14 +141,37 @@ this way; so do ai, storage and the integrations.
 - Stream URLs carry the server's own identity headers (Jellyfin's `AuthorizationHeaderBuilder`,
   Plex's `requestHeaders()`); never put tokens in URLs or logs.
 
-## Compose performance (see the jetpack-compose-performance skill)
+## Compose: do and don't
 
-- Lazy items: primitive `key` and a `contentType`, always.
-- No `BoxWithConstraints` / subcomposition in lists; read composition locals (context, density)
-  once per row, not per item.
-- `SideEffect(keys)` (Compose 1.12) for synchronous effects; `LaunchedEffect` only when it
-  suspends. Focus requests inside lazy items wait a frame (`withFrameNanos { }`) first.
-- Decorative drawing with `drawWithCache` on an existing node, not a `Canvas`.
+How it should look is in [DESIGN.md](DESIGN.md); how focus works, in `docs/focus-and-glass.md`. For a slow screen, use the
+jetpack-compose-performance skill.
+
+| Do | Don't |
+|---|---|
+| Keep state in the presenter, as one data class for what belongs together, changed with `.copy` | Put lambdas, colours or drawables in state |
+| Change state in event handlers and coroutines | Change state while composing, or write what was read earlier in the same pass |
+| Read what moves (animation, scroll, playback position) where it's drawn: `graphicsLayer { }`, `offset { }`, `drawBehind { }`, or passed on as `() -> Float` / `State<T>` | Read it in a composable's body: that runs it again on every frame |
+| Text on the background: `OnBackgroundText` with `rememberOnBackgroundColor()` wherever cards recolour it | `onBackgroundColor()` on a screen with cards: the 450 ms fade recomposes it every frame |
+| Lazy items: a primitive `key` and a `contentType`, always | An index or `hashCode()` as key (a row that loops is the exception) |
+| Read `LocalContext` and `LocalDensity` once per row | Read them in every item; `BoxWithConstraints` in a list |
+| `SideEffect(keys)` for what doesn't wait, `LaunchedEffect` for what suspends | `LaunchedEffect` around a plain call |
+| `drawWithCache` for brushes, paths and shaders | Make them on every draw, or add a `Canvas` for decoration |
+| Pictures through `RemoteImage` / `rememberRemoteBitmap`, at the size they're shown | `painterResource` for photos |
+| Give each composable only what it uses; take `modifier` as the first optional parameter | Pass a whole state down, or write a long screen function |
+
+- **`@Stable`, `@Immutable`, `ImmutableList`:** don't add them. A data class compares its values already, and a list that is the same object is skipped.
+- **Fewer recompositions isn't the goal**, smooth frames are. Measure the `benchmark` build, never a debug one.
+- Focus requests inside lazy items wait a frame (`withFrameNanos { }`) first.
+
+**What to use**
+
+| For | Use |
+|---|---|
+| Controls and text | `androidx.tv.material3` and core/ui/components, never the phone's `androidx.compose.material3` |
+| Glass | `hazeGlass` and `GlassStyle` from core/ui/glass, or a ready part (`GlassButton`, `GlassCard`, `GlassSheet`, `TabTray`) |
+| Screens and moving between them | `Presenter`, `Screen` and `Navigator`, over Navigation3 |
+| Dependencies, HTTP, database | Metro, the shared Ktor / OkHttp clients, SQLDelight |
+| Video | Media3 ExoPlayer |
 
 ## Working on this repo
 
