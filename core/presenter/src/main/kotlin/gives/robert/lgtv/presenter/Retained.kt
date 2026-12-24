@@ -4,27 +4,63 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavEntryDecorator
 
 /**
  * Values kept for one back-stack entry while it's on the stack, even while another screen covers
- * it. Dropped when the entry is popped. Kept in memory only (not across process death).
+ * it. Dropped when the entry is popped: anything [AutoCloseable] in it is closed then ([close]).
+ * Kept in memory only (not across process death).
  *
- * [StatefulPresenter] keeps its internal state here, so coming back to a screen shows it as it was
- * left. Screens get one from [rememberRetainedNavEntryDecorator] through [LocalRetainedStore].
+ * Presenters keep their state here with [rememberRetained]. Screens get a store from
+ * [rememberRetainedNavEntryDecorator] through [LocalRetainedStore].
  */
-class RetainedStore internal constructor() {
-    private val values = mutableMapOf<String, Any?>()
+class RetainedStore : AutoCloseable {
+    private val values = mutableMapOf<String, Any>()
 
     @Suppress("UNCHECKED_CAST")
-    operator fun <V> get(key: String): V? = values[key] as V?
+    fun <V : Any> getOrPut(key: String, create: () -> V): V = values.getOrPut(key, create) as V
 
-    operator fun set(key: String, value: Any?) {
-        values[key] = value
+    /** The entry is gone: closes what's kept (nested entries' stores too) and forgets it all. */
+    override fun close() {
+        val kept = values.values.toList()
+        values.clear()
+        kept.forEach { value -> (value as? AutoCloseable)?.close() }
+    }
+}
+
+/** The stores of one NavDisplay's entries, by content key; closed with the entry it's inside. */
+private class EntryStores : AutoCloseable {
+    private val stores = mutableMapOf<Any, RetainedStore>()
+
+    fun of(contentKey: Any): RetainedStore = stores.getOrPut(contentKey) { RetainedStore() }
+
+    fun drop(contentKey: Any) {
+        stores.remove(contentKey)?.close()
     }
 
-    @Suppress("UNCHECKED_CAST")
-    fun <V> getOrPut(key: String, create: () -> V): V = values.getOrPut(key, create) as V
+    override fun close() {
+        val open = stores.values.toList()
+        stores.clear()
+        open.forEach(RetainedStore::close)
+    }
+}
+
+/** Holds the app's outermost [RetainedStore] across configuration changes. */
+class RetainedRoot : ViewModel() {
+    val store = RetainedStore()
+
+    override fun onCleared() = store.close()
+}
+
+/**
+ * [content] with the activity's own [RetainedStore], so everything kept inside (every screen on the
+ * stack) survives a configuration change. Put it around the app's NavDisplay.
+ */
+@Composable
+fun RetainedAcrossConfigurationChanges(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalRetainedStore provides viewModel { RetainedRoot() }.store, content = content)
 }
 
 /** The [RetainedStore] of the back-stack entry being shown, or null outside a decorated NavDisplay. */
@@ -49,13 +85,13 @@ val LocalRetainedStore = staticCompositionLocalOf<RetainedStore?> { null }
 fun <T : Any> rememberRetainedNavEntryDecorator(name: String = "entries"): NavEntryDecorator<T> {
     val parent = LocalRetainedStore.current
     val stores = remember(parent, name) {
-        parent?.getOrPut("nav:$name") { mutableMapOf<Any, RetainedStore>() } ?: mutableMapOf()
+        parent?.getOrPut("nav:$name") { EntryStores() } ?: EntryStores()
     }
     return remember(stores) {
         NavEntryDecorator(
-            onPop = { contentKey -> stores.remove(contentKey) },
+            onPop = stores::drop,
             decorate = { entry ->
-                val store = stores.getOrPut(entry.contentKey) { RetainedStore() }
+                val store = stores.of(entry.contentKey)
                 CompositionLocalProvider(LocalRetainedStore provides store) { entry.Content() }
             },
         )
@@ -65,7 +101,7 @@ fun <T : Any> rememberRetainedNavEntryDecorator(name: String = "entries"): NavEn
 /**
  * [content] with a [RetainedStore] of its own for [owner] (the signed-in session): everything kept
  * inside (screen states, nested back stacks) belongs to that owner. A different owner starts empty
- * and the last one's is dropped, so a screen never comes back showing another account's state,
+ * and the last one's is closed, so a screen never comes back showing another account's state,
  * even when its back-stack entry is the same (`Main()` after switching account).
  */
 @Composable
@@ -73,17 +109,24 @@ fun RetainedFor(owner: Any, content: @Composable () -> Unit) {
     val parent = LocalRetainedStore.current
     val store = remember(parent, owner) {
         val slot = parent?.getOrPut("owned") { OwnedStore() } ?: OwnedStore()
-        if (slot.owner !== owner) {
-            slot.owner = owner
-            slot.store = RetainedStore()
-        }
-        slot.store
+        slot.of(owner)
     }
     CompositionLocalProvider(LocalRetainedStore provides store, content = content)
 }
 
-/** The one store an entry keeps for its current [owner]. */
-private class OwnedStore {
-    var owner: Any? = null
-    var store: RetainedStore = RetainedStore()
+/** The one store an entry keeps, for its current owner. */
+private class OwnedStore : AutoCloseable {
+    private var owner: Any? = null
+    private var store = RetainedStore()
+
+    fun of(newOwner: Any): RetainedStore {
+        if (owner !== newOwner) {
+            store.close()
+            owner = newOwner
+            store = RetainedStore()
+        }
+        return store
+    }
+
+    override fun close() = store.close()
 }

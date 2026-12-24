@@ -1,17 +1,17 @@
 package gives.robert.lgtv.feature.start.impl
 
-import app.cash.molecule.RecompositionMode
-import app.cash.molecule.moleculeFlow
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import gives.robert.lgtv.ai.api.ModelStatus
 import gives.robert.lgtv.feature.start.api.StartDestination
 import gives.robert.lgtv.navigation.RecordingNavigator
 import gives.robert.lgtv.testing.FakeLanguageModel
+import gives.robert.lgtv.testing.LatestSink
+import gives.robert.lgtv.testing.presenterFlow
+import gives.robert.lgtv.testing.states
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -21,19 +21,19 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
-import kotlin.time.Duration.Companion.milliseconds
 
 class StartPresenterTest {
 
-    // updateInternal applies on Dispatchers.Main; unit tests have no Android main thread.
+    // Effects run on Dispatchers.Main; unit tests have no Android main thread.
     @Before
     fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After
     fun resetMain() = Dispatchers.resetMain()
 
-    private fun run(presenter: StartPresenter, events: Channel<StartEvent> = Channel(Channel.UNLIMITED)) =
-        moleculeFlow(RecompositionMode.Immediate) { presenter.present(events.receiveAsFlow(), RecordingNavigator()) }
+    private val events = LatestSink<StartEvent>()
+
+    private fun run(presenter: StartPresenter) = presenterFlow(presenter, RecordingNavigator()).states(events)
 
     /** Skips the many per-character states until [done] holds. */
     private suspend fun ReceiveTurbine<StartState>.awaitUntil(done: (StartState) -> Boolean): StartState {
@@ -71,10 +71,10 @@ class StartPresenterTest {
     @Test
     fun `skip finishes the animation but still waits for the check`() = runTest {
         val result = CompletableDeferred<StartDestination>()
-        val events = Channel<StartEvent>(Channel.UNLIMITED)
-        run(StartPresenter(model = FakeLanguageModel(reply = "ready"), check = { result.await() }, timeSource = testScheduler.timeSource), events).test {
+        val presenter = StartPresenter(model = FakeLanguageModel(reply = "ready"), check = { result.await() }, timeSource = testScheduler.timeSource)
+        run(presenter).test {
             awaitUntil { it.lines.isNotEmpty() }
-            events.send(StartEvent.Skip)
+            events(StartEvent.Skip)
             val skipped = awaitUntil { it.done == it.lines.size }
             assertNull(skipped.destination)
             result.complete(StartDestination.AddServer)
@@ -86,13 +86,13 @@ class StartPresenterTest {
     @Test
     fun `it waits for the model download, showing it, and OK carries on`() = runTest {
         val model = FakeLanguageModel(reply = null, initialStatus = ModelStatus.Downloading(0.42f))
-        val events = Channel<StartEvent>(Channel.UNLIMITED)
-        run(StartPresenter(model = model, check = { StartDestination.Home }, timeSource = testScheduler.timeSource), events).test {
+        val presenter = StartPresenter(model = model, check = { StartDestination.Home }, timeSource = testScheduler.timeSource)
+        run(presenter).test {
             val waiting = awaitUntil { it.download != null }
             assertEquals(1, model.downloads)
             assertNull(waiting.destination)
             assertEquals(0.42f, waiting.download!!.fraction)
-            events.send(StartEvent.Skip)
+            events(StartEvent.Skip)
             assertEquals(StartDestination.Home, awaitUntil { it.destination != null }.destination)
             cancelAndIgnoreRemainingEvents()
         }

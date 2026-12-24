@@ -33,7 +33,7 @@ import gives.robert.lgtv.ui.glass.GearIcon
  *         topBar = {
  *             TopAppBar(
  *                 title = { Text("Choose a server") },
- *                 actions = { SettingsAction(hazeState, onClick = { sink(Event.SettingsClicked) }) },
+ *                 actions = { SettingsAction(hazeState, onClick = { eventSink(Event.SettingsClicked) }) },
  *             )
  *         },
  *     ) { padding ->

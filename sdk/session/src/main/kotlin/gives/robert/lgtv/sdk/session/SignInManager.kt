@@ -1,12 +1,13 @@
 package gives.robert.lgtv.sdk.session
 
-import gives.robert.lgtv.storage.api.AccountLockStore
 import android.util.Log
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import gives.robert.lgtv.storage.api.AccountLockStore
 import gives.robert.lgtv.storage.api.ServerStore
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,14 +82,21 @@ class DefaultSignInManager(
         Log.i(TAG, "signing in to a ${active.kind} server")
         forgetConnections()
         _signOutNotice.value = null
-        _signedIn.value = graphFactory.createSessionGraph(active)
+        startOver(graphFactory.createSessionGraph(active))
     }
 
     override fun signOut(notice: String?) {
         Log.i(TAG, "signing out")
         forgetConnections()
         _signOutNotice.value = notice
-        _signedIn.value = null
+        startOver(null)
+    }
+
+    /** [next] is the session now; what the last one had running (its clock, its watchers) stops. */
+    private fun startOver(next: SessionGraph?) {
+        val last = _signedIn.value
+        _signedIn.value = next
+        last?.sessionScope?.cancel()
     }
 
     override suspend fun resumeLastSession(): Boolean {

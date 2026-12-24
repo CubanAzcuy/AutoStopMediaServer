@@ -58,7 +58,7 @@ import org.jellyfin.sdk.model.api.PersonKind as JellyfinPersonKind
 class JellyfinClient(
     /** The Jellyfin SDK requires an Android context on Android (it throws without one). */
     context: Context,
-    clientName: String = "Looking Glass TV",
+    clientName: String = "Hour Glass TV",
     clientVersion: String = "1.0",
     /** This TV's own id (one per install): Jellyfin keeps one sign-in per device id. */
     deviceId: String,

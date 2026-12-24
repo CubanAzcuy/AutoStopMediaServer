@@ -1,24 +1,19 @@
 package gives.robert.lgtv.feature.moviedetails.impl.details
 
-import androidx.annotation.DrawableRes
 import gives.robert.lgtv.commonsense.api.CommonSenseReview
 import gives.robert.lgtv.feature.main.api.SharedEvents
 import gives.robert.lgtv.presenter.UiState
 import gives.robert.lgtv.sdk.api.library.Artwork
-import gives.robert.lgtv.sdk.api.library.Chapter
-import gives.robert.lgtv.sdk.api.library.Extra
 import gives.robert.lgtv.sdk.api.library.MediaItem
-import gives.robert.lgtv.sdk.api.library.Person
 import gives.robert.lgtv.ui.LoadingMessage
 import gives.robert.lgtv.ui.playback.PlaybackChoices
+import gives.robert.lgtv.ui.playback.PlaybackSetting
 import gives.robert.lgtv.ui.shelf.CardFacts
-import gives.robert.lgtv.ui.shelf.InteractiveMediaItem
 import gives.robert.lgtv.ui.shelf.PersonCardItem
 import gives.robert.lgtv.ui.shelf.StillCardItem
 
 /**
- * A movie's or show's details page, by section. Everything is ready to show; actions are callbacks the
- * presenter made once (the screen has no sink).
+ * A movie's or show's details page, by section. Everything is ready to show.
  *
  * The screen shows one of: [itemInfo] (loaded), [error] (failed), or [loadingMessage] (loading).
  * Loaded, from the top:
@@ -26,7 +21,7 @@ import gives.robert.lgtv.ui.shelf.StillCardItem
  * - [playback]: what Play will use (version, audio, subtitles), as chips; picking one changes it.
  * - [actions]: the buttons (Play / Resume, Restart, Trailer…) and a notice after one failed.
  * - [shelves]: Episodes (a show), Cast & crew, Chapters (a movie), Extras, More like this; each with its kind of row.
- * - [sheets]: which sheet is open over the page (the full overview, media info).
+ * - [sheet]: the sheet open over the page, if any.
  */
 data class MovieDetailsState(
     val loadingMessage: LoadingMessage? = null,
@@ -35,17 +30,16 @@ data class MovieDetailsState(
     val playback: PlaybackChoices = emptyMap(),
     val actions: DetailsActions = DetailsActions(),
     val shelves: DetailsShelves = emptyMap(),
-    val sheets: DetailsSheets = DetailsSheets(),
+    val sheet: DetailsSheet? = null,
     /** Common Sense Media's review, once a sync has found one (the badge; OK opens the breakdown). */
     val commonSense: CommonSenseReview? = null,
     /** The age set by hand: shown in place of Common Sense's, with the mark in red. */
     val ownAge: Int? = null,
-    val onCommonSense: () -> Unit = {},
 ) : UiState
 
 /**
  * The top of the page: [facts] are the badges (rating, resolution, HDR) then "1992 · 2h 10m ·
- * Western". [onShowFullDescription] opens the whole overview; null when there's none.
+ * Western".
  */
 data class MovieItemInfo(
     val artwork: Artwork,
@@ -53,7 +47,6 @@ data class MovieItemInfo(
     val facts: CardFacts,
     val overview: String?,
     val tagline: String?,
-    val onShowFullDescription: (() -> Unit)?,
 )
 
 /** The buttons under the overview, in order, and [notice]: a short message after one failed. */
@@ -62,36 +55,29 @@ data class DetailsActions(
     val notice: String? = null,
 )
 
-/** The sheets that open over the page, and how each closes (BACK). */
-data class DetailsSheets(
-    val overviewOpen: Boolean = false,
-    val onCloseOverview: () -> Unit = {},
-    val mediaInfoOpen: Boolean = false,
-    val onCloseMediaInfo: () -> Unit = {},
-    val commonSenseOpen: Boolean = false,
-    val onCloseCommonSense: () -> Unit = {},
-    /** No review yet: the sheet for linking its Common Sense page by hand; null while closed. */
-    val linkPage: LinkPageSheet? = null,
-)
+/** The sheet open over the page. BACK closes it. */
+sealed interface DetailsSheet {
+    /** The whole overview. */
+    data object Overview : DetailsSheet
 
-/**
- * Linking a title's Common Sense page by hand: [address] (starts as the likeliest page), and
- * [notice] once it's sent ("Looking it up…") or when the address isn't a review page.
- */
-data class LinkPageSheet(
-    val address: String,
-    val notice: String?,
-    val onAddressChange: (String) -> Unit,
-    val onLookUp: () -> Unit,
-    val onClose: () -> Unit,
-)
+    /** What will play, in full. */
+    data object MediaInfo : DetailsSheet
 
-/** One button under the overview: [label] ("Resume from 42:10"), its icon, its action. */
-data class DetailsButton(
-    val label: String,
-    @param:DrawableRes val iconRes: Int,
-    val onClick: () -> Unit,
-)
+    /** Common Sense's breakdown. */
+    data class CommonSense(val review: CommonSenseReview) : DetailsSheet
+
+    /**
+     * No review yet: linking its Common Sense page by hand. [address] (starts as the likeliest
+     * page), and [notice] once it's sent ("Looking it up…") or when the address isn't a review page.
+     */
+    data class LinkPage(val address: String, val notice: String?) : DetailsSheet
+}
+
+/** What a button under the overview does. The screen picks its icon. */
+enum class DetailsAction { Play, Restart, Trailer, Watched, Favorite, MediaInfo }
+
+/** One button under the overview: what it does, its [label] ("Resume from 42:10"), and whether it's [on] (watched, a favourite). */
+data class DetailsButton(val action: DetailsAction, val label: String, val on: Boolean = false)
 
 /** The page's shelves, in display order. The screen localizes the titles. */
 enum class DetailsShelf { Episodes, CastAndCrew, Chapters, Extras, MoreLikeThis }
@@ -103,27 +89,24 @@ typealias DetailsShelves = Map<DetailsShelf, ShelfContent>
 sealed interface ShelfContent {
     data class People(val people: List<PersonCardItem>) : ShelfContent
     data class Stills(val stills: List<StillCardItem>) : ShelfContent
-    data class Titles(val titles: List<InteractiveMediaItem>) : ShelfContent
+    data class Titles(val titles: List<MediaItem>) : ShelfContent
 }
 
 /** The page's own events, on top of the [SharedEvents] (More like this sends MediaSelected). */
 sealed interface MovieDetailsEvent : SharedEvents {
-    data class Play(val fromStart: Boolean) : MovieDetailsEvent
-    data class VersionSelected(val versionId: String) : MovieDetailsEvent
-    data class AudioSelected(val trackId: String) : MovieDetailsEvent
+    /** OK on a button under the overview. */
+    data class ButtonClicked(val action: DetailsAction) : MovieDetailsEvent
 
-    /** Null turns subtitles off. */
-    data class SubtitleSelected(val trackId: String?) : MovieDetailsEvent
-    data object TrailerClicked : MovieDetailsEvent
-    data object WatchedToggled : MovieDetailsEvent
-    data object FavoriteToggled : MovieDetailsEvent
-    data class MediaInfoShown(val open: Boolean) : MovieDetailsEvent
-    data class OverviewShown(val open: Boolean) : MovieDetailsEvent
-    data class CommonSenseShown(val open: Boolean) : MovieDetailsEvent
+    /** A version, audio track or subtitles picked, by [id] (null: subtitles off). */
+    data class OptionPicked(val setting: PlaybackSetting, val id: String?) : MovieDetailsEvent
+
+    /** OK on a card: the one with [id], at [index] on its [shelf]. */
+    data class CardClicked(val shelf: DetailsShelf, val index: Int, val id: String) : MovieDetailsEvent
+    data object OverviewClicked : MovieDetailsEvent
+
+    /** The age badge: the breakdown, or without a review yet, linking its page. */
+    data object CommonSenseClicked : MovieDetailsEvent
+    data object SheetClosed : MovieDetailsEvent
     data class LinkAddressChanged(val address: String) : MovieDetailsEvent
     data object LinkLookUpClicked : MovieDetailsEvent
-    data class PersonClicked(val person: Person) : MovieDetailsEvent
-    data class ChapterClicked(val chapter: Chapter) : MovieDetailsEvent
-    data class ExtraClicked(val extra: Extra) : MovieDetailsEvent
-    data class EpisodeClicked(val episode: MediaItem) : MovieDetailsEvent
 }

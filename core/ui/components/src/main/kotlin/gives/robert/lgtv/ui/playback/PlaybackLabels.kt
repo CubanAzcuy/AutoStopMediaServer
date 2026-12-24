@@ -9,29 +9,25 @@ import java.util.Locale
 /**
  * The [PlaybackChoices] for a title, for a presenter to put in its state: every version, and the
  * picked [version]'s audio tracks and subtitles (plus "Off"), with [versionId] / [audioId] /
- * [subtitleId] marked (null subtitle = off). The callbacks get the picked id back; pass ones made
- * once. Version is left out with no versions, Audio with no audio tracks.
+ * [subtitleId] marked (null subtitle = off). Version is left out with no versions, Audio with no audio tracks.
  */
 fun playbackChoicesOf(
     versions: List<MediaVersion>,
     versionId: String?,
     audioId: String?,
     subtitleId: String?,
-    onVersion: (String?) -> Unit,
-    onAudio: (String?) -> Unit,
-    onSubtitle: (String?) -> Unit,
 ): PlaybackChoices = buildMap {
     val version = versions.firstOrNull { it.id == versionId }
     if (versions.isNotEmpty()) {
-        put(PlaybackSetting.Version, PlaybackChoice(versions.map { it.option() }, versionId, onVersion))
+        put(PlaybackSetting.Version, PlaybackChoice(versions.map { it.option() }, versionId))
     }
     val audio = version?.audio.orEmpty()
     if (audio.isNotEmpty()) {
-        put(PlaybackSetting.Audio, PlaybackChoice(audio.mapIndexed { i, track -> track.option(i) }, audioId, onAudio))
+        put(PlaybackSetting.Audio, PlaybackChoice(audio.mapIndexed { i, track -> track.option(i) }, audioId))
     }
     if (version != null) {
         val off = PlaybackOption(null, "Off")
-        put(PlaybackSetting.Subtitles, PlaybackChoice(listOf(off) + version.subtitles.mapIndexed { i, track -> track.option(i) }, subtitleId, onSubtitle))
+        put(PlaybackSetting.Subtitles, PlaybackChoice(listOf(off) + version.subtitles.mapIndexed { i, track -> track.option(i) }, subtitleId))
     }
 }
 

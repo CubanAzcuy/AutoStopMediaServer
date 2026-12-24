@@ -58,5 +58,5 @@ internal fun LoadingBoardPreview() {
 @Preview(name = "FlapText", widthDp = 640, heightDp = 160)
 @Composable
 internal fun FlapTextPreview() {
-    BoardPreview { FlapText(text = "LOOKING GLASS", fontSize = 32.sp, wide = false) }
+    BoardPreview { FlapText(text = "HOUR GLASS", fontSize = 32.sp, wide = false) }
 }

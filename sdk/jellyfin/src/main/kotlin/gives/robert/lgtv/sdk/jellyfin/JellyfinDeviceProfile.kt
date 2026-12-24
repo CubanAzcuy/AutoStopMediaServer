@@ -55,7 +55,7 @@ internal fun deviceProfile(appContext: Context): DeviceProfile {
     val video = decoders.video.keys.toTypedArray()
     val audio = (decoders.audio + hdmiPassthrough(appContext)).toTypedArray()
     return buildDeviceProfile {
-        name = "Looking Glass TV"
+        name = "Hour Glass TV"
         maxStreamingBitrate = MAX_BITRATE
         maxStaticBitrate = MAX_BITRATE
 

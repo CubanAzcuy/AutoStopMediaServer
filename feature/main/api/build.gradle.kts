@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.androidLibrary)
+    alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinxSerialization)
 }
 
@@ -9,6 +10,10 @@ android {
 
     defaultConfig {
         minSdk = 24
+    }
+
+    buildFeatures {
+        compose = true
     }
 
     compileOptions {
@@ -24,7 +29,12 @@ dependencies {
     api(project(":data:library:api"))
     api(project(":integrations:trakt:api"))
 
+    api(project(":core:ui:components"))
+    implementation(project(":feature:accounts:api"))
+
     // Third party
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.kotlinx.serialization.json)
 }

@@ -1,41 +1,47 @@
 package gives.robert.lgtv.feature.moviedetails.impl.overview
 
-import gives.robert.lgtv.data.library.api.EndReason
-import gives.robert.lgtv.feature.accounts.api.Accounts
-import gives.robert.lgtv.feature.main.api.timeUpEnding
-import gives.robert.lgtv.feature.main.api.timeUpMessage
-import gives.robert.lgtv.ui.glass.TimeUpNotice
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.navigation3.runtime.NavKey
 import dev.zacsweers.metro.ClassKey
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import gives.robert.lgtv.commonsense.api.CommonSenseRatings
-import gives.robert.lgtv.commonsense.api.CommonSenseReview
 import gives.robert.lgtv.data.library.api.LibraryRepository
-import gives.robert.lgtv.data.library.api.picksFor
 import gives.robert.lgtv.data.library.api.WatchClock
-import gives.robert.lgtv.data.library.api.WatchSession
+import gives.robert.lgtv.data.library.api.picksFor
+import gives.robert.lgtv.feature.main.api.rememberWatchTime
 import gives.robert.lgtv.feature.moviedetails.api.TitleOverview
+import gives.robert.lgtv.feature.moviedetails.impl.details.DetailsAction
+import gives.robert.lgtv.feature.moviedetails.impl.details.DetailsButton
+import gives.robert.lgtv.feature.moviedetails.impl.details.favoriteButton
+import gives.robert.lgtv.feature.moviedetails.impl.details.itemInfoOf
+import gives.robert.lgtv.feature.moviedetails.impl.details.rememberAgeRating
 import gives.robert.lgtv.feature.player.api.Player
+import gives.robert.lgtv.navigation.Navigator
 import gives.robert.lgtv.presenter.Presenter
-import gives.robert.lgtv.presenter.PresenterScope
-import gives.robert.lgtv.presenter.StatefulPresenter
+import gives.robert.lgtv.presenter.Screen
+import gives.robert.lgtv.presenter.StartedEffect
+import gives.robert.lgtv.presenter.rememberEventSink
+import gives.robert.lgtv.presenter.rememberRetained
+import gives.robert.lgtv.presenter.rememberRetainedScope
 import gives.robert.lgtv.sdk.api.ApiResult
 import gives.robert.lgtv.sdk.api.library.ItemType
 import gives.robert.lgtv.sdk.api.library.MediaItem
 import gives.robert.lgtv.sdk.session.AccountSession
 import gives.robert.lgtv.sdk.session.SessionScope
-import gives.robert.lgtv.ui.R
 import gives.robert.lgtv.ui.boardAccent
 import gives.robert.lgtv.ui.format.clock
 import gives.robert.lgtv.ui.loading.Destination
 import gives.robert.lgtv.ui.loading.LoadingPhrases
 import gives.robert.lgtv.ui.message
-import gives.robert.lgtv.ui.shelf.CardFacts
-import gives.robert.lgtv.ui.shelf.FactsStyle
+import gives.robert.lgtv.ui.rememberLoadingMessage
 import kotlin.time.Duration
-import gives.robert.lgtv.feature.moviedetails.impl.details.DetailsButton
-import gives.robert.lgtv.feature.moviedetails.impl.details.MovieItemInfo
+import kotlinx.coroutines.launch
 
 /**
  * An age-limited sub account's overview of a title: what it is, its age, and play. A show plays
@@ -48,146 +54,96 @@ import gives.robert.lgtv.feature.moviedetails.impl.details.MovieItemInfo
 class TitleOverviewPresenter(
     private val active: AccountSession,
     private val library: LibraryRepository,
+    private val loadOverview: LoadOverview,
     private val commonSense: CommonSenseRatings,
     private val phrases: LoadingPhrases,
     /** A timed sub account's time: only what fits can play. */
     private val clock: WatchClock,
-) : StatefulPresenter<TitleOverviewEvent, TitleOverviewState, TitleOverviewPresenter.Internal>(Internal()) {
+) : Presenter<TitleOverviewEvent, TitleOverviewState> {
 
-    data class Internal(
-        val loading: Boolean = true,
-        val error: String? = null,
-        val item: MediaItem? = null,
-        /** A show's next episode to play; null for a movie or an episode. */
-        val nextEpisode: MediaItem? = null,
-        val review: CommonSenseReview? = null,
-        val ownAge: Int? = null,
-        val overviewOpen: Boolean = false,
-        /** A timed account's minutes left; null: not timed. */
-        val minutesLeft: Int? = null,
-        /** Why a timed account's time is up; null while it isn't. */
-        val timeUp: EndReason? = null,
-    )
+    @Composable
+    override fun present(key: NavKey?, navigator: Navigator): Screen<TitleOverviewState, TitleOverviewEvent> {
+        val itemId = (key as TitleOverview).itemId
+        var title by rememberRetained { mutableStateOf<OverviewTitle?>(null) }
+        var error by rememberRetained { mutableStateOf<String?>(null) }
+        var overviewOpen by rememberRetained { mutableStateOf(false) }
+        val rating = rememberAgeRating(commonSense, itemId)
+        val time = rememberWatchTime(clock, navigator)
+        val scope = rememberRetainedScope()
 
-    private enum class Work { Load, Refresh, CommonSense, OwnAge, Session }
-
-    private val onPlay: () -> Unit = { sink(TitleOverviewEvent.Play(fromStart = false)) }
-    private val onRestart: () -> Unit = { sink(TitleOverviewEvent.Play(fromStart = true)) }
-    private val onToggleFavorite: () -> Unit = { sink(TitleOverviewEvent.FavoriteToggled) }
-    private val onShowOverview: () -> Unit = { sink(TitleOverviewEvent.OverviewShown(open = true)) }
-    private val onCloseOverview: () -> Unit = { sink(TitleOverviewEvent.OverviewShown(open = false)) }
-    private val onTimeUpOk: () -> Unit = { sink(TitleOverviewEvent.TimeUpOk) }
-
-    // ── Start ──────────────────────────────────────────────────────────────────────────────────────
-
-    override suspend fun PresenterScope<Internal>.onStart() {
-        val itemId = key<TitleOverview>().itemId
-        launchOnce(Work.Load) { load(itemId) }
-        launchOnce(Work.CommonSense) { commonSense.review(itemId).collect { review -> updateInternal { copy(review = review) } } }
-        launch(Work.Session) {
-            clock.session.collect { session ->
-                when (session) {
-                    is WatchSession.Active -> updateInternal { copy(minutesLeft = session.minutesLeft, timeUp = null) }
-                    is WatchSession.Ended -> updateInternal { copy(minutesLeft = 0, timeUp = session.reason) }
+        // Each time it's shown: coming back from the player, where it stopped changed.
+        StartedEffect(itemId) {
+            when (val loaded = loadOverview(itemId)) {
+                is ApiResult.Error -> error = loaded.type.message
+                is ApiResult.Content -> {
+                    error = null
+                    title = loaded.value
                 }
             }
         }
-        launchOnce(Work.OwnAge) { commonSense.ownAge(itemId).collect { age -> updateInternal { copy(ownAge = age) } } }
-        // Coming back from the player: where it stopped changed.
-        if (internalState.item != null) launch(Work.Refresh) { load(itemId) }
-    }
 
-    private suspend fun PresenterScope<Internal>.load(itemId: String) {
-        when (val result = library.details(itemId)) {
-            is ApiResult.Error -> updateInternal { copy(loading = false, error = result.type.message) }
-            is ApiResult.Content -> {
-                val item = result.value
-                val next = if (item.type == ItemType.SERIES) nextEpisodeOf(item.id) else null
-                updateInternal { copy(loading = false, error = null, item = item, nextEpisode = next) }
+        /** Plays it (a show: its next episode) with the account's picks, from where it stopped unless [fromStart]. */
+        fun play(target: MediaItem, fromStart: Boolean) {
+            val from = target.userData.resumePosition.takeIf { !fromStart }
+            if (!clock.fits(target.lengthLeft(from))) return
+            scope.launch {
+                val picks = library.choice(target.id).picksFor(target.versions)
+                navigator.push(Player(target.id, picks.versionId, picks.audioId, picks.subtitleId, startMs = from?.inWholeMilliseconds ?: 0, fromDetails = true))
             }
         }
-    }
 
-    /** The one part-way through, else the first not watched (specials last), else the first. */
-    private suspend fun nextEpisodeOf(seriesId: String): MediaItem? {
-        val episodes = (library.episodes(seriesId) as? ApiResult.Content)?.value.orEmpty()
-            .sortedBy { episode -> if ((episode.seasonNumber ?: 1) == 0) 1 else 0 }
-        return episodes.firstOrNull { it.userData.resumePosition != null }
-            ?: episodes.firstOrNull { !it.userData.played }
-            ?: episodes.firstOrNull()
-    }
-
-    // ── Events in ──────────────────────────────────────────────────────────────────────────────────
-
-    override suspend fun PresenterScope<Internal>.onEvent(event: TitleOverviewEvent) {
-        when (event) {
-            TitleOverviewEvent.TimeUpOk -> internalState.timeUp?.let { reason ->
-                clock.end(reason.timeUpEnding())
-                navigator.goTo(Accounts)
+        fun toggleFavorite(shown: OverviewTitle) {
+            val favorite = !shown.item.userData.isFavorite
+            scope.launch {
+                library.setFavorite(shown.item.id, favorite)
+                title = title?.let { now -> now.copy(item = now.item.copy(userData = now.item.userData.copy(isFavorite = favorite))) }
             }
-            is TitleOverviewEvent.Play -> play(event.fromStart)
-            TitleOverviewEvent.FavoriteToggled -> toggleFavorite()
-            is TitleOverviewEvent.OverviewShown -> updateInternal { copy(overviewOpen = event.open) }
         }
+
+        val eventSink = rememberEventSink<TitleOverviewEvent> { event ->
+            when (event) {
+                is TitleOverviewEvent.ButtonClicked -> title?.let { shown ->
+                    when (event.action) {
+                        DetailsAction.Play -> play(shown.toPlay, fromStart = false)
+                        DetailsAction.Restart -> play(shown.toPlay, fromStart = true)
+                        DetailsAction.Favorite -> toggleFavorite(shown)
+                        DetailsAction.Trailer, DetailsAction.Watched, DetailsAction.MediaInfo -> Unit // not offered here
+                    }
+                }
+                is TitleOverviewEvent.OverviewShown -> overviewOpen = event.open
+                TitleOverviewEvent.TimeUpOk -> time.confirmTimeUp()
+            }
+        }
+
+        val shown = title
+        return Screen(
+            TitleOverviewState(
+                loadingMessage = rememberLoadingMessage(phrases, Destination.Details, active.kind.boardAccent(), loading = shown == null && error == null),
+                error = error,
+                info = remember(shown) { shown?.let { itemInfoOf(it.item) } },
+                review = rating.review,
+                ownAge = rating.ownAge,
+                buttons = remember(shown) { shown?.let(::buttonsOf).orEmpty() },
+                timeNote = time.minutesLeft?.let { left ->
+                    val needed = shown?.toPlay?.let { target -> target.lengthLeft(target.userData.resumePosition).inWholeMinutes }
+                    if (needed != null && needed > left) "Needs $needed min, only $left min left" else "$left min left"
+                },
+                overviewOpen = overviewOpen,
+                timeUp = time.timeUp,
+            ),
+            eventSink,
+        )
     }
-
-    /** Plays it (a show: its next episode) with the account's picks, from where it stopped unless [fromStart]. */
-    private suspend fun PresenterScope<Internal>.play(fromStart: Boolean) {
-        val state = internalState
-        val target = state.nextEpisode ?: state.item ?: return
-        val from: Duration? = if (fromStart) null else target.userData.resumePosition
-        if (!clock.fits(target.lengthLeft(from))) return
-        val picks = library.choice(target.id).picksFor(target.versions)
-        navigator.push(Player(target.id, picks.versionId, picks.audioId, picks.subtitleId, startMs = from?.inWholeMilliseconds ?: 0, fromDetails = true))
-    }
-
-    private suspend fun PresenterScope<Internal>.toggleFavorite() {
-        val item = internalState.item ?: return
-        val favorite = !item.userData.isFavorite
-        library.setFavorite(item.id, favorite)
-        updateInternal { copy(item = item.copy(userData = item.userData.copy(isFavorite = favorite))) }
-    }
-
-    // ── Internal state out ─────────────────────────────────────────────────────────────────────────
-
-    override fun Internal.toUiState() = TitleOverviewState(
-        loadingMessage = phrases.message(Destination.Details, active.kind.boardAccent()).takeIf { loading },
-        error = error,
-        info = item?.let { shown ->
-            MovieItemInfo(
-                artwork = shown.artwork,
-                title = shown.name,
-                facts = CardFacts.of(shown, FactsStyle.Badges),
-                overview = shown.overview?.takeIf { it.isNotBlank() },
-                tagline = shown.tagline?.takeIf { it.isNotBlank() },
-                onShowFullDescription = onShowOverview.takeIf { !shown.overview.isNullOrBlank() },
-            )
-        },
-        review = review,
-        ownAge = ownAge,
-        buttons = item?.let { buttonsOf(it) }.orEmpty(),
-        timeNote = minutesLeft?.let { left ->
-            val target = nextEpisode ?: item
-            val needed = target?.lengthLeft(target.userData.resumePosition)?.inWholeMinutes
-            if (needed != null && needed > left) "Needs $needed min, only $left min left"
-            else "$left min left"
-        },
-        overviewOpen = overviewOpen,
-        onCloseOverview = onCloseOverview,
-        timeUp = timeUp?.let { reason -> TimeUpNotice(reason.timeUpMessage(), onTimeUpOk) },
-    )
 
     /** Play (or Resume, or a show's next episode), Restart when part-way, and Favourite. */
-    private fun Internal.buttonsOf(item: MediaItem): List<DetailsButton> {
-        val target = nextEpisode ?: item
-        val resume = target.userData.resumePosition
-        val playLabel = nextEpisode?.let { episode -> episode.label()?.let { "Play $it" } } ?: "Play"
+    private fun buttonsOf(title: OverviewTitle): List<DetailsButton> {
+        val resume = title.toPlay.userData.resumePosition
+        val playLabel = title.nextEpisode?.label()?.let { "Play $it" } ?: "Play"
         return listOfNotNull(
-            if (resume != null) DetailsButton("Resume from ${resume.clock()}", R.drawable.ic_play, onPlay)
-            else DetailsButton(playLabel, R.drawable.ic_play, onPlay).takeIf { item.type != ItemType.SERIES || nextEpisode != null },
-            DetailsButton("Start over", R.drawable.ic_restart, onRestart).takeIf { resume != null },
-            if (item.userData.isFavorite) DetailsButton("Favourite", R.drawable.ic_favorite, onToggleFavorite)
-            else DetailsButton("Add to favourites", R.drawable.ic_favorite_border, onToggleFavorite),
+            if (resume != null) DetailsButton(DetailsAction.Play, "Resume from ${resume.clock()}")
+            else DetailsButton(DetailsAction.Play, playLabel).takeIf { title.item.type != ItemType.SERIES || title.nextEpisode != null },
+            DetailsButton(DetailsAction.Restart, "Start over").takeIf { resume != null },
+            favoriteButton(title.item),
         )
     }
 

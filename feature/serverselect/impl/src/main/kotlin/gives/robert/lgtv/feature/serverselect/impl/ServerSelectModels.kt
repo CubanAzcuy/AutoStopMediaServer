@@ -8,13 +8,10 @@ import gives.robert.lgtv.ui.LoadingMessage
 
 /**
  * The screen shows [panel] once the saved servers are read, [loadingMessage] until then.
- * [onBack]: Back (users → servers → leave); [onSettings]: the bar's Settings.
  */
 data class ServerSelectState(
     val loadingMessage: LoadingMessage? = null,
     val panel: SelectMediaLibPanel? = null,
-    val onBack: () -> Unit = {},
-    val onSettings: () -> Unit = {},
 ) : UiState
 
 /** A saved server as the screen shows it: no more than it draws. [baseUrl] is its id; [kind] colours the background. */
@@ -36,28 +33,17 @@ data class DisplayUser(
 )
 
 /**
- * What the screen shows, with the callbacks for its actions. The presenter makes each callback
- * once, so panels with the same data stay equal and Compose can skip them.
+ * What the screen shows.
  *
  * Paths: pick a server → its users → pick a user (signs in, opens Main). Add server and Add user
  * open ServerAdd; Back (or Switch server) on the users goes back to the servers.
  */
 sealed interface SelectMediaLibPanel {
     /** The saved servers; empty means none yet (the screen leads with Add server). */
-    data class SelectingServer(
-        val servers: List<DisplayServer>,
-        val onAddServerClick: () -> Unit,
-        val onSelectServerClick: (DisplayServer) -> Unit,
-    ) : SelectMediaLibPanel
+    data class SelectingServer(val servers: List<DisplayServer>) : SelectMediaLibPanel
 
     /** [selectedServer]'s saved users; empty means none yet (the screen leads with Add user). */
-    data class SelectingUser(
-        val selectedServer: DisplayServer,
-        val users: List<DisplayUser>,
-        val onAddUserClick: (DisplayServer) -> Unit,
-        val onSelectUserClick: (DisplayServer, DisplayUser) -> Unit,
-        val onSwitchServerClick: () -> Unit,
-    ) : SelectMediaLibPanel
+    data class SelectingUser(val selectedServer: DisplayServer, val users: List<DisplayUser>) : SelectMediaLibPanel
 }
 
 /** Events carry ids; the presenter looks up the saved server or user. */

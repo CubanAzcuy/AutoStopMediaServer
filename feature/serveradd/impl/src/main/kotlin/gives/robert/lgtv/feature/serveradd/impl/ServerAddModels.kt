@@ -12,23 +12,7 @@ import gives.robert.lgtv.sdk.api.server.ServerKind
 data class ServerAddState(
     val background: ServerKind = ServerKind.JELLYFIN,
     val panel: ServerAddPanel = ServerAddPanel.ChooseType,
-    val actions: ServerAddActions = ServerAddActions(),
 ) : UiState
-
-/** What the screen's controls do, as callbacks the presenter made once. Each panel uses its own. */
-data class ServerAddActions(
-    /** OK on a server type; focus on one ([onTypeHovered]) recolours the background. */
-    val onTypePicked: (ServerKind) -> Unit = {},
-    val onTypeHovered: (ServerKind) -> Unit = {},
-    /** OK on a server found on the network; [onEnterAddress] types one instead. */
-    val onServerPicked: (DiscoveredServer) -> Unit = {},
-    val onEnterAddress: () -> Unit = {},
-    val onAddressChanged: (String) -> Unit = {},
-    val onConnect: () -> Unit = {},
-    /** BACK: one panel back, or leave the screen from [ServerAddPanel.ChooseType]. */
-    val onBack: () -> Unit = {},
-    val onSettings: () -> Unit = {},
-)
 
 /** What the right-hand panel shows. Each step after [ChooseType] knows which [kind] it's adding. */
 sealed interface ServerAddPanel {

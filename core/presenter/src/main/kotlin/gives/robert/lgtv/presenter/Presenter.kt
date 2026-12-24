@@ -1,20 +1,36 @@
 package gives.robert.lgtv.presenter
 
 import androidx.compose.runtime.Composable
+import androidx.navigation3.runtime.NavKey
 import dev.zacsweers.metro.DefaultBinding
 import gives.robert.lgtv.navigation.Navigator
-import kotlinx.coroutines.flow.Flow
 
-/** Everything a screen shows. Immutable snapshots, produced by a presenter. */
+/** Everything a screen shows: plain data, no lambdas. */
 interface UiState
 
-/** Everything a user (or the system) does on a screen. The UI sends these; it never changes state itself. */
+/** Everything a user (or the system) does on a screen. The UI sends these to the [Screen.eventSink]; it never changes state itself. */
 interface UiEvent
 
 /**
- * Cash App / Circuit style presenter. [present] is a @Composable: it keeps state with
- * remember/mutableStateOf, reacts to [events] inside LaunchedEffect, and returns the
- * current [UiState]. It runs under Molecule, so it needs no ViewModel.
+ * A Circuit style presenter: [present] is a @Composable that returns the current [Screen]. It runs
+ * in the screen's own composition (see [rememberScreen]), so composition locals, the entry's
+ * lifecycle and the entry's kept state all reach it.
+ *
+ * ```
+ * @Composable
+ * override fun present(key: NavKey?, navigator: Navigator): Screen<MoviesState, MoviesEvent> {
+ *     var items by rememberRetained { mutableStateOf<List<MediaItem>?>(null) }
+ *     StartedOnceEffect { items = library.fetchAll() }
+ *
+ *     val eventSink = rememberEventSink<MoviesEvent> { event -> … }
+ *     return Screen(MoviesState(items), eventSink)
+ * }
+ * ```
+ * Where things go:
+ * - what the screen shows: [rememberRetained] (kept until the entry is popped);
+ * - loads and watchers: [StartedOnceEffect], [StartedEffect], [WhileSetEffect];
+ * - work a click starts that belongs to this screen: [rememberRetainedScope];
+ * - saves that must finish even after Back: the repository's own session or app scope.
  *
  * Presenters are created by the Metro graph. Contribute one with:
  * ```
@@ -27,10 +43,11 @@ interface UiEvent
  */
 @DefaultBinding<Presenter<*, *>>
 interface Presenter<E : UiEvent, S : UiState> {
-    @Composable
     /**
+     * [key]: the screen's key, with its arguments, when the route passes it (`key as MovieDetails`).
      * [navigator] moves to other screens: react to an event with `navigator.push(Settings)`.
      * Tests pass a [gives.robert.lgtv.navigation.RecordingNavigator].
      */
-    fun present(events: Flow<E>, navigator: Navigator): S
+    @Composable
+    fun present(key: NavKey?, navigator: Navigator): Screen<S, E>
 }

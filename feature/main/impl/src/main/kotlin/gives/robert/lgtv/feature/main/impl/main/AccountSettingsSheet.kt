@@ -19,18 +19,18 @@ import gives.robert.lgtv.ui.playback.ChoiceLine
 
 /** The signed-in settings panel (the gear in the bar): one line per row, the first focused. BACK closes. */
 @Composable
-fun AccountSettingsSheet(settings: AccountSettings) {
-    GlassSheet(onDismiss = settings.onClose) {
+fun AccountSettingsSheet(rows: List<SettingsRow>, onPick: (SettingsAction) -> Unit, onClose: () -> Unit) {
+    GlassSheet(onDismiss = onClose) {
         val firstRow = remember { FocusRequester() }
         Text("Settings", style = MaterialTheme.typography.headlineSmall, color = LocalGlassColors.current.onGlass)
         Spacer(Modifier.height(16.dp))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            settings.rows.forEachIndexed { index, row ->
+            rows.forEachIndexed { index, row ->
                 ChoiceLine(
                     name = null,
                     value = row.label,
                     detail = row.detail,
-                    onClick = row.onClick,
+                    onClick = { onPick(row.action) },
                     modifier = if (index == 0) Modifier.focusRequester(firstRow) else Modifier,
                 )
             }

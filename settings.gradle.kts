@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LookingGlassTv"
+rootProject.name = "HourGlassTv"
 
 include(":androidTvApp")
 include(":sdk:api")
@@ -61,6 +61,7 @@ include(":feature:settings:impl")
 include(":feature:start:api")
 include(":feature:start:impl")
 include(":core:ui:loading")
+include(":core:coroutines")
 include(":core:navigation")
 include(":core:storage:api")
 include(":core:storage:impl")

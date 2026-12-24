@@ -21,6 +21,7 @@ android {
 }
 
 dependencies {
+    api(project(":core:coroutines"))
     implementation(project(":core:network"))
     // Shared: our own libraries
     api(project(":sdk:api"))

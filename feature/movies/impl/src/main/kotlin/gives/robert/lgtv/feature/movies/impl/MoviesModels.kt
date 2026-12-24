@@ -2,8 +2,8 @@ package gives.robert.lgtv.feature.movies.impl
 
 import gives.robert.lgtv.feature.main.api.SharedEvents
 import gives.robert.lgtv.presenter.UiState
+import gives.robert.lgtv.sdk.api.library.MediaItem
 import gives.robert.lgtv.ui.LoadingMessage
-import gives.robert.lgtv.ui.shelf.InteractiveMediaItem
 import gives.robert.lgtv.ui.shelf.LetterIndex
 
 /**
@@ -14,7 +14,7 @@ import gives.robert.lgtv.ui.shelf.LetterIndex
 data class MoviesState(
     val loadingMessage: LoadingMessage? = null,
     val error: String? = null,
-    val items: List<InteractiveMediaItem>? = null,
+    val items: List<MediaItem>? = null,
     val letters: LetterIndex = emptyMap(),
 ) : UiState
 

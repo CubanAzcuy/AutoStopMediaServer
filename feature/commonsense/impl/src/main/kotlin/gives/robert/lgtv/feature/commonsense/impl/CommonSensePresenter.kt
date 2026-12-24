@@ -1,5 +1,12 @@
 package gives.robert.lgtv.feature.commonsense.impl
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
 import dev.zacsweers.metro.ClassKey
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -11,13 +18,18 @@ import gives.robert.lgtv.commonsense.api.RatingState
 import gives.robert.lgtv.commonsense.api.SyncProgress
 import gives.robert.lgtv.commonsense.api.commonSenseReviewUrl
 import gives.robert.lgtv.commonsense.api.isCommonSenseReviewUrl
+import gives.robert.lgtv.navigation.Navigator
 import gives.robert.lgtv.presenter.Presenter
+import gives.robert.lgtv.presenter.Screen
+import gives.robert.lgtv.presenter.StartedEffect
+import gives.robert.lgtv.presenter.rememberEventSink
+import gives.robert.lgtv.presenter.rememberRetained
+import gives.robert.lgtv.presenter.rememberRetainedScope
 import gives.robert.lgtv.sdk.api.library.officialRatingAge
-import gives.robert.lgtv.presenter.PresenterScope
-import gives.robert.lgtv.presenter.StatefulPresenter
 import gives.robert.lgtv.sdk.session.SessionScope
 import gives.robert.lgtv.ui.shelf.letterIndexOf
 import java.text.Normalizer
+import kotlinx.coroutines.launch
 
 /**
  * Common Sense for the owner's library: Sync now (in the background, following its progress), the
@@ -33,22 +45,10 @@ import java.text.Normalizer
 class CommonSensePresenter(
     private val sync: CommonSenseSync,
     private val ratings: CommonSenseRatings,
-) : StatefulPresenter<CommonSenseEvent, CommonSenseState, CommonSensePresenter.Internal>(Internal()) {
-
-    data class Internal(
-        val loading: Boolean = true,
-        val titles: List<RatedTitle> = emptyList(),
-        val progress: SyncProgress = SyncProgress.Idle,
-        /** The search text and the kind filter: only matching titles are listed. */
-        val query: String = "",
-        val kind: TitleKind = TitleKind.All,
-        /** The sheet open for a title; null: none. */
-        val sheet: Sheet? = null,
-        val notice: String? = null,
-    )
+) : Presenter<CommonSenseEvent, CommonSenseState> {
 
     /** Which sheet is open for [itemId]. */
-    sealed interface Sheet {
+    private sealed interface Sheet {
         val itemId: String
 
         data class Actions(override val itemId: String) : Sheet
@@ -64,119 +64,82 @@ class CommonSensePresenter(
         private val ACCENTS = Regex("\\p{Mn}+")
     }
 
-    private enum class Work { Titles, Progress }
+    @Composable
+    override fun present(key: NavKey?, navigator: Navigator): Screen<CommonSenseState, CommonSenseEvent> {
+        var titles by rememberRetained { mutableStateOf<List<RatedTitle>?>(null) }
+        // Only titles matching the search text and the kind are listed.
+        var query by rememberRetained { mutableStateOf("") }
+        var kind by rememberRetained { mutableStateOf(TitleKind.All) }
+        var sheet by rememberRetained { mutableStateOf<Sheet?>(null) }
+        var notice by rememberRetained { mutableStateOf<String?>(null) }
+        val progress by sync.progress.collectAsStateWithLifecycle()
+        val scope = rememberRetainedScope()
 
-    // ── Callbacks ──────────────────────────────────────────────────────────────────────────────────
+        StartedEffect { ratings.library().collect { rated -> titles = rated } }
 
-    private val onSync: () -> Unit = { sink(CommonSenseEvent.SyncClicked) }
-    private val onQueryChange: (String) -> Unit = { query -> sink(CommonSenseEvent.QueryChanged(query)) }
-    private val kindCallbacks: Map<TitleKind, () -> Unit> = TitleKind.entries.associateWith { kind -> { sink(CommonSenseEvent.KindPicked(kind)) } }
-    private val onAddressChange: (String) -> Unit = { address -> sink(CommonSenseEvent.AddressChanged(address)) }
-    private val onLookUp: () -> Unit = { sink(CommonSenseEvent.LookUpClicked) }
-    private val onSheetClose: () -> Unit = { sink(CommonSenseEvent.SheetClosed) }
-    private val onLinkReview: () -> Unit = { sink(CommonSenseEvent.LinkReviewClicked) }
-    private val onSetAge: () -> Unit = { sink(CommonSenseEvent.SetAgeClicked) }
-    private val onClearAge: () -> Unit = { sink(CommonSenseEvent.ClearAgeClicked) }
-    private val onAgePick: (Int) -> Unit = { age -> sink(CommonSenseEvent.AgePicked(age)) }
-    private val onBack: () -> Unit = { sink(CommonSenseEvent.BackPressed) }
+        fun titleOf(itemId: String): RatedTitle? = titles?.firstOrNull { title -> title.itemId == itemId }
 
-    /** One callback per title, made once per title (by id). */
-    private val titleCallbacks = mutableMapOf<String, () -> Unit>()
-
-    // ── Start ──────────────────────────────────────────────────────────────────────────────────────
-
-    override suspend fun PresenterScope<Internal>.onStart() {
-        launch(Work.Titles) {
-            ratings.library().collect { titles -> updateInternal { copy(loading = false, titles = titles) } }
-        }
-        launch(Work.Progress) {
-            sync.progress.collect { progress -> updateInternal { copy(progress = progress) } }
-        }
-    }
-
-    // ── Events in ──────────────────────────────────────────────────────────────────────────────────
-
-    override suspend fun PresenterScope<Internal>.onEvent(event: CommonSenseEvent) {
-        when (event) {
-            CommonSenseEvent.SyncClicked -> sync.start()
-            is CommonSenseEvent.QueryChanged -> updateInternal { copy(query = event.query) }
-            is CommonSenseEvent.KindPicked -> updateInternal { copy(kind = event.kind) }
-            is CommonSenseEvent.TitleClicked -> updateInternal { copy(sheet = Sheet.Actions(event.itemId)) }
-            CommonSenseEvent.LinkReviewClicked -> linkReview()
-            CommonSenseEvent.SetAgeClicked -> internalState.sheet?.let { open -> updateInternal { copy(sheet = Sheet.Age(open.itemId)) } }
-            CommonSenseEvent.ClearAgeClicked -> setOwnAge(null)
-            is CommonSenseEvent.AgePicked -> setOwnAge(event.age)
-            is CommonSenseEvent.AddressChanged -> updateInternal {
-                copy(sheet = (sheet as? Sheet.Address)?.copy(address = event.address, notice = null) ?: sheet)
+        /** Sets (or, with null, clears) the open title's own age, and closes the sheet. */
+        fun setOwnAge(age: Int?) {
+            val itemId = sheet?.itemId ?: return
+            val name = titleOf(itemId)?.title ?: "It"
+            scope.launch {
+                ratings.setOwnAge(itemId, age)
+                sheet = null
+                notice = if (age == null) "$name uses Common Sense's age again" else "$name is set to $age+"
             }
-            CommonSenseEvent.LookUpClicked -> lookUp()
-            CommonSenseEvent.SheetClosed -> updateInternal { copy(sheet = null) }
-            CommonSenseEvent.BackPressed -> navigator.back()
         }
-    }
 
-    // ── Handlers ───────────────────────────────────────────────────────────────────────────────────
-
-    /** Opens the address sheet: the review it's linked to, or the likeliest page. */
-    private suspend fun PresenterScope<Internal>.linkReview() {
-        val itemId = internalState.sheet?.itemId ?: return
-        val title = internalState.titles.firstOrNull { it.itemId == itemId } ?: return
-        val address = title.reviewUrl ?: commonSenseReviewUrl(title.title, show = title.isShow)
-        updateInternal { copy(sheet = Sheet.Address(itemId, address)) }
-    }
-
-    /** Sets (or, with null, clears) the title's own age, and closes the sheet. */
-    private suspend fun PresenterScope<Internal>.setOwnAge(age: Int?) {
-        val itemId = internalState.sheet?.itemId ?: return
-        ratings.setOwnAge(itemId, age)
-        val name = internalState.titles.firstOrNull { it.itemId == itemId }?.title ?: "It"
-        updateInternal { copy(sheet = null, notice = if (age == null) "$name uses Common Sense's age again" else "$name is set to $age+") }
-    }
-
-    /** Sends a review address to be read in the background; anything else says what's wanted. */
-    private suspend fun PresenterScope<Internal>.lookUp() {
-        val linking = internalState.sheet as? Sheet.Address ?: return
-        val address = linking.address.trim()
-        if (!isCommonSenseReviewUrl(address)) {
-            updateInternal { copy(sheet = linking.copy(notice = "That isn't a review page: it looks like commonsensemedia.org/movie-reviews/…")) }
-            return
+        /** Sends a review address to be read in the background; anything else says what's wanted. */
+        fun lookUp(linking: Sheet.Address) {
+            val address = linking.address.trim()
+            if (!isCommonSenseReviewUrl(address)) {
+                sheet = linking.copy(notice = "That isn't a review page: it looks like commonsensemedia.org/movie-reviews/…")
+                return
+            }
+            sync.linkPage(linking.itemId, address)
+            sheet = null
+            notice = "Looking up ${titleOf(linking.itemId)?.title ?: "it"}'s review: it updates here when it's read"
         }
-        sync.linkPage(linking.itemId, address)
-        val name = internalState.titles.firstOrNull { it.itemId == linking.itemId }?.title ?: "it"
-        updateInternal { copy(sheet = null, notice = "Looking up $name's review: it updates here when it's read") }
-    }
 
-    // ── Internal state out ─────────────────────────────────────────────────────────────────────────
+        val eventSink = rememberEventSink<CommonSenseEvent> { event ->
+            when (event) {
+                CommonSenseEvent.SyncClicked -> sync.start()
+                is CommonSenseEvent.QueryChanged -> query = event.query
+                is CommonSenseEvent.KindPicked -> kind = event.kind
+                is CommonSenseEvent.TitleClicked -> sheet = Sheet.Actions(event.itemId)
+                // The review it's linked to, or the likeliest page.
+                CommonSenseEvent.LinkReviewClicked -> sheet?.let { open -> titleOf(open.itemId) }?.let { title ->
+                    sheet = Sheet.Address(title.itemId, title.reviewUrl ?: commonSenseReviewUrl(title.title, show = title.isShow))
+                }
+                CommonSenseEvent.SetAgeClicked -> sheet?.let { open -> sheet = Sheet.Age(open.itemId) }
+                CommonSenseEvent.ClearAgeClicked -> setOwnAge(null)
+                is CommonSenseEvent.AgePicked -> setOwnAge(event.age)
+                is CommonSenseEvent.AddressChanged -> (sheet as? Sheet.Address)?.let { open -> sheet = open.copy(address = event.address, notice = null) }
+                CommonSenseEvent.LookUpClicked -> (sheet as? Sheet.Address)?.let { open -> lookUp(open) }
+                CommonSenseEvent.SheetClosed -> sheet = null
+                CommonSenseEvent.BackPressed -> navigator.back()
+            }
+        }
 
-    override fun Internal.toUiState(): CommonSenseState {
-        val shown = titles.filter { title -> title.matches(query, kind) }
-        val lines = shown.map { title -> title.toLine() }
-        return CommonSenseState(
-            loading = loading,
-            sync = SyncLine(label = "Sync now", detail = syncDetailOf(progress, titles), onClick = onSync),
-            query = query,
-            onQueryChange = onQueryChange,
-            filters = TitleKind.entries.map { option -> KindFilter(option.label, option == kind, kindCallbacks.getValue(option)) },
-            couldNotFind = lines.filterIndexed { index, _ -> shown[index].state == RatingState.NotFound },
-            allTitles = lines,
-            letters = letterIndexOf(shown.map { title -> title.sortName }),
-            titleSheet = (sheet as? Sheet.Actions)?.let { open -> titles.firstOrNull { it.itemId == open.itemId }?.toSheet() },
-            linkSheet = (sheet as? Sheet.Address)?.let { link ->
-                LinkSheet(
-                    title = titles.firstOrNull { it.itemId == link.itemId }?.title.orEmpty(),
-                    address = link.address,
-                    notice = link.notice,
-                    onAddressChange = onAddressChange,
-                    onLookUp = onLookUp,
-                    onClose = onSheetClose,
-                )
-            },
-            agePicker = (sheet as? Sheet.Age)?.let { open ->
-                val title = titles.firstOrNull { it.itemId == open.itemId }
-                OwnAgePicker("${title?.title.orEmpty()}: your age", OWN_AGES, selected = title?.ownAge, onPick = onAgePick, onCancel = onSheetClose)
-            },
-            notice = notice,
-            onBack = onBack,
+        val shown = remember(titles, query, kind) { titles.orEmpty().filter { title -> title.matches(query, kind) } }
+        val open = sheet
+        val openTitle = open?.let { titleOf(it.itemId) }
+        return Screen(
+            CommonSenseState(
+                loading = titles == null,
+                syncDetail = remember(progress, titles) { syncDetailOf(progress, titles.orEmpty()) },
+                query = query,
+                kind = kind,
+                couldNotFind = remember(shown) { shown.filter { it.state == RatingState.NotFound }.map { it.toLine() } },
+                allTitles = remember(shown) { shown.map { it.toLine() } },
+                letters = remember(shown) { letterIndexOf(shown.map { title -> title.sortName }) },
+                titleSheet = if (open is Sheet.Actions) openTitle?.toSheet() else null,
+                linkSheet = (open as? Sheet.Address)?.let { link -> LinkSheet(openTitle?.title.orEmpty(), link.address, link.notice) },
+                agePicker = if (open is Sheet.Age) OwnAgePicker("${openTitle?.title.orEmpty()}: your age", OWN_AGES, selected = openTitle?.ownAge) else null,
+                notice = notice,
+            ),
+            eventSink,
         )
     }
 
@@ -202,11 +165,10 @@ class CommonSensePresenter(
             else -> "No age yet: hidden from age-limited accounts"
         },
         actions = listOfNotNull(
-            SheetAction(if (reviewUrl != null) "Change its review" else "Add its review", onLinkReview),
-            SheetAction("Set the age yourself", onSetAge),
-            SheetAction("Use Common Sense's age", onClearAge).takeIf { ownAge != null },
+            SheetAction(if (reviewUrl != null) "Change its review" else "Add its review", CommonSenseEvent.LinkReviewClicked),
+            SheetAction("Set the age yourself", CommonSenseEvent.SetAgeClicked),
+            SheetAction("Use Common Sense's age", CommonSenseEvent.ClearAgeClicked).takeIf { ownAge != null },
         ),
-        onClose = onSheetClose,
     )
 
     private fun RatedTitle.toLine() = TitleLine(
@@ -224,7 +186,6 @@ class CommonSensePresenter(
         ).joinToString(" · "),
         age = ownAge ?: age.takeIf { state == RatingState.Rated },
         isOwnAge = ownAge != null,
-        onClick = titleCallbacks.getOrPut(itemId) { { sink(CommonSenseEvent.TitleClicked(itemId)) } },
     )
 
     private fun syncDetailOf(progress: SyncProgress, titles: List<RatedTitle>): String {

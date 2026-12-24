@@ -31,16 +31,19 @@ dependencies {
 
     // Third party
     implementation(platform(libs.androidx.compose.bom))
+    api(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     api(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.tv.material)
     implementation(libs.kotlinx.coroutines.core)
-    implementation(libs.molecule.runtime)
 
     // Testing
+    testImplementation(project(":core:testing"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.molecule.runtime)
     testImplementation(libs.turbine)
 }

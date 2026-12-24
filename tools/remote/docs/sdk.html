@@ -17,8 +17,8 @@ class HomePresenter(private val sdk: ActiveSdk) … { sdk.fetchHome() }   // Act
 // tests: FakeApis(FakeJellyfin()) for MediaApis, or a small fake LibraryApi.</code></pre>
   <p>Every call is <code>suspend</code> and returns <code>ApiResult</code>: <code>Content(value)</code> or <code>Error(type: ApiError)</code>. Calls never throw, except coroutine cancellation passing through. They switch threads themselves, so call them straight from a presenter's <code>launch(key) { … }</code>.</p>
 <pre><code>when (val result = library.libraries()) {
-    is ApiResult.Content -&gt; updateInternal { copy(libraries = result.value) }
-    is ApiResult.Error -&gt; updateInternal { copy(error = result.type.message) }
+    is ApiResult.Content -&gt; libraries = result.value
+    is ApiResult.Error -&gt; error = result.type.message
 }</code></pre>
   <h3>Helpers on ApiResult</h3>
   <table><tr><th>Helper</th><th>Does</th></tr>

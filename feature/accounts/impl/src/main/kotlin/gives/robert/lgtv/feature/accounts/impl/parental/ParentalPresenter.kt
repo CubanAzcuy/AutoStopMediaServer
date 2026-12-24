@@ -1,25 +1,40 @@
 package gives.robert.lgtv.feature.accounts.impl.parental
 
-import gives.robert.lgtv.trakt.api.TraktAccounts
-import gives.robert.lgtv.trakt.api.TraktLink
-import gives.robert.lgtv.feature.main.api.TraktText
-import gives.robert.lgtv.sdk.session.SubAccountSession
-import gives.robert.lgtv.storage.api.AccountKey
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
 import dev.zacsweers.metro.ClassKey
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import gives.robert.lgtv.data.account.api.SubAccount
 import gives.robert.lgtv.data.account.api.SubAccountRepository
+import gives.robert.lgtv.feature.main.api.TraktText
+import gives.robert.lgtv.navigation.Navigator
 import gives.robert.lgtv.presenter.Presenter
-import gives.robert.lgtv.presenter.PresenterScope
-import gives.robert.lgtv.presenter.StatefulPresenter
+import gives.robert.lgtv.presenter.Screen
+import gives.robert.lgtv.presenter.StartedEffect
+import gives.robert.lgtv.presenter.rememberEventSink
+import gives.robert.lgtv.presenter.rememberRetained
+import gives.robert.lgtv.presenter.rememberRetainedScope
 import gives.robert.lgtv.sdk.session.AccountSession
 import gives.robert.lgtv.sdk.session.SessionScope
 import gives.robert.lgtv.sdk.session.SubAccountLook
-import gives.robert.lgtv.feature.accounts.impl.accounts.PinPrompt
+import gives.robert.lgtv.sdk.session.SubAccountSession
+import gives.robert.lgtv.sdk.session.look
+import gives.robert.lgtv.storage.api.AccountKey
+import gives.robert.lgtv.trakt.api.TraktAccounts
+import gives.robert.lgtv.trakt.api.TraktLink
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * The signed-in owner's PIN and sub accounts. Each change is a few steps (one sheet at a time);
@@ -37,285 +52,154 @@ class ParentalPresenter(
     private val accounts: SubAccountRepository,
     /** Each sub account's Trakt link (linked from here: a sub account has no settings of its own). */
     private val trakt: TraktAccounts,
-) : StatefulPresenter<ParentalEvent, ParentalState, ParentalPresenter.Internal>(Internal()) {
+) : Presenter<ParentalEvent, ParentalState> {
 
-    companion object {
-        /** The ages a sub account can be limited to (it shows titles suitable up to it); null: all. */
-        private val AGES: List<Int?> = listOf(null) + (2..17)
+    /** What's saved: whether there's a PIN, and the sub accounts. */
+    private data class Saved(val hasPin: Boolean, val subAccounts: List<SubAccount>)
 
-        private val AgeOptions = AGES.map { age -> PickOption(if (age == null) "All ages" else "Up to $age") }
+    /** The [step] asked for now, [wrong] after a wrong PIN (or two that didn't match). */
+    private data class Asking(val step: Step, val wrong: Boolean = false)
 
-        private val LookOptions = SubAccountLook.entries.map { look -> PickOption(lookLabel(look), lookDetail(look)) }
+    @Composable
+    override fun present(key: NavKey?, navigator: Navigator): Screen<ParentalState, ParentalEvent> {
+        var saved by rememberRetained { mutableStateOf<Saved?>(null) }
+        var asking by rememberRetained { mutableStateOf<Asking?>(null) }
+        var notice by rememberRetained { mutableStateOf<String?>(null) }
+        // The sub account whose Trakt is being linked (its code panel shows).
+        var traktLinking by rememberRetained { mutableStateOf<String?>(null) }
+        val scope = rememberRetainedScope()
+        val subAccounts = saved?.subAccounts.orEmpty()
+        val traktLinks by remember(subAccounts) { traktLinksOf(subAccounts) }.collectAsStateWithLifecycle(emptyMap())
 
-        /** The time limit: off, or on (index 1). */
-        private val TimedOptions = listOf(
-            PickOption("No time limit", "Watch as long as they like"),
-            PickOption("Time limit", "A time is picked at each sign-in; only what fits is offered"),
-        )
-
-        /** What to change on a sub account's line. */
-        private val ChangeOptions = listOf(PickOption("Look"), PickOption("Time limit"), PickOption("Age limit"))
-
-        fun ageLabel(maxAge: Int?): String = if (maxAge == null) "All ages" else "Up to age $maxAge"
-
-        fun lookLabel(look: SubAccountLook): String = when (look) {
-            SubAccountLook.FULL -> "Full app"
-            SubAccountLook.SIMPLE -> "Simple"
-            SubAccountLook.GRID -> "Poster grid"
+        suspend fun reload() {
+            saved = Saved(accounts.hasPin(), accounts.subAccounts())
         }
 
-        /** "Poster grid · Timed · Up to age 8". */
-        fun summary(account: SubAccount): String =
-            listOfNotNull(lookLabel(account.look), "Timed".takeIf { account.timed }, ageLabel(account.maxAge)).joinToString(" · ")
-
-        private fun lookDetail(look: SubAccountLook): String = when (look) {
-            SubAccountLook.FULL -> "The whole app, with its age limit"
-            SubAccountLook.SIMPLE -> "Its own Home with rows, and a page for each title"
-            SubAccountLook.GRID -> "A grid of posters: OK plays it; search lists episodes"
+        fun ask(step: Step, wrong: Boolean = false) {
+            asking = Asking(step, wrong)
         }
-    }
 
-    data class Internal(
-        val loading: Boolean = true,
-        val hasPin: Boolean = false,
-        val subAccounts: List<SubAccount> = emptyList(),
-        val step: Step? = null,
-        /** A wrong PIN was typed at this step (or the two didn't match). */
-        val wrong: Boolean = false,
-        val notice: String? = null,
-        /** Each sub account's Trakt link, by its id. */
-        val traktLinks: Map<String, TraktLink> = emptyMap(),
-        /** The sub account whose Trakt is being linked (its code panel shows); null: none. */
-        val traktLinking: String? = null,
-    )
+        /** Saves [change], then shows it with [done] ("PIN set"). */
+        suspend fun save(done: String, change: suspend () -> Unit) {
+            change()
+            reload()
+            asking = null
+            notice = done
+        }
 
-    /** Where a change is up to. */
-    sealed interface Step {
-        data object CurrentPin : Step
-        data object NewPin : Step
-        data class ConfirmPin(val first: String) : Step
+        StartedEffect { reload() }
+        // Linked: the code panel's done.
+        LaunchedEffect(traktLinks, traktLinking) { if (traktLinks[traktLinking] is TraktLink.Linked) traktLinking = null }
 
-        data class SubName(val name: String) : Step
-        data class SubPin(val name: String) : Step
-        data class SubConfirmPin(val name: String, val first: String) : Step
-        data class SubLook(val name: String, val pin: String) : Step
-        data class SubTimed(val name: String, val pin: String, val look: SubAccountLook) : Step
-        data class SubAge(val name: String, val pin: String, val look: SubAccountLook, val timed: Boolean) : Step
-
-        /** A sub account's line: Look, Time limit or Age limit. */
-        data class Change(val subAccountId: String) : Step
-        data class ChangeLook(val subAccountId: String) : Step
-        data class ChangeTimed(val subAccountId: String) : Step
-        data class ChangeAge(val subAccountId: String) : Step
-    }
-
-    private enum class Work { Trakt }
-
-    private val userName = active.displayName
-
-    // ── Callbacks ──────────────────────────────────────────────────────────────────────────────────
-
-    private val onSetPin: () -> Unit = { sink(ParentalEvent.SetPinClicked) }
-    private val onAddSubAccount: () -> Unit = { sink(ParentalEvent.AddSubAccountClicked) }
-    private val onPinEntered: (String) -> Unit = { pin -> sink(ParentalEvent.PinEntered(pin)) }
-    private val onNameChange: (String) -> Unit = { name -> sink(ParentalEvent.NameChanged(name)) }
-    private val onNameDone: () -> Unit = { sink(ParentalEvent.NameDone) }
-    private val onOptionPick: (Int) -> Unit = { index -> sink(ParentalEvent.OptionPicked(index)) }
-    private val onCancel: () -> Unit = { sink(ParentalEvent.Cancelled) }
-    private val onBack: () -> Unit = { sink(ParentalEvent.BackPressed) }
-    private val onTraktCancel: () -> Unit = { sink(ParentalEvent.TraktPanelAnswered(retry = false)) }
-    private val onTraktRetry: () -> Unit = { sink(ParentalEvent.TraktPanelAnswered(retry = true)) }
-
-    /** One callback per sub account, made once per account (by id). */
-    private val subAccountCallbacks = mutableMapOf<String, () -> Unit>()
-
-    // ── Start ──────────────────────────────────────────────────────────────────────────────────────
-
-    override suspend fun PresenterScope<Internal>.onStart() {
-        reload()
-    }
-
-    private suspend fun PresenterScope<Internal>.reload() {
-        val hasPin = accounts.hasPin()
-        val subAccounts = accounts.subAccounts()
-        updateInternal { copy(loading = false, hasPin = hasPin, subAccounts = subAccounts) }
-        launch(Work.Trakt) {
-            val links = subAccounts.map { account -> trakt.link(traktKeyOf(account.id)).map { link -> account.id to link } }
-            if (links.isEmpty()) return@launch
-            combine(links) { pairs -> pairs.toMap() }.collect { byAccount ->
-                // Linked: the code panel's done.
-                updateInternal { copy(traktLinks = byAccount, traktLinking = traktLinking?.takeIf { id -> byAccount[id] !is TraktLink.Linked }) }
+        suspend fun pinEntered(pin: String) {
+            when (val step = asking?.step) {
+                Step.CurrentPin -> if (accounts.checkPin(pin)) ask(Step.NewPin) else ask(Step.CurrentPin, wrong = true)
+                Step.NewPin -> ask(Step.ConfirmPin(pin))
+                is Step.ConfirmPin -> if (pin != step.first) ask(Step.NewPin, wrong = true) else save("PIN set") { accounts.setPin(pin) }
+                is Step.SubPin -> ask(Step.SubConfirmPin(step.name, pin))
+                is Step.SubConfirmPin -> if (pin != step.first) ask(Step.SubPin(step.name), wrong = true) else ask(Step.SubLook(step.name, pin))
+                else -> Unit
             }
         }
-    }
 
-    /** A sub account's key, for its Trakt link. */
-    private fun traktKeyOf(subAccountId: String) = AccountKey(active.baseUrl, SubAccountSession.accountIdOf(subAccountId))
+        /** Change → Trakt: links the sub account (its code panel shows), or unlinks it. */
+        suspend fun traktPicked(subAccountId: String) {
+            val account = traktKeyOf(subAccountId)
+            asking = null
+            when (traktLinks[subAccountId] ?: TraktLink.NotLinked) {
+                TraktLink.NotLinked, is TraktLink.Failed, TraktLink.Starting, is TraktLink.Waiting -> {
+                    notice = null
+                    trakt.startLinking(account)
+                    traktLinking = subAccountId
+                }
+                is TraktLink.Linked -> {
+                    trakt.unlink(account)
+                    notice = "Trakt unlinked"
+                }
+                TraktLink.Unavailable -> notice = TraktText.rowDetail(TraktLink.Unavailable)
+            }
+        }
 
-    // ── Events in ──────────────────────────────────────────────────────────────────────────────────
+        suspend fun optionPicked(index: Int) {
+            when (val step = asking?.step) {
+                is Step.SubLook -> ask(Step.SubTimed(step.name, step.pin, SubAccountLook.entries[index]))
+                is Step.SubTimed -> ask(Step.SubAge(step.name, step.pin, step.look, timed = index == 1))
+                is Step.SubAge -> save("${step.name}'s account added: pick it on the Accounts screen") {
+                    accounts.addSubAccount(step.name, step.pin, ParentalText.AGES[index], step.look, step.timed)
+                }
+                is Step.Change -> when (index) {
+                    0 -> ask(Step.ChangeLook(step.subAccountId))
+                    1 -> ask(Step.ChangeTimed(step.subAccountId))
+                    2 -> ask(Step.ChangeAge(step.subAccountId))
+                    else -> traktPicked(step.subAccountId)
+                }
+                is Step.ChangeLook -> save("Look changed") { accounts.setLook(step.subAccountId, SubAccountLook.entries[index]) }
+                is Step.ChangeTimed -> save(if (index == 1) "Time limit on: a time is asked at sign-in" else "Time limit off") {
+                    accounts.setTimed(step.subAccountId, timed = index == 1)
+                }
+                is Step.ChangeAge -> save("Age limit changed") { accounts.setMaxAge(step.subAccountId, ParentalText.AGES[index]) }
+                else -> Unit
+            }
+        }
 
-    override suspend fun PresenterScope<Internal>.onEvent(event: ParentalEvent) {
-        when (event) {
-            ParentalEvent.SetPinClicked -> go(if (internalState.hasPin) Step.CurrentPin else Step.NewPin)
-            ParentalEvent.AddSubAccountClicked -> go(Step.SubName(""))
-            is ParentalEvent.SubAccountClicked -> go(Step.Change(event.subAccountId))
-            is ParentalEvent.PinEntered -> pinEntered(event.pin)
-            is ParentalEvent.NameChanged -> (internalState.step as? Step.SubName)?.let { go(it.copy(name = event.name)) }
-            ParentalEvent.NameDone -> (internalState.step as? Step.SubName)?.takeIf { it.name.isNotBlank() }?.let { go(Step.SubPin(it.name.trim())) }
-            is ParentalEvent.OptionPicked -> optionPicked(event.index)
-            ParentalEvent.Cancelled -> go(null)
-            ParentalEvent.BackPressed -> navigator.back()
-            is ParentalEvent.TraktPanelAnswered -> internalState.traktLinking?.let { subAccountId ->
-                if (event.retry) trakt.startLinking(traktKeyOf(subAccountId))
-                else {
-                    trakt.cancelLinking(traktKeyOf(subAccountId))
-                    updateInternal { copy(traktLinking = null) }
+        val eventSink = rememberEventSink<ParentalEvent> { event ->
+            when (event) {
+                ParentalEvent.SetPinClicked -> ask(if (saved?.hasPin == true) Step.CurrentPin else Step.NewPin)
+                ParentalEvent.AddSubAccountClicked -> ask(Step.SubName(""))
+                is ParentalEvent.SubAccountClicked -> ask(Step.Change(event.subAccountId))
+                is ParentalEvent.PinEntered -> scope.launch { pinEntered(event.pin) }
+                is ParentalEvent.NameChanged -> if (asking?.step is Step.SubName) ask(Step.SubName(event.name))
+                ParentalEvent.NameDone -> (asking?.step as? Step.SubName)?.name?.trim()?.let { name -> if (name.isNotEmpty()) ask(Step.SubPin(name)) }
+                is ParentalEvent.OptionPicked -> scope.launch { optionPicked(event.index) }
+                ParentalEvent.Cancelled -> {
+                    asking = null
+                    notice = null
+                }
+                ParentalEvent.BackPressed -> navigator.back()
+                is ParentalEvent.TraktPanelAnswered -> traktLinking?.let { subAccountId ->
+                    if (event.retry) trakt.startLinking(traktKeyOf(subAccountId))
+                    else {
+                        trakt.cancelLinking(traktKeyOf(subAccountId))
+                        traktLinking = null
+                    }
                 }
             }
         }
+
+        val step = asking?.step
+        return Screen(
+            ParentalState(
+                loading = saved == null,
+                userName = active.displayName,
+                lines = linesOf(saved?.hasPin == true, subAccounts),
+                pinPrompt = ParentalText.pinPromptFor(step, asking?.wrong == true),
+                newName = (step as? Step.SubName)?.name,
+                picker = ParentalText.pickerFor(step, subAccounts, traktLinks),
+                notice = notice,
+                traktPanel = traktLinking?.let { subAccountId -> TraktText.panel(traktLinks[subAccountId] ?: TraktLink.Starting) },
+            ),
+            eventSink,
+        )
     }
 
-    private suspend fun PresenterScope<Internal>.go(step: Step?, notice: String? = null, wrong: Boolean = false) {
-        updateInternal { copy(step = step, wrong = wrong, notice = notice ?: this.notice.takeIf { step != null }) }
-    }
-
-    private suspend fun PresenterScope<Internal>.pinEntered(pin: String) {
-        when (val step = internalState.step) {
-            Step.CurrentPin -> if (accounts.checkPin(pin)) go(Step.NewPin) else go(Step.CurrentPin, wrong = true)
-            Step.NewPin -> go(Step.ConfirmPin(pin))
-            is Step.ConfirmPin -> {
-                if (pin != step.first) return go(Step.NewPin, wrong = true)
-                accounts.setPin(pin)
-                reload()
-                go(null, notice = "PIN set")
-            }
-            is Step.SubPin -> go(Step.SubConfirmPin(step.name, pin))
-            is Step.SubConfirmPin -> if (pin != step.first) go(Step.SubPin(step.name), wrong = true) else go(Step.SubLook(step.name, pin))
-            else -> Unit
-        }
-    }
-
-    private suspend fun PresenterScope<Internal>.optionPicked(index: Int) {
-        when (val step = internalState.step) {
-            is Step.SubLook -> go(Step.SubTimed(step.name, step.pin, SubAccountLook.entries[index]))
-            is Step.SubTimed -> go(Step.SubAge(step.name, step.pin, step.look, timed = index == 1))
-            is Step.SubAge -> {
-                accounts.addSubAccount(step.name, step.pin, AGES[index], step.look, step.timed)
-                reload()
-                go(null, notice = "${step.name}'s account added: pick it on the Accounts screen")
-            }
-            is Step.Change -> when (index) {
-                0 -> go(Step.ChangeLook(step.subAccountId))
-                1 -> go(Step.ChangeTimed(step.subAccountId))
-                2 -> go(Step.ChangeAge(step.subAccountId))
-                else -> traktPicked(step.subAccountId)
-            }
-            is Step.ChangeLook -> {
-                accounts.setLook(step.subAccountId, SubAccountLook.entries[index])
-                reload()
-                go(null, notice = "Look changed")
-            }
-            is Step.ChangeTimed -> {
-                accounts.setTimed(step.subAccountId, timed = index == 1)
-                reload()
-                go(null, notice = if (index == 1) "Time limit on: a time is asked at sign-in" else "Time limit off")
-            }
-            is Step.ChangeAge -> {
-                accounts.setMaxAge(step.subAccountId, AGES[index])
-                reload()
-                go(null, notice = "Age limit changed")
-            }
-            else -> Unit
-        }
-    }
-
-    /** Change → Trakt: links the sub account (its code panel shows), or unlinks it. */
-    private suspend fun PresenterScope<Internal>.traktPicked(subAccountId: String) {
-        val key = traktKeyOf(subAccountId)
-        when (internalState.traktLinks[subAccountId] ?: TraktLink.NotLinked) {
-            TraktLink.NotLinked, is TraktLink.Failed, TraktLink.Starting, is TraktLink.Waiting -> {
-                trakt.startLinking(key)
-                updateInternal { copy(traktLinking = subAccountId) }
-                go(null)
-            }
-            is TraktLink.Linked -> {
-                trakt.unlink(key)
-                go(null, notice = "Trakt unlinked")
-            }
-            TraktLink.Unavailable -> go(null, notice = TraktText.rowDetail(TraktLink.Unavailable))
-        }
-    }
-
-    // ── Internal state out ─────────────────────────────────────────────────────────────────────────
-
-    override fun Internal.toUiState(): ParentalState {
+    /** The PIN; then, once there is one, each sub account and Add sub account. */
+    private fun linesOf(hasPin: Boolean, subAccounts: List<SubAccount>): List<ParentalLine> {
         val pinLine = ParentalLine(
             label = if (hasPin) "Change PIN" else "Set PIN",
-            detail = if (hasPin) "Asked before signing in as $userName" else "4 digits, asked before signing in as $userName. Needed for sub accounts",
-            onClick = onSetPin,
+            detail = if (hasPin) "Asked before signing in as ${active.displayName}" else "4 digits, asked before signing in as ${active.displayName}. Needed for sub accounts",
+            onOk = ParentalEvent.SetPinClicked,
         )
-        val subAccountLines = if (!hasPin) emptyList() else subAccounts.map { account ->
-            ParentalLine(
-                label = account.name,
-                detail = "${summary(account)} · OK to change",
-                onClick = subAccountCallbacks.getOrPut(account.id) { { sink(ParentalEvent.SubAccountClicked(account.id)) } },
-            )
-        } + ParentalLine("Add sub account", "Its own PIN, a look, a time limit if you like, and an age limit", onAddSubAccount)
-        return ParentalState(
-            loading = loading,
-            userName = userName,
-            lines = listOf(pinLine) + subAccountLines,
-            pinPrompt = pinPromptFor(step, wrong),
-            nameEntry = (step as? Step.SubName)?.let { NameEntry(it.name, onNameChange, onNameDone, onCancel) },
-            picker = pickerFor(step),
-            notice = notice,
-            traktPanel = traktLinking?.let { subAccountId ->
-                TraktText.panel(traktLinks[subAccountId] ?: TraktLink.Starting, onCancel = onTraktCancel, onRetry = onTraktRetry)
-            },
-            onBack = onBack,
-        )
+        if (!hasPin) return listOf(pinLine)
+        return listOf(pinLine) +
+            subAccounts.map { account -> ParentalLine(account.name, "${ParentalText.summary(account)} · OK to change", ParentalEvent.SubAccountClicked(account.id)) } +
+            ParentalLine("Add sub account", "Its own PIN, a look, a time limit if you like, and an age limit", ParentalEvent.AddSubAccountClicked)
     }
 
-    private fun Internal.pickerFor(step: Step?): OptionPicker? {
-        fun account(id: String) = subAccounts.firstOrNull { it.id == id }
-        return when (step) {
-            is Step.SubLook -> OptionPicker("${step.name}'s look", LookOptions, selected = null, onPick = onOptionPick, onCancel = onCancel)
-            is Step.SubTimed -> OptionPicker("A time limit for ${step.name}?", TimedOptions, selected = null, onPick = onOptionPick, onCancel = onCancel)
-            is Step.SubAge -> OptionPicker("${step.name}'s age limit", AgeOptions, selected = null, onPick = onOptionPick, onCancel = onCancel)
-            is Step.Change -> OptionPicker(
-                account(step.subAccountId)?.name ?: "Sub account",
-                ChangeOptions + PickOption(TraktText.ROW_LABEL, TraktText.rowDetail(traktLinks[step.subAccountId] ?: TraktLink.NotLinked)),
-                selected = null,
-                onPick = onOptionPick,
-                onCancel = onCancel,
-            )
-            is Step.ChangeLook -> account(step.subAccountId).let { account ->
-                OptionPicker("${account?.name ?: "Sub account"}'s look", LookOptions, selected = account?.look?.ordinal, onPick = onOptionPick, onCancel = onCancel)
-            }
-            is Step.ChangeTimed -> account(step.subAccountId).let { account ->
-                OptionPicker("${account?.name ?: "Sub account"}'s time limit", TimedOptions, selected = account?.let { if (it.timed) 1 else 0 }, onPick = onOptionPick, onCancel = onCancel)
-            }
-            is Step.ChangeAge -> account(step.subAccountId).let { account ->
-                OptionPicker("${account?.name ?: "Sub account"}'s age limit", AgeOptions, selected = account?.let { AGES.indexOf(it.maxAge) }, onPick = onOptionPick, onCancel = onCancel)
-            }
-            else -> null
-        }
-    }
+    /** Each sub account's Trakt link, by its id. */
+    private fun traktLinksOf(subAccounts: List<SubAccount>): Flow<Map<String, TraktLink>> =
+        if (subAccounts.isEmpty()) flowOf(emptyMap())
+        else combine(subAccounts.map { account -> trakt.link(traktKeyOf(account.id)).map { link -> account.id to link } }) { pairs -> pairs.toMap() }
 
-    private fun pinPromptFor(step: Step?, wrong: Boolean): PinPrompt? {
-        val title = when (step) {
-            Step.CurrentPin -> "Enter your current PIN"
-            Step.NewPin -> "Choose a 4-digit PIN"
-            is Step.ConfirmPin -> "Enter it again"
-            is Step.SubPin -> "Choose ${step.name}'s PIN"
-            is Step.SubConfirmPin -> "Enter ${step.name}'s PIN again"
-            else -> return null
-        }
-        val message = when {
-            !wrong -> null
-            step is Step.NewPin || step is Step.SubPin -> "The two didn't match. Start again."
-            else -> "That PIN isn't right. Try again."
-        }
-        return PinPrompt(title, message, onPinEntered, onCancel)
-    }
+    /** A sub account's key, for its Trakt link. */
+    private fun traktKeyOf(subAccountId: String) = AccountKey(active.baseUrl, SubAccountSession.accountIdOf(subAccountId))
 }

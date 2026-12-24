@@ -1,6 +1,5 @@
 package gives.robert.lgtv.feature.main.impl.main
 
-import gives.robert.lgtv.ui.glass.LinkCodeSheet
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,40 +11,69 @@ import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavKey
 import dev.chrisbanes.haze.HazeState
 import gives.robert.lgtv.feature.search.api.Search
+import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.ui.CenterAlignedTopAppBar
 import gives.robert.lgtv.ui.Scaffold
 import gives.robert.lgtv.ui.SettingsAction
 import gives.robert.lgtv.ui.glass.BackdropBackground
 import gives.robert.lgtv.ui.glass.ConfirmSheet
+import gives.robert.lgtv.ui.glass.LinkCodeSheet
 import gives.robert.lgtv.ui.glass.SearchPosition
 import gives.robert.lgtv.ui.glass.TabTray
 import gives.robert.lgtv.ui.glass.TabTrayState
 import gives.robert.lgtv.ui.glass.Toggle
 import gives.robert.lgtv.ui.glass.rememberTabTrayState
+import gives.robert.lgtv.ui.message
 
 /**
- * Presentational only (state in, no sink): the one top bar (tabs with Search at the end,
+ * Presentational only (a [Screen] in: its state to draw, its sink for events): the one top bar (tabs with Search at the end,
  * settings) and the shell's screens under it in [content]. The tab screens are content only.
  */
 @Composable
-fun MainScreen(state: MainState, content: @Composable (HazeState) -> Unit) {
+fun MainScreen(screen: Screen<MainState, MainEvent>, content: @Composable (HazeState) -> Unit) {
+    val state = screen.state
     val tray = rememberTabTrayState()
     SearchFieldFollowsTab(state.selected, tray)
     // Home only (an age-limited sub account): no bar, so Back goes straight to the accounts.
-    if (state.homeOnly) BackHandler(onBack = state.onLeave)
-    else BackHandlers(tray, onSearchClosed = { state.bar.onSearchActiveChanged(false) }, onLeave = state.onLeave)
+    // Back from the top of Main goes to the Accounts screen (instead of closing the app).
+    val onLeave = { screen.eventSink(MainEvent.Left) }
+    if (state.homeOnly) BackHandler(onBack = onLeave)
+    else BackHandlers(tray, onSearchClosed = { screen.eventSink(MainEvent.SearchActiveChanged(false)) }, onLeave = onLeave)
     // Follows the focused card's colours (purple until one is focused).
     BackdropBackground { hazeState ->
-        Scaffold(topBar = { if (!state.homeOnly) MainTopBar(state, tray, hazeState) }) { padding ->
+        Scaffold(topBar = { if (!state.homeOnly) MainTopBar(state, screen.eventSink, tray, hazeState) }) { padding ->
             // Only clear of the bar: the screens run to the left, right and bottom edges (rows scroll
             // off-screen; give them their own start padding so the first card lines up with the bar).
             Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) { content(hazeState) }
         }
     }
-    state.settings?.let { settings -> AccountSettingsSheet(settings) }
-    state.traktPanel?.let { panel -> LinkCodeSheet(panel.title, panel.message, panel.code, panel.url, panel.actionLabel, panel.onAction, panel.onClose) }
+    state.settings?.let { rows ->
+        AccountSettingsSheet(
+            rows,
+            onPick = { action -> screen.eventSink(MainEvent.SettingPicked(action)) },
+            onClose = { screen.eventSink(MainEvent.SettingsShown(open = false)) },
+        )
+    }
+    state.traktPanel?.let { panel ->
+        LinkCodeSheet(
+            panel.title,
+            panel.message,
+            panel.code,
+            panel.url,
+            actionLabel = if (panel.failed) "Try again" else "Cancel",
+            onAction = { screen.eventSink(MainEvent.TraktPanelAnswered(retry = panel.failed)) },
+            onClose = { screen.eventSink(MainEvent.TraktPanelAnswered(retry = false)) },
+        )
+    }
     state.leaveConfirm?.let { confirm ->
-        ConfirmSheet(confirm.title, confirm.message, confirmLabel = "Leave", cancelLabel = "Keep watching", onConfirm = confirm.onLeave, onDismiss = confirm.onStay)
+        ConfirmSheet(
+            confirm.title,
+            confirm.message,
+            confirmLabel = "Leave",
+            cancelLabel = "Keep watching",
+            onConfirm = { screen.eventSink(MainEvent.LeaveAnswered(leave = true)) },
+            onDismiss = { screen.eventSink(MainEvent.LeaveAnswered(leave = false)) },
+        )
     }
 }
 
@@ -75,25 +103,24 @@ private fun BackHandlers(tray: TabTrayState, onSearchClosed: () -> Unit, onLeave
 
 /** The bar: the tab tray in the middle (Search at the far end), Settings on the right. */
 @Composable
-private fun MainTopBar(state: MainState, tray: TabTrayState, hazeState: HazeState) {
+private fun MainTopBar(state: MainState, eventSink: (MainEvent) -> Unit, tray: TabTrayState, hazeState: HazeState) {
     val toggles = rememberTabToggles(state.selected)
-    val bar = state.bar
     CenterAlignedTopAppBar(
         center = {
             // Picking Search wipes the field across the bar, same size.
             TabTray(
                 tabs = toggles,
-                onTabSelected = { toggle -> bar.onTabSelected(MainTabs[toggle.key].first) },
+                onTabSelected = { toggle -> eventSink(MainEvent.TabSelected(MainTabs[toggle.key].first)) },
                 hazeState = hazeState,
                 state = tray,
                 searchPosition = SearchPosition.End,
-                onSearchActiveChange = bar.onSearchActiveChanged,
-                onQueryChange = bar.onQueryChanged,
-                onSearch = bar.onSearch,
-                onVoiceSearch = bar.onVoiceSearch,
+                onSearchActiveChange = { active -> eventSink(MainEvent.SearchActiveChanged(active)) },
+                onQueryChange = { query -> eventSink(MainEvent.SearchChanged(query)) },
+                onSearch = { query -> eventSink(MainEvent.SearchChanged(query, submitted = true)) },
+                onVoiceSearch = { spoken -> eventSink(MainEvent.SearchChanged(spoken, submitted = true, spoken = true)) },
             )
         },
-        actions = { SettingsAction(hazeState, onClick = bar.onSettings) },
+        actions = { SettingsAction(hazeState, onClick = { eventSink(MainEvent.SettingsShown(open = true)) }) },
     )
 }
 

@@ -1,7 +1,8 @@
-# Looking Glass TV: notes for coding agents
+# Hour Glass TV: notes for coding agents
 
-An Android TV app (Compose for TV) for Jellyfin and Plex. Package `gives.robert.lgtv`.
-Stack: Compose TV, Metro DI, Molecule `StatefulPresenter`, Navigation3, Jellyfin SDK, our own
+An Android TV app (Compose for TV) for Jellyfin and Plex. Package `gives.robert.lgtv`. It was called Looking Glass TV: the package,
+`LookingGlassDatabase`, `looking_glass.db` and Plex's client id keep that name, since they hold people's data and sign-ins.
+Stack: Compose TV, Metro DI, Circuit-style composable presenters (Molecule only in tests), Navigation3, Jellyfin SDK, our own
 Plex client (`sdk/plex`, Ktor), Media3 ExoPlayer, Glide, Haze.
 
 Follow what's here; when unsure, copy how the movie details feature (`feature/moviedetails`) does it.
@@ -35,8 +36,7 @@ this way; so do ai, storage and the integrations.
 
 ## File and class layout
 
-- **Variables at the top.** In a class, every property (`val` / `var`, including `by lazy` and
-  callbacks the presenter makes once) goes at the top, right after the constructor, before any
+- **Variables at the top.** In a class, every property (`val` / `var`, including `by lazy`) goes at the top, right after the constructor, before any
   function. Never declare a property between or after functions.
 - **Constants in a `companion object`**, at the top of the class (before its properties):
   `private const val TAG = "…"`, limits, sizes, `listOf(…)` lookups the class uses.
@@ -58,8 +58,14 @@ this way; so do ai, storage and the integrations.
 
 ## Screens
 
-- **State in, no sink.** `XScreen(state, …)` takes its state only; every action is a callback the
-  presenter made once and put in the state. Screens never get an event sink.
+- **`Screen(state, eventSink)`.** A presenter's `present(key, navigator)` returns a `Screen<XState, XEvent>`
+  and `XScreen(screen, …)` takes it: draw `screen.state`, send what the user does with
+  `screen.eventSink(XEvent.BackPressed)`. Smaller composables get only the state they use, and
+  plain `onClick` parameters (or the `eventSink`).
+- **State is only data**: no lambdas, no `R.drawable`, no `InteractiveMediaItem`. The screen makes
+  those (`rememberInteractive(items) { … }`, an icon for a `DetailsAction`). A line or button whose
+  OK is one fixed event may hold that event (`ParentalLine.onOk`). The one exception is the video
+  player's handle in `NowPlaying`.
 - **One `when` at the top**, like `MovieDetailsScreen`:
   ```kotlin
   when {
@@ -81,15 +87,28 @@ this way; so do ai, storage and the integrations.
 
 ## Presenters and state
 
-- `StatefulPresenter` with a nested public `Internal`; `updateInternal { }`; `toUiState()` maps it.
+- **A presenter is a composable** (`Presenter<XEvent, XState>`, like Slack's Circuit; full guide in
+  `tools/remote/docs/presenters.html`). It runs in the UI's composition: kept values, collected
+  flows, effects, `rememberEventSink`, then `return Screen(…)`. No `Internal` class, no `toUiState`.
+- **Four lifetimes.** Shown: `StartedEffect`, `StartedOnceEffect`, `WhileSetEffect`,
+  `collectAsStateWithLifecycle()`. Back-stack entry: `rememberRetained`, `rememberRetainedScope()`.
+  Session: `@SessionCoroutineScope`. App: `@AppCoroutineScope`. Presenters use only the first two.
+- **Repositories finish their own saves** in the session's scope (`launchToFinish` when it must land
+  even at sign-out), so leaving a screen never cancels one.
+- **Change a value, not a job**: `LaunchedEffect(words)` and `StartedEffect(step)` cancel the old work
+  themselves. No `Work` enums.
+- **Share with** a `remember…` helper (`rememberWatchTime`, `rememberTrackPicks`), or a use case class
+  for several calls at once (`LoadDetails`, `FindTitles`); not for a single repository call.
+- **Threads** come from `AppDispatchers` (tests: `TestDispatchers`).
+- **Tests**: `runPresenter(presenter, navigator, key)` then `running.send(event)` / `running.state`;
+  `TestEntry` to cover, show and pop.
 - **State is a state machine, wherever it can be.** A thing with stages is a `sealed interface` of
   its states, each holding only what that stage has (`WatchSession.Active(minutesLeft)` /
   `Ended(reason)`; `Loading` / `Failed(message)` / `Loaded(item)`), not flags and nullables that
   can contradict each other (`loading = true` with an `error` set). One `StateFlow` of it, never
   two streams that have to be read together; moves between states happen in one place.
-- **Callbacks made once** as properties (top of the class), so states compare equal.
 - **State grouped into sections** (data classes like `MovieItemInfo`, `DetailsActions`,
-  `DetailsSheets`), not one flat list of fields. Remove fields nothing uses.
+  `DetailsSheet`), not one flat list of fields. Remove fields nothing uses.
 - **Keyed groups are typealiased Maps with enum keys** (e.g. `DetailsShelves = Map<DetailsShelf, …>`);
   the screen localizes the key.
 - **Presenters make the text** (durations via `ui/format/DurationText.kt`: `hoursAndMinutes()`,

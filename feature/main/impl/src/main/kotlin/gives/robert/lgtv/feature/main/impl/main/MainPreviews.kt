@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.tv.material3.Text
 import gives.robert.lgtv.feature.main.api.MainTab
+import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.ui.TvPreviewSurface
 
 @Preview(name = "Main - Home tab", widthDp = 960, heightDp = 540)
@@ -26,7 +27,7 @@ internal fun MainMoviesPreview() {
 @Composable
 private fun MainPreview(tab: MainTab) {
     TvPreviewSurface {
-        MainScreen(state = MainState(selected = tab.key())) {
+        MainScreen(screen = Screen(MainState(selected = tab.key()))) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("${tab.name} screen") }
         }
     }

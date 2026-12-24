@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -81,6 +82,11 @@ data class InteractiveMediaItem(
             InteractiveMediaItem(item, onclick, CardFacts.of(item, style))
     }
 }
+
+/** [items] as cards, OK on one calling [onClick] with it: made again only when the list changes. */
+@Composable
+fun rememberInteractive(items: List<MediaItem>, onClick: (MediaItem) -> Unit): List<InteractiveMediaItem> =
+    remember(items, onClick) { items.map { item -> InteractiveMediaItem.of(item) { onClick(item) } } }
 
 /** How a title's facts look on its card: one line of text, or rating / resolution / HDR as badges. */
 enum class FactsStyle { Text, Badges }
@@ -222,6 +228,8 @@ fun StandardRow(
 ) {
     if (items.isEmpty()) return
     val loops = items.size >= MediaRowDefaults.LoopFrom
+    // The ids are the keys of a row that doesn't loop, so none may be there twice.
+    val once = remember(items) { items.distinctBy { it.mediaItem.id } }
     // A looping row starts in the middle of a huge range, on a multiple of the list (item 0).
     val initialIndex = if (loops) Int.MAX_VALUE / 2 - ((Int.MAX_VALUE / 2) % items.size) else 0
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
@@ -246,8 +254,8 @@ fun StandardRow(
                         MediaCard(items[virtualIndex % items.size], posterHeight, changesBackdrop, context)
                     }
                 } else {
-                    items(items.size, key = { it }, contentType = { "card" }) { index ->
-                        MediaCard(items[index], posterHeight, changesBackdrop, context)
+                    items(once, key = { it.mediaItem.id }, contentType = { "card" }) { item ->
+                        MediaCard(item, posterHeight, changesBackdrop, context)
                     }
                 }
             }

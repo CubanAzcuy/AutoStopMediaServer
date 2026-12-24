@@ -1,4 +1,4 @@
-# Looking Glass TV plan
+# Hour Glass TV plan
 
 Living plan for the Android TV client. Newest decisions first in each section.
 

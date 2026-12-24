@@ -1,10 +1,10 @@
 package gives.robert.lgtv.feature.moviedetails.impl.overview
 
-import app.cash.molecule.RecompositionMode
-import app.cash.molecule.moleculeFlow
-import app.cash.turbine.test
 import gives.robert.lgtv.data.library.api.ItemChoice
+import gives.robert.lgtv.data.library.api.LibraryRepository
+import gives.robert.lgtv.data.library.api.WatchClock
 import gives.robert.lgtv.feature.moviedetails.api.TitleOverview
+import gives.robert.lgtv.feature.moviedetails.impl.details.DetailsAction
 import gives.robert.lgtv.feature.player.api.Player
 import gives.robert.lgtv.navigation.RecordingNavigator
 import gives.robert.lgtv.sdk.api.ApiResult
@@ -16,12 +16,12 @@ import gives.robert.lgtv.sdk.api.library.UserData
 import gives.robert.lgtv.testing.FakeCommonSenseRatings
 import gives.robert.lgtv.testing.FakeLibraryApi
 import gives.robert.lgtv.testing.FakeLibraryRepository
-import gives.robert.lgtv.testing.TestSession
 import gives.robert.lgtv.testing.FakeWatchClock
+import gives.robert.lgtv.testing.TestSession
+import gives.robert.lgtv.testing.runPresenter
 import gives.robert.lgtv.ui.loading.DefaultLoadingPhrases
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -48,15 +48,22 @@ class TitleOverviewPresenterTest {
         val library = FakeLibraryRepository(FakeLibraryApi(details = ApiResult.Content(bluey), episodes = ApiResult.Content(listOf(first, second))))
         library.choices["e2"] = ItemChoice("v1", "2", "jpn", null, null)
         val navigator = RecordingNavigator()
-        val presenter = TitleOverviewPresenter(TestSession, library, FakeCommonSenseRatings(), DefaultLoadingPhrases(), FakeWatchClock()).apply { navKey = TitleOverview("s1") }
-        moleculeFlow(RecompositionMode.Immediate) { presenter.present(Channel<TitleOverviewEvent>().receiveAsFlow(), navigator) }.test {
-            var state = awaitItem()
-            while (state.info == null) state = awaitItem()
-            assertEquals(listOf("Play S1 · E2", "Add to favourites"), state.buttons.map { it.label })
-            state.buttons.first().onClick()
-            while (navigator.calls.isEmpty()) awaitItem()
-            cancelAndIgnoreRemainingEvents()
-        }
+        val running = runPresenter(presenter(library), navigator, key = TitleOverview("s1"))
+        assertEquals(listOf("Play S1 · E2", "Add to favourites"), running.state.buttons.map { it.label })
+        running.send(TitleOverviewEvent.ButtonClicked(DetailsAction.Play))
         assertEquals(listOf(RecordingNavigator.Call.Push(Player("e2", "v1", "2", null, startMs = 0, fromDetails = true))), navigator.calls)
     }
+
+    @Test
+    fun whatDoesntFitTheTimeLeftSaysSoAndDoesntPlay() = runTest {
+        val film = MediaItem("m1", "Up", 2009, ItemType.MOVIE, libraryId = null, runtime = 96.minutes)
+        val navigator = RecordingNavigator()
+        val running = runPresenter(presenter(FakeLibraryRepository(FakeLibraryApi(details = ApiResult.Content(film))), FakeWatchClock(left = 30.minutes)), navigator, key = TitleOverview("m1"))
+        assertEquals("Needs 96 min, only 30 min left", running.state.timeNote)
+        running.send(TitleOverviewEvent.ButtonClicked(DetailsAction.Play))
+        assertEquals(emptyList<RecordingNavigator.Call>(), navigator.calls)
+    }
+
+    private fun presenter(library: LibraryRepository, clock: WatchClock = FakeWatchClock()) =
+        TitleOverviewPresenter(TestSession, library, LoadOverview(library), FakeCommonSenseRatings(), DefaultLoadingPhrases(), clock)
 }

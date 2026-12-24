@@ -2,8 +2,6 @@ package gives.robert.lgtv.feature.main.impl.main
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.navigation3.runtime.EntryProviderScope
@@ -13,11 +11,12 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.chrisbanes.haze.HazeState
+import gives.robert.lgtv.feature.main.api.Main
 import gives.robert.lgtv.feature.main.api.MainTab
 import gives.robert.lgtv.navigation.Navigator
 import gives.robert.lgtv.presenter.rememberPresenter
-import gives.robert.lgtv.presenter.rememberPresenterHost
 import gives.robert.lgtv.presenter.rememberRetainedNavEntryDecorator
+import gives.robert.lgtv.presenter.rememberScreen
 import kotlinx.coroutines.flow.filterNotNull
 
 /**
@@ -40,15 +39,14 @@ fun MainRoute(
     val shell = remember(stack, navigator) { ShellNavigator(stack, navigator, inside) }
 
     val presenter = rememberPresenter<MainPresenter>()
-    val host = rememberPresenterHost(presenter, initial = MainState(selected = tab.key()), navigator = shell)
-    val state by host.state.collectAsState()
+    val screen = rememberScreen(presenter, navigator = shell, key = Main(tab))
 
     // The bottom of the stack is the tab showing, however it got there: tell the presenter.
-    LaunchedEffect(stack, host) {
-        snapshotFlow { stack.firstOrNull() }.filterNotNull().collect { host.send(MainEvent.TabShown(it)) }
+    LaunchedEffect(stack, screen.eventSink) {
+        snapshotFlow { stack.firstOrNull() }.filterNotNull().collect { screen.eventSink(MainEvent.TabShown(it)) }
     }
 
-    MainScreen(state = state) { hazeState ->
+    MainScreen(screen = screen) { hazeState ->
         NavDisplay(
             backStack = stack,
             onBack = shell::back,

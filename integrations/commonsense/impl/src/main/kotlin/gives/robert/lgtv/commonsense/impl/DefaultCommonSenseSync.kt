@@ -12,23 +12,22 @@ import gives.robert.lgtv.commonsense.api.CommonSenseMatch
 import gives.robert.lgtv.commonsense.api.CommonSenseReview
 import gives.robert.lgtv.commonsense.api.CommonSenseSync
 import gives.robert.lgtv.commonsense.api.SyncProgress
+import gives.robert.lgtv.data.library.api.LibraryRepository
 import gives.robert.lgtv.sdk.api.library.LibraryType
 import gives.robert.lgtv.sdk.session.AccountSession
-import gives.robert.lgtv.data.library.api.LibraryRepository
+import gives.robert.lgtv.sdk.session.SessionCoroutineScope
 import gives.robert.lgtv.sdk.session.SessionScope
 import gives.robert.lgtv.storage.api.CatalogItem
 import gives.robert.lgtv.storage.api.CatalogKind
 import gives.robert.lgtv.storage.api.LibraryOwner
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /**
  * [CommonSenseSync] for the signed-in user. Starting it loads their movies and shows (the
@@ -44,6 +43,8 @@ class DefaultCommonSenseSync(
     /** Who's signed in, where. */
     private val active: AccountSession,
     application: Application,
+    /** The session's: following the work stops with it (the work itself is WorkManager's and carries on). */
+    @SessionCoroutineScope private val scope: CoroutineScope,
 ) : CommonSenseSync {
 
     companion object {
@@ -51,7 +52,6 @@ class DefaultCommonSenseSync(
     }
 
     private val workManager = WorkManager.getInstance(application)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val owner: LibraryOwner? = active.user?.let { user -> LibraryOwner(active.baseUrl, user.id) }
 
     /** Loading the lists before the work is queued (quick, but not instant). */

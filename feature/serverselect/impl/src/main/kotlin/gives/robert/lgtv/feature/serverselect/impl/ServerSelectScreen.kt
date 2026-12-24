@@ -36,6 +36,7 @@ import androidx.tv.material3.Text
 import dev.chrisbanes.haze.HazeState
 import gives.robert.lgtv.feature.serverselect.impl.SelectMediaLibPanel.SelectingServer
 import gives.robert.lgtv.feature.serverselect.impl.SelectMediaLibPanel.SelectingUser
+import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.sdk.api.server.ServerKind
 import gives.robert.lgtv.ui.RemoteImage
 import gives.robert.lgtv.ui.Scaffold
@@ -49,21 +50,22 @@ import gives.robert.lgtv.ui.glass.GlassCard
 import gives.robert.lgtv.ui.glass.palette
 
 /**
- * Presentational only (state in, no sink): the saved servers, then a server's users. The
- * background takes the selected server's colours; Back and Settings are callbacks in [state].
+ * Presentational only (a [Screen] in: its state to draw, its sink for events): the saved servers, then a server's users. The
+ * background takes the selected server's colours.
  */
 @Composable
-fun ServerSelectScreen(state: ServerSelectState) {
+fun ServerSelectScreen(screen: Screen<ServerSelectState, ServerSelectEvent>) {
+    val state = screen.state
     val panel = state.panel
     val loading = state.loadingMessage
     val kind = (panel as? SelectingUser)?.selectedServer?.kind ?: ServerKind.JELLYFIN
-    BackHandler(onBack = state.onBack)
+    BackHandler { screen.eventSink(ServerSelectEvent.BackPressed) }
 
     GeometricBackground(palette = kind.palette()) { hazeState ->
-        Scaffold(topBar = { TopAppBar(actions = { SettingsAction(hazeState, onClick = state.onSettings) }) }) { padding ->
+        Scaffold(topBar = { TopAppBar(actions = { SettingsAction(hazeState, onClick = { screen.eventSink(ServerSelectEvent.SettingsClicked) }) }) }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 when {
-                    panel != null -> PanelContent(panel, hazeState)
+                    panel != null -> PanelContent(panel, screen.eventSink, hazeState)
                     loading != null -> ScreenLoading(loading, hazeState)
                 }
             }
@@ -73,16 +75,16 @@ fun ServerSelectScreen(state: ServerSelectState) {
 
 /** The panel for the step: the server list or a server's users. */
 @Composable
-private fun PanelContent(panel: SelectMediaLibPanel, hazeState: HazeState) {
+private fun PanelContent(panel: SelectMediaLibPanel, eventSink: (ServerSelectEvent) -> Unit, hazeState: HazeState) {
     when (panel) {
-        is SelectingServer -> ServerPanel(panel, hazeState)
-        is SelectingUser -> UserPanel(panel, hazeState)
+        is SelectingServer -> ServerPanel(panel, eventSink, hazeState)
+        is SelectingUser -> UserPanel(panel, eventSink, hazeState)
     }
 }
 
 /** The saved servers as glass buttons, then Add server. With none saved, Add server leads. */
 @Composable
-private fun ServerPanel(panel: SelectingServer, hazeState: HazeState) {
+private fun ServerPanel(panel: SelectingServer, eventSink: (ServerSelectEvent) -> Unit, hazeState: HazeState) {
     val first = remember { FocusRequester() }
     SideEffect(panel.servers.isEmpty()) { runCatching { first.requestFocus() } }
 
@@ -100,7 +102,7 @@ private fun ServerPanel(panel: SelectingServer, hazeState: HazeState) {
                 GlassButton(
                     label = server.name,
                     hazeState = hazeState,
-                    onClick = { panel.onSelectServerClick(server) },
+                    onClick = { eventSink(ServerSelectEvent.SelectServerClicked(server.baseUrl)) },
                     modifier = Modifier.width(360.dp).then(if (index == 0) Modifier.focusRequester(first) else Modifier),
                     contentAlignment = Alignment.CenterStart,
                 )
@@ -108,7 +110,7 @@ private fun ServerPanel(panel: SelectingServer, hazeState: HazeState) {
             GlassButton(
                 label = "Add server",
                 hazeState = hazeState,
-                onClick = panel.onAddServerClick,
+                onClick = { eventSink(ServerSelectEvent.AddServerClicked) },
                 modifier = Modifier.width(360.dp).then(if (panel.servers.isEmpty()) Modifier.focusRequester(first) else Modifier),
                 contentAlignment = Alignment.CenterStart,
             ) { PlusIcon() }
@@ -118,7 +120,7 @@ private fun ServerPanel(panel: SelectingServer, hazeState: HazeState) {
 
 /** "Who's watching?": the server's users as avatars, then Add user; Switch server goes back to the list. */
 @Composable
-private fun UserPanel(panel: SelectingUser, hazeState: HazeState) {
+private fun UserPanel(panel: SelectingUser, eventSink: (ServerSelectEvent) -> Unit, hazeState: HazeState) {
     val first = remember { FocusRequester() }
     SideEffect(panel.selectedServer.baseUrl) { runCatching { first.requestFocus() } }
 
@@ -138,7 +140,7 @@ private fun UserPanel(panel: SelectingUser, hazeState: HazeState) {
             panel.users.forEachIndexed { index, user ->
                 Avatar(
                     name = user.userName,
-                    onClick = { panel.onSelectUserClick(panel.selectedServer, user) },
+                    onClick = { eventSink(ServerSelectEvent.SelectUserClicked(panel.selectedServer.baseUrl, user.userId)) },
                     modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
                 ) {
                     RemoteImage(
@@ -152,7 +154,7 @@ private fun UserPanel(panel: SelectingUser, hazeState: HazeState) {
             }
             Avatar(
                 name = "Add user",
-                onClick = { panel.onAddUserClick(panel.selectedServer) },
+                onClick = { eventSink(ServerSelectEvent.AddUserClicked(panel.selectedServer.baseUrl)) },
                 modifier = if (panel.users.isEmpty()) Modifier.focusRequester(first) else Modifier,
             ) {
                 Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
@@ -163,7 +165,7 @@ private fun UserPanel(panel: SelectingUser, hazeState: HazeState) {
         GlassButton(
             label = "Switch server",
             hazeState = hazeState,
-            onClick = panel.onSwitchServerClick,
+            onClick = { eventSink(ServerSelectEvent.BackPressed) },
             modifier = Modifier.padding(start = 96.dp, top = 48.dp),
         )
     }

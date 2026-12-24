@@ -3,7 +3,7 @@ package gives.robert.lgtv.navigation
 import androidx.navigation3.runtime.NavKey
 
 /**
- * Moves between screens. Presenters get one in `present(events, navigator)` and call it when an
+ * Moves between screens. Presenters get one in `present(navigator)` and call it when an
  * event means "go somewhere": the screen sends `SettingsClicked`, the presenter calls
  * `navigator.push(Settings)`.
  *

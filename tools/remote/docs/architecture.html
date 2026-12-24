@@ -6,8 +6,8 @@
  └─ AppNavigation          the app's back stack (Navigation3 NavDisplay) + AppState (Navigator)
      └─ entry&lt;Key&gt; → XRoute(navigator)           one per screen, in androidTvApp
          ├─ rememberPresenter&lt;XPresenter&gt;()       from the Metro graph
-         ├─ rememberPresenterHost(...)            runs it (Molecule), gives state + send()
-         └─ XScreen(state, sink = host::send)     draws; sends events, never changes state
+         ├─ rememberScreen(...)                   calls present(): Screen(state, eventSink)
+         └─ XScreen(screen)                       draws; sends events, never changes state
 
 XPresenter ── uses ──▶ ServerApi / UserApi / LibraryApi (sdk/api; made by sdk's MediaApis → sdk/jellyfin | sdk/plex)
            ── uses ──▶ ServerStore (core/storage, SQLDelight)
@@ -21,7 +21,7 @@ XPresenter ── uses ──▶ ServerApi / UserApi / LibraryApi (sdk/api; made
     <tr><td><code>androidTvApp</code></td><td>MainActivity, the Metro app graph, <code>AppNavigation</code> (registers every screen's entry, gives Main the session's presenters), <code>AppState</code> (the app's Navigator).</td></tr>
     <tr><td><code>feature/&lt;x&gt;/api</code></td><td>Only the screen's <code>NavKey</code> (e.g. <code>ServerAdd</code>, <code>Main(tab)</code>). Other features depend on this to open the screen.</td></tr>
     <tr><td><code>feature/&lt;x&gt;/impl</code></td><td>Route, Presenter, Models (state + events), Screen, Previews, presenter tests.</td></tr>
-    <tr><td><code>core/presenter</code></td><td><code>Presenter</code>, <code>StatefulPresenter</code> + <code>PresenterScope</code>, <code>PresenterHost</code>, <code>PresenterFactory</code>, <code>RetainedStore</code>. See <a href="/docs/presenters">Presenters</a>.</td></tr>
+    <tr><td><code>core/presenter</code></td><td><code>Presenter</code>, <code>Screen</code>, <code>rememberRetained</code>, <code>StartedEffect</code>, <code>rememberScreen</code>, <code>PresenterFactory</code>, <code>RetainedStore</code>. See <a href="/docs/presenters">Presenters</a>.</td></tr>
     <tr><td><code>core/navigation</code></td><td><code>Navigator</code>, <code>NoOpNavigator</code>, <code>RecordingNavigator</code>. See <a href="/docs/navigation">Navigation</a>.</td></tr>
     <tr><td><code>core/ui/components</code></td><td>Design system: scaffold, bars, glass controls, backgrounds, departure board. See <a href="/docs/components">UI components</a>.</td></tr>
     <tr><td><code>core/ui/glass</code></td><td>The blur itself: <code>hazeGlass</code> (Haze on Android 13+, a frosted copy on older), <code>ProvideGlassBackground</code>, <code>FullScreenGlass</code>, image blur and colour sampling.</td></tr>
@@ -51,17 +51,16 @@ XPresenter ── uses ──▶ ServerApi / UserApi / LibraryApi (sdk/api; made
   <table class="wrap">
     <tr><th style="width:24%">File</th><th>Job</th></tr>
     <tr><td><code>XModels.kt</code></td><td><code>XState : UiState</code> (what the screen shows, immutable) and <code>sealed interface XEvent : UiEvent</code> (what the user did).</td></tr>
-    <tr><td><code>XPresenter.kt</code></td><td>All the logic: loads data, handles events, navigates. Turns its <code>Internal</code> state into <code>XState</code>.</td></tr>
-    <tr><td><code>XRoute.kt</code></td><td>Glue: gets the presenter, runs it, collects state, hands <code>host::send</code> to the screen. No logic.</td></tr>
-    <tr><td><code>XScreen.kt</code></td><td>Draws <code>state</code>; calls <code>sink(XEvent…)</code> on input. No logic, no navigation.</td></tr>
+    <tr><td><code>XPresenter.kt</code></td><td>All the logic: a composable <code>present</code> that loads data, handles events, navigates and returns <code>Screen(XState, eventSink)</code>.</td></tr>
+    <tr><td><code>XRoute.kt</code></td><td>Glue: gets the presenter, runs it, hands its <code>Screen</code> to the screen. No logic.</td></tr>
+    <tr><td><code>XScreen.kt</code></td><td>Draws <code>screen.state</code>; calls <code>screen.eventSink(XEvent…)</code> on input. No logic, no navigation.</td></tr>
     <tr><td><code>XPreviews.kt</code></td><td><code>@Preview</code>s of the screen with fixed states.</td></tr>
   </table>
 <pre><code>@Composable
 fun HomeRoute(navigator: Navigator, tabBar: @Composable () -> Unit) {
     val presenter = rememberPresenter&lt;HomePresenter&gt;()
-    val host = rememberPresenterHost(presenter, initial = HomeState(), navigator = navigator)
-    val state by host.state.collectAsState()
-    HomeScreen(state = state, sink = host::send, tabBar = tabBar)
+    val screen = rememberScreen(presenter, navigator = navigator)
+    HomeScreen(screen = screen, tabBar = tabBar)
 }</code></pre>
 </section>
 
@@ -73,8 +72,8 @@ fun HomeRoute(navigator: Navigator, tabBar: @Composable () -> Unit) {
 <pre><code>@ContributesIntoMap(AppScope::class, binding = binding&lt;Presenter&lt;*, *&gt;&gt;())
 @ClassKey(HomePresenter::class)
 @Inject
-class HomePresenter(...) : StatefulPresenter&lt;...&gt;(Internal())</code></pre>
-      The <code>binding = …</code> part is required for <code>StatefulPresenter</code> subclasses: without it Metro keys them by <code>StatefulPresenter</code> and you get “No presenter bound”.</li>
+class HomePresenter(...) : Presenter&lt;SharedEvents, HomeState&gt;</code></pre>
+      The <code>binding = …</code> part puts it in the map every route looks presenters up in.</li>
     <li><code>PresenterFactory</code> (provided as <code>LocalPresenterFactory</code> in MainActivity) makes a fresh presenter per screen; <code>rememberPresenter&lt;X&gt;()</code> calls it.</li>
   </ul>
 </section>
@@ -82,9 +81,9 @@ class HomePresenter(...) : StatefulPresenter&lt;...&gt;(Internal())</code></pre>
 <section id="threads">
   <h2>Threads</h2>
   <ul class="notes">
-    <li>Presenters run on the main thread. <code>updateInternal</code> always applies there, so state changes never race.</li>
+    <li>Presenters run on the main thread, in the UI's composition, so state changes never race.</li>
     <li>SDK and store calls are <code>suspend</code> and switch to IO themselves; call them from presenter work without wrapping.</li>
-    <li>Slow work goes in <code>launch</code> / <code>launchOnce</code>, so the next event isn't kept waiting.</li>
+    <li>Slow work goes in an effect or <code>rememberRetainedScope().launch</code>; repositories switch to <code>AppDispatchers.io</code>, use cases with heavy lists to <code>default</code>.</li>
   </ul>
 </section>
 

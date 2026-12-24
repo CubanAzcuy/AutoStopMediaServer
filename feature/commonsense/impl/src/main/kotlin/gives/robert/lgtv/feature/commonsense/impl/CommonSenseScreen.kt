@@ -1,42 +1,40 @@
 package gives.robert.lgtv.feature.commonsense.impl
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import gives.robert.lgtv.ui.glass.GlassTextField
-import gives.robert.lgtv.ui.shelf.LetterRail
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.sdk.api.server.ServerKind
 import gives.robert.lgtv.ui.ScreenHeader
 import gives.robert.lgtv.ui.badge.CommonSenseGreen
@@ -45,9 +43,12 @@ import gives.robert.lgtv.ui.badge.OwnAgeRed
 import gives.robert.lgtv.ui.glass.AddressSheet
 import gives.robert.lgtv.ui.glass.GeometricBackground
 import gives.robert.lgtv.ui.glass.GlassSheet
+import gives.robert.lgtv.ui.glass.GlassTextField
 import gives.robert.lgtv.ui.glass.LocalGlassColors
-import gives.robert.lgtv.ui.playback.ChoiceLine
 import gives.robert.lgtv.ui.glass.palette
+import gives.robert.lgtv.ui.playback.ChoiceLine
+import gives.robert.lgtv.ui.shelf.LetterRail
+import kotlinx.coroutines.launch
 
 private val LineWidth = 720.dp
 private val StartPadding = 96.dp
@@ -58,14 +59,15 @@ private val HeaderTop = 32.dp
 
 /** Presentational only: Sync now, the titles not found, every title; the link sheet over them. */
 @Composable
-fun CommonSenseScreen(state: CommonSenseState) {
-    BackHandler(onBack = state.onBack)
+fun CommonSenseScreen(screen: Screen<CommonSenseState, CommonSenseEvent>) {
+    val state = screen.state
+    BackHandler { screen.eventSink(CommonSenseEvent.BackPressed) }
     // No top bar: the list and the A–Z rail need the screen's height.
     GeometricBackground(palette = ServerKind.JELLYFIN.palette()) { _ ->
-        CommonSenseLines(state)
+        CommonSenseLines(state, screen.eventSink)
     }
-    state.titleSheet?.let { sheet -> TitleActionsSheet(sheet) }
-    state.agePicker?.let { picker -> OwnAgeSheet(picker) }
+    state.titleSheet?.let { sheet -> TitleActionsSheet(sheet, screen.eventSink) }
+    state.agePicker?.let { picker -> OwnAgeSheet(picker, screen.eventSink) }
     state.linkSheet?.let { sheet ->
         AddressSheet(
             title = sheet.title,
@@ -74,15 +76,15 @@ fun CommonSenseScreen(state: CommonSenseState) {
             label = "Review address",
             submitLabel = "Look up",
             notice = sheet.notice,
-            onAddressChange = sheet.onAddressChange,
-            onSubmit = sheet.onLookUp,
-            onDismiss = sheet.onClose,
+            onAddressChange = { address -> screen.eventSink(CommonSenseEvent.AddressChanged(address)) },
+            onSubmit = { screen.eventSink(CommonSenseEvent.LookUpClicked) },
+            onDismiss = { screen.eventSink(CommonSenseEvent.SheetClosed) },
         )
     }
 }
 
 @Composable
-private fun CommonSenseLines(state: CommonSenseState) {
+private fun CommonSenseLines(state: CommonSenseState, eventSink: (CommonSenseEvent) -> Unit) {
     val first = remember { FocusRequester() }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -96,7 +98,7 @@ private fun CommonSenseLines(state: CommonSenseState) {
                 hint = state.notice ?: "Pick any title to add or fix its review, or to set its age yourself",
                 top = HeaderTop,
             )
-            SearchAndFilters(state)
+            SearchAndFilters(state, eventSink)
             if (!state.loading) {
                 LazyColumn(
                     state = listState,
@@ -104,14 +106,14 @@ private fun CommonSenseLines(state: CommonSenseState) {
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item(key = "sync", contentType = "line") {
-                        Line(label = state.sync.label, detail = state.sync.detail, age = null, onClick = state.sync.onClick, modifier = Modifier.focusRequester(first))
+                        Line(label = "Sync now", detail = state.syncDetail, age = null, onClick = { eventSink(CommonSenseEvent.SyncClicked) }, modifier = Modifier.focusRequester(first))
                     }
-                    titleSection("not-found", "Couldn't find (${state.couldNotFind.size})", state.couldNotFind)
+                    titleSection("not-found", "Couldn't find (${state.couldNotFind.size})", state.couldNotFind, eventSink)
                     if (state.allTitles.isEmpty()) {
                         val empty = if (state.query.isBlank()) "Your movies and shows show here after a sync" else "Nothing matches \"${state.query}\""
                         item(key = "empty", contentType = "heading") { Heading(empty) }
                     } else {
-                        titleSection("all", "Every title (${state.allTitles.size})", state.allTitles)
+                        titleSection("all", "Every title (${state.allTitles.size})", state.allTitles, eventSink)
                     }
                 }
             }
@@ -129,7 +131,7 @@ private fun CommonSenseLines(state: CommonSenseState) {
 
 /** The search field, then All / Movies / Shows. */
 @Composable
-private fun SearchAndFilters(state: CommonSenseState) {
+private fun SearchAndFilters(state: CommonSenseState, eventSink: (CommonSenseEvent) -> Unit) {
     Row(
         Modifier.padding(start = StartPadding, top = 8.dp, end = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -137,38 +139,40 @@ private fun SearchAndFilters(state: CommonSenseState) {
     ) {
         GlassTextField(
             value = state.query,
-            onValueChange = state.onQueryChange,
+            onValueChange = { query -> eventSink(CommonSenseEvent.QueryChanged(query)) },
             placeholder = "Search titles",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
             modifier = Modifier.width(SearchWidth),
         )
-        state.filters.forEach { filter -> FilterPill(filter) }
+        TitleKind.entries.forEach { kind ->
+            FilterPill(kind.label, selected = kind == state.kind, onClick = { eventSink(CommonSenseEvent.KindPicked(kind)) })
+        }
     }
 }
 
 /** One kind filter: filled when it's the one picked. */
 @Composable
-private fun FilterPill(filter: KindFilter) {
+private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
-        onClick = filter.onClick,
+        onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (filter.selected) Color.White.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.08f),
+            containerColor = if (selected) Color.White.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.08f),
             contentColor = Color.White,
             focusedContainerColor = Color.White,
             focusedContentColor = Color.Black,
         ),
     ) {
-        Text(filter.label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
     }
 }
 
 /** A heading and its titles (nothing when there are none). Keys are prefixed with [section]: a title can be in two. */
-private fun LazyListScope.titleSection(section: String, heading: String, titles: List<TitleLine>) {
+private fun LazyListScope.titleSection(section: String, heading: String, titles: List<TitleLine>, eventSink: (CommonSenseEvent) -> Unit) {
     if (titles.isEmpty()) return
     item(key = "$section-heading", contentType = "heading") { Heading(heading) }
     items(titles, key = { line -> "$section-${line.itemId}" }, contentType = { "line" }) { line ->
-        Line(label = line.title, detail = line.detail, age = line.age, isOwnAge = line.isOwnAge, onClick = line.onClick)
+        Line(label = line.title, detail = line.detail, age = line.age, isOwnAge = line.isOwnAge, onClick = { eventSink(CommonSenseEvent.TitleClicked(line.itemId)) })
     }
 }
 
@@ -209,8 +213,8 @@ private fun Line(label: String, detail: String?, age: Int?, onClick: () -> Unit,
 
 /** The title, the age in use, and what can be done (each a line; the first focused). */
 @Composable
-private fun TitleActionsSheet(sheet: TitleSheet) {
-    GlassSheet(onDismiss = sheet.onClose) {
+private fun TitleActionsSheet(sheet: TitleSheet, eventSink: (CommonSenseEvent) -> Unit) {
+    GlassSheet(onDismiss = { eventSink(CommonSenseEvent.SheetClosed) }) {
         val ink = LocalGlassColors.current.onGlass
         val first = remember { FocusRequester() }
         Text(sheet.title, style = MaterialTheme.typography.headlineSmall, color = ink)
@@ -222,7 +226,7 @@ private fun TitleActionsSheet(sheet: TitleSheet) {
                     name = null,
                     value = action.label,
                     detail = null,
-                    onClick = action.onClick,
+                    onClick = { eventSink(action.onOk) },
                     picked = false,
                     modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
                 )
@@ -234,8 +238,8 @@ private fun TitleActionsSheet(sheet: TitleSheet) {
 
 /** The ages to set by hand, the one set now ticked and focused. */
 @Composable
-private fun OwnAgeSheet(picker: OwnAgePicker) {
-    GlassSheet(onDismiss = picker.onCancel) {
+private fun OwnAgeSheet(picker: OwnAgePicker, eventSink: (CommonSenseEvent) -> Unit) {
+    GlassSheet(onDismiss = { eventSink(CommonSenseEvent.SheetClosed) }) {
         val focus = remember { FocusRequester() }
         Text(picker.title, style = MaterialTheme.typography.headlineSmall, color = LocalGlassColors.current.onGlass)
         Spacer(Modifier.height(16.dp))
@@ -246,7 +250,7 @@ private fun OwnAgeSheet(picker: OwnAgePicker) {
                     name = null,
                     value = "$age+",
                     detail = null,
-                    onClick = { picker.onPick(age) },
+                    onClick = { eventSink(CommonSenseEvent.AgePicked(age)) },
                     picked = age == picker.selected,
                     modifier = if (age == focusAge) Modifier.focusRequester(focus) else Modifier,
                 )

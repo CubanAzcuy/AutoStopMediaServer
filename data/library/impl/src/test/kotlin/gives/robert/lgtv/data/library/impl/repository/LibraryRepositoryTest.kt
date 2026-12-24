@@ -1,20 +1,17 @@
 package gives.robert.lgtv.data.library.impl.repository
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.CompletableDeferred
 import gives.robert.lgtv.data.library.impl.clock.DefaultWatchClock
 import gives.robert.lgtv.data.library.impl.rules.AgeRule
 import gives.robert.lgtv.data.library.impl.rules.TimeRule
 import gives.robert.lgtv.data.library.impl.watching.LocalWatching
 import gives.robert.lgtv.data.library.impl.watching.ServerWatching
 import gives.robert.lgtv.data.library.impl.watching.TraktStep
-import gives.robert.lgtv.sdk.api.library.ExternalIds
-import gives.robert.lgtv.testing.FakeTrakt
-import gives.robert.lgtv.trakt.api.TraktLink
-import gives.robert.lgtv.trakt.api.ScrobbleAction
-import gives.robert.lgtv.trakt.api.TraktIds
-import gives.robert.lgtv.trakt.api.TraktMedia
-import gives.robert.lgtv.trakt.api.TraktWatched
 import gives.robert.lgtv.sdk.api.ApiError
 import gives.robert.lgtv.sdk.api.ApiResult
+import gives.robert.lgtv.sdk.api.library.ExternalIds
 import gives.robert.lgtv.sdk.api.library.ItemType
 import gives.robert.lgtv.sdk.api.library.LibraryApi
 import gives.robert.lgtv.sdk.api.library.LibraryType
@@ -39,8 +36,16 @@ import gives.robert.lgtv.testing.FakeAccountItemStore
 import gives.robert.lgtv.testing.FakeCatalogStore
 import gives.robert.lgtv.testing.FakeLibraryApi
 import gives.robert.lgtv.testing.FakeSignInManager
+import gives.robert.lgtv.testing.FakeTrakt
 import gives.robert.lgtv.testing.TestSession
+import gives.robert.lgtv.trakt.api.ScrobbleAction
+import gives.robert.lgtv.trakt.api.TraktIds
+import gives.robert.lgtv.trakt.api.TraktLink
+import gives.robert.lgtv.trakt.api.TraktMedia
+import gives.robert.lgtv.trakt.api.TraktWatched
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -49,7 +54,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.time.Duration.Companion.minutes
 
 class LibraryRepositoryTest {
     private val owner = LibraryOwner("http://den", "u1")
@@ -100,7 +104,7 @@ class LibraryRepositoryTest {
         saveCatalog: Boolean = false,
         trakt: FakeTrakt = FakeTrakt(),
     ): DefaultLibraryRepository {
-        val clock = DefaultWatchClock(active, FakeSignInManager())
+        val clock = DefaultWatchClock(active, FakeSignInManager(), backgroundScope)
         return DefaultLibraryRepository(
             server = server,
             age = AgeRule(catalog, owner, maxAge),
@@ -111,7 +115,8 @@ class LibraryRepositoryTest {
             items = items,
             account = account,
             catalogSaver = if (saveCatalog) CatalogSaver(catalog, owner) else null,
-            reports = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            sessionScope = CoroutineScope(SupervisorJob()),
+            io = UnconfinedTestDispatcher(testScheduler),
         )
     }
 
@@ -262,6 +267,29 @@ class LibraryRepositoryTest {
         val trakt = FakeTrakt().apply { links.value = mapOf(rob to TraktLink.Linked("rob")) }
         val server = FakeLibraryApi(details = ApiResult.Content(matrix), setPlayed = ApiResult.Content(Unit))
         repository(server, trakt = trakt).setPlayed("m9", played = true)
+        assertEquals(listOf(TraktMedia.Movie(TraktIds(tmdb = 603)) to true), trakt.marked)
+    }
+
+    // ── Saves outlive the screen ───────────────────────────────────────────────────────────────
+
+    @Test
+    fun aMarkFinishesAfterItsScreenIsGone() = runTest {
+        val trakt = FakeTrakt().apply { links.value = mapOf(rob to TraktLink.Linked("rob")) }
+        val answers = CompletableDeferred<Unit>()
+        val fake = FakeLibraryApi(details = ApiResult.Content(matrix), setPlayed = ApiResult.Content(Unit))
+        val slow = object : LibraryApi by fake {
+            override suspend fun setPlayed(itemId: String, played: Boolean): ApiResult<Unit> {
+                answers.await()
+                return fake.setPlayed(itemId, played)
+            }
+        }
+        val library = repository(slow, trakt = trakt)
+        val screen = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { library.setPlayed("m9", played = true) }
+
+        screen.cancelAndJoin()
+        answers.complete(Unit)
+        // Saves run in order, so this one is after it.
+        library.setFavorite("m9", favorite = true)
         assertEquals(listOf(TraktMedia.Movie(TraktIds(tmdb = 603)) to true), trakt.marked)
     }
 

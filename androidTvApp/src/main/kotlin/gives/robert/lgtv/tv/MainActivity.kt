@@ -17,6 +17,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import gives.robert.lgtv.feature.start.api.Start
 import gives.robert.lgtv.presenter.LocalPresenterFactory
+import gives.robert.lgtv.presenter.RetainedAcrossConfigurationChanges
 import gives.robert.lgtv.tv.navigation.AppNavigation
 import gives.robert.lgtv.ui.appTypography
 import gives.robert.lgtv.ui.board.LocalBoardStyle
@@ -25,9 +26,9 @@ import gives.robert.lgtv.ui.glass.Backdrop
 import gives.robert.lgtv.ui.glass.GeometricImages
 import gives.robert.lgtv.ui.glass.LocalBackdrop
 import gives.robert.lgtv.ui.glass.LocalBackgroundSeed
+import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 class MainActivity : ComponentActivity() {
 
@@ -74,7 +75,9 @@ class MainActivity : ComponentActivity() {
                     ) {
                         // A blank Hello world screen to build on. The server flow (ServerSelect /
                         // ServerAdd) is still registered in AppNavigation; switch back here when ready.
-                        AppNavigation(startDestination = Start, signInManager = graph.signInManager)
+                        RetainedAcrossConfigurationChanges {
+                            AppNavigation(startDestination = Start, signInManager = graph.signInManager)
+                        }
                     }
                 }
             }

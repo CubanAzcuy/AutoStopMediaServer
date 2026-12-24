@@ -1,6 +1,7 @@
 package gives.robert.lgtv.data.library.impl.repository
 
 import android.util.Log
+import gives.robert.lgtv.coroutines.launchToFinish
 import gives.robert.lgtv.data.library.api.ItemChoice
 import gives.robert.lgtv.data.library.api.LibraryRepository
 import gives.robert.lgtv.data.library.impl.clock.DefaultWatchClock
@@ -22,13 +23,14 @@ import gives.robert.lgtv.sdk.api.library.Shelves
 import gives.robert.lgtv.storage.api.AccountItemStore
 import gives.robert.lgtv.storage.api.AccountKey
 import gives.robert.lgtv.storage.api.StoredChoice
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * [LibraryRepository]: asks the [server] once, then runs what comes back through the same steps
@@ -50,8 +52,9 @@ internal class DefaultLibraryRepository(
     private val items: AccountItemStore,
     private val account: AccountKey,
     private val catalogSaver: CatalogSaver?,
-    /** Where playback reports are sent: the session's, so they outlive the player screen; one at a time, in order. */
-    private val reports: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1)),
+    /** The session's scope: saves and reports outlive the screen that asked, and always finish. */
+    private val sessionScope: CoroutineScope,
+    private val io: CoroutineDispatcher,
 ) : LibraryRepository {
 
     companion object {
@@ -63,6 +66,12 @@ internal class DefaultLibraryRepository(
         /** Most favourites read back for a list (each is its own request). */
         private const val MAX_FAVORITES = 60
     }
+
+    /** Playback reports go one at a time, in order. */
+    private val reporting = Mutex()
+
+    /** Marks and picks, saved in order (see [saving]). */
+    private val saves = Mutex()
 
     private val played = mutableSetOf<String>()
     override val playedThisSignIn: Set<String> get() = synchronized(played) { played.toSet() }
@@ -130,24 +139,26 @@ internal class DefaultLibraryRepository(
 
     // ── Changes ────────────────────────────────────────────────────────────────────────────────
 
-    override suspend fun setPlayed(itemId: String, played: Boolean): ApiResult<Unit> {
+    override suspend fun setPlayed(itemId: String, played: Boolean): ApiResult<Unit> = saving {
         val result = watching.setPlayed(itemId, played)
         if (result is ApiResult.Content) trakt.setPlayed(itemId, played)
-        return result
+        result
     }
 
-    override suspend fun setFavorite(itemId: String, favorite: Boolean): ApiResult<Unit> {
+    override suspend fun setFavorite(itemId: String, favorite: Boolean): ApiResult<Unit> = saving {
         items.setFavorite(account, itemId, favorite)
-        return ApiResult.Content(Unit)
+        ApiResult.Content(Unit)
     }
 
     override fun reportPlayback(report: PlaybackReport) {
         if (report.event == PlaybackEvent.STARTED) synchronized(played) { played += report.itemId }
         clock.played(report)
-        reports.launch {
-            val result = watching.report(report)
-            if (result is ApiResult.Error) Log.w(TAG, "report ${report.event} failed: ${result.type}")
-            trakt.report(report)
+        sessionScope.launchToFinish(io) {
+            reporting.withLock {
+                val result = watching.report(report)
+                if (result is ApiResult.Error) Log.w(TAG, "report ${report.event} failed: ${result.type}")
+                trakt.report(report)
+            }
         }
     }
 
@@ -155,9 +166,16 @@ internal class DefaultLibraryRepository(
         ItemChoice(stored.versionId, stored.audioId, stored.audioLanguage, stored.subtitleId, stored.subtitleLanguage)
     }
 
-    override suspend fun saveChoice(itemId: String, choice: ItemChoice) {
+    override suspend fun saveChoice(itemId: String, choice: ItemChoice) = saving {
         items.saveChoice(account, itemId, StoredChoice(choice.versionId, choice.audioId, choice.audioLanguage, choice.subtitleId, choice.subtitleLanguage))
     }
+
+    /**
+     * Runs a save in the session's scope, one at a time in the order asked, and waits for it: a
+     * screen closed half way stops waiting, not the save.
+     */
+    private suspend fun <T> saving(save: suspend () -> T): T =
+        sessionScope.async(start = CoroutineStart.UNDISPATCHED) { saves.withLock { save() } }.await()
 
     // ── The steps ──────────────────────────────────────────────────────────────────────────────
 

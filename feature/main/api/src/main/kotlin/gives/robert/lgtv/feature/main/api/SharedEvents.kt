@@ -6,16 +6,15 @@ import gives.robert.lgtv.sdk.api.library.MediaItem
 /**
  * Events any screen under Main (Home, Movies, Shows, Search) can send, defined once here.
  *
- * Each tab's own events extend this, and the tab presenter is typed SharedEvents: its sink then
+ * Each tab's own events extend this, and the tab presenter is typed SharedEvents: its eventSink then
  * takes both the shared events and the tab's own (both are SharedEvents).
  *
  * ```
  * sealed interface HomeEvent : SharedEvents { … }          // Home's own events
- * class HomePresenter : StatefulPresenter<SharedEvents, HomeState, Internal>
+ * class HomePresenter : Presenter<SharedEvents, HomeState>
  *
- * private val onMediaClick: (MediaItem) -> Unit = { sink(SharedEvents.MediaSelected(it)) }
- *
- * override suspend fun PresenterScope<Internal>.onEvent(event: SharedEvents) {
+ * // in present():
+ * val eventSink = rememberEventSink<SharedEvents> { event ->
  *     when (event) {
  *         is SharedEvents.MediaSelected -> …                // shared
  *         is HomeEvent -> …                                  // Home's own

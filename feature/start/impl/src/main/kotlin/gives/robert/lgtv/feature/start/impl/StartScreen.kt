@@ -12,10 +12,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -23,10 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import dev.chrisbanes.haze.HazeInput
+import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.ui.glass.FullScreenGlass
 import gives.robert.lgtv.ui.glass.GeometricBackground
 import gives.robert.lgtv.ui.glass.LocalGlassColors
@@ -63,14 +64,15 @@ private val HighlightInk = Color(0xFF3A1F86)
 
 /**
  * The start screen: the boot log over the blurred generated background. Presentational only:
- * [StartPresenter] drives the typing and decides where to go next. OK calls [StartState.onSkip].
+ * [StartPresenter] drives the typing and decides where to go next. OK is [StartEvent.Skip].
  */
 @Composable
-fun StartScreen(state: StartState) {
+fun StartScreen(screen: Screen<StartState, StartEvent>) {
+    val state = screen.state
     val focus = remember { FocusRequester() }
     SideEffect(Unit) { runCatching { focus.requestFocus() } }
 
-    Box(Modifier.fillMaxSize().focusRequester(focus).onOkPressed(state.onSkip).focusable()) {
+    Box(Modifier.fillMaxSize().focusRequester(focus).onOkPressed { screen.eventSink(StartEvent.Skip) }.focusable()) {
         BootScreen(lines = state.lines, done = state.done, typed = state.typed, download = state.download)
     }
 }

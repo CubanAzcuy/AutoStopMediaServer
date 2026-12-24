@@ -1,34 +1,30 @@
 package gives.robert.lgtv.feature.search.impl.gridsearch
 
-import gives.robert.lgtv.data.library.api.EndReason
-import gives.robert.lgtv.data.library.api.WatchSession
-import gives.robert.lgtv.feature.accounts.api.Accounts
-import gives.robert.lgtv.feature.main.api.timeUpEnding
-import gives.robert.lgtv.feature.main.api.timeUpMessage
-import gives.robert.lgtv.ui.glass.TimeUpNotice
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.navigation3.runtime.NavKey
 import dev.zacsweers.metro.ClassKey
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import gives.robert.lgtv.data.library.api.WatchClock
+import gives.robert.lgtv.feature.main.api.rememberWatchTime
 import gives.robert.lgtv.feature.player.api.Player
+import gives.robert.lgtv.navigation.Navigator
 import gives.robert.lgtv.presenter.Presenter
-import gives.robert.lgtv.presenter.PresenterScope
-import gives.robert.lgtv.presenter.StatefulPresenter
+import gives.robert.lgtv.presenter.Screen
+import gives.robert.lgtv.presenter.rememberEventSink
+import gives.robert.lgtv.presenter.rememberRetained
 import gives.robert.lgtv.sdk.api.ApiResult
-import gives.robert.lgtv.sdk.api.contentOrNull
-import gives.robert.lgtv.sdk.api.library.ItemType
 import gives.robert.lgtv.sdk.api.library.MediaItem
-import gives.robert.lgtv.data.library.api.LibraryRepository
 import gives.robert.lgtv.sdk.session.SessionScope
 import gives.robert.lgtv.ui.message
-import gives.robert.lgtv.ui.shelf.lengthLeft
-import gives.robert.lgtv.ui.shelf.posterTileOf
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 /**
  * The grid look's search: as you type (after a short pause), what matches, as posters: movies and
@@ -40,10 +36,9 @@ import kotlin.time.Duration.Companion.milliseconds
 @ClassKey(GridSearchPresenter::class)
 @Inject
 class GridSearchPresenter(
-    private val library: LibraryRepository,
-    /** A timed account's time: only what fits is shown. */
+    private val searchPlayableTitles: SearchPlayableTitles,
     private val clock: WatchClock,
-) : StatefulPresenter<GridSearchEvent, GridSearchState, GridSearchPresenter.Internal>(Internal()) {
+) : Presenter<GridSearchEvent, GridSearchState> {
 
     companion object {
         /** Typing pauses this long before it searches. */
@@ -51,93 +46,64 @@ class GridSearchPresenter(
 
         /** Shortest search. */
         private const val MIN_LENGTH = 2
-
-        /** Most tiles shown (a long-running show has hundreds of episodes). */
-        private const val MOST = 100
     }
 
-    data class Internal(
-        val query: String = "",
-        val searching: Boolean = false,
-        /** What matched the last search; null before one. */
-        val results: List<MediaItem>? = null,
-        val error: String? = null,
-        /** Why a timed account's time is up; null while it isn't. */
-        val timeUp: EndReason? = null,
-    )
+    @Composable
+    override fun present(key: NavKey?, navigator: Navigator): Screen<GridSearchState, GridSearchEvent> {
+        var query by rememberRetained { mutableStateOf("") }
+        // What the last search found, and for what (coming back doesn't search the same again).
+        var searched by rememberRetained { mutableStateOf<String?>(null) }
+        var found by rememberRetained { mutableStateOf<ApiResult<List<MediaItem>>?>(null) }
+        var searching by remember { mutableStateOf(false) }
+        val watchTime = rememberWatchTime(clock, navigator)
 
-    private enum class Work { Search, Session }
-
-    private val onQueryChange: (String) -> Unit = { query -> sink(GridSearchEvent.QueryChanged(query)) }
-    private val onTimeUpOk: () -> Unit = { sink(GridSearchEvent.TimeUpOk) }
-
-    /** One click per title, made once (by id). */
-    private val clicks = mutableMapOf<String, () -> Unit>()
-
-    override suspend fun PresenterScope<Internal>.onStart() {
-        launch(Work.Session) { clock.session.collect { session -> updateInternal { copy(timeUp = (session as? WatchSession.Ended)?.reason) } } }
-    }
-
-    override suspend fun PresenterScope<Internal>.onEvent(event: GridSearchEvent) {
-        when (event) {
-            GridSearchEvent.TimeUpOk -> internalState.timeUp?.let { reason ->
-                clock.end(reason.timeUpEnding())
-                navigator.goTo(Accounts)
+        // Starts over whenever the words change, so an older search never answers for newer words.
+        val words = query.trim()
+        LaunchedEffect(words) {
+            searching = false
+            if (words == searched) return@LaunchedEffect
+            if (words.length < MIN_LENGTH) {
+                searched = null
+                found = null
+                return@LaunchedEffect
             }
-            is GridSearchEvent.QueryChanged -> {
-                updateInternal { copy(query = event.query) }
-                val query = event.query.trim()
-                if (query.length < MIN_LENGTH) {
-                    updateInternal { copy(searching = false, results = null, error = null) }
-                    return
-                }
-                launch(Work.Search) {
-                    delay(PAUSE)
-                    search(query)
+            delay(PAUSE)
+            searching = true
+            found = searchPlayableTitles(words)
+            searched = words
+            searching = false
+        }
+
+        val eventSink = rememberEventSink<GridSearchEvent> { event ->
+            when (event) {
+                GridSearchEvent.TimeUpOk -> watchTime.confirmTimeUp()
+                is GridSearchEvent.QueryChanged -> query = event.query
+                // In place of this screen (from where it stopped): done or Back, it's the grid.
+                is GridSearchEvent.Play -> {
+                    navigator.back()
+                    navigator.push(
+                        Player(event.item.id, versionId = null, audioId = null, subtitleId = null, startMs = event.item.userData.resumePosition?.inWholeMilliseconds ?: 0),
+                    )
                 }
             }
-            // In place of this screen (from where it stopped): done or Back, it's the grid.
-            is GridSearchEvent.Play -> {
-                navigator.back()
-                navigator.push(
-                    Player(event.item.id, versionId = null, audioId = null, subtitleId = null, startMs = event.item.userData.resumePosition?.inWholeMilliseconds ?: 0),
-                )
-            }
         }
-    }
 
-    /** What matches [query]: shows opened out into their episodes, then only what can play now. */
-    private suspend fun PresenterScope<Internal>.search(query: String) = coroutineScope {
-        updateInternal { copy(searching = true, error = null) }
-        when (val found = library.search(query)) {
-            is ApiResult.Error -> updateInternal { copy(searching = false, error = found.type.message) }
-            is ApiResult.Content -> {
-                val opened = found.value.map { item ->
-                    async {
-                        when (item.type) {
-                            ItemType.SERIES -> library.episodes(item.id).contentOrNull().orEmpty()
-                            ItemType.MOVIE, ItemType.EPISODE -> listOf(item)
-                            else -> emptyList()
-                        }
-                    }
-                }.awaitAll().flatten()
-                val playable = opened.distinctBy { it.id }.filter { item -> item.lengthLeft()?.let(clock::fits) ?: false }.take(MOST)
-                updateInternal { copy(searching = false, results = playable) }
-            }
-        }
+        val results = (found as? ApiResult.Content)?.value
+        val error = (found as? ApiResult.Error)?.type?.message
+        return Screen(
+            GridSearchState(
+                query = query,
+                results = results,
+                message = when {
+                    searching && results == null -> "Looking…"
+                    error != null -> "Couldn't search: $error"
+                    results == null -> "Type a name: a film, a show, an episode"
+                    results.isEmpty() -> "Nothing called that"
+                    else -> null
+                },
+                timeUp = watchTime.timeUp,
+            ),
+            eventSink,
+        )
     }
-
-    override fun Internal.toUiState() = GridSearchState(
-        query = query,
-        tiles = results?.map { item -> posterTileOf(item, available = true, onClick = clicks.getOrPut(item.id) { { sink(GridSearchEvent.Play(item)) } }) },
-        message = when {
-            error != null -> "Couldn't search: $error"
-            searching && results == null -> "Looking…"
-            results?.isEmpty() == true -> "Nothing called that"
-            results == null -> "Type a name: a film, a show, an episode"
-            else -> null
-        },
-        onQueryChange = onQueryChange,
-        timeUp = timeUp?.let { reason -> TimeUpNotice(reason.timeUpMessage(), onTimeUpOk) },
-    )
 }

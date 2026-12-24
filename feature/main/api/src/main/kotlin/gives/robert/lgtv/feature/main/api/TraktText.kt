@@ -18,33 +18,25 @@ object TraktText {
         is TraktLink.Failed -> "Couldn't link: ${link.message}"
     }
 
-    /**
-     * The code panel while linking (null: no panel): its button cancels ([onCancel]), or after a
-     * failure starts again ([onRetry]); BACK is [onCancel].
-     */
-    fun panel(link: TraktLink, onCancel: () -> Unit, onRetry: () -> Unit): Panel? = when (link) {
-        TraktLink.Starting -> Panel("Link Trakt", "Asking Trakt for a code…", code = null, url = null, actionLabel = "Cancel", onAction = onCancel, onClose = onCancel)
+    /** The code panel while linking; null: no panel. */
+    fun panel(link: TraktLink): Panel? = when (link) {
+        TraktLink.Starting -> Panel("Link Trakt", "Asking Trakt for a code…")
         is TraktLink.Waiting -> Panel(
             title = "Link Trakt",
             message = "On your phone, go to ${link.url.removePrefix("https://")} (or scan the code) and enter:",
             code = link.userCode,
             url = link.url,
-            actionLabel = "Cancel",
-            onAction = onCancel,
-            onClose = onCancel,
         )
-        is TraktLink.Failed -> Panel("Link Trakt", "Couldn't link: ${link.message}", code = null, url = null, actionLabel = "Try again", onAction = onRetry, onClose = onCancel)
+        is TraktLink.Failed -> Panel("Link Trakt", "Couldn't link: ${link.message}", failed = true)
         else -> null
     }
 
-    /** The code panel: words, the code and its page, and what its button and BACK do. */
+    /** The code panel: words, the code and its page. Its button cancels, or after it [failed] tries again. */
     data class Panel(
         val title: String,
         val message: String,
-        val code: String?,
-        val url: String?,
-        val actionLabel: String,
-        val onAction: () -> Unit,
-        val onClose: () -> Unit,
+        val code: String? = null,
+        val url: String? = null,
+        val failed: Boolean = false,
     )
 }

@@ -3,6 +3,7 @@ package gives.robert.lgtv.feature.serverselect.impl
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
+import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.sdk.api.server.ServerKind
 import gives.robert.lgtv.ui.TvPreviewSurface
 
@@ -12,13 +13,13 @@ private val attic = DisplayServer("https://attic.plex.direct:32400", "Attic", Se
 @Preview(name = "ServerSelect - servers", widthDp = 960, heightDp = 540)
 @Composable
 internal fun ServerSelectServersPreview() {
-    Preview(SelectMediaLibPanel.SelectingServer(listOf(den, attic), onAddServerClick = {}, onSelectServerClick = {}))
+    Preview(SelectMediaLibPanel.SelectingServer(listOf(den, attic)))
 }
 
 @Preview(name = "ServerSelect - no servers", widthDp = 960, heightDp = 540)
 @Composable
 internal fun ServerSelectEmptyPreview() {
-    Preview(SelectMediaLibPanel.SelectingServer(emptyList(), onAddServerClick = {}, onSelectServerClick = {}))
+    Preview(SelectMediaLibPanel.SelectingServer(emptyList()))
 }
 
 @Preview(name = "ServerSelect - users", widthDp = 960, heightDp = 540)
@@ -31,9 +32,6 @@ internal fun ServerSelectUsersPreview() {
                 DisplayUser("1", "Rob", imageUrl = null, fallbackColor = Color(0xFF5B4B8A)),
                 DisplayUser("2", "Sam", imageUrl = null, fallbackColor = Color(0xFF2F6F7E)),
             ),
-            onAddUserClick = {},
-            onSelectUserClick = { _, _ -> },
-            onSwitchServerClick = {},
         ),
     )
 }
@@ -41,10 +39,10 @@ internal fun ServerSelectUsersPreview() {
 @Preview(name = "ServerSelect - no users", widthDp = 960, heightDp = 540)
 @Composable
 internal fun ServerSelectNoUsersPreview() {
-    Preview(SelectMediaLibPanel.SelectingUser(den, emptyList(), onAddUserClick = {}, onSelectUserClick = { _, _ -> }, onSwitchServerClick = {}))
+    Preview(SelectMediaLibPanel.SelectingUser(den, emptyList()))
 }
 
 @Composable
 private fun Preview(panel: SelectMediaLibPanel) {
-    TvPreviewSurface { ServerSelectScreen(state = ServerSelectState(panel = panel)) }
+    TvPreviewSurface { ServerSelectScreen(screen = Screen(ServerSelectState(panel = panel))) }
 }

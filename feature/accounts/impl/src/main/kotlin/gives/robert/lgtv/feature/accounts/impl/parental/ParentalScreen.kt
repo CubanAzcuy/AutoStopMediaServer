@@ -1,6 +1,5 @@
 package gives.robert.lgtv.feature.accounts.impl.parental
 
-import gives.robert.lgtv.ui.glass.LinkCodeSheet
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -31,6 +31,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import dev.chrisbanes.haze.HazeState
+import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.sdk.api.server.ServerKind
 import gives.robert.lgtv.ui.Scaffold
 import gives.robert.lgtv.ui.ScreenHeader
@@ -39,32 +40,45 @@ import gives.robert.lgtv.ui.glass.GeometricBackground
 import gives.robert.lgtv.ui.glass.GlassCard
 import gives.robert.lgtv.ui.glass.GlassSheet
 import gives.robert.lgtv.ui.glass.GlassTextField
+import gives.robert.lgtv.ui.glass.LinkCodeSheet
 import gives.robert.lgtv.ui.glass.LocalGlassColors
 import gives.robert.lgtv.ui.glass.PinSheet
 import gives.robert.lgtv.ui.glass.palette
+import gives.robert.lgtv.ui.message
 import gives.robert.lgtv.ui.playback.ChoiceLine
 
 private val LineWidth = 520.dp
 
 /** Presentational only: the PIN and sub-account lines, and the sheet for the step showing. */
 @Composable
-fun ParentalScreen(state: ParentalState) {
-    BackHandler(onBack = state.onBack)
+fun ParentalScreen(screen: Screen<ParentalState, ParentalEvent>) {
+    val state = screen.state
+    BackHandler { screen.eventSink(ParentalEvent.BackPressed) }
     GeometricBackground(palette = ServerKind.JELLYFIN.palette()) { hazeState ->
         Scaffold(topBar = { TopAppBar() }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
-                if (!state.loading) ParentalLines(state, hazeState)
+                if (!state.loading) ParentalLines(state, screen.eventSink, hazeState)
             }
         }
     }
-    state.pinPrompt?.let { prompt -> PinSheet(prompt.title, prompt.message, onEntered = prompt.onEntered, onDismiss = prompt.onCancel) }
-    state.nameEntry?.let { entry -> NameSheet(entry) }
-    state.picker?.let { picker -> OptionSheet(picker) }
-    state.traktPanel?.let { panel -> LinkCodeSheet(panel.title, panel.message, panel.code, panel.url, panel.actionLabel, panel.onAction, panel.onClose) }
+    state.pinPrompt?.let { prompt -> PinSheet(prompt.title, prompt.message, onEntered = { pin -> screen.eventSink(ParentalEvent.PinEntered(pin)) }, onDismiss = { screen.eventSink(ParentalEvent.Cancelled) }) }
+    state.newName?.let { name -> NameSheet(name, screen.eventSink) }
+    state.picker?.let { picker -> OptionSheet(picker, screen.eventSink) }
+    state.traktPanel?.let { panel ->
+        LinkCodeSheet(
+            panel.title,
+            panel.message,
+            panel.code,
+            panel.url,
+            actionLabel = if (panel.failed) "Try again" else "Cancel",
+            onAction = { screen.eventSink(ParentalEvent.TraktPanelAnswered(retry = panel.failed)) },
+            onClose = { screen.eventSink(ParentalEvent.TraktPanelAnswered(retry = false)) },
+        )
+    }
 }
 
 @Composable
-private fun ParentalLines(state: ParentalState, hazeState: HazeState) {
+private fun ParentalLines(state: ParentalState, eventSink: (ParentalEvent) -> Unit, hazeState: HazeState) {
     val first = remember { FocusRequester() }
     SideEffect(Unit) { runCatching { first.requestFocus() } }
     Column(Modifier.fillMaxSize()) {
@@ -72,7 +86,7 @@ private fun ParentalLines(state: ParentalState, hazeState: HazeState) {
         GlassCard(hazeState = hazeState, modifier = Modifier.padding(start = 96.dp, top = 24.dp).width(LineWidth + 56.dp), spacing = 10.dp) {
             state.lines.forEachIndexed { index, line ->
                 Surface(
-                    onClick = line.onClick,
+                    onClick = { eventSink(line.onOk) },
                     modifier = Modifier.width(LineWidth).then(if (index == 0) Modifier.focusRequester(first) else Modifier),
                     shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
                     scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
@@ -95,29 +109,29 @@ private fun ParentalLines(state: ParentalState, hazeState: HazeState) {
 
 /** The new sub account's name, then Next (its PIN). */
 @Composable
-private fun NameSheet(entry: NameEntry) {
-    GlassSheet(onDismiss = entry.onCancel) {
+private fun NameSheet(name: String, eventSink: (ParentalEvent) -> Unit) {
+    GlassSheet(onDismiss = { eventSink(ParentalEvent.Cancelled) }) {
         val field = remember { FocusRequester() }
         Text("Sub account's name", style = MaterialTheme.typography.headlineSmall, color = LocalGlassColors.current.onGlass)
         Spacer(Modifier.height(16.dp))
         GlassTextField(
-            value = entry.name,
-            onValueChange = entry.onNameChange,
+            value = name,
+            onValueChange = { typed -> eventSink(ParentalEvent.NameChanged(typed)) },
             label = "Name",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
-            onImeAction = entry.onNext,
+            onImeAction = { eventSink(ParentalEvent.NameDone) },
             modifier = Modifier.fillMaxWidth().focusRequester(field),
         )
         Spacer(Modifier.height(12.dp))
-        Button(onClick = entry.onNext) { Text("Next") }
+        Button(onClick = { eventSink(ParentalEvent.NameDone) }) { Text("Next") }
         SideEffect(Unit) { runCatching { field.requestFocus() } }
     }
 }
 
 /** The options to pick from, the current one (if any) ticked and focused. */
 @Composable
-private fun OptionSheet(picker: OptionPicker) {
-    GlassSheet(onDismiss = picker.onCancel) {
+private fun OptionSheet(picker: OptionPicker, eventSink: (ParentalEvent) -> Unit) {
+    GlassSheet(onDismiss = { eventSink(ParentalEvent.Cancelled) }) {
         val focus = remember { FocusRequester() }
         Text(picker.title, style = MaterialTheme.typography.headlineSmall, color = LocalGlassColors.current.onGlass)
         Spacer(Modifier.height(16.dp))
@@ -128,7 +142,7 @@ private fun OptionSheet(picker: OptionPicker) {
                     name = null,
                     value = option.label,
                     detail = option.detail,
-                    onClick = { picker.onPick(index) },
+                    onClick = { eventSink(ParentalEvent.OptionPicked(index)) },
                     picked = index == picker.selected,
                     modifier = if (index == focusIndex) Modifier.focusRequester(focus) else Modifier,
                 )

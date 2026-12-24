@@ -16,19 +16,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
 import gives.robert.lgtv.ui.RemoteImage
-import gives.robert.lgtv.ui.glass.onBackgroundColor
+import gives.robert.lgtv.ui.glass.OnBackgroundText
+import gives.robert.lgtv.ui.glass.rememberOnBackgroundColor
 
 // Shelf rows for things that aren't titles: people (round faces) and stills (16:9 pictures, for
 // chapters, extras, episodes). Each card is a picture with a caption under it. Titles use
@@ -46,7 +46,6 @@ data class PersonCardItem(
     val name: String,
     val role: String?,
     val imageUrl: String?,
-    val onClick: () -> Unit,
 )
 
 /** A picture on a [StillRow]: [title] ("Chapter 3", "Making of"), [subtitle] ("12:34", "Featurette · 4:10"). */
@@ -55,32 +54,31 @@ data class StillCardItem(
     val title: String,
     val subtitle: String?,
     val imageUrl: String?,
-    val onClick: () -> Unit,
 )
 
 /** A titled row of round faces with names and roles: cast and crew. */
 @Composable
-fun PeopleRow(title: String, people: List<PersonCardItem>, modifier: Modifier = Modifier, sideGap: Dp = MediaRowDefaults.SideGap) {
-    CardRow(title, people, key = { it.id }, modifier, sideGap, spacing = PeopleGap) { person ->
-        CaptionedCard(person.name, person.role, person.imageUrl, person.onClick, width = 100.dp, height = 100.dp, CircleShape)
+fun PeopleRow(title: String, people: List<PersonCardItem>, onClick: (PersonCardItem) -> Unit, modifier: Modifier = Modifier, sideGap: Dp = MediaRowDefaults.SideGap) {
+    CardRow(title, people, key = { it.id }, modifier, sideGap, spacing = PeopleGap) { person, ink ->
+        CaptionedCard(person.name, person.role, person.imageUrl, ink, { onClick(person) }, width = 100.dp, height = 100.dp, CircleShape)
     }
 }
 
 /** A titled row of 16:9 pictures with captions: chapters, extras, episodes. */
 @Composable
-fun StillRow(title: String, stills: List<StillCardItem>, modifier: Modifier = Modifier, sideGap: Dp = MediaRowDefaults.SideGap) {
-    CardRow(title, stills, key = { it.id }, modifier, sideGap) { still ->
-        CaptionedCard(still.title, still.subtitle, still.imageUrl, still.onClick, width = 200.dp, height = 112.dp, RoundedCornerShape(8.dp))
+fun StillRow(title: String, stills: List<StillCardItem>, onClick: (StillCardItem) -> Unit, modifier: Modifier = Modifier, sideGap: Dp = MediaRowDefaults.SideGap) {
+    CardRow(title, stills, key = { it.id }, modifier, sideGap) { still, ink ->
+        CaptionedCard(still.title, still.subtitle, still.imageUrl, ink, { onClick(still) }, width = 200.dp, height = 112.dp, RoundedCornerShape(8.dp))
     }
 }
 
 /** A shelf's title, lined up with its first card. */
 @Composable
 fun ShelfTitle(title: String, sideGap: Dp = MediaRowDefaults.SideGap) {
-    Text(
+    OnBackgroundText(
         title,
-        style = MaterialTheme.typography.titleLarge,
-        color = onBackgroundColor(),
+        rememberOnBackgroundColor(),
+        MaterialTheme.typography.titleLarge,
         modifier = Modifier.padding(horizontal = sideGap, vertical = 8.dp),
     )
 }
@@ -95,9 +93,11 @@ private fun <T> CardRow(
     modifier: Modifier,
     sideGap: Dp,
     spacing: Dp = CardGap,
-    card: @Composable (T) -> Unit,
+    card: @Composable (item: T, ink: State<Color>) -> Unit,
 ) {
     if (items.isEmpty()) return
+    // Once for the row, not in every card.
+    val ink = rememberOnBackgroundColor()
     Column(modifier) {
         ShelfTitle(title, sideGap)
         CompositionLocalProvider(LocalBringIntoViewSpec provides rememberPeekOnFocus(sideGap)) {
@@ -107,7 +107,7 @@ private fun <T> CardRow(
                 horizontalArrangement = Arrangement.spacedBy(spacing),
             ) {
                 // One kind of card per row, so one content type: cards are reused as it scrolls.
-                items(items, key = key, contentType = { "card" }) { card(it) }
+                items(items, key = key, contentType = { "card" }) { card(it, ink) }
             }
         }
     }
@@ -119,6 +119,7 @@ private fun CaptionedCard(
     title: String,
     subtitle: String?,
     imageUrl: String?,
+    ink: State<Color>,
     onClick: () -> Unit,
     width: Dp,
     height: Dp,
@@ -138,14 +139,13 @@ private fun CaptionedCard(
         ) {
             RemoteImage(imageUrl, contentDescription = title, modifier = Modifier.fillMaxSize())
         }
-        Caption(title, subtitle)
+        Caption(title, subtitle, ink)
     }
 }
 
 /** The title in the buttons font, the subtitle in the metadata font. */
 @Composable
-private fun Caption(title: String, subtitle: String?) {
-    val ink = onBackgroundColor()
-    Text(title, style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+private fun Caption(title: String, subtitle: String?, ink: State<Color>) {
+    OnBackgroundText(title, ink, MaterialTheme.typography.labelLarge, maxLines = 1)
+    subtitle?.let { OnBackgroundText(it, ink, MaterialTheme.typography.bodySmall, alpha = 0.75f, maxLines = 1) }
 }

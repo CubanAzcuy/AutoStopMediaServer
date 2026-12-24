@@ -43,14 +43,14 @@ internal class GmailSender(private val address: String, private val appPassword:
             }
 
             step(null, 220)
-            step("EHLO looking-glass-tv", 250)
+            step("EHLO hour-glass-tv", 250)
             val credentials = Base64.getEncoder().encodeToString("\u0000$address\u0000${appPassword.replace(" ", "")}".toByteArray())
             step("AUTH PLAIN $credentials", 235)
             step("MAIL FROM:<$address>", 250)
             step("RCPT TO:<$address>", 250)
             step("DATA", 354)
             val message = buildString {
-                append("From: Looking Glass TV <$address>\r\n")
+                append("From: Hour Glass TV <$address>\r\n")
                 append("To: <$address>\r\n")
                 append("Subject: =?UTF-8?B?${Base64.getEncoder().encodeToString(subject.toByteArray())}?=\r\n")
                 append("MIME-Version: 1.0\r\n")

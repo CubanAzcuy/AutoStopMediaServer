@@ -1,6 +1,14 @@
 package gives.robert.lgtv.feature.search.impl.search
 
-import android.util.Log
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
 import dev.zacsweers.metro.ClassKey
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -10,24 +18,23 @@ import gives.robert.lgtv.ai.api.ModelStatus
 import gives.robert.lgtv.feature.main.api.SharedEvents
 import gives.robert.lgtv.feature.moviedetails.api.MovieDetails
 import gives.robert.lgtv.feature.player.api.Player
+import gives.robert.lgtv.navigation.Navigator
 import gives.robert.lgtv.presenter.Presenter
-import gives.robert.lgtv.presenter.PresenterScope
-import gives.robert.lgtv.presenter.StatefulPresenter
-import gives.robert.lgtv.sdk.api.ApiResult
+import gives.robert.lgtv.presenter.Screen
+import gives.robert.lgtv.presenter.StartedEffect
+import gives.robert.lgtv.presenter.WhileSetEffect
+import gives.robert.lgtv.presenter.rememberEventSink
+import gives.robert.lgtv.presenter.rememberRetained
 import gives.robert.lgtv.sdk.api.library.ItemType
 import gives.robert.lgtv.sdk.api.library.MediaItem
-import gives.robert.lgtv.data.library.api.LibraryRepository
 import gives.robert.lgtv.sdk.session.SearchQuery
-import gives.robert.lgtv.sdk.session.SearchSubmission
 import gives.robert.lgtv.sdk.session.SessionScope
-import gives.robert.lgtv.ui.shelf.InteractiveMediaItem
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.filterNotNull
+import gives.robert.lgtv.ui.message
 import kotlin.math.roundToInt
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 
 /**
  * Searches the server as the user types (after a short pause), or when they press search. What
@@ -39,181 +46,91 @@ import kotlin.math.roundToInt
 @ClassKey(SearchPresenter::class)
 @Inject
 class SearchPresenter(
-    private val library: LibraryRepository,
     private val query: SearchQuery,
     private val model: LanguageModel,
-) : StatefulPresenter<SharedEvents, SearchState, SearchPresenter.Internal>(Internal()) {
+    private val findTitles: FindTitles,
+) : Presenter<SharedEvents, SearchState> {
 
     companion object {
-        private const val TAG = "SearchPresenter"
-
-        /** The heading for a spoken search's results (they come from several guesses). */
-        private const val BEST_MATCHES = "Best matches"
-
         /** How long typing has to pause before it searches. */
         private const val TYPING_PAUSE_MS = 400L
-
-        /** Longest model answer: [MAX_GUESSES] lines of title and year. */
-        private const val GUESS_TOKENS = 90
     }
 
-    /** What the model is doing, while it's working. */
-    enum class Busy { Thinking, Searching }
-
-    /**
-     * [searched]: what the server was last asked (null: nothing yet). [heard]: the spoken
-     * description it came from, if any, and [guesses]: the titles the model named for it.
-     * [results]: what was found. [modelStatus]: the model's.
-     */
-    data class Internal(
-        val searched: String? = null,
-        val heard: String? = null,
-        val guesses: List<TitleGuess> = emptyList(),
-        val results: List<MediaItem> = emptyList(),
-        /** Working on a pressed or spoken search ([busyWords]: what's being searched for). Typing searches quietly. */
-        val busy: Busy? = null,
-        val busyWords: String? = null,
-        val error: String? = null,
-        val modelStatus: ModelStatus = ModelStatus.NotDownloaded,
-        /** A spoken search made before the model was there: asked again once it is. */
-        val waitingForModel: String? = null,
-    )
-
-    /** A result's click, made once. */
-    private val onMediaClick: (MediaItem) -> Unit = { sink(SharedEvents.MediaSelected(it)) }
-
-    private enum class Work { Typing, Submissions, ModelStatus, Search }
-
-    // ── Start ──────────────────────────────────────────────────────────────────────────────────────
-
-    /** Every time the tab shows: follow the field, the search presses and the model. */
     @OptIn(FlowPreview::class)
-    override suspend fun PresenterScope<Internal>.onStart() {
-        launch(Work.Typing) {
+    @Composable
+    override fun present(key: NavKey?, navigator: Navigator): Screen<SearchState, SharedEvents> {
+        var phase by rememberRetained { mutableStateOf<SearchPhase>(SearchPhase.Nothing) }
+        // Being searched for now; one cut off by leaving the tab carries on when it's back.
+        var request by rememberRetained { mutableStateOf<SearchRequest?>(null) }
+        // The last press of search taken, so coming back to the tab doesn't take it again.
+        var lastPress by rememberRetained { mutableIntStateOf(0) }
+        val modelStatus by model.status.collectAsStateWithLifecycle()
+
+        StartedEffect {
             query.text.debounce(TYPING_PAUSE_MS).collect { text ->
                 // Spoken text goes through the model (below), not straight to the server.
-                if (text.isNotBlank() && text != internalState.heard && text != internalState.searched) launch(Work.Search) { search(text, quietly = true) }
+                if (text.isNotBlank() && text != phase.heard && text != (phase as? SearchPhase.Found)?.words) request = SearchRequest.Typed(text)
             }
         }
-        launch(Work.Submissions) {
-            query.submitted.filterNotNull().collect { submission -> launch(Work.Search) { submit(submission) } }
-        }
-        launch(Work.ModelStatus) {
-            model.status.collect { status ->
-                updateInternal { copy(modelStatus = status) }
-                // The model just arrived: the spoken search that waited for it goes through it now.
-                val waiting = internalState.waitingForModel
-                if (waiting != null && status == ModelStatus.Downloaded) {
-                    updateInternal { copy(waitingForModel = null) }
-                    launch(Work.Search) { searchDescription(waiting) }
+        StartedEffect {
+            query.submitted.filterNotNull().filter { press -> press.number != lastPress }.collect { press ->
+                lastPress = press.number
+                when {
+                    press.spoken -> request = SearchRequest.Spoken(press.text)
+                    // Already searched while typing: its results are on screen.
+                    (phase as? SearchPhase.Found)?.words == press.text -> Unit
+                    else -> request = SearchRequest.Pressed(press.text)
                 }
             }
         }
-    }
-
-    // ── Work ───────────────────────────────────────────────────────────────────────────────────────
-
-    private suspend fun PresenterScope<Internal>.submit(submission: SearchSubmission) {
-        when {
-            submission.spoken -> searchDescription(submission.text)
-            // Already searched while typing: its results are on screen.
-            submission.text == internalState.searched && internalState.busy == null -> Unit
-            else -> search(submission.text)
+        WhileSetEffect(request) { asked ->
+            findTitles(asked).collect { next -> phase = next }
+            request = null
         }
-    }
-
-    /** What was said: the model names its likeliest titles, then the server is searched for each. */
-    private suspend fun PresenterScope<Internal>.searchDescription(description: String) {
-        updateInternal { copy(heard = description, guesses = emptyList(), busy = Busy.Thinking, busyWords = description, error = null) }
-        val answer = model.answer(titlePrompt(description), maxTokens = GUESS_TOKENS)
-        if (answer == null) {
-            // No model could answer (offline before the box's model is downloaded): search the
-            // words as they are, and ask again once the model's here.
-            if (model.status.value == ModelStatus.NotDownloaded || model.status.value is ModelStatus.Downloading) {
-                updateInternal { copy(waitingForModel = description) }
-                model.startDownload()
-            }
-            return search(description, heard = description)
+        // The model just arrived: the spoken search that waited for it goes through it now.
+        LaunchedEffect(modelStatus, phase) {
+            if (modelStatus == ModelStatus.Downloaded && phase.askModelLater) phase.heard?.let { heard -> request = SearchRequest.Spoken(heard) }
         }
-        val guesses = parseTitleGuesses(answer)
-        if (guesses.isEmpty()) return search(description, heard = description)
-        searchGuesses(guesses, description)
-    }
 
-    /**
-     * Searches every guess at once and merges what they find, in the guesses' order (the model's
-     * likeliest first), each title once; a guess's own year comes first among its results. If
-     * none of them finds anything, the description is searched as it was said.
-     */
-    private suspend fun PresenterScope<Internal>.searchGuesses(guesses: List<TitleGuess>, description: String) {
-        updateInternal { copy(heard = description, guesses = guesses, busy = Busy.Searching, busyWords = guesses.first().title, error = null) }
-        val found = coroutineScope {
-            guesses.map { guess -> async { guess to library.search(guess.title) } }.awaitAll()
-        }
-        val merged = found.flatMap { (guess, result) ->
-            (result as? ApiResult.Content)?.value.orEmpty().sortedByDescending { item -> guess.year != null && item.year == guess.year }
-        }.distinctBy { item -> item.id }
-        if (merged.isEmpty()) return search(description, heard = description)
-        updateInternal { copy(searched = BEST_MATCHES, results = merged, busy = null) }
-    }
-
-    /**
-     * Asks the server for [words] ([heard]: the spoken description they are, when they're that).
-     * [quietly] (while typing): no working view; what's on screen stays until the new results come.
-     */
-    private suspend fun PresenterScope<Internal>.search(words: String, heard: String? = null, quietly: Boolean = false) {
-        if (!quietly) updateInternal { copy(busy = Busy.Searching, busyWords = words, error = null) }
-        when (val result = library.search(words)) {
-            is ApiResult.Content -> updateInternal {
-                copy(searched = words, heard = heard, guesses = if (heard != null) guesses else emptyList(), results = result.value, busy = null, error = null)
-            }
-            is ApiResult.Error -> {
-                Log.w(TAG, "search failed: ${result.type}")
-                updateInternal { copy(searched = words, results = emptyList(), busy = null, error = result.type.message) }
+        val eventSink = rememberEventSink<SharedEvents> { event ->
+            when (event) {
+                is SharedEvents.MediaSelected -> navigator.push(destinationOf(event.media))
+                is SearchEvent -> Unit
             }
         }
-    }
 
-    // ── Events in ──────────────────────────────────────────────────────────────────────────────────
-
-    override suspend fun PresenterScope<Internal>.onEvent(event: SharedEvents) {
-        when (event) {
-            is SharedEvents.MediaSelected -> open(event.media)
-            is SearchEvent -> Unit
-        }
+        val found = phase as? SearchPhase.Found
+        return Screen(
+            SearchState(
+                working = workingTextOf(phase),
+                error = (phase as? SearchPhase.Failed)?.message,
+                results = remember(found) { found?.let(::resultsOf) },
+                modelNote = modelNoteOf(modelStatus),
+            ),
+            eventSink,
+        )
     }
 
     /** A movie or show opens its page; an episode (or another video) plays. */
-    private fun PresenterScope<Internal>.open(media: MediaItem) {
-        when (media.type) {
-            ItemType.MOVIE, ItemType.SERIES -> navigator.push(MovieDetails(media.id))
-            ItemType.EPISODE, ItemType.VIDEO -> navigator.push(
-                Player(media.id, versionId = null, audioId = null, subtitleId = null, startMs = media.userData.resumePosition?.inWholeMilliseconds ?: 0),
-            )
-        }
+    private fun destinationOf(media: MediaItem): NavKey = when (media.type) {
+        ItemType.MOVIE, ItemType.SERIES -> MovieDetails(media.id)
+        ItemType.EPISODE, ItemType.VIDEO ->
+            Player(media.id, versionId = null, audioId = null, subtitleId = null, startMs = media.userData.resumePosition?.inWholeMilliseconds ?: 0)
     }
 
-    // ── Internal state out ─────────────────────────────────────────────────────────────────────────
-
-    override fun Internal.toUiState() = SearchState(
-        working = busy?.let { work -> workingTextOf(work, busyWords) },
-        error = error.takeIf { busy == null },
-        results = searched?.takeIf { busy == null && error == null }?.let { shown ->
-            SearchResults(
-                heading = if (shown == BEST_MATCHES) shown else "Results for $shown",
-                heard = heard?.let { spoken -> "You said: “$spoken”" },
-                guesses = guesses.takeIf { it.isNotEmpty() }?.joinToString(prefix = "Looked for: ", separator = " · "),
-                nothingFound = "Nothing found for ${heard ?: shown}",
-                items = results.map { item -> InteractiveMediaItem.of(item) { onMediaClick(item) } },
-            )
-        },
-        modelNote = modelNoteOf(modelStatus),
+    private fun resultsOf(found: SearchPhase.Found) = SearchResults(
+        heading = found.words?.let { words -> "Results for $words" } ?: "Best matches",
+        heard = found.heard?.let { spoken -> "You said: “$spoken”" },
+        guesses = found.guesses.takeIf { it.isNotEmpty() }?.joinToString(prefix = "Looked for: ", separator = " · "),
+        nothingFound = "Nothing found for ${found.heard ?: found.words}",
+        items = found.items,
     )
 
     /** What the working view says: thinking about what was said, or searching for a title. */
-    private fun workingTextOf(work: Busy, words: String?): String = when (work) {
-        Busy.Thinking -> "Working out what you meant…"
-        Busy.Searching -> if (words != null) "Searching for “$words”…" else "Searching…"
+    private fun workingTextOf(phase: SearchPhase): String? = when (phase) {
+        is SearchPhase.Thinking -> "Working out what you meant…"
+        is SearchPhase.Searching -> "Searching for “${phase.words}”…"
+        else -> null
     }
 
     /** A line about the model when it's not simply ready: downloading, or failed. */

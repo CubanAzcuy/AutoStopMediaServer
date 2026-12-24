@@ -52,12 +52,11 @@ typealias PlaybackChoices = Map<PlaybackSetting, PlaybackChoice>
 
 /**
  * One setting's options. [selectedId]: the picked option's id (null = the option whose id is null,
- * e.g. subtitles "Off"). [onSelect]: picks one by id; made once by the presenter.
+ * e.g. subtitles "Off").
  */
 data class PlaybackChoice(
     val options: List<PlaybackOption>,
     val selectedId: String?,
-    val onSelect: (String?) -> Unit,
 ) {
     val selected: PlaybackOption? get() = options.firstOrNull { it.id == selectedId }
 
@@ -122,7 +121,7 @@ fun PlaybackChips(
  * ```
  * var picking by remember { mutableStateOf<PlaybackSetting?>(null) }
  * PlaybackSummary(state.playback, onOpen = { picking = it })
- * picking?.let { PlaybackOptionsSheet(it, state.playback, onDismiss = { picking = null }) }
+ * picking?.let { PlaybackOptionsSheet(it, state.playback, onSelect = { id -> … }, onDismiss = { picking = null }) }
  * ```
  */
 @Composable
@@ -146,26 +145,33 @@ fun PlaybackSummary(
 
 /**
  * The options for [setting] in a [GlassSheet], the picked one ticked and focused first. OK picks
- * one and closes; BACK closes. Show it while something is being picked:
- * `picking?.let { PlaybackOptionsSheet(it, state.playback, onDismiss = { picking = null }) }`.
+ * one ([onSelect], by id) and closes; BACK closes. Show it while something is being picked:
+ * `picking?.let { PlaybackOptionsSheet(it, state.playback, onSelect = { id -> … }, onDismiss = { picking = null }) }`.
  */
 @Composable
 fun PlaybackOptionsSheet(
     setting: PlaybackSetting,
     choices: PlaybackChoices,
+    onSelect: (String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val choice = choices[setting] ?: return
     GlassSheet(onDismiss) {
         Text(setting.title(), style = MaterialTheme.typography.headlineSmall, color = LocalGlassColors.current.onGlass)
         Spacer(Modifier.height(16.dp))
-        OptionList(choice, onPicked = onDismiss)
+        OptionList(
+            choice,
+            onPicked = { id ->
+                onSelect(id)
+                onDismiss()
+            },
+        )
     }
 }
 
 /** [choice]'s options, the picked one focused when it appears. */
 @Composable
-private fun OptionList(choice: PlaybackChoice, onPicked: () -> Unit) {
+private fun OptionList(choice: PlaybackChoice, onPicked: (String?) -> Unit) {
     val pickedFocus = remember { FocusRequester() }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items(choice.options, key = { it.id ?: "\u0000off" }, contentType = { "option" }) { option ->
@@ -176,10 +182,7 @@ private fun OptionList(choice: PlaybackChoice, onPicked: () -> Unit) {
                 value = option.short,
                 detail = option.detail,
                 picked = picked,
-                onClick = {
-                    choice.onSelect(option.id)
-                    onPicked()
-                },
+                onClick = { onPicked(option.id) },
                 modifier = if (picked) Modifier.focusRequester(pickedFocus) else Modifier,
             )
         }
@@ -269,7 +272,6 @@ val SamplePlaybackChoices: PlaybackChoices = mapOf(
             PlaybackOption("hd", "1080p", "MKV · 18 Mbps", short = "1080p (H.264)"),
         ),
         selectedId = "uhd",
-        onSelect = {},
     ),
     PlaybackSetting.Audio to PlaybackChoice(
         options = listOf(
@@ -278,7 +280,6 @@ val SamplePlaybackChoices: PlaybackChoices = mapOf(
             PlaybackOption("3", "French", null, short = "French (DD+ 5.1)"),
         ),
         selectedId = "1",
-        onSelect = {},
     ),
     PlaybackSetting.Subtitles to PlaybackChoice(
         options = listOf(
@@ -288,6 +289,5 @@ val SamplePlaybackChoices: PlaybackChoices = mapOf(
             PlaybackOption("12", "Spanish", null, short = "Spanish (SRT)"),
         ),
         selectedId = null,
-        onSelect = {},
     ),
 )

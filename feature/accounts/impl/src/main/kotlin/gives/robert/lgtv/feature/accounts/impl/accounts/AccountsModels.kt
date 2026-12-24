@@ -15,9 +15,6 @@ data class AccountsState(
     val loadingMessage: LoadingMessage? = null,
     val rows: List<AccountRow> = emptyList(),
     /** OK on a row: sign in (asking for its PIN first, when it has one; with no user, sign someone in to that server). */
-    val onAccountClick: (AccountRow) -> Unit = {},
-    val onAddServerClick: () -> Unit = {},
-    val onBack: () -> Unit = {},
     val pinPrompt: PinPrompt? = null,
     /** A timed sub account, PIN right: how long it may watch. */
     val timePicker: TimePicker? = null,
@@ -25,8 +22,8 @@ data class AccountsState(
     val notice: String? = null,
 ) : UiState
 
-/** Picking how long a timed sub account may watch: [title], the [options], OK on one signs in. */
-data class TimePicker(val title: String, val options: List<TimeOption>, val onPick: (TimeOption) -> Unit, val onCancel: () -> Unit)
+/** Picking how long a timed sub account may watch: [title] and the [options]. */
+data class TimePicker(val title: String, val options: List<TimeOption>)
 
 /** One length of time: [label] ("1 hour") and its [minutes]. */
 data class TimeOption(val label: String, val minutes: Int)
@@ -61,8 +58,6 @@ data class AccountUser(
 data class PinPrompt(
     val title: String,
     val message: String?,
-    val onEntered: (String) -> Unit,
-    val onCancel: () -> Unit,
 )
 
 /** Events carry ids; the presenter looks up the saved server, user and sub account. */

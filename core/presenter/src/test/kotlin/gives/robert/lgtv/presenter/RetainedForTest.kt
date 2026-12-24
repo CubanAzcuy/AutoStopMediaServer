@@ -10,12 +10,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
-import org.junit.Before
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 
 class RetainedForTest {
@@ -40,12 +39,11 @@ class RetainedForTest {
         }.test {
             assertEquals("owner's session", awaitItem())
             val owners = checkNotNull(seen[0])
-            owners["ui:Home"] = "the owner's Home, with 1917"
-            assertEquals("the owner's Home, with 1917", owners.get<String>("ui:Home"))
+            assertEquals("the owner's Home, with 1917", owners.getOrPut("ui:Home") { "the owner's Home, with 1917" })
 
             owner.value = "sub account's session"
             assertEquals("sub account's session", awaitItem())
-            assertNull(checkNotNull(seen[0]).get<String>("ui:Home"))
+            assertEquals("a new Home", checkNotNull(seen[0]).getOrPut("ui:Home") { "a new Home" })
             cancelAndIgnoreRemainingEvents()
         }
     }

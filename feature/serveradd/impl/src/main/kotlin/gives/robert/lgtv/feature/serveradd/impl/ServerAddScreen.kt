@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import gives.robert.lgtv.feature.serveradd.impl.panels.SearchingPanel
 import gives.robert.lgtv.feature.serveradd.impl.panels.ServersFoundPanel
 import gives.robert.lgtv.feature.serveradd.impl.panels.SignInCodePanel
 import gives.robert.lgtv.feature.serveradd.impl.panels.label
+import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.ui.R
 import gives.robert.lgtv.ui.Scaffold
 import gives.robert.lgtv.ui.SettingsAction
@@ -49,17 +51,18 @@ import kotlinx.coroutines.withContext
 private const val ServerAddSteps = 3
 
 /**
- * Presentational only (state in, no sink). The illustration half and the top bar stay put; the
+ * Presentational only (a [Screen] in: its state to draw, its sink for events). The illustration half and the top bar stay put; the
  * other half shows the panel for [ServerAddState.panel] (each lives in `panels/`), cross-fading
- * as it changes, with [StepDots] under it. The controls' callbacks are [ServerAddState.actions].
+ * as it changes, with [StepDots] under it.
  */
 @Composable
-fun ServerAddScreen(state: ServerAddState) {
+fun ServerAddScreen(screen: Screen<ServerAddState, ServerAddEvent>) {
+    val state = screen.state
     PrepareOtherPalette()
-    BackHandler(onBack = state.actions.onBack)
+    BackHandler { screen.eventSink(ServerAddEvent.BackPressed) }
     // The background follows the state: the server type focused or picked.
     GeometricBackground(palette = state.background.palette()) { hazeState ->
-        Scaffold(topBar = { TopAppBar(title = {}, actions = { SettingsAction(hazeState, onClick = state.actions.onSettings) }) }) { padding ->
+        Scaffold(topBar = { TopAppBar(title = {}, actions = { SettingsAction(hazeState, onClick = { screen.eventSink(ServerAddEvent.SettingsClicked) }) }) }) { padding ->
             // Two halves side by side, filling the screen inside the TV-safe area, under the top bar.
             Row(
                 modifier = Modifier.fillMaxSize().padding(padding),
@@ -67,7 +70,7 @@ fun ServerAddScreen(state: ServerAddState) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IllustrationHalf(state.panel.title(), Modifier.weight(1f))
-                PanelHalf(state.panel, state.actions, hazeState, Modifier.weight(1f).fillMaxHeight())
+                PanelHalf(state.panel, screen.eventSink, hazeState, Modifier.weight(1f).fillMaxHeight())
             }
         }
     }
@@ -98,7 +101,7 @@ private fun IllustrationHalf(title: String, modifier: Modifier) {
 
 /** One step at a time, cross-fading between steps, with the step dots under it. */
 @Composable
-private fun PanelHalf(panel: ServerAddPanel, actions: ServerAddActions, hazeState: HazeState, modifier: Modifier) {
+private fun PanelHalf(panel: ServerAddPanel, eventSink: (ServerAddEvent) -> Unit, hazeState: HazeState, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
         AnimatedContent(
             targetState = panel,
@@ -108,7 +111,7 @@ private fun PanelHalf(panel: ServerAddPanel, actions: ServerAddActions, hazeStat
             modifier = Modifier.weight(1f).fillMaxWidth(),
             label = "ServerAddPanel",
         ) { shown ->
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PanelFor(shown, actions, hazeState) }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PanelFor(shown, eventSink, hazeState) }
         }
         StepDots(count = ServerAddSteps, current = panel.step())
     }
@@ -116,12 +119,26 @@ private fun PanelHalf(panel: ServerAddPanel, actions: ServerAddActions, hazeStat
 
 /** The panel for this step, given just the callbacks it uses. */
 @Composable
-private fun PanelFor(panel: ServerAddPanel, actions: ServerAddActions, hazeState: HazeState) {
+private fun PanelFor(panel: ServerAddPanel, eventSink: (ServerAddEvent) -> Unit, hazeState: HazeState) {
     when (panel) {
-        ServerAddPanel.ChooseType -> ChooseTypePanel(hazeState, onPicked = actions.onTypePicked, onHovered = actions.onTypeHovered)
+        ServerAddPanel.ChooseType -> ChooseTypePanel(
+            hazeState,
+            onPicked = { kind -> eventSink(ServerAddEvent.TypePicked(kind)) },
+            onHovered = { kind -> eventSink(ServerAddEvent.TypeHovered(kind)) },
+        )
         is ServerAddPanel.Searching -> SearchingPanel(panel, hazeState)
-        is ServerAddPanel.ServersFound -> ServersFoundPanel(panel, hazeState, onServerPicked = actions.onServerPicked, onEnterAddress = actions.onEnterAddress)
-        is ServerAddPanel.EnterAddress -> EnterAddressPanel(panel, hazeState, onAddressChanged = actions.onAddressChanged, onConnect = actions.onConnect)
+        is ServerAddPanel.ServersFound -> ServersFoundPanel(
+            panel,
+            hazeState,
+            onServerPicked = { server -> eventSink(ServerAddEvent.ServerPicked(server)) },
+            onEnterAddress = { eventSink(ServerAddEvent.EnterAddressClicked) },
+        )
+        is ServerAddPanel.EnterAddress -> EnterAddressPanel(
+            panel,
+            hazeState,
+            onAddressChanged = { address -> eventSink(ServerAddEvent.AddressChanged(address)) },
+            onConnect = { eventSink(ServerAddEvent.ConnectClicked) },
+        )
         is ServerAddPanel.Connecting -> ConnectingPanel(panel, hazeState)
         is ServerAddPanel.SignInCode -> SignInCodePanel(panel, hazeState)
     }

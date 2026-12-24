@@ -1,38 +1,34 @@
 package gives.robert.lgtv.feature.serveradd.impl
 
-import app.cash.molecule.RecompositionMode
-import app.cash.molecule.moleculeFlow
+import androidx.compose.foundation.background
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import gives.robert.lgtv.feature.main.api.Main
 import gives.robert.lgtv.feature.serveradd.api.ServerAdd
-import gives.robert.lgtv.feature.serverselect.api.ServerSelect
 import gives.robert.lgtv.feature.settings.api.Settings
 import gives.robert.lgtv.navigation.RecordingNavigator
 import gives.robert.lgtv.navigation.RecordingNavigator.Call.Back
 import gives.robert.lgtv.navigation.RecordingNavigator.Call.GoTo
 import gives.robert.lgtv.navigation.RecordingNavigator.Call.Push
 import gives.robert.lgtv.sdk.api.ApiError
-import gives.robert.lgtv.sdk.api.ApiResult
 import gives.robert.lgtv.sdk.api.server.DiscoveredServer
-import gives.robert.lgtv.sdk.api.server.ServerInfo
 import gives.robert.lgtv.sdk.api.server.ServerKind
-import gives.robert.lgtv.sdk.session.AccountSession
-import gives.robert.lgtv.sdk.session.SessionGraph
+import gives.robert.lgtv.sdk.session.CompleteSignIn
 import gives.robert.lgtv.sdk.session.SignInManager
 import gives.robert.lgtv.storage.api.SavedServer
 import gives.robert.lgtv.storage.api.SavedSession
 import gives.robert.lgtv.storage.api.SavedUser
 import gives.robert.lgtv.storage.api.ServerStore
 import gives.robert.lgtv.testing.FakeSignInManager
+import gives.robert.lgtv.testing.LatestSink
+import gives.robert.lgtv.testing.presenterFlow
+import gives.robert.lgtv.testing.states
 import gives.robert.lgtv.ui.loading.DefaultLoadingPhrases
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -42,12 +38,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 class ServerAddPresenterTest {
 
-    // updateInternal applies on Dispatchers.Main; unit tests have no Android main thread.
+    // Effects run on Dispatchers.Main; unit tests have no Android main thread.
     @Before
     fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -62,11 +56,8 @@ class ServerAddPresenterTest {
         signInManager: SignInManager = FakeSignInManager(),
         pollInterval: Duration = Duration.ZERO,
     ) = ServerAddPresenter(
-        apis = FakeApis(server),
-        phrases = DefaultLoadingPhrases(),
         store = store,
-        signInManager = signInManager,
-        pollInterval = pollInterval,
+        steps = SignInSteps(FakeApis(server), DefaultLoadingPhrases(), CompleteSignIn(store, signInManager), pollInterval),
     )
 
     private suspend fun ReceiveTurbine<ServerAddState>.awaitUntil(predicate: (ServerAddState) -> Boolean): ServerAddState {
@@ -77,20 +68,20 @@ class ServerAddPresenterTest {
 
     @Test
     fun jellyfinFindsServersThenSignsInAndSaves() = runTest {
+        val events = LatestSink<ServerAddEvent>()
         val store = FakeStore()
         val signInManager = FakeSignInManager()
         val navigator = RecordingNavigator()
-        val events = Channel<ServerAddEvent>(Channel.UNLIMITED)
         val presenter = presenter(FakeJellyfin(approvedAfterPolls = 2, found = listOf(den)), store, signInManager)
 
-        moleculeFlow(RecompositionMode.Immediate) { presenter.present(events.receiveAsFlow(), navigator) }.test {
+        presenterFlow(presenter, navigator).states(events).test {
             assertEquals(ServerAddPanel.ChooseType, awaitItem().panel)
 
-            events.send(ServerAddEvent.TypePicked(ServerKind.JELLYFIN))
+            events(ServerAddEvent.TypePicked(ServerKind.JELLYFIN))
             val found = awaitUntil { it.panel is ServerAddPanel.ServersFound }.panel as ServerAddPanel.ServersFound
             assertEquals(listOf(den), found.servers)
 
-            events.send(ServerAddEvent.ServerPicked(den))
+            events(ServerAddEvent.ServerPicked(den))
             val code = awaitUntil { it.panel is ServerAddPanel.SignInCode }.panel as ServerAddPanel.SignInCode
             assertEquals("ABC123".toList(), code.code)
 
@@ -105,12 +96,12 @@ class ServerAddPresenterTest {
 
     @Test
     fun nothingFoundGoesToTheAddressField() = runTest {
-        val events = Channel<ServerAddEvent>(Channel.UNLIMITED)
+        val events = LatestSink<ServerAddEvent>()
         val presenter = presenter(FakeJellyfin(found = emptyList()))
 
-        moleculeFlow(RecompositionMode.Immediate) { presenter.present(events.receiveAsFlow(), RecordingNavigator()) }.test {
+        presenterFlow(presenter, RecordingNavigator()).states(events).test {
             awaitItem()
-            events.send(ServerAddEvent.TypePicked(ServerKind.JELLYFIN))
+            events(ServerAddEvent.TypePicked(ServerKind.JELLYFIN))
             val panel = awaitUntil { it.panel is ServerAddPanel.EnterAddress }.panel as ServerAddPanel.EnterAddress
             assertEquals(ServerKind.JELLYFIN, panel.kind)
             cancelAndIgnoreRemainingEvents()
@@ -119,15 +110,15 @@ class ServerAddPresenterTest {
 
     @Test
     fun aFailedConnectShowsTheReasonOnTheAddress() = runTest {
-        val events = Channel<ServerAddEvent>(Channel.UNLIMITED)
+        val events = LatestSink<ServerAddEvent>()
         val presenter = presenter(FakeJellyfin(connectError = ApiError.Unreachable("http://nope")))
 
-        moleculeFlow(RecompositionMode.Immediate) { presenter.present(events.receiveAsFlow(), RecordingNavigator()) }.test {
+        presenterFlow(presenter, RecordingNavigator()).states(events).test {
             awaitItem()
-            events.send(ServerAddEvent.TypePicked(ServerKind.PLEX))
+            events(ServerAddEvent.TypePicked(ServerKind.PLEX))
             awaitUntil { it.panel is ServerAddPanel.EnterAddress }
-            events.send(ServerAddEvent.AddressChanged("http://nope"))
-            events.send(ServerAddEvent.ConnectClicked)
+            events(ServerAddEvent.AddressChanged("http://nope"))
+            events(ServerAddEvent.ConnectClicked)
             val panel = awaitUntil { (it.panel as? ServerAddPanel.EnterAddress)?.error != null }.panel as ServerAddPanel.EnterAddress
             assertEquals("Couldn't reach http://nope", panel.error)
             assertEquals("http://nope", panel.address)
@@ -137,20 +128,20 @@ class ServerAddPresenterTest {
 
     @Test
     fun backStepsThroughPanelsThenLeaves() = runTest {
+        val events = LatestSink<ServerAddEvent>()
         val navigator = RecordingNavigator()
-        val events = Channel<ServerAddEvent>(Channel.UNLIMITED)
         val presenter = presenter(FakeJellyfin())
 
-        moleculeFlow(RecompositionMode.Immediate) { presenter.present(events.receiveAsFlow(), navigator) }.test {
+        presenterFlow(presenter, navigator).states(events).test {
             awaitItem()
-            events.send(ServerAddEvent.TypePicked(ServerKind.PLEX))
+            events(ServerAddEvent.TypePicked(ServerKind.PLEX))
             awaitUntil { it.panel is ServerAddPanel.EnterAddress }
-            events.send(ServerAddEvent.BackPressed)
+            events(ServerAddEvent.BackPressed)
             awaitUntil { it.panel == ServerAddPanel.ChooseType }
             assertTrue(navigator.calls.isEmpty())
 
-            events.send(ServerAddEvent.SettingsClicked)
-            events.send(ServerAddEvent.BackPressed)
+            events(ServerAddEvent.SettingsClicked)
+            events(ServerAddEvent.BackPressed)
             expectNoEvents()
             assertEquals(listOf(Push(Settings), Back), navigator.calls)
             cancelAndIgnoreRemainingEvents()
@@ -159,19 +150,18 @@ class ServerAddPresenterTest {
 
     @Test
     fun deepLinkAddsAUserToASavedServerAndBackLeaves() = runTest {
+        val events = LatestSink<ServerAddEvent>()
         val navigator = RecordingNavigator()
-        val events = Channel<ServerAddEvent>(Channel.UNLIMITED)
         val saved = SavedServer(den.address, ServerKind.JELLYFIN, den.name, addedAtMillis = 0, lastUsedAtMillis = 0)
         // Polls a second apart (virtual time), so the code is still waiting when Back is pressed.
         val presenter = presenter(FakeJellyfin(), FakeStore(known = listOf(saved)), pollInterval = 1.seconds)
-        presenter.navKey = ServerAdd(baseUrl = den.address)
 
-        moleculeFlow(RecompositionMode.Immediate) { presenter.present(events.receiveAsFlow(), navigator) }.test {
+        presenterFlow(presenter, navigator, key = ServerAdd(baseUrl = den.address)).states(events).test {
             // Straight to that server's code: no type picker, no search.
             val code = awaitUntil { it.panel is ServerAddPanel.SignInCode }.panel as ServerAddPanel.SignInCode
             assertEquals("ABC123".toList(), code.code)
 
-            events.send(ServerAddEvent.BackPressed)
+            events(ServerAddEvent.BackPressed)
             testScheduler.advanceUntilIdle()
             assertEquals(listOf(Back), navigator.calls)
             cancelAndIgnoreRemainingEvents()
@@ -180,11 +170,11 @@ class ServerAddPresenterTest {
 
     @Test
     fun hoveringTypeSetsBackground() = runTest {
-        val events = Channel<ServerAddEvent>(Channel.UNLIMITED)
+        val events = LatestSink<ServerAddEvent>()
         val presenter = presenter(FakeJellyfin())
-        moleculeFlow(RecompositionMode.Immediate) { presenter.present(events.receiveAsFlow(), RecordingNavigator()) }.test {
+        presenterFlow(presenter, RecordingNavigator()).states(events).test {
             assertEquals(ServerKind.JELLYFIN, awaitItem().background)
-            events.send(ServerAddEvent.TypeHovered(ServerKind.PLEX))
+            events(ServerAddEvent.TypeHovered(ServerKind.PLEX))
             assertEquals(ServerKind.PLEX, awaitItem().background)
             cancelAndIgnoreRemainingEvents()
         }

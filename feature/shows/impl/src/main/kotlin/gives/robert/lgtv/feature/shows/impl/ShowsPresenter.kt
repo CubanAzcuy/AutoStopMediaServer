@@ -1,29 +1,36 @@
 package gives.robert.lgtv.feature.shows.impl
 
 import android.util.Log
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.navigation3.runtime.NavKey
 import dev.zacsweers.metro.ClassKey
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
+import gives.robert.lgtv.data.library.api.LibraryRepository
 import gives.robert.lgtv.feature.main.api.SharedEvents
 import gives.robert.lgtv.feature.moviedetails.api.MovieDetails
+import gives.robert.lgtv.navigation.Navigator
 import gives.robert.lgtv.presenter.Presenter
-import gives.robert.lgtv.presenter.PresenterScope
-import gives.robert.lgtv.presenter.StatefulPresenter
+import gives.robert.lgtv.presenter.Screen
+import gives.robert.lgtv.presenter.StartedOnceEffect
+import gives.robert.lgtv.presenter.rememberEventSink
+import gives.robert.lgtv.presenter.rememberRetained
 import gives.robert.lgtv.sdk.api.ApiError
 import gives.robert.lgtv.sdk.api.ApiResult
 import gives.robert.lgtv.sdk.api.library.LibraryType
 import gives.robert.lgtv.sdk.api.library.MediaItem
 import gives.robert.lgtv.sdk.session.AccountSession
-import gives.robert.lgtv.data.library.api.LibraryRepository
 import gives.robert.lgtv.sdk.session.SessionScope
 import gives.robert.lgtv.ui.boardAccent
 import gives.robert.lgtv.ui.loading.Destination
 import gives.robert.lgtv.ui.loading.LoadingPhrases
 import gives.robert.lgtv.ui.message
-import gives.robert.lgtv.ui.shelf.FactsStyle
-import gives.robert.lgtv.ui.shelf.InteractiveMediaItem
-import gives.robert.lgtv.ui.shelf.LetterIndex
+import gives.robert.lgtv.ui.rememberLoadingMessage
 import gives.robert.lgtv.ui.shelf.letterIndexOf
 
 /** Loads every show (the server's whole collection, A–Z), like Home loads its shelves. */
@@ -35,63 +42,41 @@ class ShowsPresenter(
     /** Who's signed in, where. */
     private val active: AccountSession,
     private val phrases: LoadingPhrases,
-) : StatefulPresenter<SharedEvents, ShowsState, ShowsPresenter.Internal>(Internal()) {
+) : Presenter<SharedEvents, ShowsState> {
 
     companion object {
         private const val TAG = "ShowsPresenter"
     }
 
-    /** The collection once loaded (null before), where each letter starts in it, or why it couldn't load. */
-    data class Internal(
-        val items: List<MediaItem>? = null,
-        val letters: LetterIndex = emptyMap(),
-        val error: String? = null,
-    )
+    @Composable
+    override fun present(key: NavKey?, navigator: Navigator): Screen<ShowsState, SharedEvents> {
+        var collection by rememberRetained { mutableStateOf<ApiResult<List<MediaItem>>?>(null) }
 
-    /** A spine's click, made once (a new lambda per state would make every spine look changed). */
-    private val onMediaClick: (MediaItem) -> Unit = { sink(SharedEvents.MediaSelected(it)) }
+        // Once: coming back to this tab keeps what it loaded. A 401 has already ended the session by the time this sees it.
+        StartedOnceEffect {
+            val loaded = library.fetchAll(LibraryType.SHOWS)
+            if (loaded is ApiResult.Error) Log.w(TAG, "fetchAll failed: ${loaded.type}", (loaded.type as? ApiError.Unknown)?.cause)
+            collection = loaded
+        }
 
-    /** Background work, by key. */
-    private enum class Work { Load }
-
-    override suspend fun PresenterScope<Internal>.onStart() {
-        // First time only: coming back to this tab keeps what it loaded.
-        launchOnce(Work.Load) { load() }
-    }
-
-    /** The whole collection. A 401 has already ended the session by the time this sees it. */
-    private suspend fun PresenterScope<Internal>.load() {
-        val result = library.fetchAll(LibraryType.SHOWS)
-        if (result is ApiResult.Error) Log.w(TAG, "fetchAll failed: ${result.type}", (result.type as? ApiError.Unknown)?.cause)
-        updateInternal {
-            when (result) {
-                is ApiResult.Content -> copy(
-                    items = result.value,
-                    letters = letterIndexOf(result.value.map { item -> item.sortName }),
-                    error = null,
-                )
-                is ApiResult.Error -> copy(error = result.type.message)
+        val eventSink = rememberEventSink<SharedEvents> { event ->
+            when (event) {
+                // Shared: a show opens the details page.
+                is SharedEvents.MediaSelected -> navigator.push(MovieDetails(event.media.id))
+                // The tab's own: none yet.
+                is ShowsEvent -> Unit
             }
         }
+
+        val items = (collection as? ApiResult.Content)?.value
+        return Screen(
+            ShowsState(
+                loadingMessage = rememberLoadingMessage(phrases, Destination.Shows, active.kind.boardAccent(), loading = collection == null),
+                error = (collection as? ApiResult.Error)?.type?.message,
+                items = items,
+                letters = remember(items) { if (items == null) emptyMap() else letterIndexOf(items.map { item -> item.sortName }) },
+            ),
+            eventSink,
+        )
     }
-
-    override suspend fun PresenterScope<Internal>.onEvent(event: SharedEvents) {
-        when (event) {
-            // Shared: a show opens the details page (the same page as a movie's, with its episodes).
-            is SharedEvents.MediaSelected -> navigator.push(MovieDetails(event.media.id))
-            // The tab's own: none yet.
-            is ShowsEvent -> Unit
-        }
-    }
-
-    override fun Internal.toUiState() = ShowsState(
-        loadingMessage = phrases.message(Destination.Shows, active.kind.boardAccent())
-            .takeIf { items == null && error == null },
-        error = error,
-        items = items?.map { it.interactive() },
-        letters = letters,
-    )
-
-    /** This item with its click: sends [SharedEvents.MediaSelected] for it. */
-    private fun MediaItem.interactive() = InteractiveMediaItem.of(this, FactsStyle.Badges) { onMediaClick(this) }
 }

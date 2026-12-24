@@ -51,8 +51,8 @@ import gives.robert.lgtv.ui.glass.LocalGlassColors
 import gives.robert.lgtv.ui.playback.PlaybackOptionsSheet
 import gives.robert.lgtv.ui.playback.PlaybackSetting
 import gives.robert.lgtv.ui.playback.PlaybackSummary
-import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 /** How often a playing video's position goes to the server. */
 private const val REPORT_EVERY_MS = 10_000L
@@ -190,7 +190,7 @@ sealed interface PlayerSheet {
  * above the video.
  */
 @Composable
-fun PlayerSheets(sheet: PlayerSheet?, nowPlaying: NowPlaying, onShow: (PlayerSheet?) -> Unit, position: () -> Long) {
+fun PlayerSheets(sheet: PlayerSheet?, nowPlaying: NowPlaying, eventSink: (PlayerEvent) -> Unit, onShow: (PlayerSheet?) -> Unit, position: () -> Long) {
     when (sheet) {
         null -> Unit
         PlayerSheet.Settings -> PlaybackSettingsSheet(
@@ -198,13 +198,18 @@ fun PlayerSheets(sheet: PlayerSheet?, nowPlaying: NowPlaying, onShow: (PlayerShe
             onOpen = { onShow(PlayerSheet.Choose(it)) },
             onOpenStream = { onShow(PlayerSheet.Stream) },
             onReportBadEnding = {
-                nowPlaying.onReportBadEnding(position())
+                eventSink(PlayerEvent.ReportBadEnding(position()))
                 onShow(null)
             },
             onDismiss = { onShow(null) },
         )
-        is PlayerSheet.Choose -> PlaybackOptionsSheet(sheet.setting, nowPlaying.settings, onDismiss = { onShow(null) })
-        PlayerSheet.Stream -> StreamPickerSheet(nowPlaying.streamOptions, onPick = nowPlaying.onStreamSelected, onDismiss = { onShow(null) })
+        is PlayerSheet.Choose -> PlaybackOptionsSheet(
+            sheet.setting,
+            nowPlaying.settings,
+            onSelect = { id -> eventSink(PlayerEvent.OptionPicked(sheet.setting, id)) },
+            onDismiss = { onShow(null) },
+        )
+        PlayerSheet.Stream -> StreamPickerSheet(nowPlaying.streamOptions, onPick = { index -> eventSink(PlayerEvent.StreamSelected(index)) }, onDismiss = { onShow(null) })
     }
 }
 

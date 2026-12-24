@@ -197,7 +197,10 @@ fun DepartureBoard(
         val gap = if (led) 0.dp else designDp(3f)
         val pitch = cellWidthFor(with(LocalDensity.current) { designSp(30f).toDp() }, led, text.wideCells) + gap
         val rowSpace = maxWidth - designDp(22f) * 2 - designDp(16f) * 2 + gap
-        val leftover = rowSpace - pitch * floor(rowSpace / pitch)
+        val rowCells = floor(rowSpace / pitch).toInt()
+        val leftover = rowSpace - pitch * rowCells
+        // What's left of the first row after the label, with the row's own gap between the two (LED cells have none).
+        val destinationCells = ((pitch * (rowCells - text.destinationLabel.length) - designDp(3f) + gap + 0.5.dp) / pitch).toInt().coerceAtLeast(1)
         Column(
             modifier = Modifier
                 .width(maxWidth - leftover)
@@ -230,15 +233,15 @@ fun DepartureBoard(
                 // Both rows use the same tile size, so the tiles line up in one grid.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(designDp(3f)), verticalAlignment = Alignment.CenterVertically) {
                     // 行先: on its own tiles in the accent colour; it never changes.
-                    FlapText(text.destinationLabel, fontSize = designSp(30f), style = style, color = accent, gap = designDp(3f), ledPitch = designDp(3f), fill = false, wide = text.wideCells)
+                    FlapText(text.destinationLabel, fontSize = designSp(30f), style = style, color = accent, gap = designDp(3f), ledPitch = designDp(3f), wide = text.wideCells)
                     FlapText(
                         destination, fontSize = designSp(30f), style = style, color = if (led) LedOrange else TileText,
-                        gap = designDp(3f), ledPitch = designDp(3f), wide = text.wideCells, modifier = Modifier.weight(1f),
+                        gap = designDp(3f), ledPitch = designDp(3f), wide = text.wideCells, cells = destinationCells, modifier = Modifier.weight(1f),
                     )
                 }
                 FlapText(
                     message, fontSize = designSp(30f), style = style, color = if (led) LedRed else TileText,
-                    gap = designDp(3f), ledPitch = designDp(3f), wide = text.wideCells, modifier = Modifier.fillMaxWidth(),
+                    gap = designDp(3f), ledPitch = designDp(3f), wide = text.wideCells, cells = rowCells.coerceAtLeast(1), modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -314,9 +317,8 @@ fun LoadingBoard(
 }
 
 /**
- * Flipping text on a row of equal-width cells, one character each. With [fill] (the default) the
- * row is filled with as many cells as fit its width: text longer than that is cut off, and cells
- * past the end of the text stay blank. Without it, there is one cell per character of [text].
+ * Flipping text on a row of [cells] equal-width cells, one character each (as many as [text] has,
+ * unless told otherwise): text longer than that is cut off, and cells past its end stay blank.
  *
  * When [text] changes, every changed cell folds shut, shows a couple of random characters, and
  * lands on the new one, staggered left to right.
@@ -333,17 +335,15 @@ fun FlapText(
     color: Color = if (style == BoardStyle.Led) LedOrange else TileText,
     gap: Dp = 3.dp,
     ledPitch: Dp = 3.dp,
-    fill: Boolean = true,
     wide: Boolean = true,
+    cells: Int = text.length,
     staggerMillis: Long = 45,
 ) {
     val led = style == BoardStyle.Led
     val letterSize = with(LocalDensity.current) { fontSize.toDp() }
     val cellWidth = cellWidthFor(letterSize, led, wide)
     val spacing = if (led) 0.dp else gap
-    BoxWithConstraints(modifier) {
-        // A hair of tolerance: the board is sized to whole tiles, and rounding mustn't lose the last one.
-        val cells = if (fill) ((maxWidth + spacing + 0.5.dp) / (cellWidth + spacing)).toInt().coerceAtLeast(1) else text.length
+    Box(modifier) {
         Row(
             Modifier.then(if (led) Modifier.ledDots(pitch = ledPitch) else Modifier),
             horizontalArrangement = Arrangement.spacedBy(spacing),

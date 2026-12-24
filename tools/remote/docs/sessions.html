@@ -44,9 +44,10 @@ sdk.selectUser(user, pin)       // success starts that user's session (a fresh g
 
 <section id="cache">
   <h2>MediaCache: show first, refresh after</h2>
-<pre><code>override suspend fun PresenterScope&lt;Internal&gt;.onStart() {
-    cache.libraryItems(library.id)?.let { items -&gt; updateInternal { copy(items = items) } }  // instant
-    launchOnce(Work.Load) { load() }                                                       // fresh
+<pre><code>var items by rememberRetained { mutableStateOf&lt;List&lt;MediaItem&gt;?&gt;(null) }
+StartedOnceEffect {
+    items = cache.libraryItems(library.id)   // instant
+    items = load()                           // fresh
 }</code></pre>
   <p>In memory only, for the session. Add more per-user caches the same way:</p>
 <pre><code>@SingleIn(SessionScope::class)
@@ -60,7 +61,7 @@ class WatchState(private val library: LibraryApi) { … }</code></pre>
 <pre><code>@ContributesIntoMap(SessionScope::class, binding = binding&lt;Presenter&lt;*, *&gt;&gt;())
 @ClassKey(MoviesPresenter::class)
 @Inject
-class MoviesPresenter(private val sdk: ActiveSdk) : StatefulPresenter&lt;…&gt;(Internal())</code></pre>
+class MoviesPresenter(private val sdk: ActiveSdk) : Presenter&lt;…&gt;</code></pre>
   <ul class="notes">
     <li>AppNavigation gives Main the signed-in user's presenter factory (<code>LocalPresenterFactory provides graph.presenterFactory</code>), keyed on the graph: a different user rebuilds Main.</li>
     <li>The session graph's map has the app's presenters too, so screens pushed from inside Main still resolve.</li>

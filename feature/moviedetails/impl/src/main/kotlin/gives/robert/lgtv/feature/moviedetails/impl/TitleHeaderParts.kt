@@ -1,30 +1,23 @@
 package gives.robert.lgtv.feature.moviedetails.impl
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -51,28 +44,17 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.chrisbanes.haze.HazeState
+import gives.robert.lgtv.feature.moviedetails.impl.details.DetailsAction
+import gives.robert.lgtv.feature.moviedetails.impl.details.DetailsButton
+import gives.robert.lgtv.feature.moviedetails.impl.details.MovieItemInfo
+import gives.robert.lgtv.ui.R
 import gives.robert.lgtv.ui.RemoteImage
-import gives.robert.lgtv.ui.ScreenError
-import gives.robert.lgtv.ui.ScreenLoading
 import gives.robert.lgtv.ui.glass.CircleGlassButton
 import gives.robert.lgtv.ui.glass.GlassSheet
 import gives.robert.lgtv.ui.glass.LocalGlassColors
 import gives.robert.lgtv.ui.glass.PanelSize
 import gives.robert.lgtv.ui.glass.onBackgroundColor
-import gives.robert.lgtv.ui.playback.PlaybackChips
-import gives.robert.lgtv.ui.playback.PlaybackChoices
-import gives.robert.lgtv.ui.playback.PlaybackOptionsSheet
-import gives.robert.lgtv.ui.playback.PlaybackSetting
-import gives.robert.lgtv.ui.playback.PlaybackSummary
 import gives.robert.lgtv.ui.rememberRemoteBitmap
-import gives.robert.lgtv.ui.shelf.CardFactsRow
-import gives.robert.lgtv.ui.shelf.NoScroll
-import gives.robert.lgtv.ui.shelf.PeopleRow
-import gives.robert.lgtv.ui.shelf.StandardRow
-import gives.robert.lgtv.ui.shelf.StillRow
-import gives.robert.lgtv.ui.shelf.scrollsTo
-import gives.robert.lgtv.feature.moviedetails.impl.details.DetailsButton
-import gives.robert.lgtv.feature.moviedetails.impl.details.MovieItemInfo
 
 // The top of a title's page, shared by the details page and the age-limited overview: the
 // backdrop, title art, a few lines of the description, the buttons, and the whole description.
@@ -110,9 +92,9 @@ internal fun TitleArt(title: String, logoUrl: String?) {
     }
 }
 
-/** A few lines of the overview; OK on it opens all of it ([onShowAll]), when there's more. */
+/** A few lines of the overview; OK on it opens all of it ([onShowAll]). */
 @Composable
-internal fun Overview(overview: String, onShowAll: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun Overview(overview: String, onShowAll: () -> Unit, modifier: Modifier = Modifier) {
     var focused by remember { mutableStateOf(false) }
     Text(
         overview,
@@ -122,7 +104,7 @@ internal fun Overview(overview: String, onShowAll: (() -> Unit)?, modifier: Modi
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }
-            .then(onShowAll?.let { Modifier.clickable(onClickLabel = "Show all", onClick = it) } ?: Modifier)
+            .clickable(onClickLabel = "Show all", onClick = onShowAll)
             .background(if (focused) Color.White.copy(alpha = 0.12f) else Color.Transparent, RoundedCornerShape(8.dp))
             .padding(horizontal = 6.dp, vertical = 4.dp),
     )
@@ -133,17 +115,17 @@ internal fun Overview(overview: String, onShowAll: (() -> Unit)?, modifier: Modi
  * since the row sits in a lazy list and isn't laid out yet when it's first composed.
  */
 @Composable
-internal fun ActionButtons(buttons: List<DetailsButton>, hazeState: HazeState) {
+internal fun ActionButtons(buttons: List<DetailsButton>, onClick: (DetailsAction) -> Unit, hazeState: HazeState) {
     val first = remember { FocusRequester() }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         buttons.forEachIndexed { index, button ->
             CircleGlassButton(
                 label = button.label,
                 hazeState = hazeState,
-                onClick = button.onClick,
+                onClick = { onClick(button.action) },
                 modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
             ) {
-                Icon(painterResource(button.iconRes), contentDescription = null, tint = LocalGlassColors.current.onGlass, modifier = Modifier.size(20.dp))
+                Icon(painterResource(button.icon()), contentDescription = null, tint = LocalGlassColors.current.onGlass, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -151,6 +133,16 @@ internal fun ActionButtons(buttons: List<DetailsButton>, hazeState: HazeState) {
         withFrameNanos { }
         runCatching { first.requestFocus() }
     }
+}
+
+@DrawableRes
+private fun DetailsButton.icon(): Int = when (action) {
+    DetailsAction.Play -> R.drawable.ic_play
+    DetailsAction.Restart -> R.drawable.ic_restart
+    DetailsAction.Trailer -> R.drawable.ic_trailer
+    DetailsAction.Watched -> if (on) R.drawable.ic_watched else R.drawable.ic_unwatched
+    DetailsAction.Favorite -> if (on) R.drawable.ic_favorite else R.drawable.ic_favorite_border
+    DetailsAction.MediaInfo -> R.drawable.ic_info
 }
 
 /** The whole overview, with the title and tagline. */

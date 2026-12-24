@@ -5,31 +5,31 @@ import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.MediaItem as ExoMediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.common.PlaybackParameters
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
-import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import gives.robert.lgtv.sdk.api.library.PlaybackStream
 import gives.robert.lgtv.sdk.api.library.StreamFormat
-import okhttp3.Call
 import java.util.UUID
-import androidx.media3.common.MediaItem as ExoMediaItem
+import okhttp3.Call
 
 /**
  * One player screen's video player: ExoPlayer over the app's shared HTTP client ([http]), and a
  * media session for it, so the TV knows something's playing (the remote's and the TV's media
  * keys, "Hey Google, pause", the title and picture in Google TV's Now playing). Made and released
- * by the player's presenter; the screen only draws [player] and its controls. Main thread only.
+ * by the player's [PlaybackController]; the screen only draws [player] and its controls. Main thread only.
  */
 @OptIn(UnstableApi::class)
-internal class VideoPlayer(context: Context, http: Call.Factory) {
+internal class VideoPlayer(context: Context, http: Call.Factory) : Tape {
 
     companion object {
         /** What the bar's back / forward buttons move by. */
@@ -57,7 +57,7 @@ internal class VideoPlayer(context: Context, http: Call.Factory) {
      * Set while the tape runs fast (rewind / fast forward): the remote's play / pause then calls
      * this instead (back to playing at 1×), like the bar's play button.
      */
-    var onPlayWhileScanning: (() -> Unit)? = null
+    override var onPlayWhileScanning: (() -> Unit)? = null
 
     /** What the media session drives: the player, except play / pause while the tape runs fast. */
     private val sessionPlayer = object : ForwardingPlayer(exoPlayer) {
@@ -99,7 +99,7 @@ internal class VideoPlayer(context: Context, http: Call.Factory) {
     }
 
     /** Fast forward: plays at [speed] times normal, silent from [SILENT_FROM_SPEED]. */
-    fun fastForward(speed: Float) {
+    override fun fastForward(speed: Float) {
         exoPlayer.setSeekParameters(SeekParameters.DEFAULT)
         exoPlayer.playbackParameters = PlaybackParameters(speed)
         exoPlayer.volume = if (speed >= SILENT_FROM_SPEED) 0f else 1f
@@ -107,7 +107,7 @@ internal class VideoPlayer(context: Context, http: Call.Factory) {
     }
 
     /** Ready to rewind: paused, silent, seeks landing on the nearest whole picture (quick). */
-    fun startRewind() {
+    override fun startRewind() {
         exoPlayer.playbackParameters = PlaybackParameters.DEFAULT
         exoPlayer.volume = 0f
         exoPlayer.playWhenReady = false
@@ -115,13 +115,13 @@ internal class VideoPlayer(context: Context, http: Call.Factory) {
     }
 
     /** Where it is now, in ms. */
-    val positionMs: Long get() = exoPlayer.currentPosition
+    override val positionMs: Long get() = exoPlayer.currentPosition
 
     /** Shows [positionMs] while rewinding. */
-    fun rewindTo(positionMs: Long) = exoPlayer.seekTo(positionMs.coerceAtLeast(0))
+    override fun rewindTo(positionMs: Long) = exoPlayer.seekTo(positionMs.coerceAtLeast(0))
 
     /** Back to normal: 1×, sound on, exact seeks; playing unless [paused]. */
-    fun playNormally(paused: Boolean = false) {
+    override fun playNormally(paused: Boolean) {
         exoPlayer.setSeekParameters(SeekParameters.DEFAULT)
         exoPlayer.playbackParameters = PlaybackParameters.DEFAULT
         exoPlayer.volume = 1f

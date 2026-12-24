@@ -1,13 +1,13 @@
 package gives.robert.lgtv.feature.accounts.impl.parental
 
+import gives.robert.lgtv.feature.accounts.impl.accounts.PinPrompt
 import gives.robert.lgtv.feature.main.api.TraktText
 import gives.robert.lgtv.presenter.UiEvent
 import gives.robert.lgtv.presenter.UiState
-import gives.robert.lgtv.feature.accounts.impl.accounts.PinPrompt
 
 /**
  * Parental controls: [lines] (the PIN, each sub account, Add sub account), and whichever step of a
- * change is showing: a PIN to type ([pinPrompt]), a name ([nameEntry]) or a choice ([picker]:
+ * change is showing: a PIN to type ([pinPrompt]), a name ([newName]) or a choice ([picker]:
  * a mode, an age limit, or what to change). [notice]: what just happened ("PIN set").
  */
 data class ParentalState(
@@ -15,30 +15,25 @@ data class ParentalState(
     val userName: String = "",
     val lines: List<ParentalLine> = emptyList(),
     val pinPrompt: PinPrompt? = null,
-    val nameEntry: NameEntry? = null,
+    /** The new sub account's name so far; null: not being asked. */
+    val newName: String? = null,
     val picker: OptionPicker? = null,
     val notice: String? = null,
     /** Linking a sub account's Trakt: the code to enter on a phone. Null: not linking. */
     val traktPanel: TraktText.Panel? = null,
-    val onBack: () -> Unit = {},
 ) : UiState
 
-/** One line: [label], a second line, and what OK does. */
-data class ParentalLine(val label: String, val detail: String?, val onClick: () -> Unit)
-
-/** Naming a new sub account. */
-data class NameEntry(val name: String, val onNameChange: (String) -> Unit, val onNext: () -> Unit, val onCancel: () -> Unit)
+/** One line: [label], a second line, and what OK sends ([onOk]). */
+data class ParentalLine(val label: String, val detail: String?, val onOk: ParentalEvent)
 
 /** One choice: [label] ("Timed", "Up to 8"), and a second line ([detail]) when it needs one. */
 data class PickOption(val label: String, val detail: String? = null)
 
-/** Picking one of [options]: [selected] (its index; the current one, ticked) or null, and OK on one. */
+/** Picking one of [options]: [selected] (its index; the current one, ticked) or null. */
 data class OptionPicker(
     val title: String,
     val options: List<PickOption>,
     val selected: Int?,
-    val onPick: (Int) -> Unit,
-    val onCancel: () -> Unit,
 )
 
 sealed interface ParentalEvent : UiEvent {

@@ -9,25 +9,24 @@ import gives.robert.lgtv.data.library.api.WatchSession
 import gives.robert.lgtv.sdk.api.library.PlaybackEvent
 import gives.robert.lgtv.sdk.api.library.PlaybackReport
 import gives.robert.lgtv.sdk.session.AccountSession
+import gives.robert.lgtv.sdk.session.SessionCoroutineScope
 import gives.robert.lgtv.sdk.session.SessionScope
 import gives.robert.lgtv.sdk.session.SignInManager
 import gives.robert.lgtv.sdk.session.timeAllowance
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.ComparableTimeMark
-import kotlin.time.TimeSource
 
 /**
  * [WatchClock] for the session: counts time while playing (from the player's reports), and checks
@@ -40,6 +39,8 @@ import kotlin.time.TimeSource
 class DefaultWatchClock(
     private val active: AccountSession,
     private val signInManager: SignInManager,
+    /** The session's: the checks stop when it ends. */
+    @SessionCoroutineScope private val sessionScope: CoroutineScope,
     /** Measures time passing (tests pass a TestTimeSource). */
     private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) : WatchClock {
@@ -63,11 +64,7 @@ class DefaultWatchClock(
     private var playingSince: ComparableTimeMark? = null
     /** A title is open in the player (playing or paused): it's let finish, and isn't idle. */
     private var inTitle = false
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
-    init {
-        if (allowance != null) scope.launch { watch() }
-    }
+    private val checks: Job? = if (allowance != null) sessionScope.launch { watch() } else null
 
     override fun fits(length: Duration): Boolean = timeLeft?.let { left -> TimeGrace.fits(length, left) } ?: true
 
@@ -79,7 +76,7 @@ class DefaultWatchClock(
 
     override fun end(why: String) {
         if (allowance == null || !isCurrent()) return
-        scope.cancel()
+        checks?.cancel()
         signInManager.signOut(why)
     }
 
@@ -102,9 +99,9 @@ class DefaultWatchClock(
     }
 
     private suspend fun watch() {
-        while (scope.isActive) {
+        while (true) {
             delay(CHECK_EVERY)
-            if (!isCurrent()) return scope.cancel()
+            if (!isCurrent()) return
             when {
                 inTitle -> Unit
                 timeLeft == Duration.ZERO -> endWith(EndReason.NO_TIME_LEFT)

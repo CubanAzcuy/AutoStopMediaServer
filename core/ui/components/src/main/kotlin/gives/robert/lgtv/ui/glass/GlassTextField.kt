@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -61,11 +62,11 @@ import androidx.tv.material3.Text
  * ```
  * GlassTextField(
  *     value = state.address,
- *     onValueChange = { sink(Event.AddressChanged(it)) },
+ *     onValueChange = { eventSink(Event.AddressChanged(it)) },
  *     label = "Server address",
  *     placeholder = "http://192.168.1.20:8096",
  *     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
- *     onImeAction = { sink(Event.ConnectClicked) },
+ *     onImeAction = { eventSink(Event.ConnectClicked) },
  * )
  * ```
  *

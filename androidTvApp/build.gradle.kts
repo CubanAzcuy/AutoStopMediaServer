@@ -106,6 +106,7 @@ dependencies {
     // Shared: our own libraries
     implementation(project(":core:ui:loading"))
     implementation(project(":core:ai:impl"))
+    implementation(project(":core:coroutines"))
     implementation(project(":core:navigation"))
     implementation(project(":sdk:api"))
     implementation(libs.glide)

@@ -12,7 +12,7 @@ import gives.robert.lgtv.sdk.api.library.PlaybackReport
  * The one [LibraryRepository] for tests: answers from [library] (set only what a test needs on a
  * [FakeLibraryApi]), with picks in [choices], favourites in [favoriteIds] and reports in [reports].
  */
-class FakeLibraryRepository(private val library: LibraryApi = FakeLibraryApi()) : LibraryRepository {
+class FakeLibraryRepository(var library: LibraryApi = FakeLibraryApi()) : LibraryRepository {
     val choices = mutableMapOf<String, ItemChoice>()
     val reports = mutableListOf<PlaybackReport>()
     val favoriteIds = mutableSetOf<String>()

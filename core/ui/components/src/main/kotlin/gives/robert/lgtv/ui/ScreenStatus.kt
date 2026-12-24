@@ -3,6 +3,7 @@ package gives.robert.lgtv.ui
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,6 +46,13 @@ data class LoadingMessage(val destination: String, val phrases: List<String>, va
  */
 fun LoadingPhrases.message(destination: Destination, accent: Color, language: Language = Language.Japanese) =
     LoadingMessage(destination(destination, language), phrases(language), accent)
+
+/** [message], made once for the screen. Null once it isn't [loading]. */
+@Composable
+fun rememberLoadingMessage(phrases: LoadingPhrases, destination: Destination, accent: Color, loading: Boolean): LoadingMessage? {
+    val message = remember(phrases, destination, accent) { phrases.message(destination, accent) }
+    return message.takeIf { loading }
+}
 
 /** The server's colour, for a loading board's accent. */
 fun ServerKind.boardAccent(): Color = when (this) {

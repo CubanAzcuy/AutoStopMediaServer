@@ -5,19 +5,25 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import gives.robert.lgtv.trakt.api.TraktAccounts
-import gives.robert.lgtv.trakt.api.TraktLink
-import gives.robert.lgtv.trakt.api.TraktSync
+import gives.robert.lgtv.coroutines.AppCoroutineScope
 import gives.robert.lgtv.storage.api.AccountKey
 import gives.robert.lgtv.storage.api.StoredTraktLink
 import gives.robert.lgtv.storage.api.TraktLinkStore
 import gives.robert.lgtv.trakt.api.ScrobbleAction
+import gives.robert.lgtv.trakt.api.TraktAccounts
+import gives.robert.lgtv.trakt.api.TraktLink
 import gives.robert.lgtv.trakt.api.TraktMedia
+import gives.robert.lgtv.trakt.api.TraktSync
 import gives.robert.lgtv.trakt.api.TraktWatched
+import kotlin.time.Clock
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,12 +32,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.time.Clock
-import kotlin.time.ComparableTimeMark
-import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 
 /**
  * [TraktAccounts] and [TraktSync]: each account's Trakt sign-in, kept in [store], its access token
@@ -49,7 +49,7 @@ class DefaultTrakt(
     /** For how old what's cached is. */
     private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     /** Linking carries on after the panel that started it closes. */
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    @AppCoroutineScope private val scope: CoroutineScope,
 ) : TraktAccounts, TraktSync {
 
     companion object {

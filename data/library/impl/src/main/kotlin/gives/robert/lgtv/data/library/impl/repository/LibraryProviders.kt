@@ -3,6 +3,7 @@ package gives.robert.lgtv.data.library.impl.repository
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
+import gives.robert.lgtv.coroutines.AppDispatchers
 import gives.robert.lgtv.data.library.api.LibraryRepository
 import gives.robert.lgtv.data.library.impl.clock.DefaultWatchClock
 import gives.robert.lgtv.data.library.impl.rules.AgeRule
@@ -10,11 +11,11 @@ import gives.robert.lgtv.data.library.impl.rules.TimeRule
 import gives.robert.lgtv.data.library.impl.watching.LocalWatching
 import gives.robert.lgtv.data.library.impl.watching.ServerWatching
 import gives.robert.lgtv.data.library.impl.watching.TraktStep
-import gives.robert.lgtv.trakt.api.TraktSync
 import gives.robert.lgtv.sdk.api.library.RatingCeiling
 import gives.robert.lgtv.sdk.session.AccountSession
 import gives.robert.lgtv.sdk.session.MediaApis
 import gives.robert.lgtv.sdk.session.PrimaryAccountOwner
+import gives.robert.lgtv.sdk.session.SessionCoroutineScope
 import gives.robert.lgtv.sdk.session.SessionScope
 import gives.robert.lgtv.sdk.session.SignInManager
 import gives.robert.lgtv.sdk.session.SubAccountSession
@@ -23,6 +24,8 @@ import gives.robert.lgtv.storage.api.AccountItemStore
 import gives.robert.lgtv.storage.api.AccountKey
 import gives.robert.lgtv.storage.api.CatalogStore
 import gives.robert.lgtv.storage.api.LibraryOwner
+import gives.robert.lgtv.trakt.api.TraktSync
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * The session's [LibraryRepository], over the server's LibraryApi (made here and handed to
@@ -44,6 +47,8 @@ interface LibraryProviders {
         items: AccountItemStore,
         clock: DefaultWatchClock,
         trakt: TraktSync,
+        @SessionCoroutineScope sessionScope: CoroutineScope,
+        dispatchers: AppDispatchers,
     ): LibraryRepository {
         val ageLimit = active.ageLimit
         val server = apis.library(
@@ -66,6 +71,8 @@ interface LibraryProviders {
             items = items,
             account = account,
             catalogSaver = CatalogSaver(catalog, owner).takeIf { active is PrimaryAccountOwner && active.user != null },
+            sessionScope = sessionScope,
+            io = dispatchers.io,
         )
     }
 }

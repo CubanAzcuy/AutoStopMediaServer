@@ -40,6 +40,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:coroutines"))
     api(project(":data:email:api"))
     implementation(project(":core:storage:api"))
     implementation(libs.kotlinx.coroutines.core)

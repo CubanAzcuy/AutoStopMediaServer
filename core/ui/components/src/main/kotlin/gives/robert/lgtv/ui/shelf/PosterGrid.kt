@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +27,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
@@ -38,7 +38,8 @@ import gives.robert.lgtv.sdk.api.library.ItemType
 import gives.robert.lgtv.sdk.api.library.MediaItem
 import gives.robert.lgtv.ui.RemoteImage
 import gives.robert.lgtv.ui.format.hoursAndMinutes
-import gives.robert.lgtv.ui.glass.onBackgroundColor
+import gives.robert.lgtv.ui.glass.OnBackgroundText
+import gives.robert.lgtv.ui.glass.rememberOnBackgroundColor
 import kotlin.time.Duration
 
 /** How faint a tile that can't play now is (it still opens, to say why). */
@@ -93,6 +94,8 @@ fun PosterGrid(
     header: (@Composable () -> Unit)? = null,
 ) {
     val first = remember { FocusRequester() }
+    // Once for the grid, not in every tile.
+    val ink = rememberOnBackgroundColor()
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         modifier = modifier.fillMaxSize(),
@@ -102,7 +105,7 @@ fun PosterGrid(
     ) {
         if (header != null) item(key = "header", span = { GridItemSpan(maxLineSpan) }, contentType = "header") { header() }
         itemsIndexed(tiles, key = { _, tile -> tile.mediaItem.id }, contentType = { _, _ -> "tile" }) { index, tile ->
-            PosterTileCard(tile, if (index == 0) Modifier.focusRequester(first) else Modifier)
+            PosterTileCard(tile, ink, if (index == 0) Modifier.focusRequester(first) else Modifier)
         }
     }
     SideEffect(tiles.isNotEmpty()) { if (focusFirst && tiles.isNotEmpty()) runCatching { first.requestFocus() } }
@@ -110,7 +113,7 @@ fun PosterGrid(
 
 /** The picture (focusable), then the title under it; all faded when it can't play now. */
 @Composable
-private fun PosterTileCard(tile: PosterTile, modifier: Modifier) {
+private fun PosterTileCard(tile: PosterTile, ink: State<Color>, modifier: Modifier) {
     val shape = RoundedCornerShape(10.dp)
     Column(Modifier.alpha(if (tile.available) 1f else UNAVAILABLE_ALPHA), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(
@@ -124,13 +127,7 @@ private fun PosterTileCard(tile: PosterTile, modifier: Modifier) {
             TilePicture(tile.mediaItem)
             tile.length?.let { LengthBadge(it, Modifier.align(Alignment.BottomEnd).padding(8.dp)) }
         }
-        Text(
-            tile.title,
-            style = MaterialTheme.typography.bodyMedium,
-            color = onBackgroundColor(),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        OnBackgroundText(tile.title, ink, MaterialTheme.typography.bodyMedium, maxLines = 2)
     }
 }
 

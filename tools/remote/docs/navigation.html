@@ -1,7 +1,7 @@
 <!-- title: Navigation -->
 <section id="navigator">
   <h2>Navigator</h2>
-  <p>Presenters navigate; screens never do. A presenter gets a <code>Navigator</code> (as <code>navigator</code> in its scope) and calls it when an event means “go somewhere”. Destinations are <code>NavKey</code>s from each feature's <code>api</code> module.</p>
+  <p>Presenters navigate; screens never do. A presenter gets a <code>Navigator</code> (<code>present</code>'s second parameter) and calls it when an event means “go somewhere”. Destinations are <code>NavKey</code>s from each feature's <code>api</code> module.</p>
   <table class="wrap">
     <tr><th style="width:30%">Call</th><th>Stack before → after</th><th>Use it for</th></tr>
     <tr><td><code>push(X)</code></td><td><code>[A, B]</code> → <code>[A, B, X]</code></td><td>Going somewhere you come back from (Settings, Add server, a detail page).</td></tr>
@@ -48,17 +48,18 @@ navigator.push(ServerSelect(server.baseUrl))
 
 // 3. AppNavigation and the route hand the key to the presenter
 entry&lt;ServerSelect&gt; { key -&gt; ServerSelectRoute(navigator = app, key = key) }
-val host = rememberPresenterHost(presenter, initial = ServerSelectState(), navigator = navigator, key = key)
+val screen = rememberScreen(presenter, navigator = navigator, key = key)
 
-// 4. The presenter reads it (key&lt;T&gt;() fails if the route didn't pass it; navKey as? T is the lenient form)
-override suspend fun PresenterScope&lt;Internal&gt;.onStart() {
-    launchOnce(Work.Load) { load(key&lt;ServerSelect&gt;().baseUrl) }
+// 4. The presenter gets it as present's first parameter
+@Composable
+override fun present(key: NavKey?, navigator: Navigator): Screen&lt;ServerSelectState, ServerSelectEvent&gt; {
+    val baseUrl = (key as? ServerSelect)?.baseUrl
 }</code></pre>
   <ul class="notes">
     <li><b>Pass ids, not objects</b> (<code>baseUrl</code>, <code>userId</code>, an item id) and look the rest up in the store or SDK. Keys are saved with the back stack, so they must be small and <code>@Serializable</code>, and an object in a key goes stale.</li>
     <li><b>Every way to the screen must supply it.</b> Make the argument non-null when it's required, so the compiler finds every caller; give it a default when it's optional (a deep link).</li>
     <li>Signed-in things (the server, user, token) aren't arguments: inside Main, inject <code>LibraryApi</code> / <code>UserApi</code> / <code>ActiveSession</code> from the session graph.</li>
-    <li>Tests set <code>presenter.navKey = ServerSelect(url)</code> before <code>present</code>.</li>
+    <li>Tests pass it: <code>runPresenter(presenter, navigator, key = ServerSelect(url))</code>.</li>
   </ul>
   <h3 id="deeplinks">Deep links into a screen's panel</h3>
   <p>A screen with steps or panels opens partway by taking an optional argument; the presenter checks it on start. Back from a deep-linked step leaves the screen when there's nothing before it.</p>

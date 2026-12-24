@@ -247,10 +247,11 @@ private fun GlassPanel(hazeState: HazeState, modifier: Modifier, content: @Compo
 private fun CategoryMenu(styles: Map<TypeCategory, CategoryStyle>, focusRow: Int, input: HazeInput, onOpen: (Int) -> Unit) {
     val focus = remember { FocusRequester() }
     PanelHeading("Typography")
-    val rows = listOf("All" to "One font for everything") +
-        TypeCategory.entries.map { it.label to styles.getValue(it).summary() }
+    val rows = remember(styles) {
+        listOf("All" to "One font for everything") + TypeCategory.entries.map { it.label to styles.getValue(it).summary() }
+    }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        itemsIndexed(rows) { index, (label, detail) ->
+        itemsIndexed(rows, key = { _, row -> row.first }, contentType = { _, _ -> "category" }) { index, (label, detail) ->
             MenuRow(
                 label = label,
                 detail = detail,
@@ -282,25 +283,25 @@ private fun CategoryEditor(
     PanelHeading("‹  $title")
     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (style != null) {
-            item {
+            item(key = "size", contentType = "adjuster") {
                 AdjustRow("Size", "${signed(style.sizeDelta, 0)} sp", input, Modifier.focusRequester(firstRow), onFocused = { onPreview(null) },
                     onStep = { onChange(style.copy(sizeDelta = (style.sizeDelta + it).coerceIn(-12f, 24f))) })
             }
-            item {
+            item(key = "weight", contentType = "adjuster") {
                 AdjustRow("Weight", Weights[style.weight].first, input, onFocused = { onPreview(null) },
                     onStep = { onChange(style.copy(weight = (style.weight + it.toInt()).mod(Weights.size))) })
             }
-            item {
+            item(key = "spacing", contentType = "adjuster") {
                 AdjustRow("Spacing", "${signed(style.letterSpacing, 2)} em", input, onFocused = { onPreview(null) },
                     onStep = { onChange(style.copy(letterSpacing = ((style.letterSpacing + it * 0.01f) * 100).let { hundredths -> Math.round(hundredths) / 100f }.coerceIn(-0.1f, 0.3f))) })
             }
-            item {
+            item(key = "line height", contentType = "adjuster") {
                 AdjustRow("Line height", "${signed(style.lineHeightDelta, 0)} sp", input, onFocused = { onPreview(null) },
                     onStep = { onChange(style.copy(lineHeightDelta = (style.lineHeightDelta + it).coerceIn(-12f, 24f))) })
             }
         }
-        item { PanelHeading("Font", small = true) }
-        itemsIndexed(FontChoices) { index, choice ->
+        item(key = "font-heading", contentType = "heading") { PanelHeading("Font", small = true) }
+        itemsIndexed(FontChoices, key = { _, choice -> "font-${choice.name}" }, contentType = { _, _ -> "font" }) { index, choice ->
             FontRow(
                 choice = choice,
                 selected = index == selectedFont,

@@ -12,6 +12,7 @@ import gives.robert.lgtv.sdk.api.user.UserProfile
 import gives.robert.lgtv.storage.api.SavedServer
 import gives.robert.lgtv.storage.api.SavedUser
 import kotlin.time.Duration
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * The scope of one signed-in user. A [SessionGraph] lives from sign-in (or picking a saved user)
@@ -148,6 +149,10 @@ interface SessionGraph {
 
     /** Makes the presenters contributed to [SessionScope] (the screens inside Main). */
     val presenterFactory: PresenterFactory
+
+    /** Everything running for this session; cancelled when it ends (see [SessionCoroutineScope]). */
+    @SessionCoroutineScope
+    val sessionScope: CoroutineScope
 
     @ContributesTo(AppScope::class)
     @GraphExtension.Factory

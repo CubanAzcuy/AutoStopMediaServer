@@ -1,12 +1,5 @@
 package gives.robert.lgtv.feature.accounts.impl.accounts
 
-import gives.robert.lgtv.ui.playback.ChoiceLine
-import gives.robert.lgtv.ui.glass.LocalGlassColors
-import gives.robert.lgtv.ui.glass.GlassSheet
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,11 +7,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,6 +40,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import dev.chrisbanes.haze.HazeState
+import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.sdk.api.server.ServerKind
 import gives.robert.lgtv.ui.R
 import gives.robert.lgtv.ui.RemoteImage
@@ -53,8 +50,13 @@ import gives.robert.lgtv.ui.ScreenLoading
 import gives.robert.lgtv.ui.TopAppBar
 import gives.robert.lgtv.ui.glass.GeometricBackground
 import gives.robert.lgtv.ui.glass.GlassCard
+import gives.robert.lgtv.ui.glass.GlassSheet
+import gives.robert.lgtv.ui.glass.LocalGlassColors
 import gives.robert.lgtv.ui.glass.PinSheet
 import gives.robert.lgtv.ui.glass.palette
+import gives.robert.lgtv.ui.message
+import gives.robert.lgtv.ui.playback.ChoiceLine
+import kotlin.time.Duration.Companion.minutes
 
 private val RowWidth = 460.dp
 private val RowShape = RoundedCornerShape(16.dp)
@@ -63,31 +65,32 @@ private val ServerIconSize = 20.dp
 private val IconGap = 10.dp
 
 /**
- * Presentational only (state in, no sink): every saved account as a row, the one in use first
- * focused (else the first), then Add server. BACK is [AccountsState.onBack].
+ * Presentational only (a [Screen] in: its state to draw, its sink for events): every saved account as a row, the one in use first
+ * focused (else the first), then Add server. BACK is [AccountsEvent.BackPressed].
  */
 @Composable
-fun AccountsScreen(state: AccountsState) {
-    BackHandler(onBack = state.onBack)
+fun AccountsScreen(screen: Screen<AccountsState, AccountsEvent>) {
+    val state = screen.state
+    BackHandler { screen.eventSink(AccountsEvent.BackPressed) }
     val loading = state.loadingMessage
     GeometricBackground(palette = ServerKind.JELLYFIN.palette()) { hazeState ->
         Scaffold(topBar = { TopAppBar() }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 when {
                     loading != null -> ScreenLoading(loading, hazeState)
-                    else -> AccountList(state, hazeState)
+                    else -> AccountList(state, screen.eventSink, hazeState)
                 }
             }
         }
     }
-    state.pinPrompt?.let { prompt -> PinSheet(prompt.title, prompt.message, onEntered = prompt.onEntered, onDismiss = prompt.onCancel) }
-    state.timePicker?.let { picker -> TimeSheet(picker) }
+    state.pinPrompt?.let { prompt -> PinSheet(prompt.title, prompt.message, onEntered = { pin -> screen.eventSink(AccountsEvent.PinEntered(pin)) }, onDismiss = { screen.eventSink(AccountsEvent.PinCancelled) }) }
+    state.timePicker?.let { picker -> TimeSheet(picker, screen.eventSink) }
 }
 
 /** How long a timed sub account may watch: one line per length, the first focused. */
 @Composable
-private fun TimeSheet(picker: TimePicker) {
-    GlassSheet(onDismiss = picker.onCancel) {
+private fun TimeSheet(picker: TimePicker, eventSink: (AccountsEvent) -> Unit) {
+    GlassSheet(onDismiss = { eventSink(AccountsEvent.PinCancelled) }) {
         val first = remember { FocusRequester() }
         Text(picker.title, style = MaterialTheme.typography.headlineSmall, color = LocalGlassColors.current.onGlass)
         Spacer(Modifier.height(16.dp))
@@ -97,7 +100,7 @@ private fun TimeSheet(picker: TimePicker) {
                     name = null,
                     value = option.label,
                     detail = null,
-                    onClick = { picker.onPick(option) },
+                    onClick = { eventSink(AccountsEvent.TimePicked(option.minutes)) },
                     picked = false,
                     modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
                 )
@@ -109,7 +112,7 @@ private fun TimeSheet(picker: TimePicker) {
 
 /** The header, then the rows on a glass card, scrolling when there are many. */
 @Composable
-private fun AccountList(state: AccountsState, hazeState: HazeState) {
+private fun AccountList(state: AccountsState, eventSink: (AccountsEvent) -> Unit, hazeState: HazeState) {
     val focused = remember { FocusRequester() }
     val focusIndex = state.rows.indexOfFirst { row -> row.signedIn }.takeIf { it >= 0 } ?: 0
     SideEffect(state.rows.size) { runCatching { focused.requestFocus() } }
@@ -125,12 +128,12 @@ private fun AccountList(state: AccountsState, hazeState: HazeState) {
                 state.rows.forEachIndexed { index, row ->
                     AccountRowItem(
                         row,
-                        onClick = { state.onAccountClick(row) },
+                        onClick = { eventSink(AccountsEvent.AccountClicked(row.baseUrl, row.user?.userId, row.subAccount?.id)) },
                         modifier = if (index == focusIndex) Modifier.focusRequester(focused) else Modifier,
                     )
                 }
                 AddServerRow(
-                    onClick = state.onAddServerClick,
+                    onClick = { eventSink(AccountsEvent.AddServerClicked) },
                     modifier = if (state.rows.isEmpty()) Modifier.focusRequester(focused) else Modifier,
                 )
             }

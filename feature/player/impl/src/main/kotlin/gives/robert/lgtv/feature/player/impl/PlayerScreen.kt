@@ -21,13 +21,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -48,11 +47,11 @@ import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.chrisbanes.haze.HazeState
+import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.sdk.api.library.PlayMethod
 import gives.robert.lgtv.ui.FocusMap
 import gives.robert.lgtv.ui.ScreenError
 import gives.robert.lgtv.ui.ScreenLoading
-import gives.robert.lgtv.ui.format.clock
 import gives.robert.lgtv.ui.glass.PlaybackBar
 import gives.robert.lgtv.ui.glass.hazeSource
 
@@ -69,7 +68,8 @@ private const val SKIP_MS = 10_000L
  * the screen is only black while there's no video (loading, error).
  */
 @Composable
-fun PlayerScreen(state: PlayerState, modifier: Modifier = Modifier) {
+fun PlayerScreen(screen: Screen<PlayerState, PlayerEvent>, modifier: Modifier = Modifier) {
+    val state = screen.state
     // The glass's blur source while there's no video (the board while loading). The video itself
     // can't be blurred: it isn't drawn in the window, so the controls over it are tint only.
     val hazeState = remember { HazeState() }
@@ -86,7 +86,7 @@ fun PlayerScreen(state: PlayerState, modifier: Modifier = Modifier) {
         val error = state.error
         val loading = state.loadingMessage
         when {
-            nowPlaying != null -> PlayerContent(nowPlaying, hazeState)
+            nowPlaying != null -> PlayerContent(nowPlaying, screen.eventSink, hazeState)
             error != null -> ScreenError("Couldn't play: $error")
             loading != null -> ScreenLoading(loading, hazeState)
         }
@@ -96,7 +96,7 @@ fun PlayerScreen(state: PlayerState, modifier: Modifier = Modifier) {
 /** The video, and over it the title and picks at the top, the timeline and controls below. */
 @OptIn(UnstableApi::class)
 @Composable
-private fun BoxScope.PlayerContent(nowPlaying: NowPlaying, hazeState: HazeState) {
+private fun BoxScope.PlayerContent(nowPlaying: NowPlaying, eventSink: (PlayerEvent) -> Unit, hazeState: HazeState) {
     val focusMap = remember { FocusMap() }
     // The presenter's video player (it makes, feeds and releases it).
     val exoPlayer = nowPlaying.player
@@ -106,20 +106,14 @@ private fun BoxScope.PlayerContent(nowPlaying: NowPlaying, hazeState: HazeState)
     val position = rememberPlayerPosition(exoPlayer)
     // The open playback panel (settings, a setting's options, the stream picker), if any.
     var sheet by remember { mutableStateOf<PlayerSheet?>(null) }
-    val rootFocusRequester = remember { FocusRequester() }
-
-    // Ensure root container holds focus initially when controls are hidden
-    LaunchedEffect(Unit) {
-        rootFocusRequester.requestFocus()
-    }
 
     VideoSurface(exoPlayer, Modifier.fillMaxSize())
-    TellWhenEnded(exoPlayer, nowPlaying.onEnded)
+    TellWhenEnded(exoPlayer, onEnded = { eventSink(PlayerEvent.Ended) })
     KeepScreenOnWhilePlaying(exoPlayer)
     // Played to the end: the controls come up (focus on them) over black, until it leaves.
     SideEffect(nowPlaying.ended) { if (nowPlaying.ended) controlsVisible = true }
     // Leaving after the end waits while the playback panel is open.
-    SideEffect(sheet != null) { nowPlaying.onOptionsShown(sheet != null) }
+    SideEffect(sheet != null) { eventSink(PlayerEvent.OptionsShown(open = sheet != null)) }
 
     // Over the video: in its own window (see Overlay), the only thing that can sit above it.
     Overlay {
@@ -164,17 +158,17 @@ private fun BoxScope.PlayerContent(nowPlaying: NowPlaying, hazeState: HazeState)
                             PlaybackBar(
                                 hazeState = hazeState,
                                 // Like a tape: each press 1.5×, 3×, 6×, then playing again; play stops it.
-                                onPrevious = nowPlaying.onRewind,
-                                onPlayPause = if (nowPlaying.scan != null) nowPlaying.onPlayNormally else playPauseState::onClick,
-                                onNext = nowPlaying.onFastForward,
+                                onPrevious = { eventSink(PlayerEvent.TapePressed(TapeDirection.REWIND)) },
+                                onPlayPause = if (nowPlaying.scan != null) ({ eventSink(PlayerEvent.PlayNormally) }) else playPauseState::onClick,
+                                onNext = { eventSink(PlayerEvent.TapePressed(TapeDirection.FAST_FORWARD)) },
                                 isPlaying = nowPlaying.scan == null && !playPauseState.showPlay,
                                 focusMap = focusMap,
                                 // An episode: previous goes to the episode before; a movie: its previous chapter.
-                                onPreviousChapter = nowPlaying.onPreviousEpisode
-                                    ?: { exoPlayer.seekToPreviousChapter(chapters) }.takeIf { chapters.isNotEmpty() },
+                                onPreviousChapter = if (nowPlaying.hasPreviousEpisode) ({ eventSink(PlayerEvent.PreviousEpisode) })
+                                    else ({ exoPlayer.seekToPreviousChapter(chapters) }).takeIf { chapters.isNotEmpty() },
                                 // An episode: next goes to the next episode; a movie: its next chapter.
-                                onNextChapter = nowPlaying.onNextEpisode
-                                    ?: { exoPlayer.seekToNextChapter(chapters) }.takeIf { chapters.isNotEmpty() },
+                                onNextChapter = if (nowPlaying.hasNextEpisode) ({ eventSink(PlayerEvent.NextEpisode) })
+                                    else ({ exoPlayer.seekToNextChapter(chapters) }).takeIf { chapters.isNotEmpty() },
                                 modifier = Modifier.align(Alignment.Center),
                             )
                             // Playback settings (version, audio, subtitles, stream), at the far end.
@@ -194,7 +188,7 @@ private fun BoxScope.PlayerContent(nowPlaying: NowPlaying, hazeState: HazeState)
         }
     }
 
-    PlayerSheets(sheet, nowPlaying, onShow = { sheet = it }, position = { exoPlayer.currentPosition })
+    PlayerSheets(sheet, nowPlaying, eventSink, onShow = { sheet = it }, position = { exoPlayer.currentPosition })
 
     // A directly played file has every track: play the picked ones (a transcode has only those).
     ApplyTrackPicks(
@@ -207,16 +201,10 @@ private fun BoxScope.PlayerContent(nowPlaying: NowPlaying, hazeState: HazeState)
 
     // A stream that fails, or plays with no sound (audio this box can't decode or pass on, e.g.
     // DTS to Bluetooth headphones): the next way of playing it (the server's stream).
-    FallBackWhenUnplayable(exoPlayer, nowPlaying.streamOptions, nowPlaying.onStreamSelected)
-
-    SideEffect(controlsVisible) {
-        if (controlsVisible) {
-            rootFocusRequester.requestFocus()
-        }
-    }
+    FallBackWhenUnplayable(exoPlayer, nowPlaying.streamOptions, onStreamSelected = { index -> eventSink(PlayerEvent.StreamSelected(index)) })
 
     // The stop report reads the position as the screen goes; the presenter releases the player after.
-    ReportPlayback(exoPlayer, nowPlaying.stream, nowPlaying.onPlayback)
+    ReportPlayback(exoPlayer, nowPlaying.stream) { event, positionMs, paused -> eventSink(PlayerEvent.Progress(event, positionMs, paused)) }
 }
 
 /**
@@ -348,12 +336,13 @@ private fun TapeScanLabel(label: String, modifier: Modifier) {
     )
 }
 
+@Composable
 fun Modifier.playbackControlsDpadHandler(
     controlsVisible: Boolean,
     onChangeVisibilityControls: (Boolean) -> Unit,
     focusMap: FocusMap,
     focusRequester: FocusRequester? = null
-): Modifier = composed {
+): Modifier {
     // Use provided FocusRequester or create a default internal one
     val internalRequester = focusRequester ?: remember { FocusRequester() }
 
@@ -364,7 +353,7 @@ fun Modifier.playbackControlsDpadHandler(
         }
     }
 
-    this
+    return this
         .focusRequester(internalRequester)
         .focusable()
         .onPreviewKeyEvent { keyEvent ->

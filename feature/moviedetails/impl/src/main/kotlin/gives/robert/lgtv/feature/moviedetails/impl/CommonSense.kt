@@ -1,17 +1,13 @@
 package gives.robert.lgtv.feature.moviedetails.impl
 
-import gives.robert.lgtv.ui.badge.CommonSenseGreen
-import gives.robert.lgtv.ui.badge.OwnAgeRed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import gives.robert.lgtv.ui.glass.AddressSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -33,24 +28,22 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import gives.robert.lgtv.commonsense.api.CommonSenseReview
 import gives.robert.lgtv.commonsense.api.ContentArea
+import gives.robert.lgtv.feature.moviedetails.impl.details.MovieItemInfo
+import gives.robert.lgtv.ui.badge.CommonSenseGreen
 import gives.robert.lgtv.ui.badge.CommonSenseMark
 import gives.robert.lgtv.ui.badge.MediaBadgeRow
+import gives.robert.lgtv.ui.badge.OwnAgeRed
+import gives.robert.lgtv.ui.glass.AddressSheet
 import gives.robert.lgtv.ui.glass.GlassSheet
-import gives.robert.lgtv.ui.glass.GlassTextField
 import gives.robert.lgtv.ui.glass.LocalGlassColors
 import gives.robert.lgtv.ui.glass.onBackgroundColor
 import gives.robert.lgtv.ui.shelf.CardFacts
 import gives.robert.lgtv.ui.shelf.CardFactsRow
-import gives.robert.lgtv.feature.moviedetails.impl.details.MovieItemInfo
-import gives.robert.lgtv.feature.moviedetails.impl.details.LinkPageSheet
 
 /** Ratings and content levels are out of this many. */
 private const val SCALE = 5
@@ -174,16 +167,16 @@ private fun ContentArea.label(): String = when (this) {
  * starting from the likeliest page, and Look up. BACK closes.
  */
 @Composable
-fun LinkPageSheet(sheet: LinkPageSheet) {
+fun LinkPageSheet(address: String, notice: String?, onAddressChange: (String) -> Unit, onLookUp: () -> Unit, onClose: () -> Unit) {
     AddressSheet(
         title = "Common Sense Media",
         message = "Not rated yet. Find its review on commonsensemedia.org and enter the address.",
-        address = sheet.address,
+        address = address,
         label = "Review address",
         submitLabel = "Look up",
-        notice = sheet.notice,
-        onAddressChange = sheet.onAddressChange,
-        onSubmit = sheet.onLookUp,
-        onDismiss = sheet.onClose,
+        notice = notice,
+        onAddressChange = onAddressChange,
+        onSubmit = onLookUp,
+        onDismiss = onClose,
     )
 }

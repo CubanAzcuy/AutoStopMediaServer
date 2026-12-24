@@ -1,10 +1,7 @@
 package gives.robert.lgtv.feature.movies.impl
 
-import app.cash.molecule.RecompositionMode
-import app.cash.molecule.moleculeFlow
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
-import gives.robert.lgtv.feature.main.api.SharedEvents
 import gives.robert.lgtv.navigation.RecordingNavigator
 import gives.robert.lgtv.sdk.api.ApiResult
 import gives.robert.lgtv.sdk.api.library.ItemType
@@ -12,12 +9,12 @@ import gives.robert.lgtv.sdk.api.library.MediaItem
 import gives.robert.lgtv.testing.FakeLibraryApi
 import gives.robert.lgtv.testing.FakeLibraryRepository
 import gives.robert.lgtv.testing.TestSession
+import gives.robert.lgtv.testing.presenterFlow
 import gives.robert.lgtv.ui.loading.DefaultLoadingPhrases
 import gives.robert.lgtv.ui.shelf.LetterStart
 import gives.robert.lgtv.ui.shelf.NON_LETTER
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -34,7 +31,7 @@ class MoviesPresenterTest {
     private val first = MediaItem("1", "Arrival", 2016, ItemType.MOVIE, libraryId = null)
     private val second = MediaItem("2", "Dune", 2021, ItemType.MOVIE, libraryId = null)
 
-    // updateInternal applies on Dispatchers.Main; unit tests have no Android main thread.
+    // Effects run on Dispatchers.Main; unit tests have no Android main thread.
     @Before
     fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -48,7 +45,7 @@ class MoviesPresenterTest {
             var state = awaitItem()
             assertNotNull(state.loadingMessage)
             while (state.items == null) state = awaitItem()
-            assertEquals(listOf(first, second), state.items?.map { it.mediaItem })
+            assertEquals(listOf(first, second), state.items)
             assertNull(state.loadingMessage)
             assertNull(state.error)
         }
@@ -76,8 +73,7 @@ class MoviesPresenterTest {
     }
 
     private suspend fun MoviesPresenter.states(check: suspend ReceiveTurbine<MoviesState>.() -> Unit) {
-        val events = Channel<SharedEvents>(Channel.UNLIMITED)
-        moleculeFlow(RecompositionMode.Immediate) { present(events.receiveAsFlow(), RecordingNavigator()) }.test {
+        presenterFlow(this, RecordingNavigator()).map { screen -> screen.state }.test {
             check()
             cancelAndIgnoreRemainingEvents()
         }

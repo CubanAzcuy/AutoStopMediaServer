@@ -28,8 +28,9 @@ data class PlexClientInfo(
 
 class PlexBuilder {
     var clientInfo: PlexClientInfo = PlexClientInfo(
-        product = "Looking Glass TV",
+        product = "Hour Glass TV",
         version = "1.0",
+        // The app's old name, for good: Plex ties the sign-ins to it.
         clientId = "looking-glass-tv-android",
         platform = "Android TV",
         device = "Android TV",

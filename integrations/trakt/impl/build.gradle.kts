@@ -40,6 +40,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:coroutines"))
     implementation(project(":core:network"))
     api(project(":integrations:trakt:api"))
     implementation(project(":core:storage:api"))

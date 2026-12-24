@@ -1,4 +1,4 @@
-# Looking Glass TV
+# Hour Glass TV
 
 An Android TV app for **Jellyfin** and **Plex** home media servers, built like a VHS player:
 glassy, remote-first screens, a split-flap (or LED) loading board, and tape-style playback

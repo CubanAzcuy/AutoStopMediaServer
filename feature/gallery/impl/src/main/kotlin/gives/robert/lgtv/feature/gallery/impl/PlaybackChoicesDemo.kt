@@ -24,11 +24,13 @@ internal fun BoxScope.PlaybackChoicesDemo(hazeState: HazeState) {
     // The demo plays the presenter: it keeps the picks and rebuilds the choices from them.
     var picks by remember { mutableStateOf(SamplePlaybackChoices.mapValues { it.value.selectedId }) }
     val choices: PlaybackChoices = SamplePlaybackChoices.mapValues { (setting, choice) ->
-        choice.copy(selectedId = picks[setting], onSelect = { id -> picks = picks + (setting to id) })
+        choice.copy(selectedId = picks[setting])
     }
     var picking by remember { mutableStateOf<PlaybackSetting?>(null) }
     GlassCard(hazeState, Modifier.align(Alignment.Center).width(560.dp), contentPadding = 16.dp) {
         PlaybackSummary(choices, onOpen = { picking = it })
     }
-    picking?.let { PlaybackOptionsSheet(it, choices, onDismiss = { picking = null }) }
+    picking?.let { setting ->
+        PlaybackOptionsSheet(setting, choices, onSelect = { id -> picks = picks + (setting to id) }, onDismiss = { picking = null })
+    }
 }

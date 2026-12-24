@@ -1,0 +1,3 @@
+# Compiled when the app is installed, not after it has run for a while. Compose and the other libraries bring their own; this is our code.
+HSPLgives/robert/lgtv/**->**(**)**
+Lgives/robert/lgtv/**;

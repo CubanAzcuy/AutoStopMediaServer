@@ -2,7 +2,7 @@ package gives.robert.lgtv.feature.search.impl.search
 
 import gives.robert.lgtv.feature.main.api.SharedEvents
 import gives.robert.lgtv.presenter.UiState
-import gives.robert.lgtv.ui.shelf.InteractiveMediaItem
+import gives.robert.lgtv.sdk.api.library.MediaItem
 
 /**
  * The Search tab, under Main's search field. The screen shows one of: [working] (after search
@@ -27,7 +27,7 @@ data class SearchResults(
     val heard: String?,
     val guesses: String?,
     val nothingFound: String,
-    val items: List<InteractiveMediaItem>,
+    val items: List<MediaItem>,
 )
 
 /** The Search tab's own events, on top of the [SharedEvents] every tab under Main has. None yet. */

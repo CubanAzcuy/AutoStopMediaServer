@@ -3,7 +3,7 @@
   <h2>The one rule: hazeState</h2>
   <p>Glass blurs what's behind it, so it needs to know what that is. Every background gives its content a <code>hazeState</code>; pass it to every glass component on top.</p>
 <pre><code>GeometricBackground { hazeState ->
-    GlassButton("Play", hazeState = hazeState, onClick = { sink(Event.Play) })
+    GlassButton("Play", hazeState = hazeState, onClick = { eventSink(Event.Play) })
 }</code></pre>
   <ul class="notes">
     <li>Android 13+: blurs live (Haze). Android 12 and older: draws a pre-blurred copy of the background picture, so it looks the same.</li>
@@ -28,8 +28,8 @@
 <pre><code>GeometricBackground { hazeState ->
     Scaffold(topBar = {
         CenterAlignedTopAppBar(
-            center = { TabBar(tabs, selected, onSelect = { sink(Event.TabSelected(it)) }) },
-            actions = { SettingsAction(hazeState, onClick = { sink(Event.SettingsClicked) }) },
+            center = { TabBar(tabs, selected, onSelect = { eventSink(Event.TabSelected(it)) }) },
+            actions = { SettingsAction(hazeState, onClick = { eventSink(Event.SettingsClicked) }) },
         )
     }) { padding -> Content(Modifier.padding(padding)) }
 }</code></pre>
@@ -94,6 +94,6 @@
 <pre><code>@Preview(widthDp = 960, heightDp = 540)
 @Composable
 internal fun ServerSelectPreview() {
-    TvPreviewSurface { ServerSelectScreen(state = ServerSelectState(), sink = {}) }
+    TvPreviewSurface { ServerSelectScreen(screen = Screen(ServerSelectState())) }
 }</code></pre>
 </section>

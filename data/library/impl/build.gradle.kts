@@ -23,6 +23,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:coroutines"))
     api(project(":data:library:api"))
     implementation(project(":sdk:session"))
     implementation(project(":core:storage:api"))

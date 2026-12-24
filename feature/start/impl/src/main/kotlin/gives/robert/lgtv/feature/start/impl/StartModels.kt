@@ -3,6 +3,7 @@ package gives.robert.lgtv.feature.start.impl
 import gives.robert.lgtv.feature.start.api.StartDestination
 import gives.robert.lgtv.presenter.UiEvent
 import gives.robert.lgtv.presenter.UiState
+import gives.robert.lgtv.sdk.api.fold
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -17,8 +18,6 @@ data class StartState(
     val destination: StartDestination? = null,
     /** The on-device model downloading, shown once the log is done (null: not waiting for it). */
     val download: DownloadProgress? = null,
-    /** OK pressed: finish the animation now (the checks still have to finish), or stop waiting for the download. */
-    val onSkip: () -> Unit = {},
 ) : UiState
 
 /** The model's download: [label] ("Getting Gemma 3 1B ready… 42% of 722 MB"), [fraction] 0–1, and the [hint] (OK carries on). */

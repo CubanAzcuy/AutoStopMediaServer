@@ -5,19 +5,21 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import gives.robert.lgtv.coroutines.AppCoroutineScope
+import gives.robert.lgtv.coroutines.AppDispatchers
 import gives.robert.lgtv.data.email.api.EndingReportEmails
 import gives.robert.lgtv.storage.api.EndingReportStore
 import gives.robert.lgtv.storage.api.StoredEndingReport
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * [EndingReportEmails] through Gmail, with the address and app password from local.properties
@@ -28,6 +30,9 @@ import kotlin.time.Duration.Companion.milliseconds
 @Inject
 class DefaultEndingReportEmails(
     private val store: EndingReportStore,
+    /** Sending outlives the screen that asked, and the session. */
+    @AppCoroutineScope private val appScope: CoroutineScope,
+    private val dispatchers: AppDispatchers,
     private val clock: Clock = Clock.System,
 ) : EndingReportEmails {
 
@@ -35,12 +40,12 @@ class DefaultEndingReportEmails(
         private const val TAG = "EndingReportEmails"
     }
 
-    /** Sending outlives the screen that asked (one at a time, so a report isn't sent twice). */
-    private val sending = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    /** One at a time, so a report isn't sent twice. */
+    private val sending = Mutex()
     private val gmail = GmailSender(BuildConfig.REPORTS_EMAIL, BuildConfig.REPORTS_GMAIL_APP_PASSWORD)
 
     override fun sendUnsent() {
-        sending.launch { sendAll() }
+        appScope.launch(dispatchers.io) { sending.withLock { sendAll() } }
     }
 
     private suspend fun sendAll() {

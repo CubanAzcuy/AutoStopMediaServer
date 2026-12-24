@@ -2,6 +2,7 @@ package gives.robert.lgtv.feature.serveradd.impl
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.sdk.api.server.DiscoveredServer
 import gives.robert.lgtv.sdk.api.server.ServerKind
 import gives.robert.lgtv.ui.TvPreviewSurface
@@ -10,7 +11,7 @@ import gives.robert.lgtv.ui.TvPreviewSurface
 @Composable
 internal fun ServerAddPreview() {
     TvPreviewSurface {
-        ServerAddScreen(state = ServerAddState())
+        ServerAddScreen(screen = Screen(ServerAddState()))
     }
 }
 
@@ -18,7 +19,7 @@ internal fun ServerAddPreview() {
 @Composable
 internal fun ServerAddPlexPreview() {
     TvPreviewSurface {
-        ServerAddScreen(state = ServerAddState(background = ServerKind.PLEX))
+        ServerAddScreen(screen = Screen(ServerAddState(background = ServerKind.PLEX)))
     }
 }
 
@@ -27,12 +28,12 @@ internal fun ServerAddPlexPreview() {
 internal fun ServerAddFoundPreview() {
     TvPreviewSurface {
         ServerAddScreen(
-            state = ServerAddState(
+            screen = Screen(ServerAddState(
                 panel = ServerAddPanel.ServersFound(
                     ServerKind.JELLYFIN,
                     listOf(DiscoveredServer("1", "Den", "http://192.168.0.20:8096")),
                 ),
-            ),
+            )),
         )
     }
 }
@@ -42,10 +43,10 @@ internal fun ServerAddFoundPreview() {
 internal fun ServerAddAddressPreview() {
     TvPreviewSurface {
         ServerAddScreen(
-            state = ServerAddState(
+            screen = Screen(ServerAddState(
                 background = ServerKind.PLEX,
                 panel = ServerAddPanel.EnterAddress(ServerKind.PLEX, "http://192.168.0.5", "Couldn't reach http://192.168.0.5"),
-            ),
+            )),
         )
     }
 }
@@ -55,7 +56,7 @@ internal fun ServerAddAddressPreview() {
 internal fun ServerAddCodePreview() {
     TvPreviewSurface {
         ServerAddScreen(
-            state = ServerAddState(panel = ServerAddPanel.SignInCode(ServerKind.JELLYFIN, "Den", "123456".toList())),
+            screen = Screen(ServerAddState(panel = ServerAddPanel.SignInCode(ServerKind.JELLYFIN, "Den", "123456".toList()))),
         )
     }
 }

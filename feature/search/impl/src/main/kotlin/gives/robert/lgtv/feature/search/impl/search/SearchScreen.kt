@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -13,26 +14,31 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.chrisbanes.haze.HazeState
+import gives.robert.lgtv.feature.main.api.SharedEvents
+import gives.robert.lgtv.presenter.Screen
+import gives.robert.lgtv.sdk.api.library.MediaItem
 import gives.robert.lgtv.ui.ScreenError
 import gives.robert.lgtv.ui.glass.onBackgroundColor
 import gives.robert.lgtv.ui.shelf.MediaShelf
+import gives.robert.lgtv.ui.shelf.rememberInteractive
 
 /** The gap at the screen's edges. */
 private val Edge = 48.dp
 
 /**
- * Presentational only (state in, no sink): the Search tab under Main's bar. Results as a row of
+ * Presentational only (a [Screen] in: its state to draw, its sink for events): the Search tab under Main's bar. Results as a row of
  * cards, the board while it works, or a hint before anything's been asked.
  */
 @Composable
-fun SearchScreen(state: SearchState, hazeState: HazeState, modifier: Modifier = Modifier) {
+fun SearchScreen(screen: Screen<SearchState, SharedEvents>, hazeState: HazeState, modifier: Modifier = Modifier) {
+    val state = screen.state
     val working = state.working
     val results = state.results
     val error = state.error
     Box(modifier.fillMaxSize()) {
         when {
             working != null -> SearchWorking(working, Modifier.padding(start = Edge, top = 24.dp))
-            results != null -> Results(results)
+            results != null -> Results(results) { media -> screen.eventSink(SharedEvents.MediaSelected(media)) }
             error != null -> ScreenError("Couldn't search: $error")
             else -> Hint()
         }
@@ -42,7 +48,7 @@ fun SearchScreen(state: SearchState, hazeState: HazeState, modifier: Modifier = 
 
 /** What was said (if spoken), then what was searched and the cards. */
 @Composable
-private fun Results(results: SearchResults) {
+private fun Results(results: SearchResults, onMediaClick: (MediaItem) -> Unit) {
     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         results.heard?.let { heard -> Secondary(heard, Modifier.padding(horizontal = Edge)) }
         results.guesses?.let { guesses -> Secondary(guesses, Modifier.padding(horizontal = Edge)) }
@@ -50,7 +56,7 @@ private fun Results(results: SearchResults) {
             Secondary(results.nothingFound, Modifier.padding(horizontal = Edge))
         } else {
             // A few results wrap onto lines; a lot make a row.
-            MediaShelf(results.heading, results.items)
+            MediaShelf(results.heading, rememberInteractive(results.items, onMediaClick))
         }
     }
 }
