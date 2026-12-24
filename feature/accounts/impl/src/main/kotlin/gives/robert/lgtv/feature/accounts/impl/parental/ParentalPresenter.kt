@@ -1,7 +1,7 @@
 package gives.robert.lgtv.feature.accounts.impl.parental
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,7 +92,7 @@ class ParentalPresenter(
             progress = progress.copy(saved = saved)
         }
         // Linked: the code panel's done.
-        LaunchedEffect(traktLinks, traktLinking) {
+        SideEffect(traktLinks, traktLinking) {
             if (traktLinks[traktLinking] is TraktLink.Linked) progress = progress.copy(traktLinking = null)
         }
 

@@ -27,7 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -163,8 +163,12 @@ internal fun OverviewSheet(info: MovieItemInfo, onDismiss: () -> Unit) {
 /** Fades the picture out towards its left and bottom edges (draws it, then cuts it with two gradients). */
 internal fun Modifier.fadeEdges(): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        drawRect(Brush.horizontalGradient(0f to Color.Transparent, 0.45f to Color.Black), blendMode = BlendMode.DstIn)
-        drawRect(Brush.verticalGradient(0.55f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+    .drawWithCache {
+        val left = Brush.horizontalGradient(0f to Color.Transparent, 0.45f to Color.Black)
+        val bottom = Brush.verticalGradient(0.55f to Color.Black, 1f to Color.Transparent)
+        onDrawWithContent {
+            drawContent()
+            drawRect(left, blendMode = BlendMode.DstIn)
+            drawRect(bottom, blendMode = BlendMode.DstIn)
+        }
     }

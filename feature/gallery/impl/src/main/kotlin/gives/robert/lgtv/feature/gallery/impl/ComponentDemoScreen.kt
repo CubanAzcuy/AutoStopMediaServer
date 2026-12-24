@@ -13,14 +13,11 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -30,7 +27,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,27 +35,22 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import gives.robert.lgtv.ui.CenterAlignedTopAppBar
-import gives.robert.lgtv.ui.GoogleFonts
+import gives.robert.lgtv.ui.R as UiR
 import gives.robert.lgtv.ui.Scaffold
 import gives.robert.lgtv.ui.ScreenHeader
 import gives.robert.lgtv.ui.SettingsAction
 import gives.robert.lgtv.ui.TopAppBar
 import gives.robert.lgtv.ui.TopAppBarDefaults
 import gives.robert.lgtv.ui.TvSafeArea
-import gives.robert.lgtv.ui.appTypography
 import gives.robert.lgtv.ui.glass.BackgroundImage
 import gives.robert.lgtv.ui.glass.CircleGlassButton
 import gives.robert.lgtv.ui.glass.CircleIcon
@@ -93,10 +84,7 @@ import gives.robert.lgtv.ui.glass.hazeGlass
 import gives.robert.lgtv.ui.glass.rememberTabTrayState
 import gives.robert.lgtv.ui.glass.rememberVoiceInput
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import gives.robert.lgtv.ui.R as UiR
 
 /** One component test screen. */
 @Composable
@@ -233,7 +221,7 @@ private fun BoxScope.IconsDemo(hazeState: HazeState) {
     val input = remember(hazeState) { HazeInput.Sources(hazeState) }
     val scheme = LocalGlassColors.current
     var playing by remember { mutableStateOf(false) }
-    val morph by animateFloatAsState(if (playing) 1f else 0f, tween(300), label = "IconsDemoMorph")
+    val morph = animateFloatAsState(if (playing) 1f else 0f, tween(300), label = "IconsDemoMorph")
     Row(modifier = Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         CircleIcon.entries.forEach { icon ->
             var focused by remember { mutableStateOf(false) }
@@ -250,7 +238,7 @@ private fun BoxScope.IconsDemo(hazeState: HazeState) {
             ) {
                 icon.Glyph()
                 if (icon == CircleIcon.PlayPause) {
-                    PlayPauseIcon(morph = morph, modifier = Modifier.size(56.dp))
+                    PlayPauseIcon(morph = { morph.value }, modifier = Modifier.size(56.dp))
                 } else {
                     icon.Glyph(modifier = Modifier.size(56.dp))
                 }

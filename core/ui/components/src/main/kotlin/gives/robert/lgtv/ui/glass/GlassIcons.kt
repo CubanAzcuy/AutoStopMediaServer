@@ -1,10 +1,12 @@
 package gives.robert.lgtv.ui.glass
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -57,13 +59,18 @@ fun MenuIcon(modifier: Modifier = Modifier, color: Color = LocalGlassColors.curr
  */
 @Composable
 fun SkipIcon(forward: Boolean, modifier: Modifier = Modifier, color: Color = LocalGlassColors.current.onGlass) {
-    Canvas(modifier.size(GlassIconSize)) {
-        scale(scaleX = if (forward) 1f else -1f, scaleY = 1f) {
+    Spacer(
+        modifier.size(GlassIconSize).drawWithCache {
             // Drawn as "next": triangle from 5% to 75% of the width pointing right, bar at 90%.
-            drawPath(triangle(left = size.width * 0.05f, right = size.width * 0.75f), color)
-            drawLine(color, Offset(size.width * 0.9f, 0f), Offset(size.width * 0.9f, size.height), strokeWidth = stroke(), cap = StrokeCap.Round)
-        }
-    }
+            val arrow = triangle(left = size.width * 0.05f, right = size.width * 0.75f, height = size.height)
+            onDrawBehind {
+                scale(scaleX = if (forward) 1f else -1f, scaleY = 1f) {
+                    drawPath(arrow, color)
+                    drawLine(color, Offset(size.width * 0.9f, 0f), Offset(size.width * 0.9f, size.height), strokeWidth = stroke(), cap = StrokeCap.Round)
+                }
+            }
+        },
+    )
 }
 
 /**
@@ -161,10 +168,10 @@ fun MicIcon(modifier: Modifier = Modifier, color: Color = LocalGlassColors.curre
 
 private fun DrawScope.stroke(): Float = 2.dp.toPx()
 
-/** Full-height triangle between [left] and [right], flat side on the left, point on the right at mid height. */
-private fun DrawScope.triangle(left: Float, right: Float): Path = Path().apply {
+/** Triangle [height] tall between [left] and [right], flat side on the left, point on the right at mid height. */
+private fun triangle(left: Float, right: Float, height: Float): Path = Path().apply {
     moveTo(left, 0f)
-    lineTo(right, size.height / 2)
-    lineTo(left, size.height)
+    lineTo(right, height / 2)
+    lineTo(left, height)
     close()
 }

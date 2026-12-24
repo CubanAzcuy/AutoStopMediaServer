@@ -1,7 +1,7 @@
 package gives.robert.lgtv.feature.player.impl
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -138,9 +138,10 @@ class PlayerPresenter(
             }
         }
         // The picked stream plays (another one switches, keeping the place).
-        LaunchedEffect(controller, streams.playing, item) {
-            val playing = streams.playing ?: return@LaunchedEffect
-            item?.let { title -> controller?.play(playing, startMs, title.name, title.artwork.tall) }
+        SideEffect(controller, streams.playing, item) {
+            val playing = streams.playing
+            val title = item
+            if (playing != null && title != null) controller?.play(playing, startMs, title.name, title.artwork.tall)
         }
         WhileSetEffect(asking) { picks ->
             item?.let { title ->

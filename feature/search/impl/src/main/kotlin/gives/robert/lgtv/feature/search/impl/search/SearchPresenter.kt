@@ -1,7 +1,7 @@
 package gives.robert.lgtv.feature.search.impl.search
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -88,7 +88,7 @@ class SearchPresenter(
             request = null
         }
         // The model just arrived: the spoken search that waited for it goes through it now.
-        LaunchedEffect(modelStatus, phase) {
+        SideEffect(modelStatus, phase) {
             if (modelStatus == ModelStatus.Downloaded && phase.askModelLater) phase.heard?.let { heard -> request = SearchRequest.Spoken(heard) }
         }
 

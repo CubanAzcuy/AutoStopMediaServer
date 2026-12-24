@@ -12,13 +12,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
 import dev.chrisbanes.haze.HazeState
 import gives.robert.lgtv.feature.main.api.SharedEvents
 import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.sdk.api.library.MediaItem
 import gives.robert.lgtv.ui.ScreenError
-import gives.robert.lgtv.ui.glass.onBackgroundColor
+import gives.robert.lgtv.ui.glass.OnBackgroundText
+import gives.robert.lgtv.ui.glass.rememberOnBackgroundColor
 import gives.robert.lgtv.ui.shelf.MediaShelf
 import gives.robert.lgtv.ui.shelf.rememberInteractive
 
@@ -77,5 +77,5 @@ private fun BoxScope.ModelNote(note: String) {
 
 @Composable
 private fun Secondary(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.bodyLarge, color = onBackgroundColor().copy(alpha = 0.8f), modifier = modifier)
+    OnBackgroundText(text, rememberOnBackgroundColor(), MaterialTheme.typography.bodyLarge, modifier, alpha = 0.8f)
 }

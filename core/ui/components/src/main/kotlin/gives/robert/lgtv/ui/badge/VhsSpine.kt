@@ -23,13 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -61,6 +57,8 @@ private val CassetteSlot = Color(0xFF2A2A2A)
 
 private val CassetteLip = Color(0xFF0B0B0B)
 
+/** A little shading: lighter at the top, scuffed darker at the bottom, like card stock. One for all spines: they are the same size. */
+private val CardStock = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent, Color.Black.copy(alpha = 0.22f)))
 
 /**
  * A VHS tape seen from its spine, the way tapes stand on a shelf: a spine in the movie's colours
@@ -101,8 +99,7 @@ fun VhsSpine(
             .aspectRatio(1f / 5.6f)
             .clip(RoundedCornerShape(width * 0.04f))
             .background(spine)
-            // A little shading: lighter at the top, scuffed darker at the bottom, like card stock.
-            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent, Color.Black.copy(alpha = 0.22f))))
+            .background(CardStock)
             .border(1.dp, Color.Black.copy(alpha = 0.25f), RoundedCornerShape(width * 0.04f)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
