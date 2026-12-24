@@ -1,5 +1,6 @@
 package gives.robert.lgtv.feature.player.impl
 
+import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
@@ -35,11 +36,19 @@ internal class VideoPlayer(context: Context, http: Call.Factory) : Tape {
         /** What the bar's back / forward buttons move by. */
         private const val SKIP_MS = 10_000L
 
-        /** Kept behind where it's playing, so rewinding over it doesn't fetch it again. */
-        private const val BACK_BUFFER_MS = 120_000
+        /** Kept behind where it's playing, so rewinding over it doesn't fetch it again. It counts towards [bufferBytes]. */
+        private const val BACK_BUFFER_MS = 30_000
 
         /** Fast forward this fast or faster plays no sound (like a tape). */
         private const val SILENT_FROM_SPEED = 3f
+
+        /** The buffer's part of the app's memory. Media3's own limit is 144 MB, and a SHIELD gives an app 192 MB for everything. */
+        private const val BUFFER_PART = 0.4
+
+        private fun bufferBytes(context: Context): Int {
+            val appMegabytes = context.getSystemService(ActivityManager::class.java).memoryClass
+            return (appMegabytes * BUFFER_PART).toInt() * 1024 * 1024
+        }
     }
 
     /** The server's identity headers go on every request (set per stream: see [play]). */
@@ -47,7 +56,7 @@ internal class VideoPlayer(context: Context, http: Call.Factory) : Tape {
 
     private val exoPlayer: ExoPlayer = ExoPlayer.Builder(context)
         .setMediaSourceFactory(DefaultMediaSourceFactory(source))
-        .setLoadControl(DefaultLoadControl.Builder().setBackBuffer(BACK_BUFFER_MS, true).build())
+        .setLoadControl(DefaultLoadControl.Builder().setBackBuffer(BACK_BUFFER_MS, true).setTargetBufferBytes(bufferBytes(context)).build())
         .setSeekBackIncrementMs(SKIP_MS)
         .setSeekForwardIncrementMs(SKIP_MS)
         .build()

@@ -9,6 +9,10 @@ import gives.robert.lgtv.trakt.api.ScrobbleAction
 import gives.robert.lgtv.trakt.api.TraktIds
 import gives.robert.lgtv.trakt.api.TraktMedia
 import gives.robert.lgtv.trakt.api.TraktWatched
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -17,7 +21,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 class DefaultTraktTest {
@@ -82,7 +89,7 @@ class DefaultTraktTest {
         val api = ScriptedTrakt()
         val clock = TestClock(nowMillis = 0)
         val store = FakeTraktLinkStore().apply {
-            links.value = mapOf(rob to StoredTraktLink("rob", "old-access", "old-refresh", expiresAtMillis = 12 * 60 * 60 * 1000L))
+            links.value = mapOf(rob to StoredTraktLink("rob", "old-access", "old-refresh", expiresAtMillis = 30.minutes.inWholeMilliseconds))
         }
         trakt(api, store, clock).scrobble(rob, ScrobbleAction.START, matrix, 0.0)
         assertEquals(listOf("old-refresh"), api.refreshed)
@@ -98,5 +105,72 @@ class DefaultTraktTest {
         val trakt = trakt(ScriptedTrakt(), store)
         assertTrue(trakt.watched(rob).has(matrix))
         assertTrue(trakt.watched(mia).isEmpty)
+    }
+
+    /** Trakt's tokens last a day: refreshing one that has hours left would do it on every call. */
+    @Test
+    fun aTokenWithHoursLeftIsUsedAsItIs() = runTest {
+        val api = ScriptedTrakt()
+        trakt(api, linked(expiresIn = 23.hours)).scrobble(rob, ScrobbleAction.START, matrix, 0.0)
+        assertEquals(emptyList<String>(), api.refreshed)
+        assertEquals(listOf("access"), api.tokensUsed)
+    }
+
+    @Test
+    fun aTraktThatDoesNotAnswerHoldsNothingUp() = runTest {
+        val slow = object : TraktApi by ScriptedTrakt() {
+            var asked = 0
+            override suspend fun watched(accessToken: String): TraktWatched {
+                asked++
+                awaitCancellation()
+            }
+        }
+        val trakt = trakt(slow, linked())
+        val started = testScheduler.currentTime
+        List(4) { async { trakt.watched(rob) } }.awaitAll().forEach { watched -> assertTrue(watched.isEmpty) }
+        // All at once, not one after the other, and the four asked once.
+        assertEquals(1_000L, testScheduler.currentTime - started)
+        assertEquals(1, slow.asked)
+    }
+
+    @Test
+    fun aSlowAnswerIsThereTheNextTime() = runTest {
+        val slow = object : TraktApi by ScriptedTrakt() {
+            override suspend fun watched(accessToken: String): TraktWatched {
+                delay(5.seconds)
+                return TraktWatched(movies = listOf(TraktIds(tmdb = 603)), episodes = emptyList())
+            }
+        }
+        val trakt = trakt(slow, linked())
+        assertTrue(trakt.watched(rob).isEmpty)
+        advanceTimeBy(5.seconds)
+        assertTrue(trakt.watched(rob).has(matrix))
+        // Old by now: still given at once, while it's asked again.
+        advanceTimeBy(6.minutes)
+        val before = testScheduler.currentTime
+        assertTrue(trakt.watched(rob).has(matrix))
+        assertEquals(before, testScheduler.currentTime)
+    }
+
+    @Test
+    fun aTraktThatFailsIsLeftAloneForAWhile() = runTest {
+        val failing = object : TraktApi by ScriptedTrakt() {
+            var asked = 0
+            override suspend fun watched(accessToken: String): TraktWatched {
+                asked++
+                throw TraktException("Trakt returned 503")
+            }
+        }
+        val trakt = trakt(failing, linked())
+        repeat(3) { assertTrue(trakt.watched(rob).isEmpty) }
+        assertEquals(1, failing.asked)
+        advanceTimeBy(61.seconds)
+        trakt.watched(rob)
+        runCurrent()
+        assertEquals(2, failing.asked)
+    }
+
+    private fun linked(expiresIn: Duration = 90.days) = FakeTraktLinkStore().apply {
+        links.value = mapOf(rob to StoredTraktLink("rob", "access", "refresh", expiresAtMillis = expiresIn.inWholeMilliseconds))
     }
 }

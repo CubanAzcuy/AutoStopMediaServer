@@ -74,6 +74,9 @@ class JellyfinLibraryApi(
          */
         private const val LATEST_REQUEST_SIZE = 100
 
+        /** Titles asked for at a time by [fetchAll]. */
+        private const val PAGE_SIZE = 200
+
         /** The kinds we show (see ItemType). */
         private val SHOWN_KINDS = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES, BaseItemKind.EPISODE)
 
@@ -219,19 +222,35 @@ class JellyfinLibraryApi(
             Unit
     }
 
-    /** One request: every item of the kind, recursively from the user's root, sorted by the server. */
+    /**
+     * Every item of the kind, recursively from the user's root, sorted by the server. [PAGE_SIZE] at
+     * a time: one reply with everything (each file's tracks included) can be more than the app's
+     * memory. Of the tracks only the video is kept, for the badges; `details` has them all.
+     */
     override suspend fun fetchAll(type: LibraryType): ApiResult<List<MediaItem>> = run { session ->
-        apiForSession(session).libraryApi.getItems(
-            userId = session.userUuid(),
-            maxOfficialRating = ceiling?.highest,
-            recursive = true,
-            includeItemTypes = listOf(type.itemKind()),
-            sortBy = listOf(ItemSortBy.SORT_NAME),
-            sortOrder = listOf(SortOrder.ASCENDING),
-            fields = LIST_FIELDS,
-            enableImageTypes = IMAGE_TYPES,
-        ).content.items.mapNotNull { it.toMediaItem(session, libraryId = null) }
+        val titles = mutableListOf<MediaItem>()
+        var startIndex = 0
+        do {
+            val page = apiForSession(session).libraryApi.getItems(
+                userId = session.userUuid(),
+                maxOfficialRating = ceiling?.highest,
+                startIndex = startIndex,
+                limit = PAGE_SIZE,
+                recursive = true,
+                includeItemTypes = listOf(type.itemKind()),
+                sortBy = listOf(ItemSortBy.SORT_NAME),
+                sortOrder = listOf(SortOrder.ASCENDING),
+                fields = LIST_FIELDS,
+                enableImageTypes = IMAGE_TYPES,
+            ).content.items
+            page.mapNotNullTo(titles) { item -> item.toMediaItem(session, libraryId = null)?.withVideoOnly() }
+            startIndex += page.size
+        } while (page.size == PAGE_SIZE)
+        // Titles added while it was reading can move one onto the next page as well.
+        titles.distinctBy { title -> title.id }
     }
+
+    private fun MediaItem.withVideoOnly() = copy(versions = versions.map { version -> version.copy(audio = emptyList(), subtitles = emptyList()) })
 
     override suspend fun favorites(): ApiResult<List<MediaItem>> = run { session ->
         apiForSession(session).libraryApi.getItems(

@@ -17,14 +17,18 @@ import gives.robert.lgtv.trakt.api.TraktSync
 import gives.robert.lgtv.trakt.api.TraktWatched
 import kotlin.time.Clock
 import kotlin.time.ComparableTimeMark
-import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -32,6 +36,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * [TraktAccounts] and [TraktSync]: each account's Trakt sign-in, kept in [store], its access token
@@ -55,20 +60,29 @@ class DefaultTrakt(
     companion object {
         private const val TAG = "Trakt"
 
-        /** A token this close to running out is refreshed first. */
-        private val REFRESH_BEFORE = 1.days
+        /** A token this close to running out is refreshed first. They last a day: much less than that, or every call would refresh. */
+        private val REFRESH_BEFORE = 1.hours
 
         /** What an account has watched is asked again after this long. */
         private val WATCHED_FOR = 5.minutes
+
+        /** Trakt didn't answer: not asked again before this. */
+        private val RETRY_AFTER = 1.minutes
+
+        /** The longest a screen waits for what was watched the first time; it carries on in the background. */
+        private val LONGEST_WAIT = 1.seconds
     }
 
     /** Linking in progress (Starting, Waiting, Failed), by account; none: what's saved says. */
     private val linking = MutableStateFlow<Map<AccountKey, TraktLink>>(emptyMap())
     private val linkJobs = mutableMapOf<AccountKey, Job>()
 
-    private class Cached(val watched: TraktWatched, val at: ComparableTimeMark)
+    /** What Trakt said, asked again after [until]. */
+    private class Cached(val watched: TraktWatched, val until: ComparableTimeMark)
 
     private val watchedCache = mutableMapOf<AccountKey, Cached>()
+    /** Being asked now, by account: everyone who needs it waits for the same answer. Guarded by [watchedCache]. */
+    private val watchedLoads = mutableMapOf<AccountKey, Deferred<TraktWatched>>()
     private val tokens = Mutex()
 
     // ── Linking ────────────────────────────────────────────────────────────────────────────────
@@ -97,6 +111,8 @@ class DefaultTrakt(
 
     override suspend fun unlink(account: AccountKey) {
         cancelLinking(account)
+        // Stopped first, or it could save a new token after this one is gone.
+        synchronized(watchedCache) { watchedLoads.remove(account) }?.cancelAndJoin()
         store.remove(account)
         synchronized(watchedCache) { watchedCache.remove(account) }
     }
@@ -138,27 +154,46 @@ class DefaultTrakt(
         remember(account, media, watched)
     }
 
+    /**
+     * Every list and page asks this first, so it hardly waits: what was heard last, even when it's
+     * old (a new answer is asked for in the background), else [LONGEST_WAIT] at most.
+     */
     override suspend fun watched(account: AccountKey): TraktWatched {
-        synchronized(watchedCache) { watchedCache[account] }?.takeIf { cached -> cached.at.elapsedNow() < WATCHED_FOR }?.let { cached -> return cached.watched }
-        val token = accessToken(account) ?: return TraktWatched.Nothing
-        val fresh = quietly("watched") { api.watched(token) } ?: return synchronized(watchedCache) { watchedCache[account]?.watched } ?: TraktWatched.Nothing
-        synchronized(watchedCache) { watchedCache[account] = Cached(fresh, timeSource.markNow()) }
-        return fresh
+        val load = synchronized(watchedCache) {
+            val cached = watchedCache[account]
+            if (cached != null && !cached.until.hasPassedNow()) return cached.watched
+            val asking = watchedLoads[account]?.takeIf { load -> load.isActive } ?: scope.async { askWatched(account) }.also { load -> watchedLoads[account] = load }
+            if (cached != null) return cached.watched
+            asking
+        }
+        return withTimeoutOrNull(LONGEST_WAIT) { load.await() } ?: TraktWatched.Nothing
+    }
+
+    /** Asks Trakt and keeps the answer; when it fails, what was known, for [RETRY_AFTER]. Not linked: nothing is kept. */
+    private suspend fun askWatched(account: AccountKey): TraktWatched {
+        if (!isLinked(account)) return TraktWatched.Nothing
+        val fresh = accessToken(account)?.let { token -> quietly("watched") { api.watched(token) } }
+        currentCoroutineContext().ensureActive()
+        return synchronized(watchedCache) {
+            val watched = fresh ?: watchedCache[account]?.watched ?: TraktWatched.Nothing
+            watchedCache[account] = Cached(watched, until = timeSource.markNow() + if (fresh != null) WATCHED_FOR else RETRY_AFTER)
+            watched
+        }
     }
 
     /** Changes what's cached as watched, so the app shows it at once (Trakt is asked again later). */
     private fun remember(account: AccountKey, media: TraktMedia, watched: Boolean) = synchronized(watchedCache) {
-        watchedCache[account]?.let { cached -> watchedCache[account] = Cached(cached.watched.with(media, watched), cached.at) }
+        watchedCache[account]?.let { cached -> watchedCache[account] = Cached(cached.watched.with(media, watched), cached.until) }
     }
 
     // ── Tokens ─────────────────────────────────────────────────────────────────────────────────
 
-    /** [account]'s access token, refreshed first when it's about to run out; null: not linked (or the refresh failed). */
+    /** [account]'s access token, refreshed first when it's about to run out; null: not linked, or run out and the refresh failed. */
     private suspend fun accessToken(account: AccountKey): String? = tokens.withLock {
         val saved = store.link(account).first() ?: return null
         val now = clock.now().toEpochMilliseconds()
         if (saved.expiresAtMillis - now > REFRESH_BEFORE.inWholeMilliseconds) return saved.accessToken
-        val refreshed = quietly("refresh") { api.refresh(saved.refreshToken) } ?: return null
+        val refreshed = quietly("refresh") { api.refresh(saved.refreshToken) } ?: return saved.accessToken.takeIf { saved.expiresAtMillis > now }
         save(account, refreshed, saved.username)
         refreshed.accessToken
     }
