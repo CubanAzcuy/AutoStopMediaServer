@@ -50,6 +50,7 @@ Everything works without these; each feature says it isn't set up when its key i
 | `apify.token` | Common Sense Media lookups (through Apify) |
 | `gemini.apiKey` | Voice search descriptions and title guesses |
 | `reports.email`, `reports.gmailAppPassword` | Emailing "bad ending" reports |
+| `server.address` | What the address field starts with when adding a server |
 
 Keys built into an APK can be read out of it: don't share builds made with your own keys.
 

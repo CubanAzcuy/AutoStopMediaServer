@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.paparazzi)
     alias(libs.plugins.androidLibrary)
@@ -5,12 +7,20 @@ plugins {
     alias(libs.plugins.metro)
 }
 
+// What the address field starts with, from local.properties (server.address=…); never in the repo.
+// Without it the field starts empty.
+val localProperties: Properties = Properties().apply {
+    rootProject.file("local.properties").takeIf { file -> file.exists() }?.inputStream()?.use { input -> load(input) }
+}
+val serverAddress: String = localProperties.getProperty("server.address").orEmpty()
+
 android {
     namespace = "gives.robert.lgtv.feature.serveradd.impl"
     compileSdk = 37
 
     defaultConfig {
         minSdk = 24
+        buildConfigField("String", "SERVER_ADDRESS", "\"$serverAddress\"")
     }
 
     testOptions {
@@ -19,6 +29,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {

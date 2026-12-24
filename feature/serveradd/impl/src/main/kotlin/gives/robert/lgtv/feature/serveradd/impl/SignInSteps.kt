@@ -73,8 +73,8 @@ class SignInSteps(
 ) {
 
     companion object {
-        /** What the address field starts with. TODO: dev convenience ; set back to "" before release. */
-        private const val PREFILL_ADDRESS = "192.168.1.20:8096"
+        /** What the address field starts with: `server.address` in local.properties, or nothing. */
+        private const val PREFILL_ADDRESS = BuildConfig.SERVER_ADDRESS
     }
 
     // ── From the screen ────────────────────────────────────────────────────────────────────────

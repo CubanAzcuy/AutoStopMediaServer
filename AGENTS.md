@@ -149,7 +149,7 @@ this way; so do ai, storage and the integrations.
 
 - Build and install on both devices after each change: `./gradlew :androidTvApp:installDebug`
   (one APK per CPU type: armeabi-v7a, arm64-v8a, x86_64 for the emulator).
-- **Don't drive the SHIELD** (<shield.address>): no launching, key presses or screenshots unless
+- **Don't drive the SHIELD** (its address is `shield.address` in local.properties): no launching, key presses or screenshots unless
   asked at that moment. Installing builds and reading logcat / `dumpsys` is fine. The emulator
   (emulator-5554) can be driven for testing.
 - Commit only when asked.
