@@ -20,6 +20,8 @@
          which Android 9+ blocks by default. A per-domain allowlist can't cover arbitrary LAN IPs. -->
     <application
         android:name=".LookingGlassApplication"
+        android:icon="@mipmap/ic_launcher"
+        android:banner="@mipmap/banner"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
