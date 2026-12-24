@@ -1,8 +1,13 @@
 package gives.robert.lgtv.feature.accounts.impl.parental
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.selected
+import androidx.navigation3.runtime.NavKey
 import gives.robert.lgtv.data.account.impl.DefaultSubAccountRepository
+import gives.robert.lgtv.navigation.Navigator
 import gives.robert.lgtv.navigation.RecordingNavigator
+import gives.robert.lgtv.presenter.Presenter
+import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.sdk.api.server.ServerKind
 import gives.robert.lgtv.sdk.session.PrimaryAccountOwner
 import gives.robert.lgtv.sdk.session.SubAccountLook
@@ -92,5 +97,76 @@ class ParentalPresenterTest {
         assertTrue(running.state.traktPanel != null)
         running.send(ParentalEvent.TraktPanelAnswered(retry = false))
         assertEquals(null, running.state.traktPanel)
+    }
+
+    @Test
+    fun changingThePinAsksForTheCurrentOneFirst() = runTest {
+        accounts.setPin("1234")
+        val running = runPresenter(presenter(), RecordingNavigator())
+        running.send(ParentalEvent.SetPinClicked)
+        val asksCurrent = running.state.pinPrompt?.title
+        running.send(ParentalEvent.PinEntered("0000"))
+        assertEquals(asksCurrent, running.state.pinPrompt?.title)
+        assertTrue(accounts.checkPin("1234"))
+        running.send(ParentalEvent.PinEntered("1234"))
+        running.send(ParentalEvent.PinEntered("5678"))
+        running.send(ParentalEvent.PinEntered("5678"))
+        assertEquals("PIN set", running.state.notice)
+        assertTrue(accounts.checkPin("5678"))
+    }
+
+    @Test
+    fun aSubAccountsTimeAndAgeLimitsAreChanged() = runTest {
+        accounts.setPin("1234")
+        val mia = accounts.addSubAccount("Mia", pin = "1111", maxAge = 6)
+        val running = runPresenter(presenter(), RecordingNavigator())
+        running.send(ParentalEvent.SubAccountClicked(mia.id))
+        running.send(ParentalEvent.OptionPicked(1))
+        running.send(ParentalEvent.OptionPicked(1))
+        assertEquals("Time limit on: a time is asked at sign-in", running.state.notice)
+        assertTrue(accounts.subAccounts().single().timed)
+        running.send(ParentalEvent.SubAccountClicked(mia.id))
+        running.send(ParentalEvent.OptionPicked(2))
+        running.send(ParentalEvent.OptionPicked(ParentalText.AGES.lastIndex))
+        assertEquals("Age limit changed", running.state.notice)
+        assertEquals(ParentalText.AGES.last(), accounts.subAccounts().single().maxAge)
+    }
+
+    @Test
+    fun cancellingForgetsWhatWasTyped() = runTest {
+        val running = runPresenter(presenter(), RecordingNavigator())
+        running.send(ParentalEvent.SetPinClicked)
+        running.send(ParentalEvent.PinEntered("1234"))
+        running.send(ParentalEvent.Cancelled)
+        assertEquals(null, running.state.pinPrompt)
+        running.send(ParentalEvent.PinEntered("1234")) // nothing is asked: ignored
+        assertEquals(null, running.state.notice)
+        assertEquals(listOf("Set PIN"), running.state.lines.map { it.label })
+    }
+
+    @Test
+    fun anAnswerRunsThePresenterOnceAndNothingAfterwards() = runTest {
+        var runs = 0
+        val parental = presenter()
+        val counted = object : Presenter<ParentalEvent, ParentalState> {
+            @Composable
+            override fun present(key: NavKey?, navigator: Navigator): Screen<ParentalState, ParentalEvent> {
+                runs++
+                return parental.present(key, navigator)
+            }
+        }
+        val running = runPresenter(counted, RecordingNavigator())
+        val answers = listOf(ParentalEvent.SetPinClicked, ParentalEvent.PinEntered("1234"), ParentalEvent.PinEntered("1234"), ParentalEvent.PinEntered("7"))
+        val runsPerAnswer = answers.map { event ->
+            val before = runs
+            running.send(event)
+            runs - before
+        }
+        assertEquals("PIN set", running.state.notice)
+        assertEquals(listOf(1, 1, 1, 0), runsPerAnswer) // the last one isn't asked for
+        val settled = runs
+        testScheduler.advanceTimeBy(10_000)
+        testScheduler.runCurrent()
+        assertEquals("runs on its own", settled, runs)
     }
 }

@@ -109,7 +109,8 @@ this way; so do ai, storage and the integrations.
   two streams that have to be read together; moves between states happen in one place.
 - **What belongs together is one data class, changed with `.copy(…)`** (`ParentalPresenter`'s `Progress`), and the
   screen's state is made from it. No functions inside `present` that pass state around from the side: work out
-  what's next in a private function that returns it, and set it where the event is handled. A small function for
+  what's next in a private function that returns it, and set it where the event is handled. What it returns is plain data
+  (`AnswerResult`), without lambdas. A small function for
   one button (`toggleFavorite`) is fine.
 - **State grouped into sections** (data classes like `MovieItemInfo`, `DetailsActions`,
   `DetailsSheet`), not one flat list of fields. Remove fields nothing uses.
