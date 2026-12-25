@@ -61,11 +61,13 @@ class TitleOverviewPresenter(
     private val clock: WatchClock,
 ) : Presenter<TitleOverviewEvent, TitleOverviewState> {
 
+    /** The title, and why it couldn't be loaded the last time (the one shown before stays). */
+    private data class Kept(val title: OverviewTitle? = null, val error: String? = null)
+
     @Composable
     override fun present(key: NavKey?, navigator: Navigator): Screen<TitleOverviewState, TitleOverviewEvent> {
         val itemId = (key as TitleOverview).itemId
-        var title by rememberRetained { mutableStateOf<OverviewTitle?>(null) }
-        var error by rememberRetained { mutableStateOf<String?>(null) }
+        var kept by rememberRetained { mutableStateOf(Kept()) }
         var overviewOpen by rememberRetained { mutableStateOf(false) }
         val rating = rememberAgeRating(commonSense, itemId)
         val time = rememberWatchTime(clock, navigator)
@@ -74,17 +76,14 @@ class TitleOverviewPresenter(
         // Each time it's shown: coming back from the player, where it stopped changed.
         StartedEffect(itemId) {
             when (val loaded = loadOverview(itemId)) {
-                is ApiResult.Error -> error = loaded.type.message
-                is ApiResult.Content -> {
-                    error = null
-                    title = loaded.value
-                }
+                is ApiResult.Error -> kept = kept.copy(error = loaded.type.message)
+                is ApiResult.Content -> kept = Kept(title = loaded.value)
             }
         }
 
         val eventSink = rememberEventSink<TitleOverviewEvent> { event ->
             when (event) {
-                is TitleOverviewEvent.ButtonClicked -> title?.let { shown ->
+                is TitleOverviewEvent.ButtonClicked -> kept.title?.let { shown ->
                     when (event.action) {
                         // From where it stopped, or the start; only what fits the time left.
                         DetailsAction.Play, DetailsAction.Restart -> {
@@ -96,7 +95,7 @@ class TitleOverviewPresenter(
                             val favorite = !shown.item.userData.isFavorite
                             scope.launch {
                                 library.setFavorite(shown.item.id, favorite)
-                                title = title?.withFavorite(favorite)
+                                kept = kept.copy(title = kept.title?.withFavorite(favorite))
                             }
                         }
                         DetailsAction.Trailer, DetailsAction.Watched, DetailsAction.MediaInfo -> Unit // not offered here
@@ -107,7 +106,7 @@ class TitleOverviewPresenter(
             }
         }
 
-        val shown = title
+        val (shown, error) = kept
         return Screen(
             TitleOverviewState(
                 loadingMessage = rememberLoadingMessage(phrases, Destination.Details, active.kind.boardAccent(), loading = shown == null && error == null),

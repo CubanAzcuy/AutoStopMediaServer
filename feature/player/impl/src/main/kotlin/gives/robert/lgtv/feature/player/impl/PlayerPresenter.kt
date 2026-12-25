@@ -92,13 +92,18 @@ class PlayerPresenter(
         val playing: PlaybackStream? get() = offered.getOrNull(selected)
     }
 
+    /** What the server answered: the title, why it can't play, the ways to play it and the episodes around it. */
+    private data class Kept(
+        val item: MediaItem? = null,
+        val error: String? = null,
+        val streams: Streams = Streams(),
+        val neighbours: Neighbours = Neighbours(),
+    )
+
     @Composable
     override fun present(key: NavKey?, navigator: Navigator): Screen<PlayerState, PlayerEvent> {
         val opened = key as Player
-        var item by rememberRetained { mutableStateOf<MediaItem?>(null) }
-        var error by rememberRetained { mutableStateOf<String?>(null) }
-        var streams by rememberRetained { mutableStateOf(Streams()) }
-        var neighbours by rememberRetained { mutableStateOf(Neighbours()) }
+        var kept by rememberRetained { mutableStateOf(Kept()) }
         // Changed picks being asked about: a transcode bakes in the audio and subtitles, another version is another file.
         var asking by rememberRetained { mutableStateOf<Picks?>(null) }
         // Played to the end: leaves in AFTER_END, unless the playback panel is open.
@@ -114,13 +119,16 @@ class PlayerPresenter(
 
         StartedOnceEffect {
             when (val loaded = loadPlayback(opened)) {
-                is ApiResult.Error -> error = loaded.type.message
+                is ApiResult.Error -> kept = kept.copy(error = loaded.type.message)
                 is ApiResult.Content -> {
                     tracks.start(loaded.value.picks)
-                    streams = streamsOf(loaded.value.streams)
-                    error = problemOf(loaded.value.streams)
-                    item = loaded.value.item
-                    neighbours = loadPlayback.neighbours(loaded.value.item)
+                    kept = kept.copy(
+                        item = loaded.value.item,
+                        error = problemOf(loaded.value.streams),
+                        streams = streamsOf(loaded.value.streams),
+                    )
+                    val neighbours = loadPlayback.neighbours(loaded.value.item)
+                    kept = kept.copy(neighbours = neighbours)
                 }
             }
         }
@@ -132,22 +140,21 @@ class PlayerPresenter(
             try {
                 awaitCancellation()
             } finally {
-                if (streams.playing != null) startMs = made.player.currentPosition
+                if (kept.streams.playing != null) startMs = made.player.currentPosition
                 controller = null
                 made.close()
             }
         }
         // The picked stream plays (another one switches, keeping the place).
-        SideEffect(controller, streams.playing, item) {
-            val playing = streams.playing
-            val title = item
+        SideEffect(controller, kept.streams.playing, kept.item) {
+            val playing = kept.streams.playing
+            val title = kept.item
             if (playing != null && title != null) controller?.play(playing, startMs, title.name, title.artwork.tall)
         }
         WhileSetEffect(asking) { picks ->
-            item?.let { title ->
+            kept.item?.let { title ->
                 val answer = loadPlayback.streams(title.id, picks)
-                streams = streamsOf(answer, keep = streams.playing)
-                error = problemOf(answer)
+                kept = kept.copy(streams = streamsOf(answer, keep = kept.streams.playing), error = problemOf(answer))
             }
             asking = null
         }
@@ -156,24 +163,24 @@ class PlayerPresenter(
             if (ended && !optionsOpen) {
                 delay(AFTER_END)
                 navigator.back()
-                item?.let { title -> pageAfter(title, opened) }?.let { page -> navigator.push(page) }
+                kept.item?.let { title -> pageAfter(title, opened) }?.let { page -> navigator.push(page) }
             }
         }
 
         val eventSink = rememberEventSink<PlayerEvent> { event ->
             when (event) {
-                is PlayerEvent.StreamSelected -> if (event.index in streams.offered.indices) streams = streams.copy(selected = event.index)
-                is PlayerEvent.OptionPicked -> item?.let { title ->
+                is PlayerEvent.StreamSelected -> if (event.index in kept.streams.offered.indices) kept = kept.copy(streams = kept.streams.copy(selected = event.index))
+                is PlayerEvent.OptionPicked -> kept.item?.let { title ->
                     tracks.pick(title, event.setting, event.id)
                     asking = tracks.picks
                 }
                 // Tells the server where playback is (sent in the background, even as the screen goes).
-                is PlayerEvent.Progress -> item?.let { title ->
-                    streams.playing?.let { playing -> library.reportPlayback(reportOf(title, playing, tracks.picks, event)) }
+                is PlayerEvent.Progress -> kept.item?.let { title ->
+                    kept.streams.playing?.let { playing -> library.reportPlayback(reportOf(title, playing, tracks.picks, event)) }
                 }
                 // Swaps this player for the episode's (BACK still goes to where the first one started).
                 PlayerEvent.NextEpisode, PlayerEvent.PreviousEpisode ->
-                    (if (event == PlayerEvent.NextEpisode) neighbours.next else neighbours.previous)?.let { episode ->
+                    (if (event == PlayerEvent.NextEpisode) kept.neighbours.next else kept.neighbours.previous)?.let { episode ->
                         navigator.back()
                         navigator.push(playerFor(episode, opened))
                     }
@@ -185,7 +192,7 @@ class PlayerPresenter(
                     ended = true
                 }
                 is PlayerEvent.OptionsShown -> optionsOpen = event.open
-                is PlayerEvent.ReportBadEnding -> item?.let { title ->
+                is PlayerEvent.ReportBadEnding -> kept.item?.let { title ->
                     scope.launch {
                         // Started, it's saved even if the screen goes; the email follows in the background.
                         withContext(NonCancellable) {
@@ -198,7 +205,7 @@ class PlayerPresenter(
             }
         }
 
-        val shown = item
+        val (shown, error, streams, neighbours) = kept
         val playing = streams.playing
         val player = controller?.player
         return Screen(
