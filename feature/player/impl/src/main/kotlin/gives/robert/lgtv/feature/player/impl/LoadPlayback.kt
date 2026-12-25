@@ -54,7 +54,8 @@ class LoadPlayback(private val library: LibraryRepository) {
     suspend fun streams(itemId: String, picks: Picks): ApiResult<List<PlaybackStream>> {
         val result = library.possibleStreams(itemId, picks.versionId, picks.audioId, picks.subtitleId)
         when (result) {
-            is ApiResult.Error -> Log.w(TAG, "no streams: ${result.type}")
+            // The kind of error only: its message can name the server and the request.
+            is ApiResult.Error -> Log.w(TAG, "no streams: ${result.type::class.simpleName}")
             // What the server offered (no URLs: they're long and say where the server is).
             is ApiResult.Content -> Log.i(TAG, "streams: " + result.value.joinToString { "${it.method} ${it.format} ${it.container}" })
         }
@@ -65,15 +66,14 @@ class LoadPlayback(private val library: LibraryRepository) {
     suspend fun neighbours(item: MediaItem): Neighbours = coroutineScope {
         if (item.type != ItemType.EPISODE) return@coroutineScope Neighbours()
         val next = async { library.nextEpisode(item.id).orNull("next episode") }
-        val episodes = item.seriesId?.let { seriesId -> library.episodes(seriesId).orNull("episodes") }.orEmpty()
-        val index = episodes.indexOfFirst { it.id == item.id }
-        Neighbours(previous = episodes.getOrNull(index - 1), next = next.await())
+        val previous = library.previousEpisode(item.id).orNull("previous episode")
+        Neighbours(previous = previous, next = next.await())
     }
 
     private fun <T> ApiResult<T>.orNull(what: String): T? = when (this) {
         is ApiResult.Content -> value
         is ApiResult.Error -> {
-            Log.w(TAG, "$what failed: $type")
+            Log.w(TAG, "$what failed: ${type::class.simpleName}")
             null
         }
     }

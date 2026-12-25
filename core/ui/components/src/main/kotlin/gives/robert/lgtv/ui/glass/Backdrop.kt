@@ -36,7 +36,10 @@ class Backdrop {
         val SETTLE = 200.milliseconds
     }
 
-    /** Each item's colours once worked out, so an item is only ever sampled once. */
+    /**
+     * Each picture's colours once worked out, so it's only ever sampled once. By its address, not
+     * the item's id: two servers can use the same ids.
+     */
     val cache = BackdropColorCache()
 
     /** The item in focus, or null for the default background. Watched by [watchFocus]. */
@@ -71,18 +74,18 @@ class Backdrop {
                     colors = null
                     return@collectLatest
                 }
-                colors = cache[item.id]                  // seen before: instant
-                    ?: findColors(context, item)         // first time: work it out
-                    ?: return@collectLatest              // no picture: keep what's showing
+                val url = item.imageUrl ?: return@collectLatest // no picture: keep what's showing
+                colors = cache[url]                      // seen before: instant
+                    ?: findColors(context, url)          // first time: work it out
+                    ?: return@collectLatest              // it didn't load: keep what's showing
             }
     }
 
-    /** First time for this item: a tiny copy of its picture → its 25 colours → into the cache. */
-    private suspend fun findColors(context: Context, item: FocusedItem): GlassColors? {
-        val url = item.imageUrl ?: return null
+    /** First time for this picture: a tiny copy of it → its 25 colours → into the cache. */
+    private suspend fun findColors(context: Context, url: String): GlassColors? {
         // 25 colours don't need more pixels; Glide reads its disk cache if a card already showed this URL.
         val tiny = loadRemoteBitmap(context, url, maxWidth = 96, maxHeight = 54) ?: return null
-        return tiny.sampleColors().also { cache[item.id] = it }
+        return tiny.sampleColors().also { cache[url] = it }
     }
 
 }

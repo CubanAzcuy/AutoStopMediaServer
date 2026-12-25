@@ -6,7 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -68,8 +68,11 @@ class GlassBackground internal constructor(val image: ImageBitmap) {
     }
 }
 
-/** The picture behind the glass, or null if none was provided (glass is then tint only on old Android). */
-val LocalGlassBackground = staticCompositionLocalOf<GlassBackground?> { null }
+/**
+ * The picture behind the glass, or null if none was provided (glass is then tint only on old Android).
+ * Not static: it changes as focus moves, and only what reads it should be redrawn for that.
+ */
+val LocalGlassBackground = compositionLocalOf<GlassBackground?> { null }
 
 /**
  * Colours that follow the picture behind the glass: a dark picture gets light glass, a light
@@ -105,8 +108,8 @@ class GlassColors(
     fun gridImage(): ImageBitmap = Bitmap.createBitmap(grid, 5, 5, Bitmap.Config.ARGB_8888).asImageBitmap()
 }
 
-/** The [GlassColors] for the picture on screen. Dark until a picture is provided. */
-val LocalGlassColors = staticCompositionLocalOf { GlassColors(isDark = true) }
+/** The [GlassColors] for the picture on screen. Dark until a picture is provided. Not static, as [LocalGlassBackground]. */
+val LocalGlassColors = compositionLocalOf { GlassColors(isDark = true) }
 
 /** Whether the picture behind the glass is dark. */
 @Composable

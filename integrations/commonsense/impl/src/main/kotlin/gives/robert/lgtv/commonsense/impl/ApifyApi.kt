@@ -1,5 +1,6 @@
 package gives.robert.lgtv.commonsense.impl
 
+import gives.robert.lgtv.network.ApiJson
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
@@ -13,6 +14,7 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
 
 /**
  * The Apify calls the Common Sense lookups need, typed: start the actor, read the run, read its
@@ -47,11 +49,13 @@ internal class ApifyApi(private val token: String, private val http: HttpClient)
         checked(http.get("$BASE/actor-runs/$runId") { authorized() }).body<ApifyEnvelope>().data
 
     /** What the run has found so far (the actor saves each review as it goes). */
-    suspend fun results(datasetId: String): List<CommonSenseItem> =
-        checked(http.get("$BASE/datasets/$datasetId/items") {
-            authorized()
-            parameter("clean", true)
-        }).body()
+    suspend fun results(datasetId: String): ApifyResults =
+        readItems(
+            checked(http.get("$BASE/datasets/$datasetId/items") {
+                authorized()
+                parameter("clean", true)
+            }).body<JsonArray>(),
+        )
 
     /** Stops the run: the actor doesn't always end by itself once it has everything. */
     suspend fun abort(runId: String) {
@@ -95,17 +99,28 @@ internal data class ApifyRun(val id: String, val status: String, val defaultData
     val succeeded: Boolean get() = status == "SUCCEEDED"
 }
 
+/** The rows that could be read, and how many couldn't. */
+internal data class ApifyResults(val items: List<CommonSenseItem>, val skipped: Int)
+
+/** Reads [rows] one by one, so one odd row doesn't lose the rest; a row with no title is skipped too. */
+internal fun readItems(rows: JsonArray): ApifyResults {
+    val items = rows.mapNotNull { row ->
+        runCatching { ApiJson.decodeFromJsonElement(CommonSenseItem.serializer(), row) }.getOrNull()?.takeIf { item -> item.title.isNotBlank() }
+    }
+    return ApifyResults(items, skipped = rows.size - items.size)
+}
+
 /** One review as the actor saves it. */
 @Serializable
 internal data class CommonSenseItem(
-    val title: String,
-    @SerialName("release_year") val releaseYear: Int? = null,
+    val title: String = "",
+    @SerialName("release_year") @Serializable(with = LenientIntSerializer::class) val releaseYear: Int? = null,
     @SerialName("media_type") val mediaType: String? = null,
-    @SerialName("age_recommendation") val ageRecommendation: Int? = null,
+    @SerialName("age_recommendation") @Serializable(with = LenientIntSerializer::class) val ageRecommendation: Int? = null,
     @SerialName("mpaa_esrb_rating") val officialRating: String? = null,
-    @SerialName("csm_overall_rating") val overallRating: Int? = null,
-    @SerialName("parents_say_rating") val parentsSay: Int? = null,
-    @SerialName("kids_say_rating") val kidsSay: Int? = null,
+    @SerialName("csm_overall_rating") @Serializable(with = LenientIntSerializer::class) val overallRating: Int? = null,
+    @SerialName("parents_say_rating") @Serializable(with = LenientIntSerializer::class) val parentsSay: Int? = null,
+    @SerialName("kids_say_rating") @Serializable(with = LenientIntSerializer::class) val kidsSay: Int? = null,
     @SerialName("one_line_verdict") val verdict: String? = null,
     @SerialName("csm_url") val url: String? = null,
     @SerialName("matched_query") val matchedQuery: String? = null,

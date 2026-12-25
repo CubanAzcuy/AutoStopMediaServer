@@ -45,7 +45,7 @@ class PlexServerApi(private val client: PlexClient) : ServerApi {
         } catch (_: Exception) {
             null
         }
-        ServerInfo(name = name ?: "Plex server", version = identity.version, baseUrl = base)
+        ServerInfo(name = name ?: UNNAMED_SERVER, version = identity.version, baseUrl = base)
     }
 
     /** The PIN is for the account wherever it's started; [server] only says where the session points after. */
@@ -67,13 +67,13 @@ class PlexServerApi(private val client: PlexClient) : ServerApi {
 
     override suspend fun accountServers(account: Session): ApiResult<List<AccountServer>> = client.call(PLEX_TV_BASE) {
         client.plex.createApi(accessToken = account.accessToken).resourcesApi.getResources().content
-            .filter { it.isServer }
+            .filter { it.isServer && it.clientIdentifier.isNotBlank() }
             .map { resource ->
                 AccountServer(
                     id = resource.clientIdentifier,
-                    name = resource.name,
+                    name = resource.name.ifBlank { UNNAMED_SERVER },
                     owned = resource.owned,
-                    addresses = resource.connections.bestFirst(),
+                    addresses = resource.connections.orEmpty().bestFirst(),
                     // Shared servers have their own token; owned ones take the account's.
                     accessToken = resource.accessToken ?: account.accessToken,
                 )
@@ -125,7 +125,7 @@ class PlexServerApi(private val client: PlexClient) : ServerApi {
         }
         return buildList {
             for (connection in ordered) {
-                add(connection.uri)
+                if (connection.uri.isNotBlank()) add(connection.uri)
                 if (connection.local && !connection.relay && connection.address.isNotBlank()) add("http://${connection.address}:${connection.port}")
             }
         }.distinct()
@@ -134,6 +134,9 @@ class PlexServerApi(private val client: PlexClient) : ServerApi {
     private companion object {
         /** Where the user types the sign-in code. */
         const val LINK_URL = "https://plex.tv/link"
+
+        /** For a server that doesn't give its name. */
+        const val UNNAMED_SERVER = "Plex server"
 
         /** How long one address gets to answer in connect(account, server) before the next is tried. */
         val REACH_TIMEOUT = 4.seconds

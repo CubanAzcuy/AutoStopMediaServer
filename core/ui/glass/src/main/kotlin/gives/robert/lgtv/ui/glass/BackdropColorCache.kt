@@ -1,8 +1,8 @@
 package gives.robert.lgtv.ui.glass
 
 /**
- * Each item's colours once worked out, by item id. Small (~100 bytes an item) and capped: past
- * [max] items, the one used longest ago is dropped. Safe to use from any thread.
+ * Each picture's colours once worked out, by a key that says which picture (its address). Small
+ * (~100 bytes each) and capped: past [max] pictures, the one used longest ago is dropped. Safe to use from any thread.
  */
 class BackdropColorCache(private val max: Int = 500) {
 
@@ -19,8 +19,4 @@ class BackdropColorCache(private val max: Int = 500) {
     operator fun set(id: String, colors: GlassColors) {
         map[id] = colors
     }
-
-    /** Forget everything (when the user switches: another user's items). */
-    @Synchronized
-    fun clear() = map.clear()
 }

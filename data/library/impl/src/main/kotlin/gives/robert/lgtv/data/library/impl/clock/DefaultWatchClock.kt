@@ -4,6 +4,7 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import gives.robert.lgtv.data.library.api.EndReason
+import gives.robert.lgtv.data.library.api.TimeGrace
 import gives.robert.lgtv.data.library.api.WatchClock
 import gives.robert.lgtv.data.library.api.WatchSession
 import gives.robert.lgtv.sdk.api.library.PlaybackEvent
@@ -26,6 +27,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 
 /**
@@ -45,6 +48,18 @@ class DefaultWatchClock(
     private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) : WatchClock {
 
+    /** What's been counted so far. */
+    private data class Progress(
+        /** The exact time left (the session shows it in whole minutes); null: not timed. */
+        val timeLeft: Duration?,
+        val lastPick: ComparableTimeMark,
+        val used: Duration = Duration.ZERO,
+        /** When the last report came while playing (null: not playing, or paused). */
+        val playingSince: ComparableTimeMark? = null,
+        /** A title is open in the player (playing or paused): it's let finish, and isn't idle. */
+        val inTitle: Boolean = false,
+    )
+
     companion object {
         private val CHECK_EVERY = 15.seconds
 
@@ -56,23 +71,25 @@ class DefaultWatchClock(
     private val _session = MutableStateFlow(allowance?.let(::activeWith) ?: WatchSession.Unlimited)
     override val session: StateFlow<WatchSession> = _session.asStateFlow()
 
-    private var used = Duration.ZERO
-    /** The exact time left (the session shows it in whole minutes); null: not timed. */
-    private var timeLeft: Duration? = allowance
-    private var lastPick: ComparableTimeMark = timeSource.markNow()
-    /** When the last report came while playing (null: not playing, or paused). */
-    private var playingSince: ComparableTimeMark? = null
-    /** A title is open in the player (playing or paused): it's let finish, and isn't idle. */
-    private var inTitle = false
+    /** Written from the main thread, read by [watch] on another: one value, changed with `update`. */
+    private val progress = MutableStateFlow(Progress(timeLeft = allowance, lastPick = timeSource.markNow()))
     private val checks: Job? = if (allowance != null) sessionScope.launch { watch() } else null
 
-    override fun fits(length: Duration): Boolean = timeLeft?.let { left -> TimeGrace.fits(length, left) } ?: true
+    override fun fits(length: Duration): Boolean = progress.value.timeLeft?.let { left -> TimeGrace.fits(length, left) } ?: true
 
+    /** Once the time's up, picking no longer puts off the idle sign-out. */
     override fun picked() {
-        lastPick = timeSource.markNow()
+        if (_session.value is WatchSession.Ended) return
+        progress.update { it.copy(lastPick = timeSource.markNow()) }
     }
 
     override fun nothingFits() = endWith(EndReason.NOTHING_FITS)
+
+    override fun stopped() {
+        if (allowance == null) return
+        val after = progress.updateAndGet { it.copy(inTitle = false, playingSince = null) }
+        if (after.timeLeft == Duration.ZERO) endWith(EndReason.NO_TIME_LEFT)
+    }
 
     override fun end(why: String) {
         if (allowance == null || !isCurrent()) return
@@ -84,29 +101,37 @@ class DefaultWatchClock(
     fun played(report: PlaybackReport) {
         if (allowance == null) return
         val now = timeSource.markNow()
-        val since = playingSince
-        if (since != null) {
-            val gap = now - since
-            if (gap <= LONGEST_GAP) used += gap
-            val left = (allowance - used).coerceAtLeast(Duration.ZERO)
-            timeLeft = left
-            if (_session.value is WatchSession.Active) _session.value = activeWith(left)
-        }
-        lastPick = now
-        inTitle = report.event != PlaybackEvent.STOPPED
-        playingSince = if (!inTitle || report.paused) null else now
-        if (!inTitle && timeLeft == Duration.ZERO) endWith(EndReason.NO_TIME_LEFT)
+        val after = progress.updateAndGet { before -> before.reported(report, now, allowance) }
+        val left = after.timeLeft ?: return
+        _session.update { current -> if (current is WatchSession.Active) activeWith(left) else current }
+        if (!after.inTitle && left == Duration.ZERO) endWith(EndReason.NO_TIME_LEFT)
+    }
+
+    /** Where the counting stands after [report], which came at [now]. */
+    private fun Progress.reported(report: PlaybackReport, now: ComparableTimeMark, allowance: Duration): Progress {
+        val gap = playingSince?.let { since -> now - since }
+        val total = if (gap != null && gap <= LONGEST_GAP) used + gap else used
+        val inTitle = report.event != PlaybackEvent.STOPPED
+        return copy(
+            used = total,
+            timeLeft = (allowance - total).coerceAtLeast(Duration.ZERO),
+            lastPick = now,
+            playingSince = now.takeIf { inTitle && !report.paused },
+            inTitle = inTitle,
+        )
     }
 
     private suspend fun watch() {
         while (true) {
             delay(CHECK_EVERY)
             if (!isCurrent()) return
+            val now = progress.value
             when {
-                inTitle -> Unit
-                timeLeft == Duration.ZERO -> endWith(EndReason.NO_TIME_LEFT)
-                lastPick.elapsedNow() >= WatchClock.IDLE_LIMIT ->
+                now.inTitle -> Unit
+                // Before the time check: an ended session nobody presses OK on is signed out too.
+                now.lastPick.elapsedNow() >= WatchClock.IDLE_LIMIT ->
                     end("Signed out after ${WatchClock.IDLE_LIMIT.inWholeMinutes} minutes without picking anything")
+                now.timeLeft == Duration.ZERO -> endWith(EndReason.NO_TIME_LEFT)
             }
         }
     }
@@ -114,7 +139,7 @@ class DefaultWatchClock(
     /** The time's up: the session turns Ended (once; the first reason stays). */
     private fun endWith(reason: EndReason) {
         if (allowance == null || !isCurrent()) return
-        if (_session.value is WatchSession.Active) _session.value = WatchSession.Ended(reason)
+        _session.update { current -> if (current is WatchSession.Active) WatchSession.Ended(reason) else current }
     }
 
     /** Active with [left] in whole minutes, rounded up: it reads 0 only when nothing's left. */

@@ -13,6 +13,8 @@ data class GridSearchState(
     val query: String = "",
     val results: List<MediaItem>? = null,
     val message: String? = null,
+    /** Why OK on a tile didn't play it (a sheet until OK); null otherwise. */
+    val notice: String? = null,
     /** A timed account's "Time's up": why (blocks the page until OK); null otherwise. */
     val timeUp: EndReason? = null,
 ) : UiState
@@ -22,6 +24,9 @@ sealed interface GridSearchEvent : UiEvent {
 
     /** A tile's OK. */
     data class Play(val item: MediaItem) : GridSearchEvent
+
+    /** OK on the sheet saying why a tile didn't play. */
+    data object NoticeClosed : GridSearchEvent
 
     /** OK on "Time's up": the session ends. */
     data object TimeUpOk : GridSearchEvent

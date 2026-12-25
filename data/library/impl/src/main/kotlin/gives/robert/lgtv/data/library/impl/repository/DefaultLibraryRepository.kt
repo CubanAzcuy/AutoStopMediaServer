@@ -22,6 +22,7 @@ import gives.robert.lgtv.sdk.api.library.ShelfKey
 import gives.robert.lgtv.sdk.api.library.Shelves
 import gives.robert.lgtv.storage.api.AccountItemStore
 import gives.robert.lgtv.storage.api.AccountKey
+import gives.robert.lgtv.storage.api.CatalogItem
 import gives.robert.lgtv.storage.api.StoredChoice
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +32,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /**
  * [LibraryRepository]: asks the [server] once, then runs what comes back through the same steps
@@ -39,6 +42,7 @@ import kotlinx.coroutines.sync.withLock
  * 2. [watching]: this account's resume points and watched marks;
  * 3. [trakt]: watched on Trakt shows as watched (a linked account; playing and marking go there too);
  * 4. [time]: drop what doesn't fit in the time left (after 2: what's left of a title counts).
+ * A sub account's titles also lose their links out of the app (no [outsideLinks]).
  * Favourites, picks and rewatches are this account's, on this TV ([items], as [account]). The
  * owner's full lists are saved for Common Sense ([catalogSaver]; null for a sub account).
  */
@@ -49,6 +53,8 @@ internal class DefaultLibraryRepository(
     private val watching: Watching,
     private val trakt: TraktStep,
     private val clock: DefaultWatchClock,
+    /** Whether titles keep their links to other apps (YouTube trailers): the owner's only. */
+    private val outsideLinks: Boolean,
     private val items: AccountItemStore,
     private val account: AccountKey,
     private val catalogSaver: CatalogSaver?,
@@ -65,6 +71,9 @@ internal class DefaultLibraryRepository(
 
         /** Most favourites read back for a list (each is its own request). */
         private const val MAX_FAVORITES = 60
+
+        /** Lookups of titles allowed by hand running at once. */
+        private const val LOOKUPS_AT_ONCE = 4
     }
 
     /** Playback reports go one at a time, in order. */
@@ -95,7 +104,8 @@ internal class DefaultLibraryRepository(
         is ApiResult.Error -> all
         is ApiResult.Content -> {
             catalogSaver?.save(type, all.value)
-            ApiResult.Content(shown(all.value))
+            val byHand = allowedByHand(all.value) { saved -> saved.kind == type.catalogKind() }
+            ApiResult.Content(shown(all.value.withInTitleOrder(byHand)))
         }
     }
 
@@ -104,9 +114,17 @@ internal class DefaultLibraryRepository(
 
     override suspend fun randomItems(type: LibraryType, count: Int) = server.randomItems(type, count * oversample()).shown(count)
     override suspend fun randomEpisodes(count: Int) = server.randomEpisodes(count * oversample()).shown(count)
-    override suspend fun search(query: String) = server.search(query).shown()
     override suspend fun similar(itemId: String, limit: Int) = server.similar(itemId, limit).shown()
     override suspend fun episodes(seriesId: String) = server.episodes(seriesId).shown()
+
+    override suspend fun search(query: String): ApiResult<List<MediaItem>> = when (val found = server.search(query)) {
+        is ApiResult.Error -> found
+        is ApiResult.Content -> {
+            val words = query.trim()
+            val byHand = allowedByHand(found.value) { saved -> words.isNotEmpty() && saved.title.contains(words, ignoreCase = true) }
+            ApiResult.Content(shown(found.value + byHand))
+        }
+    }
 
     override suspend fun rewatched(limit: Int): List<MediaItem> = loadAll(items.rewatched(account, limit))
 
@@ -118,7 +136,7 @@ internal class DefaultLibraryRepository(
         return when (val found = server.details(itemId)) {
             is ApiResult.Error -> found
             is ApiResult.Content -> {
-                val allowed = trakt.adjust(watching.adjust(age.keep(listOf(found.value)))).firstOrNull()
+                val allowed = seen(listOf(found.value)).firstOrNull()
                 if (allowed == null) ApiResult.Error(ApiError.NotSupported("this title at this account's age limit"))
                 else ApiResult.Content(allowed.favorite(itemId in items.favorites(account)))
             }
@@ -127,7 +145,13 @@ internal class DefaultLibraryRepository(
 
     override suspend fun nextEpisode(episodeId: String): ApiResult<MediaItem?> = when (val next = server.nextEpisode(episodeId)) {
         is ApiResult.Error -> next
-        is ApiResult.Content -> ApiResult.Content(next.value?.let { episode -> trakt.adjust(watching.adjust(age.keep(listOf(episode)))).firstOrNull() })
+        is ApiResult.Content -> ApiResult.Content(shown(listOfNotNull(next.value)).firstOrNull())
+    }
+
+    /** Age and watching, but no time rule: the player checks the time when the user asks for it. */
+    override suspend fun previousEpisode(episodeId: String): ApiResult<MediaItem?> = when (val previous = server.previousEpisode(episodeId)) {
+        is ApiResult.Error -> previous
+        is ApiResult.Content -> ApiResult.Content(seen(listOfNotNull(previous.value)).firstOrNull())
     }
 
     /** Bonus videos aren't rated, so an age-limited account gets none. */
@@ -180,7 +204,13 @@ internal class DefaultLibraryRepository(
     // ── The steps ──────────────────────────────────────────────────────────────────────────────
 
     /** [titles] as this account sees them: allowed for its age, with its own watching (and Trakt's), fitting its time. */
-    private suspend fun shown(titles: List<MediaItem>): List<MediaItem> = time.keep(trakt.adjust(watching.adjust(age.keep(titles))))
+    private suspend fun shown(titles: List<MediaItem>): List<MediaItem> = time.keep(seen(titles))
+
+    /** Every step but the time one: what may be opened, whether or not it fits now. */
+    private suspend fun seen(titles: List<MediaItem>): List<MediaItem> {
+        val seen = trakt.adjust(watching.adjust(age.keep(titles)))
+        return if (outsideLinks) seen else seen.map { title -> title.copy(remoteTrailers = emptyList()) }
+    }
 
     private suspend fun ApiResult<List<MediaItem>>.shown(count: Int = Int.MAX_VALUE): ApiResult<List<MediaItem>> = when (this) {
         is ApiResult.Error -> this
@@ -191,6 +221,24 @@ internal class DefaultLibraryRepository(
     private suspend fun loadAll(ids: List<String>): List<MediaItem> = coroutineScope {
         val found = ids.map { id -> async { server.details(id) } }.awaitAll()
         shown(found.mapNotNull { result -> (result as? ApiResult.Content)?.value })
+    }
+
+    /**
+     * The titles allowed by hand above the server's ceiling that [matches] and aren't in [listed]
+     * (the server leaves them out of its lists), each asked for by id, which the ceiling doesn't limit.
+     * Nothing is asked when there are none.
+     */
+    private suspend fun allowedByHand(listed: List<MediaItem>, matches: (CatalogItem) -> Boolean): List<MediaItem> {
+        val allowed = age.allowedAboveCeiling().filter(matches)
+        if (allowed.isEmpty()) return emptyList()
+        val listedIds = listed.mapTo(HashSet()) { title -> title.id }
+        val lookups = Semaphore(LOOKUPS_AT_ONCE)
+        return coroutineScope {
+            allowed.filter { saved -> saved.itemId !in listedIds }
+                .map { saved -> async { lookups.withPermit { server.details(saved.itemId) } } }
+                .awaitAll()
+                .mapNotNull { result -> (result as? ApiResult.Content)?.value }
+        }
     }
 
     private fun oversample(): Int = if (age.limits || time.limits) OVERSAMPLE else 1

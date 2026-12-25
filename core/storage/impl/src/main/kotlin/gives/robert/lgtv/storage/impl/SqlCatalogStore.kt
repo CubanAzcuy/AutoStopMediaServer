@@ -58,7 +58,7 @@ class SqlCatalogStore(
             val now = clock.now().toEpochMilliseconds()
             database.transaction {
                 found.forEach { (itemId, review) ->
-                    commonSense.upsertReview(review.toRow(now))
+                    saveReview(review.toRow(now))
                     commonSense.link(baseUrl, itemId, review.url, now)
                 }
                 notFound.forEach { itemId -> commonSense.link(baseUrl, itemId, null, now) }
@@ -121,6 +121,28 @@ class SqlCatalogStore(
 
     override fun observeCommonSense(baseUrl: String, itemId: String): Flow<CommonSenseReview?> =
         commonSense.selectForItem(baseUrl, itemId).asFlow().mapToOneOrNull(io).map { row -> row?.toReview() }
+
+    private fun saveReview(review: Common_sense_review) = commonSense.upsertReview(
+        url = review.url,
+        title = review.title,
+        year = review.year,
+        media_type = review.media_type,
+        age_recommendation = review.age_recommendation,
+        official_rating = review.official_rating,
+        overall_rating = review.overall_rating,
+        parents_say = review.parents_say,
+        kids_say = review.kids_say,
+        verdict = review.verdict,
+        positive_messages = review.positive_messages,
+        positive_role_models = review.positive_role_models,
+        diverse_representations = review.diverse_representations,
+        violence = review.violence,
+        sex = review.sex,
+        language = review.language,
+        consumerism = review.consumerism,
+        drinking_drugs_smoking = review.drinking_drugs_smoking,
+        fetched_at = review.fetched_at,
+    )
 
     private fun CatalogKind.code(): String = when (this) {
         CatalogKind.MOVIE -> "movie"

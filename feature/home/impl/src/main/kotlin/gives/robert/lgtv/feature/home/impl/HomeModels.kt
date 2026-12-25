@@ -22,6 +22,8 @@ data class HomeState(
     /** The grid look's Home: one grid of posters, shortest first; null for every other look. Its Search button opens the grid's own search. */
     val grid: List<GridTitle>? = null,
     val error: String? = null,
+    /** Why OK on a title didn't play it (a sheet until OK); null otherwise. */
+    val notice: String? = null,
     /** A timed account's "Time's up": why (blocks the page until OK); null otherwise. */
     val timeUp: EndReason? = null,
 ) : UiState
@@ -33,6 +35,9 @@ data class GridTitle(val item: MediaItem, val available: Boolean)
 sealed interface HomeEvent : SharedEvents {
     /** The grid's Search button. */
     data object SearchClicked : HomeEvent
+
+    /** OK on the sheet saying why a title didn't play. */
+    data object NoticeClosed : HomeEvent
 
     /** OK on "Time's up": the session ends. */
     data object TimeUpOk : HomeEvent

@@ -26,6 +26,9 @@ import java.util.concurrent.TimeUnit
  * A client derived with `okHttp.newBuilder()` (other timeouts, its own certificate checks) still
  * shares the pool and threads. Code built outside the graph (Plex's client, Seerr, Trakt) takes
  * them as constructor parameters.
+ *
+ * Every request to the signed-in server that doesn't say who it's from gets [ServerAuth]'s
+ * headers (pictures).
  */
 @ContributesTo(AppScope::class)
 interface NetworkProviders {
@@ -43,7 +46,8 @@ interface NetworkProviders {
 
     @Provides
     @SingleIn(AppScope::class)
-    fun okHttp(): OkHttpClient = OkHttpClient.Builder()
+    fun okHttp(serverAuth: ServerAuth): OkHttpClient = OkHttpClient.Builder()
+        .addNetworkInterceptor(ServerAuthInterceptor(serverAuth))
         .connectionPool(ConnectionPool(MAX_IDLE_CONNECTIONS, KEEP_ALIVE_MINUTES, TimeUnit.MINUTES))
         .dispatcher(Dispatcher().apply { maxRequestsPerHost = MAX_REQUESTS_PER_HOST })
         .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)

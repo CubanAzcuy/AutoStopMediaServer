@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -46,6 +48,8 @@ import gives.robert.lgtv.ui.glass.PinSheet
 import gives.robert.lgtv.ui.glass.palette
 import gives.robert.lgtv.ui.message
 import gives.robert.lgtv.ui.playback.ChoiceLine
+import gives.robert.lgtv.ui.requestWhenReady
+import gives.robert.lgtv.ui.showItem
 
 private val LineWidth = 520.dp
 
@@ -136,7 +140,8 @@ private fun OptionSheet(picker: OptionPicker, eventSink: (ParentalEvent) -> Unit
         Text(picker.title, style = MaterialTheme.typography.headlineSmall, color = LocalGlassColors.current.onGlass)
         Spacer(Modifier.height(16.dp))
         val focusIndex = picker.selected ?: 0
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val listState = rememberLazyListState()
+        LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             itemsIndexed(picker.options, key = { index, _ -> index }, contentType = { _, _ -> "option" }) { index, option ->
                 ChoiceLine(
                     name = null,
@@ -148,6 +153,10 @@ private fun OptionSheet(picker: OptionPicker, eventSink: (ParentalEvent) -> Unit
                 )
             }
         }
-        SideEffect(Unit) { runCatching { focus.requestFocus() } }
+        // For each list of choices: the current one may be further down than the sheet shows.
+        LaunchedEffect(picker.title, picker.options.size) {
+            listState.showItem(focusIndex)
+            focus.requestWhenReady()
+        }
     }
 }

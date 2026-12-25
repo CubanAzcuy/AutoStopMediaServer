@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -19,6 +21,8 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import gives.robert.lgtv.ui.badge.VhsSpine
 import gives.robert.lgtv.ui.glass.showsInBackdrop
+import gives.robert.lgtv.ui.requestWhenReady
+import gives.robert.lgtv.ui.showItem
 
 // A wall of VHS tapes, spine out: every item the same size, row after row, A–Z as given.
 
@@ -45,26 +49,49 @@ fun VhsGrid(
 ) {
     // Read once here, not in every spine (a lazy item shouldn't look up composition locals).
     val context = LocalContext.current.applicationContext
+    val shown = remember(items) { items.oncePerTitle() }
+    val spot = rememberShelfSpot()
+    // The tape to go back to, read once, as the wall comes on screen.
+    val returnId = remember { spot.openedId }
+    LaunchedEffect(Unit) {
+        val index = shown.indexOfFirst { item -> item.mediaItem.id == returnId }
+        if (index >= 0) {
+            state.showItem(index)
+            spot.requester.requestWhenReady()
+            spot.requester.requestFocus() // past focusRestorer, see rememberReturnCard
+            spot.openedId = null
+        }
+    }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(SpineWidth),
-        modifier = modifier,
+        // No restorer: after a letter jump, moving back in goes to what's showing, not the last tape.
+        modifier = modifier.shelfFocus(spot, restores = false),
         state = state,
         contentPadding = PaddingValues(start = SideGap, end = RailGap, top = 16.dp, bottom = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(SpineGap),
         verticalArrangement = Arrangement.spacedBy(ShelfGap),
     ) {
-        items(items.size, key = { items[it].mediaItem.id }, contentType = { "spine" }) { index ->
-            VhsCard(items[index], context)
+        items(shown.size, key = { shown[it].mediaItem.id }, contentType = { "spine" }) { index ->
+            val item = shown[index]
+            VhsCard(
+                item,
+                context,
+                Modifier.cardFocus(spot, item.mediaItem.id, index, isReturn = item.mediaItem.id == returnId),
+                onClick = {
+                    spot.openedId = item.mediaItem.id
+                    item.onclick()
+                },
+            )
         }
     }
 }
 
 /** One tape: its spine (title art, poster window, badges), focusable like a card. */
 @Composable
-fun VhsCard(item: InteractiveMediaItem, context: Context, modifier: Modifier = Modifier) {
+fun VhsCard(item: InteractiveMediaItem, context: Context, modifier: Modifier = Modifier, onClick: () -> Unit = item.onclick) {
     val media = item.mediaItem
     Surface(
-        onClick = item.onclick,
+        onClick = onClick,
         modifier = modifier.showsInBackdrop(media.id, media.artwork.wide),
         shape = ClickableSurfaceDefaults.shape(SpineShape),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),

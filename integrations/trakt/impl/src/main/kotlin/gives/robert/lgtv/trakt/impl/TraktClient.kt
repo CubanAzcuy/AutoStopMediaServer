@@ -9,11 +9,12 @@ import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
-import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
@@ -32,6 +33,9 @@ class TraktClient(
 
     companion object {
         private const val BASE = "https://api.trakt.tv"
+
+        /** Said when a list comes in pages. */
+        private const val PAGE_COUNT_HEADER = "X-Pagination-Page-Count"
     }
 
     override val configured: Boolean = clientId.isNotBlank()
@@ -62,23 +66,21 @@ class TraktClient(
             jsonHeaders()
             setBody(DeviceTokenRequest(code.deviceCode, clientId, secret))
         }
-        when (response.status) {
-            HttpStatusCode.OK -> response.body<TokenResponse>().toTokens()
-            HttpStatusCode.BadRequest -> null // pending
-            HttpStatusCode.TooManyRequests -> null // polling too fast; keep waiting
-            HttpStatusCode.NotFound -> throw TraktException("Invalid device code")
-            HttpStatusCode.Conflict -> throw TraktException("Code already used")
-            HttpStatusCode.Gone -> throw TraktException("Code expired, start sign-in again")
-            HttpStatusCode.Forbidden -> throw TraktException("Access denied by user")
-            else -> throw TraktException("Trakt returned ${response.status.value} while polling")
+        when (val poll = devicePollOf(response.status.value)) {
+            DevicePoll.Approved -> response.body<TokenResponse>().toTokens()
+            DevicePoll.Pending -> null
+            DevicePoll.SlowDown -> throw TraktSlowDownException()
+            is DevicePoll.Failed -> throw TraktException(poll.message)
         }
     }
 
     override suspend fun refresh(refreshToken: String): TraktTokens = call {
-        checked(http.post("$BASE/oauth/token") {
+        val response = http.post("$BASE/oauth/token") {
             jsonHeaders()
             setBody(RefreshRequest(refreshToken, clientId, secret))
-        }).body<TokenResponse>().toTokens()
+        }
+        if (!response.status.isSuccess() && isRevokedGrant(response.status.value, response.bodyAsText())) throw TraktRevokedException()
+        checked(response).body<TokenResponse>().toTokens()
     }
 
     override suspend fun username(accessToken: String): String = call {
@@ -110,8 +112,8 @@ class TraktClient(
     }
 
     override suspend fun watched(accessToken: String): TraktWatched = call {
-        val movies: List<WatchedMovieJson> = checked(http.get("$BASE/sync/watched/movies") { authed(accessToken) }).body()
-        val shows: List<WatchedShowJson> = checked(http.get("$BASE/sync/watched/shows") { authed(accessToken) }).body()
+        val movies = allPages<WatchedMovieJson>("$BASE/sync/watched/movies", accessToken)
+        val shows = allPages<WatchedShowJson>("$BASE/sync/watched/shows", accessToken)
         TraktWatched(
             movies = movies.map { watched -> watched.movie.ids.toIds() },
             episodes = shows.flatMap { watched ->
@@ -122,6 +124,19 @@ class TraktClient(
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────────────────────
+
+    /** The whole list at [url]: the first answer, and the other pages when it says there are more. */
+    private suspend inline fun <reified T> allPages(url: String, accessToken: String): List<T> {
+        val first = checked(http.get(url) { authed(accessToken) })
+        val items = first.body<List<T>>().toMutableList()
+        for (page in 2..pageCountOf(first.headers[PAGE_COUNT_HEADER])) {
+            items += checked(http.get(url) {
+                authed(accessToken)
+                parameter("page", page)
+            }).body<List<T>>()
+        }
+        return items
+    }
 
     private fun HttpRequestBuilder.jsonHeaders() {
         contentType(ContentType.Application.Json)

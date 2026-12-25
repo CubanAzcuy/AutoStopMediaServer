@@ -7,6 +7,9 @@ import gives.robert.lgtv.sdk.api.library.MediaItem
  * saved with who reported it, the title (an episode with its show's name), and where it was.
  */
 interface EndingReports {
-    /** Reports [item]'s ending, seen at [positionMs]. */
-    suspend fun report(item: MediaItem, positionMs: Long)
+    /**
+     * Reports [item]'s ending, seen at [positionMs], then runs [onSaved]. Saved in the session's
+     * scope, not the screen's: asked, it finishes even if the screen goes.
+     */
+    fun report(item: MediaItem, positionMs: Long, onSaved: () -> Unit)
 }

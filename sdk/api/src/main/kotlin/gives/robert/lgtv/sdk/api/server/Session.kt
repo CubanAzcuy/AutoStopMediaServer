@@ -11,7 +11,7 @@ data class Session(val baseUrl: String, val accessToken: String, val user: UserP
 }
 
 /**
- * Where the session-bound APIs (UserApi, LibraryApi) get their session: read on every call, so
- * they always use the current one.
+ * Where a session-bound API (LibraryApi) gets its session: read on every call, so
+ * it always uses the current one.
  */
 typealias SessionProvider = () -> Session

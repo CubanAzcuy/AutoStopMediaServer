@@ -8,11 +8,13 @@ import gives.robert.lgtv.sdk.session.AccountSession
 import gives.robert.lgtv.sdk.session.PrimaryAccountOwner
 import gives.robert.lgtv.sdk.session.SessionScope
 import gives.robert.lgtv.sdk.session.SubAccountLook
+import gives.robert.lgtv.storage.api.AccountKey
 import gives.robert.lgtv.storage.api.AccountLockStore
 import gives.robert.lgtv.storage.api.StoredPin
 import gives.robert.lgtv.storage.api.StoredSubAccount
 import java.util.UUID
 import kotlin.time.Clock
+import kotlin.time.Duration
 
 /** [SubAccountRepository] for the signed-in session's owner; PINs hashed with [PinHasher]. */
 @ContributesBinding(SessionScope::class)
@@ -20,6 +22,8 @@ import kotlin.time.Clock
 class DefaultSubAccountRepository(
     private val active: AccountSession,
     private val locks: AccountLockStore,
+    /** The owner's PIN is guessed against the same count here as at sign-in. */
+    private val pinAttempts: PinAttempts,
     private val clock: Clock = Clock.System,
 ) : SubAccountRepository {
 
@@ -38,8 +42,10 @@ class DefaultSubAccountRepository(
 
     override suspend fun checkPin(pin: String): Boolean {
         val saved = locks.pin(baseUrl, ownerId) ?: return true
-        return PinHasher.matches(pin, saved.salt, saved.hash)
+        return pinAttempts.attempt(AccountKey(baseUrl, ownerId)) { PinHasher.matches(pin, saved.salt, saved.hash) } == PinAttempt.Right
     }
+
+    override fun pinLockedFor(): Duration? = pinAttempts.lockedFor(AccountKey(baseUrl, ownerId))
 
     override suspend fun setPin(pin: String) {
         locks.savePin(baseUrl, ownerId, hashed(pin))

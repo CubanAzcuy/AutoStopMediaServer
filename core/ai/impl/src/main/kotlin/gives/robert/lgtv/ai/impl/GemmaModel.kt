@@ -2,6 +2,8 @@ package gives.robert.lgtv.ai.impl
 
 import android.app.ActivityManager
 import android.app.Application
+import android.content.ComponentCallbacks2
+import android.content.res.Configuration
 import android.os.Process
 import android.util.Log
 import dev.zacsweers.metro.AppScope
@@ -16,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +29,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.io.File
 import java.util.concurrent.Executors
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.measureTimedValue
 import kotlin.time.measureTime
 
@@ -55,6 +59,9 @@ class GemmaModel(application: Application, okHttp: OkHttpClient) : RankedLanguag
 
         /** Tokens read per step while reading the prompt: small, so its memory peak stays low. */
         private const val BATCH_TOKENS = 128
+
+        /** A loaded model is freed after this long without a question: it takes a lot of memory. */
+        private val IDLE_UNLOAD = 2.minutes
     }
 
     /** The model this box uses (see [modelFor]). */
@@ -67,7 +74,7 @@ class GemmaModel(application: Application, okHttp: OkHttpClient) : RankedLanguag
     private val spec = model
     /** After the cloud: slower and knows less, but works offline once downloaded. */
     override val priority: Int = 10
-    override val canAnswer: Boolean get() = downloader.downloaded(spec) != null
+    override val canAnswer: Boolean get() = !nativeMissing && downloader.downloaded(spec) != null
     override val displayName: String = model.displayName
     override val downloadBytes: Long = model.sizeBytes
     private val downloader = ModelDownloader(
@@ -103,6 +110,32 @@ class GemmaModel(application: Application, okHttp: OkHttpClient) : RankedLanguag
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var downloading: Job? = null
 
+    /** Frees the model [IDLE_UNLOAD] after the last answer. Guarded by [lock]. */
+    private var idleUnload: Job? = null
+
+    /** The native library wouldn't load: there's no model on this box. */
+    @Volatile
+    private var nativeMissing = false
+
+    /** Frees the model too when the system runs short of memory (or the app leaves the screen). */
+    private val memoryCallbacks = object : ComponentCallbacks2 {
+        override fun onTrimMemory(level: Int) {
+            @Suppress("DEPRECATION")
+            if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) scope.launch { unload() }
+        }
+
+        override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+        @Deprecated("Deprecated in Java")
+        override fun onLowMemory() {
+            scope.launch { unload() }
+        }
+    }
+
+    init {
+        application.registerComponentCallbacks(memoryCallbacks)
+    }
+
     override fun startDownload() {
         if (downloader.downloaded(spec) != null || downloading?.isActive == true) return
         downloading = scope.launch { download() }
@@ -111,17 +144,22 @@ class GemmaModel(application: Application, okHttp: OkHttpClient) : RankedLanguag
     private suspend fun download() {
         _status.value = ModelStatus.Downloading(0f)
         _status.value = try {
-            // Only whole percents: every chunk would be thousands of updates (and redraws) per download.
-            var shownPercent = 0
-            downloader.download(spec) { fraction ->
-                val percent = (fraction * 100).toInt()
-                if (percent != shownPercent) {
-                    shownPercent = percent
-                    _status.value = ModelStatus.Downloading(percent / 100f)
+            val shortOfSpace = downloader.shortOfSpace(spec)
+            if (shortOfSpace != null) {
+                ModelStatus.Failed(shortOfSpace)
+            } else {
+                // Only whole percents: every chunk would be thousands of updates (and redraws) per download.
+                var shownPercent = 0
+                downloader.download(spec) { fraction ->
+                    val percent = (fraction * 100).toInt()
+                    if (percent != shownPercent) {
+                        shownPercent = percent
+                        _status.value = ModelStatus.Downloading(percent / 100f)
+                    }
                 }
+                Log.i(TAG, "downloaded ${spec.fileName}")
+                ModelStatus.Downloaded
             }
-            Log.i(TAG, "downloaded ${spec.fileName}")
-            ModelStatus.Downloaded
         } catch (exception: Exception) {
             Log.w(TAG, "download failed", exception)
             ModelStatus.Failed("download failed: ${exception.message}")
@@ -129,13 +167,24 @@ class GemmaModel(application: Application, okHttp: OkHttpClient) : RankedLanguag
     }
 
     override suspend fun answer(instruction: String, maxTokens: Int, temperature: Float): String? = lock.withLock {
-        withContext(modelThread) {
-            val loaded = loadIfNeeded() ?: return@withContext null
-            val (answer, took) = measureTimedValue {
-                LlamaBridge.nativeGenerate(loaded, gemmaPrompt(instruction), maxTokens, temperature).decodeToString().trim()
+        idleUnload?.cancel()
+        try {
+            withContext(modelThread) {
+                val loaded = loadIfNeeded() ?: return@withContext null
+                val (answer, took) = measureTimedValue {
+                    val prompt = gemmaPrompt(instruction).toByteArray(Charsets.UTF_8)
+                    LlamaBridge.nativeGenerate(loaded, prompt, maxTokens, temperature).decodeToString().trim()
+                }
+                // The length only: the answer says what was asked about.
+                Log.i(TAG, "answered ${answer.length} characters in $took")
+                // Nothing (a prompt too long, a failure) is no answer.
+                answer.ifEmpty { null }
             }
-            Log.i(TAG, "answered in $took: $answer")
-            answer
+        } finally {
+            idleUnload = scope.launch {
+                delay(IDLE_UNLOAD)
+                unload()
+            }
         }
     }
 
@@ -152,7 +201,14 @@ class GemmaModel(application: Application, okHttp: OkHttpClient) : RankedLanguag
         if (handle != 0L) return handle
         val file = downloader.downloaded(spec) ?: return null
         val threads = (Runtime.getRuntime().availableProcessors() - CORES_LEFT_FREE).coerceIn(1, MAX_THREADS)
-        val took = measureTime { handle = LlamaBridge.nativeLoad(file.absolutePath, CONTEXT_TOKENS, BATCH_TOKENS, threads) }
+        val took = try {
+            measureTime { handle = LlamaBridge.nativeLoad(file.absolutePath, CONTEXT_TOKENS, BATCH_TOKENS, threads) }
+        } catch (missing: LinkageError) {
+            Log.e(TAG, "the native library didn't load", missing)
+            nativeMissing = true
+            _status.value = ModelStatus.Failed("the model can't run on this box")
+            return null
+        }
         Log.i(TAG, "loaded ${spec.displayName} in $took (handle ${handle != 0L})")
         _status.value = if (handle != 0L) ModelStatus.Ready else ModelStatus.Failed("the model wouldn't load")
         return handle.takeIf { it != 0L }

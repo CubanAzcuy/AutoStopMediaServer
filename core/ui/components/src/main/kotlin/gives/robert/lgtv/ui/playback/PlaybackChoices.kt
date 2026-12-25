@@ -13,7 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -39,6 +39,8 @@ import gives.robert.lgtv.ui.R
 import gives.robert.lgtv.ui.TvPreviewSurface
 import gives.robert.lgtv.ui.glass.GlassSheet
 import gives.robert.lgtv.ui.glass.LocalGlassColors
+import gives.robert.lgtv.ui.requestWhenReady
+import gives.robert.lgtv.ui.showItem
 
 /** The things a viewer can pick before playing. The screen localizes the names. */
 enum class PlaybackSetting { Version, Audio, Subtitles }
@@ -173,8 +175,10 @@ fun PlaybackOptionsSheet(
 @Composable
 private fun OptionList(choice: PlaybackChoice, onPicked: (String?) -> Unit) {
     val pickedFocus = remember { FocusRequester() }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        items(choice.options, key = { it.id ?: "\u0000off" }, contentType = { "option" }) { option ->
+    val listState = rememberLazyListState()
+    val pickedIndex = choice.options.indexOfFirst { option -> option.id == choice.selectedId }.coerceAtLeast(0)
+    LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        itemsIndexed(choice.options, key = { _, option -> option.id ?: "\u0000off" }, contentType = { _, _ -> "option" }) { index, option ->
             val picked = option.id == choice.selectedId
             ChoiceLine(
                 name = null,
@@ -183,14 +187,14 @@ private fun OptionList(choice: PlaybackChoice, onPicked: (String?) -> Unit) {
                 detail = option.detail,
                 picked = picked,
                 onClick = { onPicked(option.id) },
-                modifier = if (picked) Modifier.focusRequester(pickedFocus) else Modifier,
+                modifier = if (index == pickedIndex) Modifier.focusRequester(pickedFocus) else Modifier,
             )
         }
     }
-    // After a frame: the options are lazy items, composed while the list lays out, before they're placed.
-    LaunchedEffect(Unit) {
-        withFrameNanos { }
-        runCatching { pickedFocus.requestFocus() }
+    // The picked one may be further down than the list shows: scroll to it, then focus it.
+    LaunchedEffect(choice.selectedId) {
+        listState.showItem(pickedIndex)
+        pickedFocus.requestWhenReady()
     }
 }
 

@@ -37,3 +37,5 @@ target_link_libraries(gemma_bridge PRIVATE llama android log)
 # Stripped when linked: unstripped it was 59 MB in the APK (the app's packaging didn't strip it),
 # about 6 MB stripped. Crash stacks still name our JNI functions (they're exported).
 target_link_options(gemma_bridge PRIVATE -Wl,--strip-all)
+# Loadable on devices with 16 KB memory pages (llama and ggml are static, so they're in this library).
+target_link_options(gemma_bridge PRIVATE "-Wl,-z,max-page-size=16384")

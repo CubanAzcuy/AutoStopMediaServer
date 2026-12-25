@@ -15,9 +15,12 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import gives.robert.lgtv.ai.api.LanguageModel
 import gives.robert.lgtv.ai.api.ModelStatus
+import gives.robert.lgtv.data.library.api.WatchClock
 import gives.robert.lgtv.feature.main.api.SharedEvents
+import gives.robert.lgtv.feature.main.api.rememberWatchTime
 import gives.robert.lgtv.feature.moviedetails.api.MovieDetails
 import gives.robert.lgtv.feature.player.api.Player
+import gives.robert.lgtv.feature.search.impl.refusalOf
 import gives.robert.lgtv.navigation.Navigator
 import gives.robert.lgtv.presenter.Presenter
 import gives.robert.lgtv.presenter.Screen
@@ -49,6 +52,8 @@ class SearchPresenter(
     private val query: SearchQuery,
     private val model: LanguageModel,
     private val findTitles: FindTitles,
+    /** A timed sub account's time: only what fits can play. */
+    private val clock: WatchClock,
 ) : Presenter<SharedEvents, SearchState> {
 
     companion object {
@@ -65,6 +70,12 @@ class SearchPresenter(
         // The last press of search taken, so coming back to the tab doesn't take it again.
         var lastPress by rememberRetained { mutableIntStateOf(0) }
         val modelStatus by model.status.collectAsStateWithLifecycle()
+        val watchTime = rememberWatchTime(clock, navigator)
+        // Why OK on a card didn't play it.
+        var notice by remember { mutableStateOf<String?>(null) }
+        // The player's been asked for and the tab hasn't been back since: another OK doesn't open a second one.
+        var playerAsked by remember { mutableStateOf(false) }
+        StartedEffect { playerAsked = false }
 
         StartedEffect {
             query.text.debounce(TYPING_PAUSE_MS).collect { text ->
@@ -94,8 +105,22 @@ class SearchPresenter(
 
         val eventSink = rememberEventSink<SharedEvents> { event ->
             when (event) {
-                is SharedEvents.MediaSelected -> navigator.push(destinationOf(event.media))
-                is SearchEvent -> Unit
+                is SharedEvents.MediaSelected -> {
+                    val destination = destinationOf(event.media)
+                    when {
+                        destination !is Player -> navigator.push(destination)
+                        !playerAsked -> {
+                            notice = clock.refusalOf(event.media)
+                            if (notice == null) {
+                                playerAsked = true
+                                navigator.push(destination)
+                            }
+                        }
+                        else -> Unit
+                    }
+                }
+                SearchEvent.NoticeClosed -> notice = null
+                SearchEvent.TimeUpOk -> watchTime.confirmTimeUp()
             }
         }
 
@@ -106,6 +131,8 @@ class SearchPresenter(
                 error = (phase as? SearchPhase.Failed)?.message,
                 results = remember(found) { found?.let(::resultsOf) },
                 modelNote = modelNoteOf(modelStatus),
+                notice = notice,
+                timeUp = watchTime.timeUp,
             ),
             eventSink,
         )

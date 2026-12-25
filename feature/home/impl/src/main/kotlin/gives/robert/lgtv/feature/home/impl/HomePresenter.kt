@@ -37,6 +37,7 @@ import gives.robert.lgtv.ui.loading.Destination
 import gives.robert.lgtv.ui.loading.LoadingPhrases
 import gives.robert.lgtv.ui.message
 import gives.robert.lgtv.ui.rememberLoadingMessage
+import gives.robert.lgtv.ui.shelf.lengthLeft
 import kotlinx.coroutines.CoroutineScope
 
 // Session-scoped: made from the signed-in user's graph, so it can inject the LibraryRepository.
@@ -56,6 +57,11 @@ class HomePresenter(
     override fun present(key: NavKey?, navigator: Navigator): Screen<HomeState, SharedEvents> {
         var feed by rememberRetained { mutableStateOf<HomeFeed?>(null) }
         var error by rememberRetained { mutableStateOf<String?>(null) }
+        // Why OK on a title didn't play it.
+        var notice by remember { mutableStateOf<String?>(null) }
+        // The player's been asked for and Home hasn't been back since: another OK doesn't open a second one.
+        var playerAsked by remember { mutableStateOf(false) }
+        StartedEffect { playerAsked = false }
         val watchTime = rememberWatchTime(clock, navigator)
 
         // The grid (what was watched is swapped) and a timed account (what fits has changed) load
@@ -63,7 +69,8 @@ class HomePresenter(
         val everyTime = active.isGrid || watchTime.timed
         HomeEffect(everyTime) {
             when (val loaded = loadHomeFeed(feed)) {
-                is ApiResult.Error -> error = loaded.type.message
+                // A failed reload leaves what's on screen.
+                is ApiResult.Error -> if (feed == null) error = loaded.type.message
                 is ApiResult.Content -> {
                     feed = loaded.value
                     error = null
@@ -75,7 +82,20 @@ class HomePresenter(
 
         val eventSink = rememberEventSink<SharedEvents> { event ->
             when (event) {
-                is SharedEvents.MediaSelected -> navigator.push(destinationOf(event.media))
+                is SharedEvents.MediaSelected -> {
+                    val destination = destinationOf(event.media)
+                    when {
+                        destination !is Player -> navigator.push(destination)
+                        // A faded poster says why instead of playing.
+                        !clock.fitsNow(event.media) -> notice = cantPlayNote(event.media)
+                        !playerAsked -> {
+                            playerAsked = true
+                            navigator.push(destination)
+                        }
+                        else -> Unit
+                    }
+                }
+                HomeEvent.NoticeClosed -> notice = null
                 HomeEvent.SearchClicked -> navigator.push(GridSearch)
                 HomeEvent.TimeUpOk -> watchTime.confirmTimeUp()
             }
@@ -94,6 +114,7 @@ class HomePresenter(
                     (shown as? HomeFeed.Grid)?.items?.map { item -> GridTitle(item, available = clock.fitsNow(item)) }
                 },
                 error = error,
+                notice = notice,
                 timeUp = watchTime.timeUp,
             ),
             eventSink,
@@ -117,6 +138,10 @@ class HomePresenter(
         media.type == ItemType.MOVIE || media.type == ItemType.SERIES -> MovieDetails(media.id)
         else -> playerFor(media)
     }
+
+    /** Why [item] can't play in the time left. */
+    private fun cantPlayNote(item: MediaItem): String =
+        if (item.lengthLeft() == null) "Length unknown: can't play on a timed account" else "Not enough time left for this one"
 
     /** [item] in the player, from where it stopped, with the account's picks. */
     private fun playerFor(item: MediaItem) =

@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import gives.robert.lgtv.ui.requestWhenReady
 
 /**
  * A text field for use inside a glass container (a panel, card or side panel). It doesn't blur
@@ -103,6 +104,8 @@ fun GlassTextField(
     val keyboard = LocalSoftwareKeyboardController.current
     var focused by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
+    // The keyboard's action key: focus goes back to the field once it can take it again.
+    var returnFocus by remember { mutableStateOf(false) }
 
     val focusManager = LocalFocusManager.current
 
@@ -114,6 +117,10 @@ fun GlassTextField(
             runCatching { inner.requestFocus() }
             withFrameNanos { }
             keyboard?.show()
+        } else if (returnFocus) {
+            // Only now: while editing, the field's own focus target is off, so asking at once failed.
+            outer.requestWhenReady()
+            returnFocus = false
         }
     }
 
@@ -200,9 +207,9 @@ fun GlassTextField(
                     visualTransformation = visualTransformation,
                     keyboardOptions = keyboardOptions,
                     keyboardActions = KeyboardActions(onAny = {
+                        returnFocus = true
                         editing = false
                         keyboard?.hide()
-                        runCatching { outer.requestFocus() }
                         onImeAction()
                     }),
                     modifier = Modifier

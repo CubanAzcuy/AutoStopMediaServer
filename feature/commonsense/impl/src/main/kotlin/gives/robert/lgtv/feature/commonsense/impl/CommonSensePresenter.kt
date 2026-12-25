@@ -13,19 +13,23 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import gives.robert.lgtv.commonsense.api.CommonSenseRatings
 import gives.robert.lgtv.commonsense.api.CommonSenseSync
+import gives.robert.lgtv.commonsense.api.PageLookup
 import gives.robert.lgtv.commonsense.api.RatedTitle
 import gives.robert.lgtv.commonsense.api.RatingState
 import gives.robert.lgtv.commonsense.api.SyncProgress
 import gives.robert.lgtv.commonsense.api.commonSenseReviewUrl
-import gives.robert.lgtv.commonsense.api.isCommonSenseReviewUrl
+import gives.robert.lgtv.commonsense.api.normalizedReviewUrl
 import gives.robert.lgtv.navigation.Navigator
 import gives.robert.lgtv.presenter.Presenter
 import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.presenter.StartedEffect
+import gives.robert.lgtv.presenter.WhileSetEffect
 import gives.robert.lgtv.presenter.rememberEventSink
 import gives.robert.lgtv.presenter.rememberRetained
 import gives.robert.lgtv.presenter.rememberRetainedScope
 import gives.robert.lgtv.sdk.api.library.officialRatingAge
+import gives.robert.lgtv.sdk.session.AccountSession
+import gives.robert.lgtv.sdk.session.PrimaryAccountOwner
 import gives.robert.lgtv.sdk.session.SessionScope
 import gives.robert.lgtv.ui.shelf.letterIndexOf
 import java.text.Normalizer
@@ -38,6 +42,7 @@ import kotlinx.coroutines.launch
  *   that wasn't found, or was matched to the wrong review;
  * - an age of your own, when you disagree (it wins over Common Sense and the rating), or going
  *   back to theirs.
+ * All of it is the owner's: for a sub account, what would change a rating does nothing.
  */
 @ContributesIntoMap(SessionScope::class, binding = binding<Presenter<*, *>>())
 @ClassKey(CommonSensePresenter::class)
@@ -45,6 +50,7 @@ import kotlinx.coroutines.launch
 class CommonSensePresenter(
     private val sync: CommonSenseSync,
     private val ratings: CommonSenseRatings,
+    private val active: AccountSession,
 ) : Presenter<CommonSenseEvent, CommonSenseState> {
 
     /** Which sheet is open for [itemId]. */
@@ -55,6 +61,12 @@ class CommonSensePresenter(
         data class Address(override val itemId: String, val address: String, val notice: String? = null) : Sheet
         data class Age(override val itemId: String) : Sheet
     }
+
+    /** A page linked by hand that's being read; [seenReading]: its work has been seen going, so how it ends is this one's. */
+    private data class PendingPage(val itemId: String, val seenReading: Boolean = false)
+
+    /** After news of a page being read: what's still [pending], and what to say ([notice]; null: nothing new). */
+    private data class PageNews(val pending: PendingPage?, val notice: String? = null)
 
     companion object {
         /** The ages that can be set by hand. */
@@ -72,12 +84,24 @@ class CommonSensePresenter(
         var kind by rememberRetained { mutableStateOf(TitleKind.All) }
         var sheet by rememberRetained { mutableStateOf<Sheet?>(null) }
         var notice by rememberRetained { mutableStateOf<String?>(null) }
+        var pendingPage by rememberRetained { mutableStateOf<PendingPage?>(null) }
         val progress by sync.progress.collectAsStateWithLifecycle()
         val scope = rememberRetainedScope()
 
         StartedEffect { ratings.library().collect { rated -> titles = rated } }
 
+        WhileSetEffect(pendingPage?.itemId) { itemId ->
+            sync.pageLookup(itemId).collect { lookup ->
+                pendingPage?.let { pending ->
+                    val news = newsOf(pending, lookup)
+                    news.notice?.let { said -> notice = said }
+                    pendingPage = news.pending
+                }
+            }
+        }
+
         val eventSink = rememberEventSink<CommonSenseEvent> { event ->
+            if (active !is PrimaryAccountOwner && changesRatings(event)) return@rememberEventSink
             when (event) {
                 CommonSenseEvent.SyncClicked -> sync.start()
                 is CommonSenseEvent.QueryChanged -> query = event.query
@@ -101,9 +125,10 @@ class CommonSensePresenter(
                 is CommonSenseEvent.AddressChanged -> (sheet as? Sheet.Address)?.let { open -> sheet = open.copy(address = event.address, notice = null) }
                 // A review address is read in the background; anything else says what's wanted.
                 CommonSenseEvent.LookUpClicked -> (sheet as? Sheet.Address)?.let { open ->
-                    val address = open.address.trim()
-                    if (isCommonSenseReviewUrl(address)) {
+                    val address = normalizedReviewUrl(open.address)
+                    if (address != null) {
                         sync.linkPage(open.itemId, address)
+                        pendingPage = PendingPage(open.itemId)
                         sheet = null
                         notice = "Looking up ${titles.titleOf(open.itemId)?.title ?: "it"}'s review: it updates here when it's read"
                     } else {
@@ -134,6 +159,20 @@ class CommonSensePresenter(
             ),
             eventSink,
         )
+    }
+
+    /** Whether [event] starts a lookup or sets an age. */
+    private fun changesRatings(event: CommonSenseEvent): Boolean = when (event) {
+        CommonSenseEvent.SyncClicked, CommonSenseEvent.LookUpClicked, CommonSenseEvent.ClearAgeClicked, is CommonSenseEvent.AgePicked -> true
+        else -> false
+    }
+
+    /** A failure or success from before this lookup was seen reading is an older one's: ignored. */
+    private fun newsOf(pending: PendingPage, lookup: PageLookup): PageNews = when {
+        lookup == PageLookup.Reading -> PageNews(pending.copy(seenReading = true))
+        !pending.seenReading -> PageNews(pending)
+        lookup is PageLookup.Failed -> PageNews(pending = null, notice = "Couldn't read that page: ${lookup.reason}")
+        else -> PageNews(pending = null)
     }
 
     private fun List<RatedTitle>?.titleOf(itemId: String): RatedTitle? = this?.firstOrNull { title -> title.itemId == itemId }

@@ -19,10 +19,12 @@ private const val SUBTITLE = 3
 
 /**
  * One Plex Media (a file / edition) → [MediaVersion]. The version id is the media id; track ids are
- * Plex stream ids (what playback's audioStreamID / subtitleStreamID take).
+ * Plex stream ids (what playback's audioStreamID / subtitleStreamID take). A multi-part file
+ * (CD1, CD2) plays its first part only, so its tracks are that part's. [fileUrl] makes a stream's
+ * key (a separate subtitle file's download path) into a full URL.
  */
-internal fun PlexMedia.toMediaVersion(): MediaVersion {
-    val streams = part.flatMap { it.stream }
+internal fun PlexMedia.toMediaVersion(fileUrl: (String) -> String): MediaVersion {
+    val streams = part.firstOrNull()?.stream.orEmpty()
     // Lists (on deck, recently added, a library page) send each Media without its streams: then
     // the video is made from the Media's own size, so resolution still shows (HDR needs streams,
     // so it reads as SDR until `details`).
@@ -35,7 +37,7 @@ internal fun PlexMedia.toMediaVersion(): MediaVersion {
         bitrateBps = bitrate?.let { it * 1000L },
         video = video,
         audio = streams.filter { it.streamType == AUDIO }.map { it.toAudioTrack() },
-        subtitles = streams.filter { it.streamType == SUBTITLE }.map { it.toSubtitleTrack() },
+        subtitles = streams.filter { it.streamType == SUBTITLE }.map { it.toSubtitleTrack(fileUrl) },
     )
 }
 
@@ -96,7 +98,7 @@ private fun PlexStream.toAudioTrack(): AudioTrack {
     )
 }
 
-private fun PlexStream.toSubtitleTrack() = SubtitleTrack(
+private fun PlexStream.toSubtitleTrack(fileUrl: (String) -> String) = SubtitleTrack(
     id = id.toString(),
     language = languageCode ?: language,
     title = title?.takeIf { it.isNotBlank() } ?: extendedDisplayTitle ?: displayTitle,
@@ -104,6 +106,8 @@ private fun PlexStream.toSubtitleTrack() = SubtitleTrack(
     isDefault = default,
     isForced = forced,
     isExternal = key != null,
+    // Plex sends the file as it is. No token in the URL: it goes as a header.
+    url = key?.takeIf { codec?.lowercase() in SubtitleTrack.TEXT_CODECS }?.let(fileUrl),
 )
 
 /** A video track from the Media alone (no stream): its size, or its resolution label ("4k", "1080"). */

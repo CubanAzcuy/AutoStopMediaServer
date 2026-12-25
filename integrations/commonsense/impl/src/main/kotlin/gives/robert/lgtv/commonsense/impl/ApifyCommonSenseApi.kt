@@ -65,7 +65,10 @@ class ApifyCommonSenseApi(http: HttpClient) : CommonSenseApi {
     override suspend fun check(lookup: CommonSenseLookup): LookupProgress {
         // Status first: results read after it has ended are complete.
         val run = apify.run(lookup.id)
-        val matches = apify.results(lookup.resultsId).mapNotNull { item -> item.toMatch() }
+        val results = apify.results(lookup.resultsId)
+        // The count only: the rows are what was asked about.
+        if (results.skipped > 0) Log.w(TAG, "run ${lookup.id}: ${results.skipped} rows couldn't be read")
+        val matches = results.items.mapNotNull { item -> item.toMatch() }
         val state = when {
             run.isRunning -> LookupState.Running
             run.succeeded -> LookupState.Finished

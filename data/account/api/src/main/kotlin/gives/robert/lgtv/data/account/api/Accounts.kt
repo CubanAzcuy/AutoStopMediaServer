@@ -24,16 +24,39 @@ data class UserAccount(val user: SavedUser, val hasPin: Boolean, val subAccounts
 data class ServerAccounts(val server: SavedServer, val users: List<UserAccount>)
 
 /** How a sign-in went. */
-enum class SignInResult {
-    SignedIn,
+sealed interface SignInResult {
+    data object SignedIn : SignInResult
 
     /** The account has a PIN and none was given: ask for it. */
-    PinNeeded,
+    data object PinNeeded : SignInResult
 
-    WrongPin,
+    data object WrongPin : SignInResult
+
+    /** Too many wrong PINs in a row: this account takes no PIN, right or wrong, for [wait]. */
+    data class LockedOut(val wait: Duration) : SignInResult
 
     /** A timed sub account, PIN right: ask how long, then sign in with it. */
-    TimeNeeded,
+    data object TimeNeeded : SignInResult
+
+    /** A user with no PIN, on a TV with child profiles: ask for a parent's PIN, then sign in with it. */
+    data object ParentPinNeeded : SignInResult
+}
+
+/**
+ * Whether what only a parent may do can go on. Once any saved user has a sub account, this TV has
+ * child profiles, and a parent's PIN is the PIN of any saved user who has sub accounts.
+ */
+sealed interface ParentPinCheck {
+    /** It's a parent's PIN, or this TV has no child profiles and none is needed. */
+    data object Passed : ParentPinCheck
+
+    /** This TV has child profiles and no PIN was given. */
+    data object Needed : ParentPinCheck
+
+    data object Wrong : ParentPinCheck
+
+    /** Too many wrong PINs in a row: none is taken for [wait]. */
+    data class LockedOut(val wait: Duration) : ParentPinCheck
 }
 
 /**
@@ -47,9 +70,17 @@ interface AccountRepository {
     /**
      * Signs in as [user] on [server], or as their [subAccount], with the saved token (the server
      * isn't asked). A user with a PIN, and every sub account, needs the right [pin]; a timed sub
-     * account also needs the time it may watch for ([allowance]).
+     * account also needs the time it may watch for ([allowance]). While this TV has child profiles,
+     * a user with no PIN needs a parent's [pin] ([SignInResult.ParentPinNeeded]).
      */
     suspend fun signIn(server: SavedServer, user: SavedUser, subAccount: SubAccount?, pin: String?, allowance: Duration? = null): SignInResult
+
+    /**
+     * Checks [pin] as a parent's, before something a child mustn't do (adding a server, or signing
+     * in as [signingInAs], who has no PIN). Wrong tries are counted and locked out like any PIN's:
+     * against [signingInAs] when given.
+     */
+    suspend fun checkParentPin(pin: String?, signingInAs: SavedUser? = null): ParentPinCheck
 }
 
 /**
@@ -62,8 +93,11 @@ interface SubAccountRepository {
 
     suspend fun hasPin(): Boolean
 
-    /** Whether [pin] is the owner's (true when they have none). */
+    /** Whether [pin] is the owner's (true when they have none). False while [pinLockedFor] says to wait. */
     suspend fun checkPin(pin: String): Boolean
+
+    /** How long the owner's PIN isn't taken, after too many wrong tries; null: it's taken now. */
+    fun pinLockedFor(): Duration?
 
     /** Sets or changes the owner's PIN (4 digits). */
     suspend fun setPin(pin: String)

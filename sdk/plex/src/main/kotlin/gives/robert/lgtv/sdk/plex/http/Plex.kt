@@ -14,7 +14,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.URLBuilder
 import io.ktor.http.encodedPath
 
-/** plex.tv endpoints (sign-in, Home users). Server endpoints use the base URL passed to createApi. */
+/** plex.tv endpoints (sign-in, the account). Server endpoints use the base URL passed to createApi. */
 const val PLEX_TV_BASE = "https://plex.tv"
 
 /** Identifies this app to Plex, like Jellyfin's ClientInfo / DeviceInfo. */

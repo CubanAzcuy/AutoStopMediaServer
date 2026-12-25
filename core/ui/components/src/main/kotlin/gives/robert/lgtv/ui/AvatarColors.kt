@@ -1,7 +1,6 @@
 package gives.robert.lgtv.ui
 
 import androidx.compose.ui.graphics.Color
-import kotlin.math.absoluteValue
 
 /** Muted colours that read well behind white text on the glass. */
 private val AvatarColors = listOf(
@@ -14,4 +13,4 @@ private val AvatarColors = listOf(
 )
 
 /** The colour behind a user's initial when they have no picture: the same user always gets the same one. */
-fun avatarColorFor(userId: String): Color = AvatarColors[userId.hashCode().absoluteValue % AvatarColors.size]
+fun avatarColorFor(userId: String): Color = AvatarColors[userId.hashCode().mod(AvatarColors.size)]

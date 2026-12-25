@@ -25,10 +25,13 @@ internal class LocalWatching(
 ) : Watching {
 
     companion object {
-        /** Watched this far through (of its length), it's watched, and counts as a watch. */
-        private const val FINISHED_FRACTION = 0.8
+        /** Watched this far through (of its length), it's watched, and counts as a watch (as Jellyfin does). */
+        private const val FINISHED_FRACTION = 0.9
 
-        /** Stopped before this, it doesn't count as started. */
+        /**
+         * Stopped before this, it doesn't count as started: nothing is saved, so an older resume
+         * point stays (a quick look, or "Start over" left at once, doesn't lose your place).
+         */
         private const val STARTED_MS = 30_000L
 
         /** Titles in Continue watching. */

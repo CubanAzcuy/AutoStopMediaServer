@@ -86,3 +86,6 @@ SELECT age FROM item_own_age WHERE base_url = ? AND item_id = ?;
 
 clearOwnAge:
 DELETE FROM item_own_age WHERE base_url = ? AND item_id = ?;
+
+deleteOwnAgesOnServer:
+DELETE FROM item_own_age WHERE base_url = ?;

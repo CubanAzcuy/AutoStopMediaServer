@@ -25,10 +25,15 @@ class LoadOverview(private val library: LibraryRepository) {
         }
     }
 
-    /** The one part-way through, else the first not watched (specials last), else the first. */
+    /**
+     * The one part-way through, else the first not watched after the last one watched, else the
+     * first not watched at all, else the first. Specials come last.
+     */
     private suspend fun nextEpisodeOf(seriesId: String): MediaItem? {
         val episodes = library.episodes(seriesId).contentOrNull().orEmpty().sortedBy { episode -> if (episode.seasonNumber == 0) 1 else 0 }
+        val lastWatched = episodes.indexOfLast { episode -> episode.userData.played && episode.seasonNumber != 0 }
         return episodes.firstOrNull { it.userData.resumePosition != null }
+            ?: episodes.drop(lastWatched + 1).firstOrNull { !it.userData.played && it.seasonNumber != 0 }
             ?: episodes.firstOrNull { !it.userData.played }
             ?: episodes.firstOrNull()
     }

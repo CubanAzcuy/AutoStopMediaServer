@@ -32,6 +32,13 @@ class TitleGuessTest {
     }
 
     @Test
+    fun talkAroundTheListIsntATitle() {
+        val answer = "Sure, here are some guesses.\n**1. Con Air (1997)**\nI think it is the one with the plane\nThat description sounds a lot like a prison film.\n* Here (2024)"
+        assertEquals(listOf(TitleGuess("Con Air", 1997), TitleGuess("Here", 2024)), parseTitleGuesses(answer))
+        assertNull(parseTitleGuess("Okay."))
+    }
+
+    @Test
     fun atMostFiveGuesses() {
         val answer = (1..8).joinToString("\n") { number -> "Film $number (200$number)" }
         assertEquals(MAX_GUESSES, parseTitleGuesses(answer).size)

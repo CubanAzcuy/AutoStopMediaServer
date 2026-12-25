@@ -30,6 +30,7 @@ import gives.robert.lgtv.sdk.session.look
 import gives.robert.lgtv.storage.api.AccountKey
 import gives.robert.lgtv.trakt.api.TraktAccounts
 import gives.robert.lgtv.trakt.api.TraktLink
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
@@ -40,8 +41,9 @@ import kotlinx.coroutines.launch
  * The signed-in owner's PIN and sub accounts. Each change is a few steps (one sheet at a time);
  * signed in already, so the owner's PIN is only asked for to change it:
  * - Set PIN: type it, type it again. Change PIN: the current one first.
- * - Add sub account (needs a PIN): a name, its PIN twice, its look, its time limit, then its age limit.
- * - A sub account's line: change its look, its time limit or its age limit.
+ * - Add sub account (without a PIN of their own, the owner sets one first): a name, its PIN twice, its look, its time limit, then its age limit.
+ * - A sub account's line: change its look, its time limit or its age limit, or remove it (asked twice).
+ * Sub accounts saved with no owner PIN: the screen starts by asking for one.
  * A forgotten PIN: remove the server and add it again (that clears its PINs and sub accounts).
  */
 @ContributesIntoMap(SessionScope::class, binding = binding<Presenter<*, *>>())
@@ -64,6 +66,8 @@ class ParentalPresenter(
         val step: Step? = null,
         /** After a wrong PIN, or two that didn't match. */
         val wrong: Boolean = false,
+        /** After too many wrong PINs: how long none is taken. */
+        val lockedFor: Duration? = null,
         val notice: String? = null,
         /** The sub account whose Trakt is being linked (its code panel shows). */
         val traktLinking: String? = null,
@@ -71,11 +75,17 @@ class ParentalPresenter(
 
     /** What came of a typed PIN or a picked option. */
     private sealed interface AnswerResult {
-        data class AskNext(val step: Step, val wrong: Boolean = false) : AnswerResult
+        data class AskNext(val step: Step, val wrong: Boolean = false, val lockedFor: Duration? = null) : AnswerResult
 
         /** It's saved; [notice] says so ("PIN set"). */
         data class Done(val notice: String) : AnswerResult
+
+        /** The owner's first PIN is saved; the new sub account's [step] follows. */
+        data class PinSetThenAsk(val step: Step) : AnswerResult
         data class ChangeTrakt(val subAccountId: String) : AnswerResult
+
+        /** Thought better of it: nothing changes. */
+        data object Cancelled : AnswerResult
         data object Ignored : AnswerResult
     }
 
@@ -89,7 +99,9 @@ class ParentalPresenter(
 
         StartedEffect {
             val saved = readSaved()
-            progress = progress.copy(saved = saved)
+            val pinMissing = !saved.hasPin && saved.subAccounts.isNotEmpty()
+            val step = if (pinMissing && progress.step == null) Step.NewPin(PinReason.HAS_SUB_ACCOUNTS) else progress.step
+            progress = progress.copy(saved = saved, step = step)
         }
         // Linked: the code panel's done.
         SideEffect(traktLinks, traktLinking) {
@@ -99,8 +111,9 @@ class ParentalPresenter(
         val eventSink = rememberEventSink<ParentalEvent> { event ->
             when (event) {
                 ParentalEvent.SetPinClicked ->
-                    progress = progress.copy(step = if (progress.saved?.hasPin == true) Step.CurrentPin else Step.NewPin, wrong = false)
-                ParentalEvent.AddSubAccountClicked -> progress = progress.copy(step = Step.SubName(""), wrong = false)
+                    progress = progress.copy(step = if (progress.saved?.hasPin == true) Step.CurrentPin else Step.NewPin(), wrong = false)
+                ParentalEvent.AddSubAccountClicked ->
+                    progress = progress.copy(step = if (progress.saved?.hasPin == true) Step.SubName("") else Step.NewPin(PinReason.ADDING_SUB_ACCOUNT), wrong = false)
                 is ParentalEvent.SubAccountClicked -> progress = progress.copy(step = Step.Change(event.subAccountId), wrong = false)
                 is ParentalEvent.NameChanged -> if (progress.step is Step.SubName) progress = progress.copy(step = Step.SubName(event.name))
                 ParentalEvent.NameDone -> {
@@ -114,10 +127,14 @@ class ParentalPresenter(
                         else -> AnswerResult.Ignored
                     }
                     when (result) {
-                        is AnswerResult.AskNext -> progress = progress.copy(step = result.step, wrong = result.wrong)
+                        is AnswerResult.AskNext -> progress = progress.copy(step = result.step, wrong = result.wrong, lockedFor = result.lockedFor)
                         is AnswerResult.Done -> {
                             val saved = readSaved()
                             progress = progress.copy(saved = saved, step = null, wrong = false, notice = result.notice)
+                        }
+                        is AnswerResult.PinSetThenAsk -> {
+                            val saved = readSaved()
+                            progress = progress.copy(saved = saved, step = result.step, wrong = false, lockedFor = null)
                         }
                         // Links the sub account (its code panel shows), or unlinks it.
                         is AnswerResult.ChangeTrakt -> {
@@ -136,6 +153,7 @@ class ParentalPresenter(
                                 TraktLink.Unavailable -> progress = progress.copy(notice = TraktText.rowDetail(TraktLink.Unavailable))
                             }
                         }
+                        AnswerResult.Cancelled -> progress = progress.copy(step = null, wrong = false)
                         AnswerResult.Ignored -> Unit
                     }
                 }
@@ -158,7 +176,7 @@ class ParentalPresenter(
                 loading = progress.saved == null,
                 userName = active.displayName,
                 lines = linesOf(hasPin, subAccounts),
-                pinPrompt = ParentalText.pinPromptFor(step, progress.wrong),
+                pinPrompt = ParentalText.pinPromptFor(step, progress.wrong, progress.lockedFor),
                 newName = (step as? Step.SubName)?.name,
                 picker = ParentalText.pickerFor(step, subAccounts, traktLinks),
                 notice = progress.notice,
@@ -172,13 +190,16 @@ class ParentalPresenter(
 
     /** Saves once the last step is answered. */
     private suspend fun answerPin(step: Step?, pin: String): AnswerResult = when (step) {
-        Step.CurrentPin -> if (accounts.checkPin(pin)) AnswerResult.AskNext(Step.NewPin) else AnswerResult.AskNext(Step.CurrentPin, wrong = true)
-        Step.NewPin -> AnswerResult.AskNext(Step.ConfirmPin(pin))
+        Step.CurrentPin ->
+            if (accounts.checkPin(pin)) AnswerResult.AskNext(Step.NewPin())
+            else AnswerResult.AskNext(Step.CurrentPin, wrong = true, lockedFor = accounts.pinLockedFor())
+        is Step.NewPin -> AnswerResult.AskNext(Step.ConfirmPin(pin, step.reason))
         is Step.ConfirmPin ->
-            if (pin != step.first) AnswerResult.AskNext(Step.NewPin, wrong = true)
+            if (pin != step.first) AnswerResult.AskNext(Step.NewPin(step.reason), wrong = true)
             else {
                 accounts.setPin(pin)
-                AnswerResult.Done("PIN set")
+                if (step.reason == PinReason.ADDING_SUB_ACCOUNT) AnswerResult.PinSetThenAsk(Step.SubName(""))
+                else AnswerResult.Done("PIN set")
             }
         is Step.SubPin -> AnswerResult.AskNext(Step.SubConfirmPin(step.name, pin))
         is Step.SubConfirmPin ->
@@ -187,43 +208,60 @@ class ParentalPresenter(
         else -> AnswerResult.Ignored
     }
 
-    /** Saves once the last step is answered. */
+    /** Saves once the last step is answered. An index that isn't one of the step's options is ignored. */
     private suspend fun answerOption(step: Step?, index: Int): AnswerResult = when (step) {
-        is Step.SubLook -> AnswerResult.AskNext(Step.SubTimed(step.name, step.pin, SubAccountLook.entries[index]))
+        is Step.SubLook -> SubAccountLook.entries.getOrNull(index)
+            ?.let { look -> AnswerResult.AskNext(Step.SubTimed(step.name, step.pin, look)) }
+            ?: AnswerResult.Ignored
         is Step.SubTimed -> AnswerResult.AskNext(Step.SubAge(step.name, step.pin, step.look, timed = index == 1))
-        is Step.SubAge -> {
-            accounts.addSubAccount(step.name, step.pin, ParentalText.AGES[index], step.look, step.timed)
-            AnswerResult.Done("${step.name}'s account added: pick it on the Accounts screen")
-        }
+        is Step.SubAge ->
+            if (index !in ParentalText.AGES.indices) AnswerResult.Ignored
+            else {
+                accounts.addSubAccount(step.name, step.pin, ParentalText.AGES[index], step.look, step.timed)
+                AnswerResult.Done("${step.name}'s account added: pick it on the Accounts screen")
+            }
         is Step.Change -> when (index) {
             0 -> AnswerResult.AskNext(Step.ChangeLook(step.subAccountId))
             1 -> AnswerResult.AskNext(Step.ChangeTimed(step.subAccountId))
             2 -> AnswerResult.AskNext(Step.ChangeAge(step.subAccountId))
-            else -> AnswerResult.ChangeTrakt(step.subAccountId)
+            3 -> AnswerResult.ChangeTrakt(step.subAccountId)
+            4 -> AnswerResult.AskNext(Step.ConfirmRemove(step.subAccountId))
+            else -> AnswerResult.Ignored
         }
-        is Step.ChangeLook -> {
-            accounts.setLook(step.subAccountId, SubAccountLook.entries[index])
-            AnswerResult.Done("Look changed")
-        }
+        is Step.ChangeLook -> SubAccountLook.entries.getOrNull(index)
+            ?.let { look ->
+                accounts.setLook(step.subAccountId, look)
+                AnswerResult.Done("Look changed")
+            }
+            ?: AnswerResult.Ignored
         is Step.ChangeTimed -> {
             accounts.setTimed(step.subAccountId, timed = index == 1)
             AnswerResult.Done(if (index == 1) "Time limit on: a time is asked at sign-in" else "Time limit off")
         }
-        is Step.ChangeAge -> {
-            accounts.setMaxAge(step.subAccountId, ParentalText.AGES[index])
-            AnswerResult.Done("Age limit changed")
+        is Step.ChangeAge ->
+            if (index !in ParentalText.AGES.indices) AnswerResult.Ignored
+            else {
+                accounts.setMaxAge(step.subAccountId, ParentalText.AGES[index])
+                AnswerResult.Done("Age limit changed")
+            }
+        is Step.ConfirmRemove -> when (index) {
+            0 -> AnswerResult.Cancelled
+            1 -> {
+                accounts.remove(step.subAccountId)
+                AnswerResult.Done("Account removed")
+            }
+            else -> AnswerResult.Ignored
         }
         else -> AnswerResult.Ignored
     }
 
-    /** The PIN; then, once there is one, each sub account and Add sub account. */
+    /** The PIN, each sub account and Add sub account. */
     private fun linesOf(hasPin: Boolean, subAccounts: List<SubAccount>): List<ParentalLine> {
         val pinLine = ParentalLine(
             label = if (hasPin) "Change PIN" else "Set PIN",
             detail = if (hasPin) "Asked before signing in as ${active.displayName}" else "4 digits, asked before signing in as ${active.displayName}. Needed for sub accounts",
             onOk = ParentalEvent.SetPinClicked,
         )
-        if (!hasPin) return listOf(pinLine)
         return listOf(pinLine) +
             subAccounts.map { account -> ParentalLine(account.name, "${ParentalText.summary(account)} · OK to change", ParentalEvent.SubAccountClicked(account.id)) } +
             ParentalLine("Add sub account", "Its own PIN, a look, a time limit if you like, and an age limit", ParentalEvent.AddSubAccountClicked)

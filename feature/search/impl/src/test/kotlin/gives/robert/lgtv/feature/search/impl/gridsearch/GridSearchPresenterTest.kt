@@ -9,6 +9,7 @@ import gives.robert.lgtv.navigation.RecordingNavigator
 import gives.robert.lgtv.navigation.RecordingNavigator.Call.GoTo
 import gives.robert.lgtv.sdk.api.ApiResult
 import gives.robert.lgtv.sdk.api.library.ItemType
+import gives.robert.lgtv.sdk.api.library.LibraryApi
 import gives.robert.lgtv.sdk.api.library.MediaItem
 import gives.robert.lgtv.testing.FakeLibraryApi
 import gives.robert.lgtv.testing.FakeLibraryRepository
@@ -84,6 +85,35 @@ class GridSearchPresenterTest {
 
         running.send(GridSearchEvent.Play(dune))
         assertEquals(listOf(RecordingNavigator.Call.Back, RecordingNavigator.Call.Push(Player("m1", null, null, null, startMs = 0))), navigator.calls)
+    }
+
+    @Test
+    fun whatNoLongerFitsSaysSoAndDoesntPlay() = runTest {
+        val navigator = RecordingNavigator()
+        val clock = FakeWatchClock(left = 5.minutes)
+        val running = runPresenter(GridSearchPresenter(SearchPlayableTitles(FakeLibraryRepository(), clock, TestDispatchers()), clock), navigator)
+
+        running.send(GridSearchEvent.Play(dune))
+
+        assertEquals("Not enough time left for this one", running.state.notice)
+        assertEquals(emptyList<RecordingNavigator.Call>(), navigator.calls)
+    }
+
+    @Test
+    fun onlyTheFirstShowsGiveTheirEpisodes() = runTest {
+        val shows = (1..8).map { number -> MediaItem("s$number", "Show $number", 2020, ItemType.SERIES, libraryId = null) }
+        val asked = mutableListOf<String>()
+        val library = object : LibraryApi by FakeLibraryApi(search = ApiResult.Content(shows)) {
+            override suspend fun episodes(seriesId: String): ApiResult<List<MediaItem>> {
+                asked += seriesId
+                return ApiResult.Content(listOf(MediaItem("e-$seriesId", "Pilot", 2020, ItemType.EPISODE, libraryId = null, runtime = 22.minutes)))
+            }
+        }
+
+        val found = SearchPlayableTitles(FakeLibraryRepository(library), FakeWatchClock(), TestDispatchers())("show")
+
+        assertEquals(listOf("s1", "s2", "s3", "s4", "s5"), asked)
+        assertEquals(listOf("e-s1", "e-s2", "e-s3", "e-s4", "e-s5"), (found as ApiResult.Content).value.map { item -> item.id })
     }
 
     @Test

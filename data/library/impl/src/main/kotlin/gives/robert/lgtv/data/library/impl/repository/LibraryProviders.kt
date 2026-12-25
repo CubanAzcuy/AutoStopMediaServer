@@ -7,6 +7,7 @@ import gives.robert.lgtv.coroutines.AppDispatchers
 import gives.robert.lgtv.data.library.api.LibraryRepository
 import gives.robert.lgtv.data.library.impl.clock.DefaultWatchClock
 import gives.robert.lgtv.data.library.impl.rules.AgeRule
+import gives.robert.lgtv.data.library.impl.rules.SavedCatalog
 import gives.robert.lgtv.data.library.impl.rules.TimeRule
 import gives.robert.lgtv.data.library.impl.watching.LocalWatching
 import gives.robert.lgtv.data.library.impl.watching.ServerWatching
@@ -60,14 +61,17 @@ interface LibraryProviders {
         // The ages and lengths come from the owner's saved library (a sub account's is its parent's).
         val owner = LibraryOwner(active.baseUrl, active.user?.id.orEmpty())
         val account = AccountKey(active.baseUrl, active.accountId)
+        val saved = SavedCatalog(catalog, owner, sessionScope, dispatchers.io)
         return DefaultLibraryRepository(
             server = server,
-            age = AgeRule(catalog, owner, ageLimit),
-            time = TimeRule(clock, catalog, owner),
+            age = AgeRule(saved, ageLimit),
+            time = TimeRule(clock, saved),
             // A sub account signs in as its parent: its watching is its own, on this TV.
             watching = if (active is SubAccountSession) LocalWatching(items, account) else ServerWatching(server),
             trakt = TraktStep(trakt, account, server),
             clock = clock,
+            // Links out of the app would slip past every limit: only the owner gets them.
+            outsideLinks = active !is SubAccountSession,
             items = items,
             account = account,
             catalogSaver = CatalogSaver(catalog, owner).takeIf { active is PrimaryAccountOwner && active.user != null },

@@ -13,6 +13,11 @@ import gives.robert.lgtv.trakt.api.ScrobbleAction
 import gives.robert.lgtv.trakt.api.TraktIds
 import gives.robert.lgtv.trakt.api.TraktMedia
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /**
  * Trakt, for [account] (nothing happens unless it's linked):
@@ -20,14 +25,19 @@ import java.util.concurrent.ConcurrentHashMap
  * - [report]: playing scrobbles (start, pause, stop), only when that changes;
  * - [setPlayed]: marking watched or not goes to Trakt's history too.
  * Trakt knows titles by their TMDB / IMDb / TVDB ids; an episode by its show's and its numbers,
- * so a show's ids are looked up once ([server]) and kept.
+ * so a show's ids are looked up ([server]) and, once the server has answered, kept.
  */
 internal class TraktStep(
     private val trakt: TraktSync,
     private val account: AccountKey,
     private val server: LibraryApi,
 ) {
-    /** A show's ids by its id (none: the server has no match). */
+    companion object {
+        /** Show lookups running at once. */
+        private const val LOOKUPS_AT_ONCE = 4
+    }
+
+    /** A show's ids by its id (empty: the server has no match). A failed lookup isn't kept. */
     private val showIds = ConcurrentHashMap<String, TraktIds>()
 
     /** What a played title is on Trakt, by its id (a report only says the id). */
@@ -40,8 +50,9 @@ internal class TraktStep(
         if (titles.none { title -> title.type == ItemType.MOVIE || title.type == ItemType.EPISODE }) return titles
         val watched = trakt.watched(account)
         if (watched.isEmpty) return titles
+        val shows = showsOf(titles.filter { title -> !title.userData.played })
         return titles.map { title ->
-            val media = mediaOf(title)
+            val media = mediaOf(title, shows)
             if (media != null && !title.userData.played && watched.has(media)) title.copy(userData = title.userData.copy(played = true)) else title
         }
     }
@@ -56,7 +67,7 @@ internal class TraktStep(
         if (report.event == PlaybackEvent.PROGRESS && lastAction[report.itemId] == action) return
         lastAction[report.itemId] = action
         if (action == ScrobbleAction.STOP) lastAction.remove(report.itemId)
-        val media = playing[report.itemId] ?: server.details(report.itemId).contentOrNull()?.let { title -> mediaOf(title) } ?: return
+        val media = playing[report.itemId] ?: lookUp(report.itemId) ?: return
         playing[report.itemId] = media
         val length = report.duration?.inWholeMilliseconds?.takeIf { it > 0 } ?: return
         val percent = (report.position.inWholeMilliseconds * 100.0 / length).coerceIn(0.0, 100.0)
@@ -65,24 +76,42 @@ internal class TraktStep(
 
     suspend fun setPlayed(itemId: String, played: Boolean) {
         if (!trakt.isLinked(account)) return
-        val media = server.details(itemId).contentOrNull()?.let { title -> mediaOf(title) } ?: return
+        val media = lookUp(itemId) ?: return
         trakt.setWatched(account, media, played)
     }
 
-    /** [title] as Trakt knows it; null when the server has no ids for it (or its show). */
-    private suspend fun mediaOf(title: MediaItem): TraktMedia? = when (title.type) {
+    /** [itemId] as Trakt knows it, asked of the server. */
+    private suspend fun lookUp(itemId: String): TraktMedia? =
+        server.details(itemId).contentOrNull()?.let { title -> mediaOf(title, showsOf(listOf(title))) }
+
+    /** [title] as Trakt knows it (an episode by its show's ids, in [shows]); null when there are no ids. */
+    private fun mediaOf(title: MediaItem, shows: Map<String, TraktIds>): TraktMedia? = when (title.type) {
         ItemType.MOVIE -> title.externalIds.toTrakt().takeIf { ids -> !ids.isEmpty }?.let(TraktMedia::Movie)
         ItemType.EPISODE -> {
             val season = title.seasonNumber
             val number = title.episodeNumber
-            val show = title.seriesId?.let { seriesId -> showIdsOf(seriesId) }
+            val show = title.seriesId?.let { seriesId -> shows[seriesId] }
             if (season == null || number == null || show == null || show.isEmpty) null else TraktMedia.Episode(show, season, number)
         }
         else -> null
     }
 
-    private suspend fun showIdsOf(seriesId: String): TraktIds =
-        showIds[seriesId] ?: (server.details(seriesId).contentOrNull()?.externalIds?.toTrakt() ?: TraktIds()).also { ids -> showIds[seriesId] = ids }
+    /** The ids of the shows that the episodes in [titles] belong to, looked up together. */
+    private suspend fun showsOf(titles: List<MediaItem>): Map<String, TraktIds> = coroutineScope {
+        val lookups = Semaphore(LOOKUPS_AT_ONCE)
+        titles.filter { title -> title.type == ItemType.EPISODE }
+            .mapNotNull { title -> title.seriesId }
+            .distinct()
+            .map { seriesId -> async { seriesId to lookups.withPermit { showIdsOf(seriesId) } } }
+            .awaitAll()
+            .mapNotNull { (seriesId, ids) -> ids?.let { seriesId to it } }
+            .toMap()
+    }
+
+    /** Null when the lookup failed (it's tried again next time). */
+    private suspend fun showIdsOf(seriesId: String): TraktIds? =
+        showIds[seriesId]
+            ?: server.details(seriesId).contentOrNull()?.externalIds?.toTrakt()?.also { ids -> showIds[seriesId] = ids }
 
     private fun ExternalIds.toTrakt() = TraktIds(tmdb = tmdb, imdb = imdb, tvdb = tvdb)
 }

@@ -17,6 +17,7 @@ import dev.chrisbanes.haze.HazeState
 import gives.robert.lgtv.feature.main.api.timeUpMessage
 import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.ui.glass.GlassSearchField
+import gives.robert.lgtv.ui.glass.NoticeSheet
 import gives.robert.lgtv.ui.glass.TimeUpPopup
 import gives.robert.lgtv.ui.glass.onBackgroundColor
 import gives.robert.lgtv.ui.glass.rememberVoiceInput
@@ -55,6 +56,9 @@ fun GridSearchScreen(screen: Screen<GridSearchState, GridSearchEvent>, hazeState
                 focusFirst = false,
             )
         }
+    }
+    state.notice?.let { notice ->
+        NoticeSheet(title = "Can't play this now", message = notice, okLabel = "OK", onOk = { screen.eventSink(GridSearchEvent.NoticeClosed) })
     }
     TimeUpPopup(state.timeUp?.timeUpMessage(), onOk = { screen.eventSink(GridSearchEvent.TimeUpOk) })
 }

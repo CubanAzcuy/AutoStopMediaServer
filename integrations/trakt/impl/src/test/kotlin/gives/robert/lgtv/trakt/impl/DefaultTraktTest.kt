@@ -170,6 +170,65 @@ class DefaultTraktTest {
         assertEquals(2, failing.asked)
     }
 
+    @Test
+    fun aRevokedSignInIsForgotten() = runTest {
+        val revoked = object : TraktApi by ScriptedTrakt() {
+            override suspend fun refresh(refreshToken: String): TraktTokens = throw TraktRevokedException()
+        }
+        val store = linked(expiresIn = 30.minutes)
+        val trakt = trakt(revoked, store)
+        trakt.scrobble(rob, ScrobbleAction.START, matrix, 0.0)
+        assertEquals(TraktLink.NotLinked, trakt.link(rob).first())
+        assertTrue(store.links.value.isEmpty())
+    }
+
+    @Test
+    fun aRefreshThatOnlyFailsKeepsTheSignIn() = runTest {
+        val offline = object : TraktApi by ScriptedTrakt() {
+            override suspend fun refresh(refreshToken: String): TraktTokens = throw TraktException("Trakt request failed")
+        }
+        val store = linked(expiresIn = 30.minutes)
+        trakt(offline, store).scrobble(rob, ScrobbleAction.START, matrix, 0.0)
+        assertTrue(rob in store.links.value)
+    }
+
+    @Test
+    fun beingToldToSlowDownPollsLessOften() = runTest {
+        val times = mutableListOf<Long>()
+        val hasty = object : TraktApi by ScriptedTrakt() {
+            override suspend fun pollDeviceAuth(code: TraktDeviceCode): TraktTokens? {
+                times += testScheduler.currentTime
+                if (times.size == 1) throw TraktSlowDownException()
+                return null
+            }
+        }
+        trakt(hasty).startLinking(rob)
+        advanceTimeBy(26.seconds)
+        assertEquals(listOf(5_000L, 15_000L, 25_000L), times)
+    }
+
+    @Test
+    fun pollAnswersMeanWhatTraktSays() {
+        assertEquals(DevicePoll.Approved, devicePollOf(200))
+        assertEquals(DevicePoll.Pending, devicePollOf(400))
+        assertEquals(DevicePoll.SlowDown, devicePollOf(429))
+        assertEquals(DevicePoll.Failed("Access denied by user"), devicePollOf(418))
+        assertEquals(DevicePoll.Failed("Code already used"), devicePollOf(409))
+        assertEquals(DevicePoll.Failed("Code expired, start sign-in again"), devicePollOf(410))
+        assertEquals(DevicePoll.Failed("Invalid device code"), devicePollOf(404))
+    }
+
+    @Test
+    fun pagesAndRevokedGrantsAreRecognised() {
+        assertEquals(1, pageCountOf(null))
+        assertEquals(1, pageCountOf("odd"))
+        assertEquals(3, pageCountOf("3"))
+        assertTrue(isRevokedGrant(401, """{"error":"invalid_grant"}"""))
+        assertTrue(isRevokedGrant(400, """{"error":"invalid_grant"}"""))
+        assertTrue(!isRevokedGrant(401, """{"error":"invalid_client"}"""))
+        assertTrue(!isRevokedGrant(500, "invalid_grant"))
+    }
+
     private fun linked(expiresIn: Duration = 90.days) = FakeTraktLinkStore().apply {
         links.value = mapOf(rob to StoredTraktLink("rob", "access", "refresh", expiresAtMillis = expiresIn.inWholeMilliseconds))
     }

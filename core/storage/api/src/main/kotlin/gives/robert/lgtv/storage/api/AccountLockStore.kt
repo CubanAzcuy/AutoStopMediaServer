@@ -29,8 +29,6 @@ interface AccountLockStore {
 
     suspend fun pin(baseUrl: String, userId: String): StoredPin?
 
-    suspend fun deletePin(baseUrl: String, userId: String)
-
     /** [parentUserId]'s sub accounts, oldest first. */
     suspend fun subAccounts(baseUrl: String, parentUserId: String): List<StoredSubAccount>
 
@@ -46,5 +44,6 @@ interface AccountLockStore {
 
     suspend fun touchSubAccount(id: String, atMillis: Long)
 
+    /** Removes the sub account with its favourites, picks, watch progress and Trakt link. */
     suspend fun deleteSubAccount(id: String)
 }

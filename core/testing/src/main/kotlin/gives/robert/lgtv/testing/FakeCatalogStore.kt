@@ -10,16 +10,21 @@ import gives.robert.lgtv.storage.api.LibraryOwner
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** The one [CatalogStore] for tests: in memory. [libraries] and [reviews] are what was saved. */
+/**
+ * The one [CatalogStore] for tests: in memory. [libraries] and [reviews] are what was saved;
+ * [ageFacts] and [observeRatings] come from them and the ages set by hand, as in the real one.
+ */
 class FakeCatalogStore : CatalogStore {
-    val libraries = mutableMapOf<Pair<LibraryOwner, CatalogKind>, List<CatalogItem>>()
+    private val saved = MutableStateFlow<Map<Pair<LibraryOwner, CatalogKind>, List<CatalogItem>>>(emptyMap())
+    val libraries: Map<Pair<LibraryOwner, CatalogKind>, List<CatalogItem>> get() = saved.value
     private val links = MutableStateFlow<Map<Pair<String, String>, CommonSenseReview?>>(emptyMap())
     val reviews: Map<Pair<String, String>, CommonSenseReview?> get() = links.value
 
     override suspend fun saveLibrary(owner: LibraryOwner, kind: CatalogKind, items: List<CatalogItem>) {
-        libraries[owner to kind] = items
+        saved.value = saved.value + ((owner to kind) to items)
     }
 
     override suspend fun notLookedUp(owner: LibraryOwner): List<CatalogItem> =
@@ -50,10 +55,9 @@ class FakeCatalogStore : CatalogStore {
         libraries.filterKeys { (savedOwner, _) -> savedOwner == owner }.values.flatten()
             .mapNotNull { item -> item.runtimeMs?.let { item.itemId to it } }.toMap()
 
-    /** Set what [ageFacts] answers, per item id. */
-    val savedAgeFacts = mutableMapOf<String, AgeFacts>()
-
-    override suspend fun ageFacts(owner: LibraryOwner): Map<String, AgeFacts> = savedAgeFacts
+    override suspend fun ageFacts(owner: LibraryOwner): Map<String, AgeFacts> = observeRatings(owner).first().associate { rating ->
+        rating.item.itemId to AgeFacts(rating.item.officialRating, rating.commonSenseAge, rating.ownAge)
+    }
 
     /** Ages set by hand: (server, item id) → age. */
     val ownAges = MutableStateFlow<Map<Pair<String, String>, Int>>(emptyMap())
@@ -64,11 +68,11 @@ class FakeCatalogStore : CatalogStore {
 
     override fun observeOwnAge(baseUrl: String, itemId: String): Flow<Int?> = ownAges.map { saved -> saved[baseUrl to itemId] }
 
-    override fun observeRatings(owner: LibraryOwner): Flow<List<CatalogRating>> = combine(links, ownAges) { saved, own ->
+    override fun observeRatings(owner: LibraryOwner): Flow<List<CatalogRating>> = combine(saved, links, ownAges) { libraries, found, own ->
         libraries.filterKeys { (savedOwner, _) -> savedOwner == owner }.values.flatten().sortedBy { item -> item.sortName }.map { item ->
             val key = owner.baseUrl to item.itemId
-            val review = saved[key]
-            CatalogRating(item, lookedUp = key in saved, reviewUrl = review?.url, commonSenseAge = review?.ageRecommendation, ownAge = own[key])
+            val review = found[key]
+            CatalogRating(item, lookedUp = key in found, reviewUrl = review?.url, commonSenseAge = review?.ageRecommendation, ownAge = own[key])
         }
     }
 

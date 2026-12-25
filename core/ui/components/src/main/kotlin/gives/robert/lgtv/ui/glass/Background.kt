@@ -22,6 +22,9 @@ import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Generated pictures kept (about 8 MB each): the one showing and two more. */
+private const val GENERATED_KEPT = 3
+
 /** The colour field's size: small is enough (it's smooth, and drawn stretched with filtering). */
 private const val FIELD_WIDTH = 192
 
@@ -146,13 +149,16 @@ fun BackdropBackground(
 }
 
 /**
- * The generated pictures made so far, one per seed and palette. Drawing one takes ~250 ms on the
- * SHIELD, so each is made once and shared by every screen. Call [get] early on a background thread
+ * The generated pictures made last, one per seed and palette, the least recently used dropped past
+ * [GENERATED_KEPT]. Drawing one takes ~250 ms on the SHIELD, so it's shared by every screen.
+ * Call [get] early on a background thread
  * (MainActivity does for the default palette) and the first screen finds it ready. A screen that
  * will swap palettes can warm the others the same way.
  */
 object GeometricImages {
-    private val made = HashMap<Pair<Int, GeometricPalette>, ImageBitmap>()
+    private val made = object : LinkedHashMap<Pair<Int, GeometricPalette>, ImageBitmap>(GENERATED_KEPT + 1, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<Int, GeometricPalette>, ImageBitmap>) = size > GENERATED_KEPT
+    }
 
     @Synchronized
     fun get(seed: Int, palette: GeometricPalette = GeometricPalette.Purple): ImageBitmap =

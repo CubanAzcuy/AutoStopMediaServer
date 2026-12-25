@@ -7,6 +7,7 @@ import gives.robert.lgtv.commonsense.api.CommonSenseReview
 import gives.robert.lgtv.commonsense.api.RatedTitle
 import gives.robert.lgtv.commonsense.api.RatingState
 import gives.robert.lgtv.sdk.session.AccountSession
+import gives.robert.lgtv.sdk.session.PrimaryAccountOwner
 import gives.robert.lgtv.sdk.session.SessionScope
 import gives.robert.lgtv.storage.api.CatalogKind
 import gives.robert.lgtv.storage.api.CatalogStore
@@ -25,7 +26,10 @@ class DefaultCommonSenseRatings(
 
     override fun ownAge(itemId: String): Flow<Int?> = catalog.observeOwnAge(active.baseUrl, itemId)
 
-    override suspend fun setOwnAge(itemId: String, age: Int?) = catalog.setOwnAge(active.baseUrl, itemId, age)
+    /** Only the owner sets ages: a sub account's call does nothing. */
+    override suspend fun setOwnAge(itemId: String, age: Int?) {
+        if (active is PrimaryAccountOwner) catalog.setOwnAge(active.baseUrl, itemId, age)
+    }
 
     override fun library(): Flow<List<RatedTitle>> =
         catalog.observeRatings(LibraryOwner(active.baseUrl, active.user?.id.orEmpty())).map { ratings ->

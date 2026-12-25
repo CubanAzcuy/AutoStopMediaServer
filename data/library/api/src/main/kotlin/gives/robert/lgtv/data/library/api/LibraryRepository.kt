@@ -29,6 +29,7 @@ data class ItemChoice(
  * - this account's own watching (a sub account's resume points are kept on this TV);
  * - the time left (an untimed account: everything fits);
  * - favourites and picks, kept per account on this TV.
+ * A sub account's titles also come without links out of the app (remote trailers).
  */
 interface LibraryRepository {
     /** Home's shelves, fetched together; all or nothing (see [Shelves]). */
@@ -60,8 +61,14 @@ interface LibraryRepository {
     /** Every episode of the show [seriesId], season by season. */
     suspend fun episodes(seriesId: String): ApiResult<List<MediaItem>>
 
-    /** The episode after [episodeId], or null after the last (or when it isn't allowed). */
+    /** The episode after [episodeId], or null after the last (or when it isn't allowed, or doesn't fit the time left). */
     suspend fun nextEpisode(episodeId: String): ApiResult<MediaItem?>
+
+    /**
+     * The episode before [episodeId], or null before the first (or when it isn't allowed). Not
+     * limited by time: the player checks the time when the user asks for it.
+     */
+    suspend fun previousEpisode(episodeId: String): ApiResult<MediaItem?>
 
     /** The ways to play [itemId] on this box, best first (see LibraryApi.possibleStreams). */
     suspend fun possibleStreams(

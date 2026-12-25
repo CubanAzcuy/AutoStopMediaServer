@@ -36,7 +36,7 @@ interface LanguageModelProviders {
 
 /**
  * Asks [models] in [RankedLanguageModel.priority] order: the first that [RankedLanguageModel.canAnswer]
- * answers; if it fails (offline, an error, no answer) the next one is asked. The one that downloads
+ * answers; if it fails (offline, an error, no or a blank answer, no native library) the next one is asked. The one that downloads
  * (the model on the box) is what [status] follows and what the app downloads.
  */
 internal class RankedLanguageModels(models: Set<RankedLanguageModel>) : LanguageModel {
@@ -60,12 +60,15 @@ internal class RankedLanguageModels(models: Set<RankedLanguageModel>) : Language
         for (model in ranked) {
             if (!model.canAnswer) continue
             try {
-                model.answer(instruction, maxTokens, temperature)?.let { answer -> return answer }
+                model.answer(instruction, maxTokens, temperature)?.takeIf { answer -> answer.isNotBlank() }?.let { answer -> return answer }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 // Never the request in the log: a cloud model's carries its key.
                 Log.w(TAG, "${model.displayName} failed (${failure.javaClass.simpleName}): asking the next")
+            } catch (missing: LinkageError) {
+                // A native library that isn't there for this box.
+                Log.w(TAG, "${model.displayName} can't run (${missing.javaClass.simpleName}): asking the next")
             }
         }
         return null

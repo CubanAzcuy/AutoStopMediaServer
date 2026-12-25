@@ -50,7 +50,9 @@ fun ToggleGroup(
     toggles: List<Toggle>,
     hazeState: HazeState, // Passed from host screen container
     onClick: (Toggle) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Focus the selected tab as the group appears. Only for a group that's the first thing to focus. */
+    requestInitialFocus: Boolean = false,
 ) {
     val hazeInput = remember(hazeState) { HazeInput.Sources(hazeState) }
     // One requester per tab, always attached. Adding or removing a requester on selection
@@ -65,7 +67,7 @@ fun ToggleGroup(
         label = "TrayScale",
     )
     SideEffect(Unit) {
-        runCatching { requesters[selectedIndex].requestFocus() }
+        if (requestInitialFocus) runCatching { requesters[selectedIndex].requestFocus() }
     }
     val barShape = RoundedCornerShape(32.dp)
     val dark = backgroundIsDark()

@@ -12,19 +12,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
@@ -40,6 +43,8 @@ import gives.robert.lgtv.ui.RemoteImage
 import gives.robert.lgtv.ui.format.hoursAndMinutes
 import gives.robert.lgtv.ui.glass.OnBackgroundText
 import gives.robert.lgtv.ui.glass.rememberOnBackgroundColor
+import gives.robert.lgtv.ui.requestWhenReady
+import gives.robert.lgtv.ui.showItem
 import kotlin.time.Duration
 
 /** How faint a tile that can't play now is (it still opens, to say why). */
@@ -81,7 +86,8 @@ fun posterTileOf(item: MediaItem, available: Boolean, onClick: () -> Unit) =
  * out. A movie is its poster; an episode, its own still across the middle of its show's faded
  * poster (the show's poster alone looks the same for every episode). The length sits in the
  * corner. The first tile takes focus when the grid appears ([focusFirst]; off where something
- * else has it, like a search field). [header]: a full-width line above the tiles (a button…).
+ * else has it, like a search field). Back from a tile's screen, focus is on that tile again, or
+ * on the one now in its place when it has gone. [header]: a full-width line above the tiles (a button…).
  */
 @Composable
 fun PosterGrid(
@@ -93,31 +99,75 @@ fun PosterGrid(
     focusFirst: Boolean = true,
     header: (@Composable () -> Unit)? = null,
 ) {
-    val first = remember { FocusRequester() }
+    val spot = rememberShelfSpot()
+    val gridState = rememberLazyGridState()
+    val shown = remember(tiles) { tiles.oncePerTile() }
+    val ids = remember(shown) { shown.map { tile -> tile.mediaItem.id } }
+    val returnId = rememberReturnTile(gridState, spot, ids, focusFirst, headers = if (header != null) 1 else 0)
     // Once for the grid, not in every tile.
     val ink = rememberOnBackgroundColor()
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
-        modifier = modifier.fillMaxSize(),
+        state = gridState,
+        modifier = modifier.fillMaxSize().shelfFocus(spot),
         contentPadding = PaddingValues(start = sideGap, end = sideGap, top = 24.dp, bottom = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(gap),
         verticalArrangement = Arrangement.spacedBy(gap),
     ) {
         if (header != null) item(key = "header", span = { GridItemSpan(maxLineSpan) }, contentType = "header") { header() }
-        itemsIndexed(tiles, key = { _, tile -> tile.mediaItem.id }, contentType = { _, _ -> "tile" }) { index, tile ->
-            PosterTileCard(tile, ink, if (index == 0) Modifier.focusRequester(first) else Modifier)
+        itemsIndexed(shown, key = { _, tile -> tile.mediaItem.id }, contentType = { _, _ -> "tile" }) { index, tile ->
+            val id = tile.mediaItem.id
+            PosterTileCard(
+                tile,
+                ink,
+                onClick = {
+                    spot.openedId = id
+                    tile.onClick()
+                },
+                modifier = Modifier.cardFocus(spot, id, index, isReturn = id == returnId),
+            )
         }
     }
-    SideEffect(tiles.isNotEmpty()) { if (focusFirst && tiles.isNotEmpty()) runCatching { first.requestFocus() } }
+}
+
+/** The list with each title once: the grid crashes on a repeated key. */
+internal fun List<PosterTile>.oncePerTile(): List<PosterTile> = distinctBy { tile -> tile.mediaItem.id }
+
+/**
+ * Moves focus to a tile when the grid should: as it first appears ([focusFirst]), back from a
+ * tile's screen, and when the tile that had focus is gone. Returns that tile's id, for [cardFocus].
+ * [headers]: grid items before the first tile.
+ */
+@Composable
+private fun rememberReturnTile(gridState: LazyGridState, spot: ShelfSpot, ids: List<String>, focusFirst: Boolean, headers: Int): String? {
+    var returnId by remember { mutableStateOf<String?>(null) }
+    var appeared by remember { mutableStateOf(false) }
+    // Read while composing: the old tiles are still there, so this is where focus really is.
+    val lost = remember(ids) { spot.hasFocus && spot.focusedId != null && spot.focusedId !in ids }
+    LaunchedEffect(ids) {
+        if (ids.isEmpty()) return@LaunchedEffect
+        val returning = spot.openedId != null
+        if (!returning && !lost && (appeared || !focusFirst)) return@LaunchedEffect
+        val wanted = spot.openedId ?: spot.focusedId
+        val index = ids.indexOfFirst { id -> id == wanted }.takeIf { it >= 0 } ?: spot.focusedIndex.coerceIn(0, ids.lastIndex)
+        returnId = ids[index]
+        gridState.showItem(index + headers)
+        if (spot.requester.requestWhenReady()) {
+            spot.requester.requestFocus() // past focusRestorer, see rememberReturnCard
+            spot.openedId = null
+            appeared = true
+        }
+    }
+    return returnId
 }
 
 /** The picture (focusable), then the title under it; all faded when it can't play now. */
 @Composable
-private fun PosterTileCard(tile: PosterTile, ink: State<Color>, modifier: Modifier) {
+private fun PosterTileCard(tile: PosterTile, ink: State<Color>, onClick: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(10.dp)
     Column(Modifier.alpha(if (tile.available) 1f else UNAVAILABLE_ALPHA), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(
-            onClick = tile.onClick,
+            onClick = onClick,
             modifier = modifier.fillMaxWidth().aspectRatio(2f / 3f),
             shape = ClickableSurfaceDefaults.shape(shape),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),

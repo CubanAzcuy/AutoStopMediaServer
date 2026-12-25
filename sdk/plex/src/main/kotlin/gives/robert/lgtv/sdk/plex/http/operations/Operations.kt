@@ -6,10 +6,7 @@ import gives.robert.lgtv.sdk.plex.http.MetadataContainer
 import gives.robert.lgtv.sdk.plex.http.PLEX_TV_BASE
 import gives.robert.lgtv.sdk.plex.http.PlexAccount
 import gives.robert.lgtv.sdk.plex.http.PlexApiClient
-import gives.robert.lgtv.sdk.plex.http.PlexAuthToken
 import gives.robert.lgtv.sdk.plex.http.PlexDirectory
-import gives.robert.lgtv.sdk.plex.http.PlexHomeUser
-import gives.robert.lgtv.sdk.plex.http.PlexHomeUsers
 import gives.robert.lgtv.sdk.plex.http.PlexMetadata
 import gives.robert.lgtv.sdk.plex.http.PlexPin
 import gives.robert.lgtv.sdk.plex.http.PlexResource
@@ -19,6 +16,7 @@ import gives.robert.lgtv.sdk.plex.http.SectionsContainer
 import gives.robert.lgtv.sdk.plex.http.fetch
 import gives.robert.lgtv.sdk.plex.http.fetchContainer
 import gives.robert.lgtv.sdk.plex.http.map
+import gives.robert.lgtv.sdk.plex.http.readAllPages
 import gives.robert.lgtv.sdk.plex.http.send
 import io.ktor.client.request.parameter
 
@@ -58,19 +56,11 @@ class ResourcesApi internal constructor(private val api: PlexApiClient) {
         }
 }
 
-/** Home users (plex.tv) and profile switching. */
+/** The plex.tv account. */
 class UserApi internal constructor(private val api: PlexApiClient) {
     /** Who the token belongs to: GET plex.tv/api/v2/user. */
     suspend fun getAccount(): Response<PlexAccount> =
         api.fetch("$PLEX_TV_BASE/api/v2/user")
-
-    suspend fun getHomeUsers(): Response<List<PlexHomeUser>> =
-        api.fetch<PlexHomeUsers>("$PLEX_TV_BASE/api/home/users").map { it.users }
-
-    suspend fun switchHomeUser(userId: Long, pin: String?): Response<PlexAuthToken> =
-        api.send("$PLEX_TV_BASE/api/home/users/$userId/switch") {
-            pin?.let { parameter("pin", it) }
-        }
 }
 
 /** Libraries and their items, on the Plex Media Server. */
@@ -81,6 +71,9 @@ class LibraryApi internal constructor(private val api: PlexApiClient) {
 
         /** The same on an episode's show. */
         const val SHOW_RATING_FILTER = "show.contentRating!"
+
+        /** Items read at a time by [getAllSectionItems]. */
+        const val SECTION_PAGE_SIZE = 500
     }
 
     /** Adds Plex's filter leaving out [ratings] (nothing when there are none). */
@@ -94,12 +87,19 @@ class LibraryApi internal constructor(private val api: PlexApiClient) {
 
     /** [excludedRatings]: leave out titles with these content ratings (unrated ones stay). */
     suspend fun getSectionItems(sectionKey: String, start: Int, size: Int, excludedRatings: List<String> = emptyList()): Response<List<PlexMetadata>> =
-        api.fetchContainer<MetadataContainer>("${api.requireBaseUrl()}/library/sections/$sectionKey/all") {
+        getSectionPage(sectionKey, start, size, excludedRatings).map { it.metadata }
+
+    /** Everything in the section, read page by page; any page failing fails it all (see [readAllPages]). */
+    suspend fun getAllSectionItems(sectionKey: String, excludedRatings: List<String> = emptyList()): List<PlexMetadata> =
+        readAllPages(SECTION_PAGE_SIZE) { start -> getSectionPage(sectionKey, start, SECTION_PAGE_SIZE, excludedRatings).content }
+
+    private suspend fun getSectionPage(sectionKey: String, start: Int, size: Int, excludedRatings: List<String>): Response<MetadataContainer> =
+        api.fetchContainer("${api.requireBaseUrl()}/library/sections/$sectionKey/all") {
             parameter("includeGuids", 1)
             excludeRatings(RATING_FILTER, excludedRatings)
             parameter("X-Plex-Container-Start", start)
             parameter("X-Plex-Container-Size", size)
-        }.map { it.metadata }
+        }
 
     /**
      * [count] of the section's items at random; [type] narrows it (4: a show section's episodes).
@@ -151,6 +151,12 @@ class LibraryApi internal constructor(private val api: PlexApiClient) {
             parameter("state", state)
             parameter("time", timeMs)
             durationMs?.let { parameter("duration", it) }
+        }
+
+    /** Ends the server stream made with `session=`[session] (see transcodeUrl), and the work it was doing. */
+    suspend fun stopTranscode(session: String): Response<String> =
+        api.fetch<String>("${api.requireBaseUrl()}/video/:/transcode/universal/stop") {
+            parameter("session", session)
         }
 
     /** Marks it watched ([watched]) or unwatched. */

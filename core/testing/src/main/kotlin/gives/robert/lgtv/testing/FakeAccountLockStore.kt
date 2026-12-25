@@ -15,10 +15,6 @@ class FakeAccountLockStore : AccountLockStore {
 
     override suspend fun pin(baseUrl: String, userId: String): StoredPin? = pins[baseUrl to userId]
 
-    override suspend fun deletePin(baseUrl: String, userId: String) {
-        pins.remove(baseUrl to userId)
-    }
-
     override suspend fun subAccounts(baseUrl: String, parentUserId: String): List<StoredSubAccount> =
         accounts.filter { account -> account.baseUrl == baseUrl && account.parentUserId == parentUserId }
 

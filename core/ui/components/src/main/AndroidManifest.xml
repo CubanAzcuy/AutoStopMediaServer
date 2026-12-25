@@ -3,6 +3,8 @@
 
     <!-- Voice search listens in-app (SpeechRecognizer) instead of opening the system voice dialog. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- A TV without a microphone can still install the app (Google Play would hide it otherwise). -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Android 11+ hides other apps by default; this lets SpeechRecognizer find the recognition service. -->
     <queries>

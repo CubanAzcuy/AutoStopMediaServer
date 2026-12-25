@@ -20,11 +20,18 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runInterruptible
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import kotlin.time.Duration.Companion.seconds
 import com.bumptech.glide.integration.compose.placeholder as glidePlaceholder
 
 /** Memory for decoded pictures ([rememberRemoteBitmap]): 24 MB, the least recently used go first. */
 private const val DECODED_CACHE_BYTES = 24 * 1024 * 1024
+
+/** How long [loadRemoteBitmap] waits for one picture before giving up. */
+private val BITMAP_LOAD_TIMEOUT = 15.seconds
 
 /**
  * Pictures already decoded, by URL and size. A list item that scrolls away forgets its picture;
@@ -44,7 +51,8 @@ private val decoded = object : LruCache<String, ImageBitmap>(DECODED_CACHE_BYTES
  *
  * [placeholder] shows while loading, and stays when [url] is null or fails to load (a user with
  * no avatar, a server that's off). Pass your own to show e.g. the user's initial instead of the
- * default faint fill. Plex artwork URLs carry the account token: never log them.
+ * default faint fill. Picture URLs carry no token: the shared HTTP client adds the signed-in
+ * server's headers.
  */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
@@ -97,15 +105,22 @@ fun rememberRemoteBitmap(
 
 /**
  * The picture at [url], decoded at most [maxWidth] × [maxHeight] on the IO thread, through Glide:
- * its disk cache means no download when a card already showed this URL. Null if it fails. The
- * bitmap is copied out of Glide's pool, so it stays valid after Glide moves on.
+ * its disk cache means no download when a card already showed this URL. Null if it fails or takes
+ * longer than [BITMAP_LOAD_TIMEOUT]; cancelling stops the wait and the load. The bitmap is copied
+ * out of Glide's pool, so it stays valid after Glide moves on.
  */
 suspend fun loadRemoteBitmap(context: Context, url: String, maxWidth: Int, maxHeight: Int): ImageBitmap? =
-    withContext(Dispatchers.IO) {
+    runInterruptible(Dispatchers.IO) {
         val glide = Glide.with(context.applicationContext)
         val target = glide.asBitmap().load(url).submit(maxWidth, maxHeight)
         try {
-            runCatching { target.get().copy(Bitmap.Config.ARGB_8888, false).asImageBitmap() }.getOrNull()
+            target.get(BITMAP_LOAD_TIMEOUT.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+                .copy(Bitmap.Config.ARGB_8888, false)
+                ?.asImageBitmap()
+        } catch (_: ExecutionException) {
+            null
+        } catch (_: TimeoutException) {
+            null
         } finally {
             glide.clear(target)
         }

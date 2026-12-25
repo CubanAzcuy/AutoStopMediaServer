@@ -10,6 +10,9 @@ import androidx.compose.ui.unit.IntSize
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+/** The most [blurred] spreads a pixel, in image pixels: already a plain colour wash. */
+private const val MAX_BLUR_RADIUS = 512f
+
 /*
  * Plain image functions, no Compose: blur any picture, sample any picture's colours.
  * They run on the CPU, so they behave the same on every Android version.
@@ -24,10 +27,13 @@ import kotlin.math.roundToInt
  * to drive from a slider.
  */
 fun ImageBitmap.blurred(radius: Float): ImageBitmap {
-    if (radius < 0.5f) return this
-    val scale = (3f / radius).coerceIn(1f / 32, 1f)
+    // Written this way round so NaN returns too.
+    if (!(radius >= 0.5f)) return this
+    // A huge (or infinite) radius would loop for ever in boxBlur.
+    val limited = radius.coerceAtMost(MAX_BLUR_RADIUS)
+    val scale = (3f / limited).coerceIn(1f / 32, 1f)
     val small = scaledTo(IntSize(max(1, (width * scale).roundToInt()), max(1, (height * scale).roundToInt())))
-    return small.boxBlur(radius = max(1, (radius * scale).roundToInt()), passes = 2)
+    return small.boxBlur(radius = max(1, (limited * scale).roundToInt()), passes = 2)
 }
 
 /**

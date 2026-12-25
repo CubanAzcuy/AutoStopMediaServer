@@ -6,11 +6,12 @@ import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.isSuccess
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // Server endpoints wrap their payload in "MediaContainer"; plex.tv endpoints do not.
 @Serializable
-internal data class PlexEnvelope<T>(val mediaContainer: T)
+internal data class PlexEnvelope<T>(@SerialName("MediaContainer") val mediaContainer: T)
 
 internal suspend inline fun <reified T> PlexApiClient.fetch(
     url: String,

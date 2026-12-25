@@ -4,7 +4,7 @@ import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
 
 /**
- * What every server API call (ServerApi, UserApi, LibraryApi) returns: either [Content] (it worked) or [Error] (it didn't, and
+ * What every server API call (ServerApi, LibraryApi) returns: either [Content] (it worked) or [Error] (it didn't, and
  * [Error.type] says why). Calls never throw, except for coroutine cancellation.
  *
  * ```

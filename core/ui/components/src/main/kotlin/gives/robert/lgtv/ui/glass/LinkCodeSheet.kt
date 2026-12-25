@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -42,7 +41,7 @@ fun LinkCodeSheet(
         if (code != null) {
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                url?.let { address -> QrCode(data = address, modifier = Modifier.size(160.dp)) }
+                url?.let { address -> QrCode(data = address, size = 160.dp) }
                 Text(code, style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Monospace), color = ink)
             }
         }

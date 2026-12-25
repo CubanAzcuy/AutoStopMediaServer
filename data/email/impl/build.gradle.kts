@@ -20,7 +20,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        minSdk = 24
+        minSdk = 26
         buildConfigField("String", "REPORTS_EMAIL", "\"$reportsEmail\"")
         buildConfigField("String", "REPORTS_GMAIL_APP_PASSWORD", "\"$reportsPassword\"")
     }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
@@ -19,8 +20,9 @@ import gives.robert.lgtv.ui.R
 /**
  * The player's buttons, as circle glass buttons: previous chapter, rewind ([onPrevious]),
  * play/pause, fast forward ([onNext]), next chapter. Play/pause is icon only and morphs between
- * play and pause when [isPlaying] changes; the others show their names when focused. The chapter
- * buttons only show when given ([onPreviousChapter] / [onNextChapter]: e.g. not without chapters).
+ * play and pause when [isPlaying] changes; the others show their names when focused. Rewind and
+ * the chapter buttons only show when given ([onPrevious]: not when rewinding is off;
+ * [onPreviousChapter] / [onNextChapter]: e.g. not without chapters).
  *
  * [focusMap] ids: "previous_chapter_button", "rewind_button", "play_pause_button",
  * "fast_forward_button", "next_chapter_button".
@@ -28,11 +30,11 @@ import gives.robert.lgtv.ui.R
 @Composable
 fun PlaybackBar(
     hazeState: HazeState,
-    onPrevious: () -> Unit,
+    onPrevious: (() -> Unit)?,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
-    focusMap: FocusMap = FocusMap(),
+    focusMap: FocusMap = remember { FocusMap() },
     isPlaying: Boolean = false,
     onPreviousChapter: (() -> Unit)? = null,
     onNextChapter: (() -> Unit)? = null,
@@ -56,12 +58,14 @@ fun PlaybackBar(
                 onClick = it,
             ) { SkipIcon(forward = false) }
         }
-        CircleGlassButton(
-            modifier = Modifier.focusRequester(focusMap.get("rewind_button")),
-            label = "Rewind",
-            hazeState = hazeState,
-            onClick = onPrevious
-        ) { BarIcon(R.drawable.ic_rewind) }
+        onPrevious?.let {
+            CircleGlassButton(
+                modifier = Modifier.focusRequester(focusMap.get("rewind_button")),
+                label = "Rewind",
+                hazeState = hazeState,
+                onClick = it,
+            ) { BarIcon(R.drawable.ic_rewind) }
+        }
         CircleGlassButton(
             modifier = Modifier.focusRequester(focusMap.get("play_pause_button")),
             label = "",

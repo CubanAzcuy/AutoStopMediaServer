@@ -53,7 +53,7 @@ class GemmaAnswerTest {
             for ((style, prompt) in styles) {
                 for ((info, title) in descriptions) {
                     val (answer, took) = measureTimedValue {
-                        LlamaBridge.nativeGenerate(handle, gemmaPrompt(prompt(info)), if (style == "top5") 90 else 32, 0f).decodeToString().trim()
+                        LlamaBridge.nativeGenerate(handle, gemmaPrompt(prompt(info)).toByteArray(), if (style == "top5") 90 else 32, 0f).decodeToString().trim()
                     }
                     val correct = answer.contains(title, ignoreCase = true)
                     if (correct) right[style] = (right[style] ?: 0) + 1

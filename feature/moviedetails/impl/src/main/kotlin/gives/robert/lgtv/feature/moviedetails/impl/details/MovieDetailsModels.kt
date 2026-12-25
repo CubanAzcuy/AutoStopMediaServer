@@ -1,6 +1,7 @@
 package gives.robert.lgtv.feature.moviedetails.impl.details
 
 import gives.robert.lgtv.commonsense.api.CommonSenseReview
+import gives.robert.lgtv.data.library.api.EndReason
 import gives.robert.lgtv.feature.main.api.SharedEvents
 import gives.robert.lgtv.presenter.UiState
 import gives.robert.lgtv.sdk.api.library.Artwork
@@ -19,7 +20,7 @@ import gives.robert.lgtv.ui.shelf.StillCardItem
  * Loaded, from the top:
  * - [itemInfo]: title art, badges and facts, overview.
  * - [playback]: what Play will use (version, audio, subtitles), as chips; picking one changes it.
- * - [actions]: the buttons (Play / Resume, Restart, Trailer…) and a notice after one failed.
+ * - [actions]: the buttons (Play / Resume, Restart, Trailer…) and a notice after one failed or didn't fit.
  * - [shelves]: Episodes (a show), Cast & crew, Chapters (a movie), Extras, More like this; each with its kind of row.
  * - [sheet]: the sheet open over the page, if any.
  */
@@ -35,6 +36,10 @@ data class MovieDetailsState(
     val commonSense: CommonSenseReview? = null,
     /** The age set by hand: shown in place of Common Sense's, with the mark in red. */
     val ownAge: Int? = null,
+    /** Whether OK on the age badge may link a review by hand (the owner only). */
+    val canLinkReview: Boolean = false,
+    /** A timed account's "Time's up": why (blocks the page until OK); null otherwise. */
+    val timeUp: EndReason? = null,
 ) : UiState
 
 /**
@@ -109,4 +114,7 @@ sealed interface MovieDetailsEvent : SharedEvents {
     data object SheetClosed : MovieDetailsEvent
     data class LinkAddressChanged(val address: String) : MovieDetailsEvent
     data object LinkLookUpClicked : MovieDetailsEvent
+
+    /** OK on "Time's up": the session ends. */
+    data object TimeUpOk : MovieDetailsEvent
 }

@@ -1,6 +1,9 @@
 package gives.robert.lgtv.feature.moviedetails.impl.details
 
+import gives.robert.lgtv.data.library.api.EndReason
 import gives.robert.lgtv.data.library.api.LibraryRepository
+import gives.robert.lgtv.data.library.api.WatchClock
+import gives.robert.lgtv.data.library.api.WatchSession
 import gives.robert.lgtv.feature.moviedetails.api.MovieDetails
 import gives.robert.lgtv.feature.player.api.Player
 import gives.robert.lgtv.navigation.ExternalLinks
@@ -9,6 +12,7 @@ import gives.robert.lgtv.navigation.RecordingNavigator.Call.Push
 import gives.robert.lgtv.sdk.api.ApiError
 import gives.robert.lgtv.sdk.api.ApiResult
 import gives.robert.lgtv.sdk.api.library.AudioTrack
+import gives.robert.lgtv.sdk.api.library.Chapter
 import gives.robert.lgtv.sdk.api.library.Extra
 import gives.robert.lgtv.sdk.api.library.ExtraKind
 import gives.robert.lgtv.sdk.api.library.ItemType
@@ -17,10 +21,16 @@ import gives.robert.lgtv.sdk.api.library.MediaItem
 import gives.robert.lgtv.sdk.api.library.MediaVersion
 import gives.robert.lgtv.sdk.api.library.SubtitleTrack
 import gives.robert.lgtv.sdk.api.library.UserData
+import gives.robert.lgtv.sdk.session.AccountSession
+import gives.robert.lgtv.sdk.session.PrimaryAccountOwner
+import gives.robert.lgtv.sdk.session.SubAccountLook
+import gives.robert.lgtv.sdk.session.SubAccountSession
+import gives.robert.lgtv.sdk.session.SubProfile
 import gives.robert.lgtv.testing.FakeCommonSenseRatings
 import gives.robert.lgtv.testing.FakeCommonSenseSync
 import gives.robert.lgtv.testing.FakeLibraryApi
 import gives.robert.lgtv.testing.FakeLibraryRepository
+import gives.robert.lgtv.testing.FakeWatchClock
 import gives.robert.lgtv.testing.TestEntry
 import gives.robert.lgtv.testing.TestSession
 import gives.robert.lgtv.testing.runPresenter
@@ -63,8 +73,19 @@ class MovieDetailsPresenterTest {
 
     private val details = MovieDetails("m1")
 
-    private fun presenter(api: LibraryApi, repository: LibraryRepository = FakeLibraryRepository(api)) =
-        MovieDetailsPresenter(TestSession, repository, LoadDetails(repository), DefaultLoadingPhrases(), NoLinks, FakeCommonSenseRatings(), FakeCommonSenseSync())
+    /** The movie, stopped at 50 of its 100 minutes, with a chapter before there and one near the end. */
+    private val partWay = movie.copy(
+        runtime = 100.minutes,
+        userData = UserData(resumePosition = 50.minutes),
+        chapters = listOf(Chapter(10.minutes, "Start"), Chapter(97.minutes, "End")),
+    )
+
+    private fun presenter(
+        api: LibraryApi,
+        repository: LibraryRepository = FakeLibraryRepository(api),
+        active: AccountSession = TestSession,
+        clock: WatchClock = FakeWatchClock(),
+    ) = MovieDetailsPresenter(active, repository, LoadDetails(repository), DefaultLoadingPhrases(), NoLinks, FakeCommonSenseRatings(), FakeCommonSenseSync(), clock)
 
     @Test
     fun startLoadsTheMovieAndPicksDefaults() = runTest {
@@ -156,6 +177,81 @@ class MovieDetailsPresenterTest {
         assertTrue((running.state.sheet as DetailsSheet.LinkPage).notice!!.startsWith("That isn't"))
         running.send(MovieDetailsEvent.SheetClosed)
         assertNull(running.state.sheet)
+    }
+
+    @Test
+    fun whatDoesntFitTheTimeLeftSaysSoAndDoesntPlay() = runTest {
+        val navigator = RecordingNavigator()
+        val long = movie.copy(runtime = 96.minutes)
+        val running = runPresenter(presenter(library(item = long), clock = FakeWatchClock(left = 30.minutes)), navigator, key = details)
+
+        running.send(MovieDetailsEvent.ButtonClicked(DetailsAction.Play))
+
+        assertEquals("Needs 96 min, only 30 min left", running.state.actions.notice)
+        assertEquals(emptyList<RecordingNavigator.Call>(), navigator.calls)
+    }
+
+    @Test
+    fun startingOverIsRefusedWhenLowOnTimeOrOutOfIt() = runTest {
+        val navigator = RecordingNavigator()
+        val clock = FakeWatchClock(left = 4.minutes)
+        val running = runPresenter(presenter(library(item = partWay), clock = clock), navigator, key = details)
+
+        running.send(MovieDetailsEvent.ButtonClicked(DetailsAction.Restart))
+        assertEquals("Rewind is off: less than 5 minutes left", running.state.actions.notice)
+
+        clock.session.value = WatchSession.Ended(EndReason.NO_TIME_LEFT)
+        runCurrent()
+        running.send(MovieDetailsEvent.ButtonClicked(DetailsAction.Restart))
+        assertEquals("Rewind is off: time's up", running.state.actions.notice)
+        assertEquals(emptyList<RecordingNavigator.Call>(), navigator.calls)
+    }
+
+    @Test
+    fun startingOverPlaysWithPlentyOfTimeAndWithoutALimit() = runTest {
+        for (clock in listOf(FakeWatchClock(left = 180.minutes), FakeWatchClock())) {
+            val navigator = RecordingNavigator()
+            val running = runPresenter(presenter(library(item = partWay), clock = clock), navigator, key = details)
+
+            running.send(MovieDetailsEvent.ButtonClicked(DetailsAction.Restart))
+
+            assertNull(running.state.actions.notice)
+            assertEquals(1, navigator.calls.size)
+        }
+    }
+
+    @Test
+    fun lowOnTimeAChapterBeforeTheResumePointIsRefusedAndALaterOnePlays() = runTest {
+        val navigator = RecordingNavigator()
+        val running = runPresenter(presenter(library(item = partWay), clock = FakeWatchClock(left = 4.minutes)), navigator, key = details)
+
+        running.send(MovieDetailsEvent.CardClicked(DetailsShelf.Chapters, index = 0, id = "chapter-0"))
+        assertEquals("Rewind is off: less than 5 minutes left", running.state.actions.notice)
+        assertEquals(emptyList<RecordingNavigator.Call>(), navigator.calls)
+        running.send(MovieDetailsEvent.CardClicked(DetailsShelf.Chapters, index = 1, id = "chapter-1"))
+
+        assertNull(running.state.actions.notice)
+        assertEquals(1, navigator.calls.size)
+    }
+
+    @Test
+    fun timeUpShowsHereToo() = runTest {
+        val clock = FakeWatchClock(left = 30.minutes)
+        val running = runPresenter(presenter(library(), clock = clock), RecordingNavigator(), key = details)
+        clock.session.value = WatchSession.Ended(EndReason.NO_TIME_LEFT)
+        runCurrent()
+        assertEquals(EndReason.NO_TIME_LEFT, running.state.timeUp)
+    }
+
+    @Test
+    fun aSubAccountCantLinkAReview() = runTest {
+        val sub = SubAccountSession(TestSession as PrimaryAccountOwner, SubProfile("sub-1", "Sam", maxAge = null, look = SubAccountLook.FULL))
+        val running = runPresenter(presenter(library(), active = sub), RecordingNavigator(), key = details)
+
+        running.send(MovieDetailsEvent.CommonSenseClicked)
+
+        assertNull(running.state.sheet)
+        assertTrue(!running.state.canLinkReview)
     }
 
     /** The movie's (or [item]'s) page answers; [favorite] is what setFavorite says. */

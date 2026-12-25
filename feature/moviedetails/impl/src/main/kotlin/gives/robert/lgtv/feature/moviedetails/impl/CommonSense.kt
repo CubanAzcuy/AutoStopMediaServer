@@ -2,7 +2,6 @@ package gives.robert.lgtv.feature.moviedetails.impl
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,9 +14,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,10 +36,12 @@ import gives.robert.lgtv.ui.badge.CommonSenseGreen
 import gives.robert.lgtv.ui.badge.CommonSenseMark
 import gives.robert.lgtv.ui.badge.MediaBadgeRow
 import gives.robert.lgtv.ui.badge.OwnAgeRed
+import gives.robert.lgtv.ui.dpadScrollable
 import gives.robert.lgtv.ui.glass.AddressSheet
 import gives.robert.lgtv.ui.glass.GlassSheet
 import gives.robert.lgtv.ui.glass.LocalGlassColors
 import gives.robert.lgtv.ui.glass.onBackgroundColor
+import gives.robert.lgtv.ui.requestWhenReady
 import gives.robert.lgtv.ui.shelf.CardFacts
 import gives.robert.lgtv.ui.shelf.CardFactsRow
 
@@ -110,9 +110,9 @@ fun CommonSenseSheet(review: CommonSenseReview, onDismiss: () -> Unit) {
         Text("Common Sense Media", style = MaterialTheme.typography.headlineSmall, color = ink)
         Text(headlineOf(review), style = MaterialTheme.typography.titleMedium, color = ink.copy(alpha = 0.85f))
         Spacer(Modifier.height(12.dp))
-        // Focusable and scrolling, so the sheet has somewhere for focus to be and the D-pad reaches the end.
+        // Focusable and scrolled by UP and DOWN: somewhere for focus to be, and the D-pad reaches the end.
         Column(
-            Modifier.focusRequester(focus).focusable().verticalScroll(rememberScrollState()),
+            Modifier.focusRequester(focus).dpadScrollable(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             review.verdict?.let { verdict -> Text(verdict, style = MaterialTheme.typography.bodyLarge, color = ink) }
@@ -126,7 +126,7 @@ fun CommonSenseSheet(review: CommonSenseReview, onDismiss: () -> Unit) {
                 review.contentAreas.forEach { (area, level) -> LevelLine(area.label(), level) }
             }
         }
-        SideEffect(Unit) { runCatching { focus.requestFocus() } }
+        LaunchedEffect(Unit) { focus.requestWhenReady() }
     }
 }
 

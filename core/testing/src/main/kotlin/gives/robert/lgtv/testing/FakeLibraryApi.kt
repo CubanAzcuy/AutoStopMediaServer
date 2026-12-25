@@ -18,7 +18,7 @@ import gives.robert.lgtv.sdk.api.library.Shelves
  * val library = FakeLibraryApi(details = ApiResult.Content(movie), similar = ApiResult.Content(emptyList()))
  * ```
  * [fetchedAll] records which types fetchAll was asked for; [searches] the search words;
- * [reports] the playback reports sent.
+ * [detailsAsked] the ids details was asked for; [reports] the playback reports sent.
  */
 class FakeLibraryApi(
     private val libraries: ApiResult<List<Library>>? = null,
@@ -29,6 +29,7 @@ class FakeLibraryApi(
     private val extras: ApiResult<List<Extra>>? = null,
     private val episodes: ApiResult<List<MediaItem>>? = null,
     private val nextEpisode: ApiResult<MediaItem?>? = null,
+    private val previousEpisode: ApiResult<MediaItem?>? = null,
     private val setPlayed: ApiResult<Unit>? = null,
     private val setFavorite: ApiResult<Unit>? = null,
     private val possibleStreams: ApiResult<List<PlaybackStream>>? = null,
@@ -41,6 +42,7 @@ class FakeLibraryApi(
 ) : LibraryApi {
     val fetchedAll = mutableListOf<LibraryType>()
     val searches = mutableListOf<String>()
+    val detailsAsked = mutableListOf<String>()
     val reports = mutableListOf<PlaybackReport>()
 
     override suspend fun libraries() = libraries.orFail("libraries")
@@ -52,7 +54,10 @@ class FakeLibraryApi(
         return search.orFail("search")
     }
 
-    override suspend fun details(itemId: String) = details.orFail("details")
+    override suspend fun details(itemId: String): ApiResult<MediaItem> {
+        detailsAsked += itemId
+        return details.orFail("details")
+    }
 
     override suspend fun similar(itemId: String, limit: Int) = similar.orFail("similar")
 
@@ -61,6 +66,8 @@ class FakeLibraryApi(
     override suspend fun episodes(seriesId: String) = episodes.orFail("episodes")
 
     override suspend fun nextEpisode(episodeId: String) = nextEpisode.orFail("nextEpisode")
+
+    override suspend fun previousEpisode(episodeId: String) = previousEpisode.orFail("previousEpisode")
 
     override suspend fun setPlayed(itemId: String, played: Boolean) = setPlayed.orFail("setPlayed")
 

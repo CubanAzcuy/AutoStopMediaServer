@@ -117,4 +117,11 @@ data class SubtitleTrack(
     val isForced: Boolean = false,
     /** A separate file next to the video, not inside it. */
     val isExternal: Boolean = false,
-)
+    /** Where to fetch a subtitle kept in a separate file (absolute, with no token in it); null for one inside the video file. */
+    val url: String? = null,
+) {
+    companion object {
+        /** The [codec]s that are text: a separate file of one of these can be fetched and drawn by the player. */
+        val TEXT_CODECS = setOf("srt", "subrip", "vtt", "webvtt", "ass", "ssa")
+    }
+}

@@ -51,11 +51,38 @@ SELECT item_id, page_url FROM common_sense_candidate WHERE base_url = ?;
 clearCandidates:
 DELETE FROM common_sense_candidate WHERE base_url = ?;
 
-upsertReview:
-INSERT OR REPLACE INTO common_sense_review VALUES ?;
+-- Updated in place, never replaced: replacing deletes the row first, which unlinks (ON DELETE SET
+-- NULL) every other title that has this review.
+upsertReview {
+    UPDATE common_sense_review SET
+        title = :title,
+        year = :year,
+        media_type = :media_type,
+        age_recommendation = :age_recommendation,
+        official_rating = :official_rating,
+        overall_rating = :overall_rating,
+        parents_say = :parents_say,
+        kids_say = :kids_say,
+        verdict = :verdict,
+        positive_messages = :positive_messages,
+        positive_role_models = :positive_role_models,
+        diverse_representations = :diverse_representations,
+        violence = :violence,
+        sex = :sex,
+        language = :language,
+        consumerism = :consumerism,
+        drinking_drugs_smoking = :drinking_drugs_smoking,
+        fetched_at = :fetched_at
+    WHERE url = :url;
+    INSERT OR IGNORE INTO common_sense_review (url, title, year, media_type, age_recommendation, official_rating, overall_rating, parents_say, kids_say, verdict, positive_messages, positive_role_models, diverse_representations, violence, sex, language, consumerism, drinking_drugs_smoking, fetched_at)
+    VALUES (:url, :title, :year, :media_type, :age_recommendation, :official_rating, :overall_rating, :parents_say, :kids_say, :verdict, :positive_messages, :positive_role_models, :diverse_representations, :violence, :sex, :language, :consumerism, :drinking_drugs_smoking, :fetched_at);
+}
 
 link:
 INSERT OR REPLACE INTO library_item_common_sense (base_url, item_id, review_url, linked_at) VALUES (?, ?, ?, ?);
+
+deleteTitleLinksOnServer:
+DELETE FROM library_item_common_sense WHERE base_url = ?;
 
 selectForItem:
 SELECT common_sense_review.* FROM library_item_common_sense AS link

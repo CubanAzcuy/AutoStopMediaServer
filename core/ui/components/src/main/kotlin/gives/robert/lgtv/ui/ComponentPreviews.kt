@@ -72,14 +72,6 @@ internal fun ScreenHeaderPreview() {
     }
 }
 
-@Preview(name = "TvTextField", widthDp = 640, heightDp = 160)
-@Composable
-internal fun TvTextFieldPreview() {
-    TvPreviewSurface {
-        Box(Modifier.padding(32.dp)) { TvTextField(value = "192.168.1.20:8096", onValueChange = {}) }
-    }
-}
-
 @Preview(name = "QrCode", widthDp = 320, heightDp = 320)
 @Composable
 internal fun QrCodePreview() {

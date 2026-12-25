@@ -30,10 +30,12 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.chrisbanes.haze.HazeState
 import gives.robert.lgtv.feature.main.api.SharedEvents
+import gives.robert.lgtv.feature.main.api.timeUpMessage
 import gives.robert.lgtv.feature.moviedetails.impl.ActionButtons
 import gives.robert.lgtv.feature.moviedetails.impl.Backdrop
 import gives.robert.lgtv.feature.moviedetails.impl.CommonSenseSheet
 import gives.robert.lgtv.feature.moviedetails.impl.FactsLine
+import gives.robert.lgtv.feature.moviedetails.impl.FactsRow
 import gives.robert.lgtv.feature.moviedetails.impl.LinkPageSheet
 import gives.robert.lgtv.feature.moviedetails.impl.Overview
 import gives.robert.lgtv.feature.moviedetails.impl.OverviewSheet
@@ -43,6 +45,7 @@ import gives.robert.lgtv.ui.ScreenError
 import gives.robert.lgtv.ui.ScreenLoading
 import gives.robert.lgtv.ui.glass.GlassSheet
 import gives.robert.lgtv.ui.glass.LocalGlassColors
+import gives.robert.lgtv.ui.glass.TimeUpPopup
 import gives.robert.lgtv.ui.glass.onBackgroundColor
 import gives.robert.lgtv.ui.playback.PlaybackChips
 import gives.robert.lgtv.ui.playback.PlaybackChoices
@@ -80,6 +83,7 @@ fun MovieDetailsScreen(screen: Screen<MovieDetailsState, SharedEvents>, hazeStat
             error != null -> ScreenError("Couldn't load: $error")
             loading != null -> ScreenLoading(loading, hazeState)
         }
+        TimeUpPopup(state.timeUp?.timeUpMessage(), onOk = { screen.eventSink(MovieDetailsEvent.TimeUpOk) })
     }
 }
 
@@ -175,7 +179,12 @@ private fun Header(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         TitleArt(info.title, info.artwork.logo)
-        FactsLine(info, state.commonSense, state.ownAge, onCommonSense = { eventSink(MovieDetailsEvent.CommonSenseClicked) })
+        // Focusable only when OK would open something: a review's breakdown, or (the owner) linking one.
+        if (state.commonSense != null || state.canLinkReview) {
+            FactsLine(info, state.commonSense, state.ownAge, onCommonSense = { eventSink(MovieDetailsEvent.CommonSenseClicked) })
+        } else {
+            FactsRow(info, state.commonSense, state.ownAge)
+        }
         info.overview?.let { Overview(it, onShowAll = { eventSink(MovieDetailsEvent.OverviewClicked) }, Modifier.fillMaxWidth(OVERVIEW_WIDTH)) }
         // What will play: 4K HDR10 (HEVC)  🔈 English (DTS 5.1)  ▭ Off
         // A show has none (its episodes have the files).

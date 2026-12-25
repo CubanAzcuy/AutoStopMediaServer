@@ -9,13 +9,12 @@ import gives.robert.lgtv.coroutines.AppCoroutineScope
 import gives.robert.lgtv.coroutines.AppDispatchers
 import gives.robert.lgtv.data.email.api.EndingReportEmails
 import gives.robert.lgtv.storage.api.EndingReportStore
+import gives.robert.lgtv.storage.api.ServerStore
 import gives.robert.lgtv.storage.api.StoredEndingReport
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -30,6 +29,8 @@ import kotlinx.coroutines.sync.withLock
 @Inject
 class DefaultEndingReportEmails(
     private val store: EndingReportStore,
+    /** What kind of server a report is from, for its link. */
+    private val servers: ServerStore,
     /** Sending outlives the screen that asked, and the session. */
     @AppCoroutineScope private val appScope: CoroutineScope,
     private val dispatchers: AppDispatchers,
@@ -51,7 +52,8 @@ class DefaultEndingReportEmails(
     private suspend fun sendAll() {
         if (!gmail.configured) return
         for (report in store.unsent()) {
-            val sending = runCatching { gmail.send("Bad ending: ${report.title}", bodyOf(report)) }
+            val body = bodyOf(report)
+            val sending = runCatching { gmail.send("Bad ending: ${report.title}", body) }
             if (sending.isFailure) {
                 Log.w(TAG, "couldn't email a report: ${sending.exceptionOrNull()?.message}")
                 return
@@ -60,22 +62,8 @@ class DefaultEndingReportEmails(
         }
     }
 
-    private fun bodyOf(report: StoredEndingReport): String {
-        val reachedAt = report.positionMs.milliseconds.hoursMinutesSeconds()
-        val length = report.runtimeMs?.milliseconds?.hoursMinutesSeconds() ?: "unknown"
+    private suspend fun bodyOf(report: StoredEndingReport): String {
         val whenReported = SimpleDateFormat("EEE d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(report.reportedAtMillis))
-        return listOf(
-            "${report.title} ends wrong.",
-            "",
-            "Reported by: ${report.accountName}",
-            "When: $whenReported",
-            "Where it was: $reachedAt of $length",
-            "Open it: ${report.baseUrl.trimEnd('/')}/web/#/details?id=${report.itemId}",
-            "Item id: ${report.itemId}",
-        ).joinToString("\n")
+        return endingReportBody(report, servers.server(report.baseUrl)?.kind, whenReported)
     }
-
-    /** "1:02:03". */
-    private fun Duration.hoursMinutesSeconds(): String =
-        toComponents { hours, minutes, seconds, _ -> "%d:%02d:%02d".format(hours, minutes, seconds) }
 }

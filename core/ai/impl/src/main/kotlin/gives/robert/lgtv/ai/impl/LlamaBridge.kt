@@ -15,8 +15,11 @@ internal object LlamaBridge {
      */
     external fun nativeLoad(path: String, contextSize: Int, batchSize: Int, threads: Int): Long
 
-    /** The model's answer to [prompt] (already in the model's chat format), as UTF-8. */
-    external fun nativeGenerate(handle: Long, prompt: String, maxTokens: Int, temperature: Float): ByteArray
+    /**
+     * The model's answer to [prompt] (already in the model's chat format). Both are UTF-8 bytes: JNI's
+     * own strings can't hold every character. Empty when it couldn't answer.
+     */
+    external fun nativeGenerate(handle: Long, prompt: ByteArray, maxTokens: Int, temperature: Float): ByteArray
 
     external fun nativeFree(handle: Long)
 }

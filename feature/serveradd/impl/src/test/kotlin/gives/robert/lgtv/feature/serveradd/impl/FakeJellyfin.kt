@@ -10,7 +10,6 @@ import gives.robert.lgtv.sdk.api.server.ServerKind
 import gives.robert.lgtv.sdk.api.server.Session
 import gives.robert.lgtv.sdk.api.server.SessionProvider
 import gives.robert.lgtv.sdk.api.server.SignInChallenge
-import gives.robert.lgtv.sdk.api.user.UserApi
 import gives.robert.lgtv.sdk.api.user.UserProfile
 import gives.robert.lgtv.sdk.api.library.RatingCeiling
 import gives.robert.lgtv.sdk.session.MediaApis
@@ -57,6 +56,5 @@ class FakeJellyfin(
 /** [MediaApis] for ServerAdd's tests: only the server API is used before sign-in. */
 class FakeApis(private val server: ServerApi) : MediaApis {
     override fun server(kind: ServerKind): ServerApi = server
-    override fun users(kind: ServerKind, session: SessionProvider, onUnauthorized: suspend () -> Unit): UserApi = error("not used before sign-in")
     override fun library(kind: ServerKind, session: SessionProvider, onUnauthorized: suspend () -> Unit, ceiling: RatingCeiling?): LibraryApi = error("not used before sign-in")
 }

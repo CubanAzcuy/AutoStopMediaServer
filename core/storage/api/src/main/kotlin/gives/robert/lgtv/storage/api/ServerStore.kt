@@ -45,7 +45,7 @@ interface ServerStore {
     /** Adds the server, or updates its kind/name if it's already saved. Its users are kept. */
     suspend fun saveServer(baseUrl: String, kind: ServerKind, name: String)
 
-    /** Removes the server and every user signed in on it. */
+    /** Removes the server, every user signed in on it and everything saved for it. */
     suspend fun removeServer(baseUrl: String)
 
     // --- users ---
@@ -64,7 +64,7 @@ interface ServerStore {
     /** Marks a saved user (and its server) as just used, e.g. when switching to them. */
     suspend fun touchUser(baseUrl: String, userId: String)
 
-    /** Signs a user out: forgets their token. */
+    /** Signs a user out: forgets their token and their saved library (PINs, sub accounts and the rest stay). */
     suspend fun removeUser(baseUrl: String, userId: String)
 
     /** The most recent sign-in on any server, or null if nobody is signed in. */

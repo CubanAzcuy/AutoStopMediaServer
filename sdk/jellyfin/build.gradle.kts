@@ -7,7 +7,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        minSdk = 24
+        minSdk = 26
     }
 
     compileOptions {
@@ -18,8 +18,11 @@ android {
 
 dependencies {
     // Shared: our own libraries
+    implementation(project(":core:network"))
     implementation(project(":sdk:api"))
 
     // Third party
     implementation(libs.jellyfin.core)
+
+    testImplementation(libs.junit)
 }

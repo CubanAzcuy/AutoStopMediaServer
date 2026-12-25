@@ -20,11 +20,6 @@ internal class CatalogSaver(
         catalog.saveLibrary(owner, type.catalogKind(), titles.map { title -> title.toCatalogItem(type) })
     }
 
-    private fun LibraryType.catalogKind(): CatalogKind = when (this) {
-        LibraryType.MOVIES -> CatalogKind.MOVIE
-        LibraryType.SHOWS -> CatalogKind.SHOW
-    }
-
     private fun MediaItem.toCatalogItem(type: LibraryType) = CatalogItem(
         itemId = id,
         kind = type.catalogKind(),
@@ -37,4 +32,10 @@ internal class CatalogSaver(
         posterUrl = artwork.poster,
         runtimeMs = runtime?.inWholeMilliseconds,
     )
+}
+
+/** What titles of this type are saved as. */
+internal fun LibraryType.catalogKind(): CatalogKind = when (this) {
+    LibraryType.MOVIES -> CatalogKind.MOVIE
+    LibraryType.SHOWS -> CatalogKind.SHOW
 }

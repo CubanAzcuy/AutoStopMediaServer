@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.selected
 import androidx.navigation3.runtime.NavKey
 import gives.robert.lgtv.data.account.impl.DefaultSubAccountRepository
+import gives.robert.lgtv.data.account.impl.PinAttempts
 import gives.robert.lgtv.navigation.Navigator
 import gives.robert.lgtv.navigation.RecordingNavigator
 import gives.robert.lgtv.presenter.Presenter
@@ -14,6 +15,8 @@ import gives.robert.lgtv.sdk.session.SubAccountLook
 import gives.robert.lgtv.sdk.session.look
 import gives.robert.lgtv.storage.api.SavedServer
 import gives.robert.lgtv.storage.api.SavedUser
+import gives.robert.lgtv.storage.api.StoredPin
+import gives.robert.lgtv.storage.api.StoredSubAccount
 import gives.robert.lgtv.testing.FakeAccountLockStore
 import gives.robert.lgtv.testing.FakeTrakt
 import gives.robert.lgtv.testing.runPresenter
@@ -35,7 +38,7 @@ class ParentalPresenterTest {
     private val den = SavedServer("http://den", ServerKind.JELLYFIN, "Den", addedAtMillis = 0, lastUsedAtMillis = 0)
     private val rob = SavedUser("http://den", "u1", "Rob", imageUrl = null, accessToken = "token-1", lastUsedAtMillis = 0)
     private val owner = PrimaryAccountOwner(den, rob)
-    private val accounts = DefaultSubAccountRepository(owner, FakeAccountLockStore())
+    private val accounts = DefaultSubAccountRepository(owner, FakeAccountLockStore(), PinAttempts())
 
     @Before
     fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -48,7 +51,7 @@ class ParentalPresenterTest {
     @Test
     fun aPinIsTypedTwiceAndThenSubAccountsCanBeAdded() = runTest {
         val running = runPresenter(presenter(), RecordingNavigator())
-        assertEquals(listOf("Set PIN"), running.state.lines.map { it.label })
+        assertEquals(listOf("Set PIN", "Add sub account"), running.state.lines.map { it.label })
 
         running.send(ParentalEvent.SetPinClicked)
         running.send(ParentalEvent.PinEntered("1234"))
@@ -116,6 +119,26 @@ class ParentalPresenterTest {
     }
 
     @Test
+    fun aSubAccountIsRemovedOnlyOnceConfirmed() = runTest {
+        accounts.setPin("1234")
+        val mia = accounts.addSubAccount("Mia", pin = "1111", maxAge = 6)
+        val running = runPresenter(presenter(), RecordingNavigator())
+        running.send(ParentalEvent.SubAccountClicked(mia.id))
+        running.send(ParentalEvent.OptionPicked(4))
+        assertEquals("Remove Mia's account?", running.state.picker?.title)
+        running.send(ParentalEvent.OptionPicked(0)) // keep it
+        assertEquals(null, running.state.picker)
+        assertEquals(1, accounts.subAccounts().size)
+
+        running.send(ParentalEvent.SubAccountClicked(mia.id))
+        running.send(ParentalEvent.OptionPicked(4))
+        running.send(ParentalEvent.OptionPicked(1))
+        assertEquals("Account removed", running.state.notice)
+        assertTrue(accounts.subAccounts().isEmpty())
+        assertEquals(listOf("Change PIN", "Add sub account"), running.state.lines.map { it.label })
+    }
+
+    @Test
     fun aSubAccountsTimeAndAgeLimitsAreChanged() = runTest {
         accounts.setPin("1234")
         val mia = accounts.addSubAccount("Mia", pin = "1111", maxAge = 6)
@@ -141,7 +164,53 @@ class ParentalPresenterTest {
         assertEquals(null, running.state.pinPrompt)
         running.send(ParentalEvent.PinEntered("1234")) // nothing is asked: ignored
         assertEquals(null, running.state.notice)
-        assertEquals(listOf("Set PIN"), running.state.lines.map { it.label })
+        assertEquals(listOf("Set PIN", "Add sub account"), running.state.lines.map { it.label })
+    }
+
+    @Test
+    fun addingTheFirstSubAccountAsksForTheOwnersPinFirst() = runTest {
+        val running = runPresenter(presenter(), RecordingNavigator())
+        running.send(ParentalEvent.AddSubAccountClicked)
+        assertEquals("First, a PIN for your own profile", running.state.pinPrompt?.title)
+        assertEquals("Without it, anyone could switch from a child's profile to yours.", running.state.pinPrompt?.message)
+        assertEquals(null, running.state.newName)
+
+        running.send(ParentalEvent.PinEntered("1234"))
+        running.send(ParentalEvent.PinEntered("9999"))
+        assertEquals("First, a PIN for your own profile", running.state.pinPrompt?.title)
+        running.send(ParentalEvent.PinEntered("1234"))
+        running.send(ParentalEvent.PinEntered("1234"))
+
+        assertTrue(accounts.checkPin("1234"))
+        assertEquals(null, running.state.pinPrompt)
+        assertEquals("", running.state.newName)
+        assertEquals("Change PIN", running.state.lines.first().label)
+    }
+
+    @Test
+    fun cancellingTheOwnersPinAddsNothing() = runTest {
+        val running = runPresenter(presenter(), RecordingNavigator())
+        running.send(ParentalEvent.AddSubAccountClicked)
+        running.send(ParentalEvent.PinEntered("1234"))
+        running.send(ParentalEvent.Cancelled)
+
+        assertEquals(null, running.state.pinPrompt)
+        assertEquals(null, running.state.newName)
+        assertTrue(!accounts.hasPin())
+        assertTrue(accounts.subAccounts().isEmpty())
+    }
+
+    @Test
+    fun subAccountsWithoutAnOwnersPinStartByAskingForOne() = runTest {
+        val locks = FakeAccountLockStore()
+        locks.insertSubAccount(StoredSubAccount("sub-1", den.baseUrl, rob.userId, "Mia", 6, StoredPin("aa", "bb"), createdAtMillis = 0, lastUsedAtMillis = 0))
+        val running = runPresenter(ParentalPresenter(owner, DefaultSubAccountRepository(owner, locks, PinAttempts()), FakeTrakt()), RecordingNavigator())
+
+        assertEquals("First, a PIN for your own profile", running.state.pinPrompt?.title)
+        running.send(ParentalEvent.PinEntered("1234"))
+        running.send(ParentalEvent.PinEntered("1234"))
+        assertEquals("PIN set", running.state.notice)
+        assertEquals(null, running.state.newName)
     }
 
     @Test

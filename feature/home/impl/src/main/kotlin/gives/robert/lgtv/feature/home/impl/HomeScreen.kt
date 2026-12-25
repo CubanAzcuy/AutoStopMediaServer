@@ -24,6 +24,7 @@ import gives.robert.lgtv.sdk.api.library.MediaItem
 import gives.robert.lgtv.ui.ScreenError
 import gives.robert.lgtv.ui.ScreenLoading
 import gives.robert.lgtv.ui.glass.GlassButton
+import gives.robert.lgtv.ui.glass.NoticeSheet
 import gives.robert.lgtv.ui.glass.TimeUpPopup
 import gives.robert.lgtv.ui.shelf.PosterGrid
 import gives.robert.lgtv.ui.shelf.SpotlightRow
@@ -57,6 +58,9 @@ fun HomeScreen(screen: Screen<HomeState, SharedEvents>, hazeState: HazeState, mo
             )
             state.opened -> HomeContent(state, onMediaClick, initialFocus, onInitialFocus = { hasRequestedFocus = true })
             loading != null -> ScreenLoading(loading, hazeState)
+        }
+        state.notice?.let { notice ->
+            NoticeSheet(title = "Can't play this now", message = notice, okLabel = "OK", onOk = { screen.eventSink(HomeEvent.NoticeClosed) })
         }
         TimeUpPopup(state.timeUp?.timeUpMessage(), onOk = { screen.eventSink(HomeEvent.TimeUpOk) })
     }

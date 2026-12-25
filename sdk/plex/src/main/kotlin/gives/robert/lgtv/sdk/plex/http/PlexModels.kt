@@ -16,14 +16,16 @@ data class SectionsContainer(
 
 @Serializable
 data class PlexDirectory(
-    val key: String,
-    val title: String,
-    val type: String,
+    val key: String = "",
+    val title: String = "",
+    val type: String = "",
 )
 
 @Serializable
 data class MetadataContainer(
     @SerialName("Metadata") val metadata: List<PlexMetadata> = emptyList(),
+    /** How many there are in all, when only a page of them was asked for. */
+    val totalSize: Int? = null,
 )
 
 @Serializable
@@ -38,8 +40,9 @@ data class PlexHub(
 
 @Serializable
 data class PlexMetadata(
-    val ratingKey: String,
-    val title: String,
+    /** Its id; a row without one is skipped. */
+    val ratingKey: String = "",
+    val title: String = "",
     /** Four colours from the artwork's corners (newer servers), as "rrggbb". */
     @SerialName("UltraBlurColors") val ultraBlurColors: PlexUltraBlurColors? = null,
     /** The title to sort by ("Matrix, The" style handled by Plex; missing: sort by [title]). */
@@ -99,7 +102,7 @@ data class PlexMetadata(
 @Serializable
 data class PlexPerson(
     val id: Long? = null,
-    val tag: String,
+    val tag: String = "",
     val role: String? = null,
     val thumb: String? = null,
 )
@@ -113,15 +116,15 @@ data class PlexChapter(
 )
 
 @Serializable
-data class PlexImage(val type: String, val url: String)
+data class PlexImage(val type: String = "", val url: String = "")
 
 /** A named tag on an item (a genre, label, …). */
 @Serializable
-data class PlexTag(val tag: String)
+data class PlexTag(val tag: String = "")
 
 @Serializable
 data class PlexMedia(
-    val id: Long,
+    val id: Long = 0,
     val videoResolution: String? = null,
     val bitrate: Long? = null,
     val container: String? = null,
@@ -145,7 +148,7 @@ data class PlexPart(
 @Serializable
 data class PlexStream(
     val id: Long = 0,
-    val streamType: Int,
+    val streamType: Int = 0,
     val codec: String? = null,
     val displayTitle: String? = null,
     val extendedDisplayTitle: String? = null,
@@ -157,16 +160,16 @@ data class PlexStream(
     val height: Int? = null,
     val channels: Int? = null,
     val audioChannelLayout: String? = null,
-    val default: Boolean = false,
-    val forced: Boolean = false,
+    @Serializable(with = PlexBooleanSerializer::class) val default: Boolean = false,
+    @Serializable(with = PlexBooleanSerializer::class) val forced: Boolean = false,
     /** Set on a subtitle that's a separate file (its download path). */
     val key: String? = null,
     val colorTrc: String? = null,
-    @SerialName("DOVIPresent") val doviPresent: Boolean = false,
+    @SerialName("DOVIPresent") @Serializable(with = PlexBooleanSerializer::class) val doviPresent: Boolean = false,
     @SerialName("DOVIProfile") val doviProfile: Int? = null,
     @SerialName("DOVILevel") val doviLevel: Int? = null,
     @SerialName("DOVIBLCompatID") val doviBlCompatId: Int? = null,
-    @SerialName("DOVIELPresent") val doviElPresent: Boolean = false,
+    @SerialName("DOVIELPresent") @Serializable(with = PlexBooleanSerializer::class) val doviElPresent: Boolean = false,
 )
 
 @Serializable
@@ -176,23 +179,7 @@ data class PlexPin(
     val authToken: String? = null,
 )
 
-@Serializable
-data class PlexAuthToken(val authToken: String? = null)
-
-@Serializable
-data class PlexHomeUsers(val users: List<PlexHomeUser> = emptyList())
-
-@Serializable
-data class PlexHomeUser(
-    val id: Long,
-    val title: String? = null,
-    val username: String? = null,
-    /** Avatar: a full https URL on plex.tv, no token needed. */
-    val thumb: String? = null,
-    @SerialName("protected") val isProtected: Boolean = false,
-)
-
-/** The plex.tv account a token belongs to (after a Home switch, that Home user). */
+/** The plex.tv account a token belongs to. */
 @Serializable
 data class PlexAccount(
     val id: Long,
@@ -209,15 +196,15 @@ data class PlexAccount(
  */
 @Serializable
 data class PlexResource(
-    val name: String,
-    val clientIdentifier: String,
-    val provides: String = "",
-    val owned: Boolean = false,
+    val name: String = "",
+    val clientIdentifier: String = "",
+    val provides: String? = null,
+    @Serializable(with = PlexBooleanSerializer::class) val owned: Boolean = false,
     val accessToken: String? = null,
     val productVersion: String? = null,
-    val connections: List<PlexConnection> = emptyList(),
+    val connections: List<PlexConnection>? = null,
 ) {
-    val isServer: Boolean get() = "server" in provides.split(',')
+    val isServer: Boolean get() = "server" in provides.orEmpty().split(',')
 }
 
 /**
@@ -230,9 +217,9 @@ data class PlexConnection(
     val protocol: String = "http",
     val address: String = "",
     val port: Int = 32400,
-    val uri: String,
-    val local: Boolean = false,
-    val relay: Boolean = false,
+    val uri: String = "",
+    @Serializable(with = PlexBooleanSerializer::class) val local: Boolean = false,
+    @Serializable(with = PlexBooleanSerializer::class) val relay: Boolean = false,
 )
 
 /** The server's root container: its display name. */
@@ -254,4 +241,4 @@ data class PlexUltraBlurColors(
 
 /** One of an item's outside ids, e.g. "tmdb://603". */
 @Serializable
-data class PlexGuid(val id: String)
+data class PlexGuid(val id: String = "")

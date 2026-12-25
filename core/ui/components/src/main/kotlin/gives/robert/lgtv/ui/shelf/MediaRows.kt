@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,6 +68,7 @@ import gives.robert.lgtv.ui.glass.hazeSource
 import gives.robert.lgtv.ui.glass.rememberGlassFrame
 import gives.robert.lgtv.ui.glass.showsInBackdrop
 import gives.robert.lgtv.ui.rememberRemoteBitmap
+import gives.robert.lgtv.ui.requestWhenReady
 
 /**
  * An item as a card shows it, with its [facts] ready to draw; the presenter picks how they look
@@ -74,14 +77,24 @@ import gives.robert.lgtv.ui.rememberRemoteBitmap
 data class InteractiveMediaItem(
     val mediaItem: MediaItem,
     val onclick: () -> Unit,
-    val facts: CardFacts = CardFacts.None,
+    /** How [facts] look; null: the card shows none. */
+    val style: FactsStyle? = null,
 ) {
+    /**
+     * Made the first time a card draws them, not with the item: a whole library's worth, up front,
+     * held up the main thread.
+     */
+    val facts: CardFacts by lazy { style?.let { CardFacts.of(mediaItem, it) } ?: CardFacts.None }
+
     companion object {
         /** [item] as a card, its facts made in [style] ([FactsStyle.Badges] unless told otherwise). */
         fun of(item: MediaItem, style: FactsStyle = FactsStyle.Badges, onclick: () -> Unit) =
-            InteractiveMediaItem(item, onclick, CardFacts.of(item, style))
+            InteractiveMediaItem(item, onclick, style)
     }
 }
+
+/** The list with each title once: lazy lists crash on a repeated key, and a server can send one twice. */
+internal fun List<InteractiveMediaItem>.oncePerTitle(): List<InteractiveMediaItem> = distinctBy { item -> item.mediaItem.id }
 
 /** [items] as cards, OK on one calling [onClick] with it: made again only when the list changes. */
 @Composable
@@ -178,7 +191,13 @@ fun SpotlightRow(
     if (items.isEmpty()) return
     // The row loops: start in the middle of a huge range, on a multiple of the list (item 0).
     val initialIndex = Int.MAX_VALUE / 2 - ((Int.MAX_VALUE / 2) % items.size)
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
+    val spot = rememberShelfSpot()
+    val ids = remember(items) { items.map { item -> item.mediaItem.id } }
+    // A new length moves every card's index: start again, on the card focus was on.
+    val listState = key(items.size) {
+        rememberLazyListState(initialFirstVisibleItemIndex = initialIndex + ids.indexOfFirst { id -> id == spot.focusedId }.coerceAtLeast(0))
+    }
+    val returnCard = rememberReturnCard(listState, spot, ids, loops = true)
 
     // Padding: the starting card begins centred (the row loops, so the ends are never seen).
     val density = LocalDensity.current
@@ -192,16 +211,23 @@ fun SpotlightRow(
             state = listState,
             modifier = modifier
                 .fillMaxWidth()
-                .height(cardSize.height),
+                .height(cardSize.height)
+                .shelfFocus(spot),
             contentPadding = PaddingValues(horizontal = side),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             items(Int.MAX_VALUE, key = { it }, contentType = { "spotlight" }) { virtualIndex ->
+                val item = items[virtualIndex % items.size]
                 // Only the starting (centre) card gets the requester; it's the one focused on load.
                 SpotlightCard(
-                    items[virtualIndex % items.size],
+                    item,
                     size = cardSize,
                     context = context,
+                    onClick = {
+                        spot.openedId = item.mediaItem.id
+                        item.onclick()
+                    },
+                    modifier = Modifier.cardFocus(spot, item.mediaItem.id, virtualIndex % items.size, isReturn = virtualIndex == returnCard),
                     focusRequester = initialFocus.takeIf { virtualIndex == initialIndex },
                     onFocused = onInitialFocus,
                 )
@@ -229,10 +255,17 @@ fun StandardRow(
     if (items.isEmpty()) return
     val loops = items.size >= MediaRowDefaults.LoopFrom
     // The ids are the keys of a row that doesn't loop, so none may be there twice.
-    val once = remember(items) { items.distinctBy { it.mediaItem.id } }
-    // A looping row starts in the middle of a huge range, on a multiple of the list (item 0).
-    val initialIndex = if (loops) Int.MAX_VALUE / 2 - ((Int.MAX_VALUE / 2) % items.size) else 0
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
+    val once = remember(items) { items.oncePerTitle() }
+    val shown = if (loops) items else once
+    val spot = rememberShelfSpot()
+    val ids = remember(shown) { shown.map { item -> item.mediaItem.id } }
+    // A looping row starts in the middle of a huge range, on a multiple of the list (item 0). A new
+    // length moves every card's index there, so it starts again, on the card focus was on.
+    val listState = key(if (loops) items.size else 0) {
+        val initialIndex = if (loops) Int.MAX_VALUE / 2 - ((Int.MAX_VALUE / 2) % items.size) + ids.indexOfFirst { id -> id == spot.focusedId }.coerceAtLeast(0) else 0
+        rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
+    }
+    val returnCard = rememberReturnCard(listState, spot, ids, loops)
     // Read once here, not in every card (a lazy item shouldn't look up composition locals).
     val context = LocalContext.current.applicationContext
 
@@ -244,18 +277,34 @@ fun StandardRow(
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(posterHeight),
+                    .height(posterHeight)
+                    .shelfFocus(spot),
                 state = listState,
                 contentPadding = PaddingValues(horizontal = sideGap),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (loops) {
                     items(Int.MAX_VALUE, key = { it }, contentType = { "card" }) { virtualIndex ->
-                        MediaCard(items[virtualIndex % items.size], posterHeight, changesBackdrop, context)
+                        val item = items[virtualIndex % items.size]
+                        MediaCard(
+                            item, posterHeight, changesBackdrop, context,
+                            onClick = {
+                                spot.openedId = item.mediaItem.id
+                                item.onclick()
+                            },
+                            modifier = Modifier.cardFocus(spot, item.mediaItem.id, virtualIndex % items.size, isReturn = virtualIndex == returnCard),
+                        )
                     }
                 } else {
-                    items(once, key = { it.mediaItem.id }, contentType = { "card" }) { item ->
-                        MediaCard(item, posterHeight, changesBackdrop, context)
+                    itemsIndexed(once, key = { _, item -> item.mediaItem.id }, contentType = { _, _ -> "card" }) { index, item ->
+                        MediaCard(
+                            item, posterHeight, changesBackdrop, context,
+                            onClick = {
+                                spot.openedId = item.mediaItem.id
+                                item.onclick()
+                            },
+                            modifier = Modifier.cardFocus(spot, item.mediaItem.id, index, isReturn = index == returnCard),
+                        )
                     }
                 }
             }
@@ -297,14 +346,33 @@ fun WrappedShelf(
 ) {
     if (items.isEmpty()) return
     val context = LocalContext.current.applicationContext
+    val spot = rememberShelfSpot()
+    // The card to go back to, read once, as the shelf comes on screen.
+    val returnId = remember { spot.openedId }
+    LaunchedEffect(Unit) {
+        if (returnId != null && items.any { item -> item.mediaItem.id == returnId }) {
+            spot.requester.requestWhenReady()
+            spot.requester.requestFocus() // past focusRestorer, see rememberReturnCard
+            spot.openedId = null
+        }
+    }
     Column(modifier) {
         ShelfTitle(title, sideGap)
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = sideGap),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = sideGap).shelfFocus(spot),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            items.forEach { item -> MediaCard(item, posterHeight, changesBackdrop, context) }
+            items.forEachIndexed { index, item ->
+                MediaCard(
+                    item, posterHeight, changesBackdrop, context,
+                    onClick = {
+                        spot.openedId = item.mediaItem.id
+                        item.onclick()
+                    },
+                    modifier = Modifier.cardFocus(spot, item.mediaItem.id, index, isReturn = item.mediaItem.id == returnId),
+                )
+            }
         }
     }
 }
@@ -314,7 +382,14 @@ fun WrappedShelf(
  * down from the bar had nowhere to go). Grows and gets a white edge when focused.
  */
 @Composable
-private fun MediaCard(item: InteractiveMediaItem, posterHeight: Dp, changesBackdrop: Boolean, context: Context) {
+private fun MediaCard(
+    item: InteractiveMediaItem,
+    posterHeight: Dp,
+    changesBackdrop: Boolean,
+    context: Context,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val mediaItem = item.mediaItem
     var isFocused by remember { mutableStateOf(false) }
     // Its glass, like SpotlightCard's: its own blur source, and for older Android its picture and
@@ -328,11 +403,11 @@ private fun MediaCard(item: InteractiveMediaItem, posterHeight: Dp, changesBackd
     Surface(
         // A fixed size, not the picture's: a card whose image is missing or still loading keeps
         // its shape (it used to collapse to a sliver that stole focus from the row above).
-        modifier = Modifier
+        modifier = modifier
             .size(width = targetWidth, height = posterHeight)
             .then(if (changesBackdrop) Modifier.showsInBackdrop(mediaItem.id, mediaItem.artwork.tall) else Modifier)
             .onFocusChanged { isFocused = it.isFocused },
-        onClick = item.onclick,
+        onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
         border = ClickableSurfaceDefaults.border(
@@ -398,6 +473,8 @@ private fun SpotlightCard(
     item: InteractiveMediaItem,
     size: DpSize,
     context: Context,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     focusRequester: FocusRequester? = null,
     onFocused: () -> Unit = {},
 ) {
@@ -421,11 +498,11 @@ private fun SpotlightCard(
     // A TV Surface, not a Box: it's what takes focus and clicks (a Box has no onClick/border/scale),
     // and its content is a BoxScope, so children can still align().
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .size(size)
             .showsInBackdrop(mediaItem.id, mediaItem.artwork.wide),
-        onClick = item.onclick,
+        onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
         // No growing on focus: the border alone shows it (TV Surface scales to 1.1 by default).
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),

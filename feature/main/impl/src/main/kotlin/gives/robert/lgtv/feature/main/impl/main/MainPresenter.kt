@@ -61,7 +61,7 @@ class MainPresenter(
     private val clock: WatchClock,
     /** The loading board's look (Settings → Loading board). */
     private val displaySettings: DisplaySettingsStore,
-    /** Settings → Trakt: this account's link. */
+    /** Settings → Trakt: the owner's link (a sub account's is managed in Parental controls). */
     private val trakt: TraktAccounts,
 ) : Presenter<MainEvent, MainState> {
 
@@ -78,6 +78,8 @@ class MainPresenter(
         var settingsOpen by rememberRetained { mutableStateOf(false) }
         // A timed account asked to leave, and is being asked if it's sure.
         var confirmingLeave by rememberRetained { mutableStateOf(false) }
+        // OK on a linked Trakt, and being asked if it's sure.
+        var confirmingUnlink by rememberRetained { mutableStateOf(false) }
         // The sync runs in the background; this only shows it.
         val syncProgress by commonSense.progress.collectAsStateWithLifecycle()
         val loadingCode by displaySettings.loadingStyle.collectAsStateWithLifecycle(null)
@@ -109,9 +111,9 @@ class MainPresenter(
                     SettingsAction.LoadingBoard -> scope.launch {
                         displaySettings.setLoadingStyle((if (loadingStyle == BoardStyle.Flap) BoardStyle.Led else BoardStyle.Flap).code)
                     }
-                    SettingsAction.Trakt -> when (traktLink) {
+                    SettingsAction.Trakt -> if (active is PrimaryAccountOwner) when (traktLink) {
                         TraktLink.NotLinked, is TraktLink.Failed -> trakt.startLinking(account)
-                        is TraktLink.Linked -> scope.launch { trakt.unlink(account) }
+                        is TraktLink.Linked -> confirmingUnlink = true
                         TraktLink.Unavailable, TraktLink.Starting, is TraktLink.Waiting -> Unit
                     }
                     else -> {
@@ -119,7 +121,13 @@ class MainPresenter(
                         screenOf(action)?.let { destination -> navigator.push(destination) }
                     }
                 }
-                is MainEvent.TraktPanelAnswered -> if (event.retry) trakt.startLinking(account) else trakt.cancelLinking(account)
+                is MainEvent.TraktPanelAnswered -> if (active is PrimaryAccountOwner) {
+                    if (event.retry) trakt.startLinking(account) else trakt.cancelLinking(account)
+                }
+                is MainEvent.UnlinkAnswered -> {
+                    confirmingUnlink = false
+                    if (event.unlink && active is PrimaryAccountOwner) scope.launch { trakt.unlink(account) }
+                }
             }
         }
 
@@ -132,9 +140,18 @@ class MainPresenter(
                     title = "Leave ${active.displayName}?",
                     message = "The time picked for this sign-in ends. Coming back means picking a time again.",
                 ),
-                traktPanel = TraktText.panel(traktLink),
+                traktPanel = if (active is PrimaryAccountOwner) TraktText.panel(traktLink) else null,
+                unlinkConfirm = if (!confirmingUnlink) null else unlinkConfirmOf(traktLink),
             ),
             eventSink,
+        )
+    }
+
+    /** What unlinking asks; null once it isn't linked any more. */
+    private fun unlinkConfirmOf(link: TraktLink): UnlinkConfirm? = (link as? TraktLink.Linked)?.let { linked ->
+        UnlinkConfirm(
+            title = "Unlink Trakt?",
+            message = "What's watched on this TV stops being tracked for ${linked.username}. Linking again needs a new code.",
         )
     }
 
@@ -153,14 +170,14 @@ class MainPresenter(
         SettingsAction.LoadingBoard, SettingsAction.Trakt -> null
     }
 
-    /** The panel's rows; the owner's own (PIN, sub accounts, Common Sense) only for the primary account owner. */
+    /** The panel's rows; the owner's own (PIN, sub accounts, Common Sense, Trakt) only for the primary account owner. */
     private fun settingsRows(syncProgress: SyncProgress, loadingStyle: BoardStyle, traktLink: TraktLink): List<SettingsRow> {
         val owner = active is PrimaryAccountOwner
         return listOfNotNull(
             SettingsRow(SettingsAction.Accounts, "Switch account", "Every server and user saved on this TV"),
             SettingsRow(SettingsAction.Parental, "Parental controls", "Your PIN, and sub accounts with an age limit").takeIf { owner },
             SettingsRow(SettingsAction.CommonSense, "Common Sense", syncDetailOf(syncProgress)).takeIf { owner },
-            SettingsRow(SettingsAction.Trakt, TraktText.ROW_LABEL, TraktText.rowDetail(traktLink)),
+            SettingsRow(SettingsAction.Trakt, TraktText.ROW_LABEL, TraktText.rowDetail(traktLink)).takeIf { owner },
             SettingsRow(SettingsAction.LoadingBoard, "Loading board", loadingStyleLabel(loadingStyle)),
             SettingsRow(SettingsAction.Components, "Component tests", null),
             SettingsRow(SettingsAction.Attributions, "Attributions", null),

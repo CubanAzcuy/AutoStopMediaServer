@@ -41,7 +41,8 @@ class GeminiModel(http: HttpClient) : RankedLanguageModel {
 
     override suspend fun answer(instruction: String, maxTokens: Int, temperature: Float): String? {
         val (answer, took) = measureTimedValue { api.generate(instruction, temperature, maxTokens) }
-        Log.i(TAG, "answered in $took: ${answer?.replace('\n', '|')}")
+        // The length only: the answer says what was asked about.
+        Log.i(TAG, "answered ${answer?.length ?: 0} characters in $took")
         return answer
     }
 }

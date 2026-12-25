@@ -1,5 +1,6 @@
 package gives.robert.lgtv.sdk.plex
 
+import android.util.Log
 import gives.robert.lgtv.sdk.api.ApiError
 import gives.robert.lgtv.sdk.api.ApiException
 import gives.robert.lgtv.sdk.api.ApiResult
@@ -21,6 +22,8 @@ import gives.robert.lgtv.sdk.api.library.shelvesOf
 import gives.robert.lgtv.sdk.api.onUnauthorized
 import gives.robert.lgtv.sdk.api.server.Session
 import gives.robert.lgtv.sdk.api.server.SessionProvider
+import gives.robert.lgtv.sdk.plex.http.PlexApiClient
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -40,10 +43,6 @@ class PlexLibraryApi(
     private val excluded = ceiling?.excluded.orEmpty()
 
     companion object {
-        /** Most items read from one section for a tab (the whole of most libraries). */
-        private const val FETCH_ALL_LIMIT = 5000
-
-        /** Items per home shelf. */
         /** Items per Home row: more than a row loops from (MediaRowDefaults.LoopFrom), so none repeat on screen. */
         private const val HOME_ROW_SIZE = 20
 
@@ -63,6 +62,7 @@ class PlexLibraryApi(
     override suspend fun libraries(): ApiResult<List<Library>> = run { session ->
         // Movie and show libraries only: music, photos… are left out.
         server(session).libraryApi.getSections().content.mapNotNull { section ->
+            if (section.key.isBlank()) return@mapNotNull null
             section.type.toLibraryType()?.let { Library(id = section.key, name = section.title, type = it) }
         }
     }
@@ -123,16 +123,20 @@ class PlexLibraryApi(
         server(session).libraryApi.getAllEpisodes(seriesId).content.mapNotNull { episode -> episode.toMediaItem(session, libraryId = null) }
     }
 
-    /** Its show's episodes in order, and the one after it. */
-    override suspend fun nextEpisode(episodeId: String): ApiResult<MediaItem?> = run { session ->
+    override suspend fun nextEpisode(episodeId: String): ApiResult<MediaItem?> = neighbour(episodeId, offset = 1)
+
+    override suspend fun previousEpisode(episodeId: String): ApiResult<MediaItem?> = neighbour(episodeId, offset = -1)
+
+    /** Its show's episodes in order, and the one [offset] places from it. */
+    private suspend fun neighbour(episodeId: String, offset: Int): ApiResult<MediaItem?> = run { session ->
         val library = server(session).libraryApi
         val showKey = library.getMetadata(episodeId).content?.grandparentRatingKey ?: return@run null
         val episodes = library.getAllEpisodes(showKey).content
         val index = episodes.indexOfFirst { episode -> episode.ratingKey == episodeId }
-        episodes.getOrNull(index + 1)?.takeIf { index >= 0 }?.toMediaItem(session, libraryId = null)
+        episodes.getOrNull(index + offset)?.takeIf { index >= 0 }?.toMediaItem(session, libraryId = null)
     }
 
-    override suspend fun extras(itemId: String): ApiResult<List<Extra>> = run { session -> server(session).libraryApi.getExtras(itemId).content.map { it.toExtra(session) } }
+    override suspend fun extras(itemId: String): ApiResult<List<Extra>> = run { session -> server(session).libraryApi.getExtras(itemId).content.mapNotNull { it.toExtra(session) } }
 
     override suspend fun setPlayed(itemId: String, played: Boolean): ApiResult<Unit> = run { session ->
         server(session).libraryApi.setWatched(itemId, played)
@@ -149,7 +153,7 @@ class PlexLibraryApi(
     /** [count] at random from each section of the kind, then [count] of those at random. */
     override suspend fun randomItems(type: LibraryType, count: Int): ApiResult<List<MediaItem>> = run { session ->
         val library = server(session).libraryApi
-        val sections = library.getSections().content.filter { section -> section.type.toLibraryType() == type }
+        val sections = library.getSections().content.filter { section -> section.key.isNotBlank() && section.type.toLibraryType() == type }
         coroutineScope {
             sections.map { section ->
                 async {
@@ -163,7 +167,7 @@ class PlexLibraryApi(
 
     override suspend fun randomEpisodes(count: Int): ApiResult<List<MediaItem>> = run { session ->
         val library = server(session).libraryApi
-        val shows = library.getSections().content.filter { section -> section.type.toLibraryType() == LibraryType.SHOWS }
+        val shows = library.getSections().content.filter { section -> section.key.isNotBlank() && section.type.toLibraryType() == LibraryType.SHOWS }
         coroutineScope {
             shows.map { section ->
                 async {
@@ -178,27 +182,45 @@ class PlexLibraryApi(
     /** Each section of the kind, all at once, then merged A–Z by Plex's sort titles. */
     override suspend fun fetchAll(type: LibraryType): ApiResult<List<MediaItem>> = run { session ->
         val library = server(session).libraryApi
-        val sections = library.getSections().content.filter { section -> section.type.toLibraryType() == type }
+        val sections = library.getSections().content.filter { section -> section.key.isNotBlank() && section.type.toLibraryType() == type }
         coroutineScope {
             sections.map { section ->
                 async {
-                    library.getSectionItems(section.key, 0, FETCH_ALL_LIMIT, excluded).content.mapNotNull { metadata ->
+                    library.getAllSectionItems(section.key, excluded).mapNotNull { metadata ->
                         metadata.toMediaItem(session, section.key)
                     }
                 }
-            }.awaitAll().flatten().sortedBy { item -> item.sortName.lowercase() }
+            }.awaitAll().flatten().sortedByTitle()
         }
     }
 
-    /** Plex's timeline: playing / paused while it runs, stopped at the end. */
+    /**
+     * Plex's timeline: playing / paused while it runs, stopped at the end. A stopped server stream
+     * (its [PlaybackStream.playSessionId] is the `session` its URL was made with) has its transcode
+     * stopped too: Plex would keep it running.
+     */
     override suspend fun reportPlayback(report: PlaybackReport): ApiResult<Unit> = run { session ->
         val state = when {
             report.event == PlaybackEvent.STOPPED -> "stopped"
             report.paused -> "paused"
             else -> "playing"
         }
+        val transcode = report.stream.playSessionId?.takeIf { report.event == PlaybackEvent.STOPPED && report.stream.method != PlayMethod.DIRECT_PLAY }
+        if (transcode != null) stopQuietly(server(session), transcode)
         server(session).libraryApi.reportTimeline(report.itemId, state, report.position.inWholeMilliseconds, report.duration?.inWholeMilliseconds)
         Unit
+    }
+
+    /** Stops the transcode [transcodeSession], as well as it can: the report goes either way. */
+    private suspend fun stopQuietly(server: PlexApiClient, transcodeSession: String) {
+        try {
+            server.libraryApi.stopTranscode(transcodeSession)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            // The kind only: its message can name the server.
+            Log.w(PlexClient.TAG, "stopping the transcode failed: ${exception::class.simpleName}")
+        }
     }
 
     override suspend fun fetchHome(): ApiResult<Shelves> = run { session ->

@@ -1,5 +1,6 @@
 package gives.robert.lgtv.data.library.impl.clock
 
+import gives.robert.lgtv.data.library.api.EndReason
 import gives.robert.lgtv.data.library.api.WatchSession
 import gives.robert.lgtv.sdk.api.library.PlayMethod
 import gives.robert.lgtv.sdk.api.library.PlaybackEvent
@@ -15,6 +16,9 @@ import gives.robert.lgtv.testing.TestSession
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -43,4 +47,43 @@ class WatchClockTest {
         assertEquals(WatchSession.Active(minutesLeft = 10), clock.session.value)
     }
 
+    @Test
+    fun anEndedSessionNobodyPressesOkOnIsSignedOut() = runTest {
+        val time = TestTimeSource()
+        val signIn = FakeSignInManager(signedInAs = timed)
+        val clock = DefaultWatchClock(timed, signIn, backgroundScope, timeSource = time)
+        clock.nothingFits()
+        assertEquals(WatchSession.Ended(EndReason.NOTHING_FITS), clock.session.value)
+
+        time += 16.minutes
+        // Opening pages after the end doesn't put it off.
+        clock.picked()
+        checkTheClock()
+
+        assertEquals(1, signIn.signedOut.size)
+    }
+
+    @Test
+    fun stoppedEndsTheTitleWithoutAddingTime() = runTest {
+        val time = TestTimeSource()
+        val signIn = FakeSignInManager(signedInAs = timed)
+        val clock = DefaultWatchClock(timed, signIn, backgroundScope, timeSource = time)
+        clock.played(report(PlaybackEvent.STARTED))
+
+        time += 16.minutes
+        checkTheClock()
+        // In a title: not idle.
+        assertEquals(0, signIn.signedOut.size)
+
+        clock.stopped()
+        assertEquals(WatchSession.Active(minutesLeft = 30), clock.session.value)
+        checkTheClock()
+        assertEquals(1, signIn.signedOut.size)
+    }
+
+    /** Lets the clock's next check run. */
+    private fun TestScope.checkTheClock() {
+        advanceTimeBy(16.seconds)
+        runCurrent()
+    }
 }

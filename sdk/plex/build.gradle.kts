@@ -8,7 +8,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        minSdk = 24
+        minSdk = 26
     }
 
     compileOptions {
@@ -24,4 +24,6 @@ dependencies {
 
     // Third party
     implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.junit)
 }

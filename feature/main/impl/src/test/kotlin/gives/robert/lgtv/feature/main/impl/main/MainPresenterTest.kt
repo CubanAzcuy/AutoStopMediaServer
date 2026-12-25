@@ -16,12 +16,14 @@ import gives.robert.lgtv.sdk.session.SearchSubmission
 import gives.robert.lgtv.sdk.session.SubAccountLook
 import gives.robert.lgtv.sdk.session.SubAccountSession
 import gives.robert.lgtv.sdk.session.SubProfile
+import gives.robert.lgtv.storage.api.AccountKey
 import gives.robert.lgtv.testing.FakeCommonSenseSync
 import gives.robert.lgtv.testing.FakeDisplaySettingsStore
 import gives.robert.lgtv.testing.FakeTrakt
 import gives.robert.lgtv.testing.FakeWatchClock
 import gives.robert.lgtv.testing.TestSession
 import gives.robert.lgtv.testing.runPresenter
+import gives.robert.lgtv.trakt.api.TraktLink
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -91,11 +93,41 @@ class MainPresenterTest {
         val navigator = RecordingNavigator()
         val running = runPresenter(MainPresenter(SearchQuery(), FakeCommonSenseSync(), SubAccountSession(owner, SubProfile("sub-1", "Sam", maxAge = null, look = SubAccountLook.FULL)), FakeWatchClock(), FakeDisplaySettingsStore(), FakeTrakt()), navigator)
         running.send(MainEvent.SettingsShown(open = true))
-        assertEquals(listOf("Switch account", "Trakt", "Loading board", "Component tests", "Attributions"), running.state.settings?.map { row -> row.label })
+        assertEquals(listOf("Switch account", "Loading board", "Component tests", "Attributions"), running.state.settings?.map { row -> row.label })
         assertEquals("full mode: the full app", false, running.state.homeOnly)
 
         running.send(MainEvent.Left)
         assertEquals(listOf(RecordingNavigator.Call.GoTo(Accounts, emptyList())), navigator.calls)
+    }
+
+    @Test
+    fun unlinkingTraktAsksFirst() = runTest {
+        val account = AccountKey(TestSession.baseUrl, TestSession.accountId)
+        val trakt = FakeTrakt().apply { links.value = mapOf(account to TraktLink.Linked("rob")) }
+        val presenter = MainPresenter(SearchQuery(), FakeCommonSenseSync(), TestSession, FakeWatchClock(), FakeDisplaySettingsStore(), trakt)
+        val running = runPresenter(presenter, RecordingNavigator())
+        running.send(MainEvent.SettingPicked(SettingsAction.Trakt))
+        assertEquals("Unlink Trakt?", running.state.unlinkConfirm?.title)
+        running.send(MainEvent.UnlinkAnswered(unlink = false))
+        assertEquals(null, running.state.unlinkConfirm)
+        assertEquals(emptyList<AccountKey>(), trakt.unlinked)
+
+        running.send(MainEvent.SettingPicked(SettingsAction.Trakt))
+        running.send(MainEvent.UnlinkAnswered(unlink = true))
+        assertEquals(listOf(account), trakt.unlinked)
+    }
+
+    @Test
+    fun aSubAccountCannotUnlinkTrakt() = runTest {
+        val child = SubAccountSession(TestSession as PrimaryAccountOwner, SubProfile("sub-1", "Sam", maxAge = null, look = SubAccountLook.FULL))
+        val account = AccountKey(child.baseUrl, child.accountId)
+        val trakt = FakeTrakt().apply { links.value = mapOf(account to TraktLink.Linked("sam")) }
+        val presenter = MainPresenter(SearchQuery(), FakeCommonSenseSync(), child, FakeWatchClock(), FakeDisplaySettingsStore(), trakt)
+        val running = runPresenter(presenter, RecordingNavigator())
+        running.send(MainEvent.SettingPicked(SettingsAction.Trakt))
+        assertEquals(null, running.state.unlinkConfirm)
+        running.send(MainEvent.UnlinkAnswered(unlink = true))
+        assertEquals(emptyList<AccountKey>(), trakt.unlinked)
     }
 
     @Test

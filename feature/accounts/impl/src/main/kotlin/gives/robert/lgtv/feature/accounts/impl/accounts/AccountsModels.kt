@@ -54,7 +54,7 @@ data class AccountUser(
     val fallbackColor: Color,
 )
 
-/** Asking for a PIN: [title] ("Enter Rob's PIN"), [message] (why the last try failed, if it did). */
+/** Asking for a PIN: [title] ("Enter Rob's PIN"), [message] (why it's asked, or why the last try failed). */
 data class PinPrompt(
     val title: String,
     val message: String?,

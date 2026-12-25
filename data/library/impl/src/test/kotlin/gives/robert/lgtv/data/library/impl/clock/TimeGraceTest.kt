@@ -1,5 +1,8 @@
 package gives.robert.lgtv.data.library.impl.clock
 
+import gives.robert.lgtv.data.library.api.EndReason
+import gives.robert.lgtv.data.library.api.TimeGrace
+import gives.robert.lgtv.data.library.api.WatchSession
 import org.junit.Test
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,6 +24,15 @@ class TimeGraceTest {
         assertEquals(6.minutes, TimeGrace.of(45.minutes))
         assertEquals(Duration.ZERO, TimeGrace.of(Duration.ZERO))
         assertEquals(1.minutes, TimeGrace.of(5.minutes))
+    }
+
+    @Test
+    fun `rewinding is only off for a timed account low on time`() {
+        assertTrue(TimeGrace.canRewind(WatchSession.Unlimited))
+        assertTrue(TimeGrace.canRewind(WatchSession.Active(minutesLeft = 6)))
+        assertFalse(TimeGrace.canRewind(WatchSession.Active(minutesLeft = 5)))
+        assertFalse(TimeGrace.canRewind(WatchSession.Active(minutesLeft = 0)))
+        assertFalse(TimeGrace.canRewind(WatchSession.Ended(EndReason.NO_TIME_LEFT)))
     }
 
     @Test

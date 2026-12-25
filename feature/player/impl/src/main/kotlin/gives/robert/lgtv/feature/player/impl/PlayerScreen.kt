@@ -52,13 +52,11 @@ import gives.robert.lgtv.sdk.api.library.PlayMethod
 import gives.robert.lgtv.ui.FocusMap
 import gives.robert.lgtv.ui.ScreenError
 import gives.robert.lgtv.ui.ScreenLoading
+import gives.robert.lgtv.ui.glass.GlassButton
 import gives.robert.lgtv.ui.glass.PlaybackBar
 import gives.robert.lgtv.ui.glass.hazeSource
 
 private val Edge = 48.dp
-
-/** What the bar's back / forward buttons move by. */
-private const val SKIP_MS = 10_000L
 
 /**
  * Presentational only: the player. The video, and over it what's playing (top left), the clock
@@ -87,9 +85,27 @@ fun PlayerScreen(screen: Screen<PlayerState, PlayerEvent>, modifier: Modifier = 
         val loading = state.loadingMessage
         when {
             nowPlaying != null -> PlayerContent(nowPlaying, screen.eventSink, hazeState)
+            error != null && state.canRetry -> PlaybackStopped("Couldn't play: $error", hazeState, onRetry = { screen.eventSink(PlayerEvent.Retry) })
             error != null -> ScreenError("Couldn't play: $error")
             loading != null -> ScreenLoading(loading, hazeState)
         }
+    }
+}
+
+/** Playback failed part way: why, and OK to try the same stream again. */
+@Composable
+private fun BoxScope.PlaybackStopped(message: String, hazeState: HazeState, onRetry: () -> Unit) {
+    val retry = remember { FocusRequester() }
+    ScreenError(message)
+    GlassButton(
+        label = "Retry",
+        hazeState = hazeState,
+        onClick = onRetry,
+        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Edge * 3).focusRequester(retry),
+    )
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        retry.requestFocus()
     }
 }
 
@@ -101,29 +117,46 @@ private fun BoxScope.PlayerContent(nowPlaying: NowPlaying, eventSink: (PlayerEve
     // The presenter's video player (it makes, feeds and releases it).
     val exoPlayer = nowPlaying.player
     val playPauseState = rememberPlayPauseButtonState(exoPlayer)
-    var controlsVisible by remember { mutableStateOf(false) }
+    val controls = nowPlaying.controls
+    // The buttons, or only the title and time; kept as it was while the controls fade out.
+    var withButtons by remember { mutableStateOf(false) }
+    SideEffect(controls) { if (controls != ControlsShown.HIDDEN) withButtons = controls == ControlsShown.ALL }
+    val playPause = {
+        when {
+            nowPlaying.scan != null -> eventSink(PlayerEvent.PlayNormally)
+            // Media3 would start again from the beginning, which is going back: the presenter's to allow.
+            nowPlaying.ended -> eventSink(PlayerEvent.PlayAgain)
+            else -> playPauseState.onClick()
+        }
+    }
+    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     // The player's position, for the timeline (read only where it's drawn).
     val position = rememberPlayerPosition(exoPlayer)
     // The open playback panel (settings, a setting's options, the stream picker), if any.
     var sheet by remember { mutableStateOf<PlayerSheet?>(null) }
 
     VideoSurface(exoPlayer, Modifier.fillMaxSize())
-    TellWhenEnded(exoPlayer, onEnded = { eventSink(PlayerEvent.Ended) })
+    TellPlayback(exoPlayer, eventSink)
     KeepScreenOnWhilePlaying(exoPlayer)
-    // Played to the end: the controls come up (focus on them) over black, until it leaves.
-    SideEffect(nowPlaying.ended) { if (nowPlaying.ended) controlsVisible = true }
     // Leaving after the end waits while the playback panel is open.
     SideEffect(sheet != null) { eventSink(PlayerEvent.OptionsShown(open = sheet != null)) }
 
     // Over the video: in its own window (see Overlay), the only thing that can sit above it.
-    Overlay {
+    Overlay(
+        // BACK hides the controls first; with none up (or at the end) it leaves.
+        onBack = {
+            if (controls != ControlsShown.HIDDEN && !nowPlaying.ended) eventSink(PlayerEvent.HideControls) else back?.onBackPressed()
+        },
+    ) {
         Box(
             Modifier
                 .fillMaxSize()
-                .playbackControlsDpadHandler(
-                    controlsVisible,
-                    focusMap = focusMap,
-                    onChangeVisibilityControls = { state -> controlsVisible = state },
+                .playbackKeys(
+                    controls,
+                    onShow = { shown -> eventSink(PlayerEvent.ShowControls(shown)) },
+                    onHide = { eventSink(PlayerEvent.HideControls) },
+                    onSeek = { forward -> eventSink(PlayerEvent.Skip(forward)) },
+                    onPlayPause = playPause,
                 )
         ) {
             // Ended: black over the last frame, under the controls.
@@ -132,7 +165,7 @@ private fun BoxScope.PlayerContent(nowPlaying: NowPlaying, eventSink: (PlayerEve
             PlayerSubtitles(exoPlayer, Modifier.fillMaxSize())
             // The tape running fast: "▶▶ 3×" in the corner, controls up or not (like a VCR's screen).
             nowPlaying.scan?.let { scan -> TapeScanLabel(scan.label, Modifier.align(Alignment.TopEnd).padding(Edge)) }
-            AnimatedVisibility(modifier = Modifier.fillMaxSize(), visible = controlsVisible) {
+            AnimatedVisibility(modifier = Modifier.fillMaxSize(), visible = controls != ControlsShown.HIDDEN) {
                 // Its own Box: AnimatedVisibility's layout ignores align() (it stacked everything
                 // at the top); in here, align() places the title top-left and the controls at the bottom.
                 Box(Modifier.fillMaxSize()) {
@@ -153,34 +186,39 @@ private fun BoxScope.PlayerContent(nowPlaying: NowPlaying, eventSink: (PlayerEve
                     ) {
                         // The time so far and the length: one view (see PlaybackTime).
                         PlaybackTime(position = { position.value }, durationMs = nowPlaying.durationMs)
-                        Box(Modifier.fillMaxWidth()) {
-                            val chapters = nowPlaying.chapterStartsMs
-                            PlaybackBar(
-                                hazeState = hazeState,
-                                // Like a tape: each press 1.5×, 3×, 6×, then playing again; play stops it.
-                                onPrevious = { eventSink(PlayerEvent.TapePressed(TapeDirection.REWIND)) },
-                                onPlayPause = if (nowPlaying.scan != null) ({ eventSink(PlayerEvent.PlayNormally) }) else playPauseState::onClick,
-                                onNext = { eventSink(PlayerEvent.TapePressed(TapeDirection.FAST_FORWARD)) },
-                                isPlaying = nowPlaying.scan == null && !playPauseState.showPlay,
-                                focusMap = focusMap,
-                                // An episode: previous goes to the episode before; a movie: its previous chapter.
-                                onPreviousChapter = if (nowPlaying.hasPreviousEpisode) ({ eventSink(PlayerEvent.PreviousEpisode) })
-                                    else ({ exoPlayer.seekToPreviousChapter(chapters) }).takeIf { chapters.isNotEmpty() },
-                                // An episode: next goes to the next episode; a movie: its next chapter.
-                                onNextChapter = if (nowPlaying.hasNextEpisode) ({ eventSink(PlayerEvent.NextEpisode) })
-                                    else ({ exoPlayer.seekToNextChapter(chapters) }).takeIf { chapters.isNotEmpty() },
-                                modifier = Modifier.align(Alignment.Center),
-                            )
-                            // Playback settings (version, audio, subtitles, stream), at the far end.
-                            PlaybackSettingsButton(
-                                hazeState = hazeState,
-                                onClick = { sheet = PlayerSheet.Settings },
-                                modifier = Modifier.align(Alignment.CenterEnd).focusRequester(focusMap.get("stream_button")),
-                            )
-                        }
-                        LaunchedEffect(Unit) {
-                            withFrameNanos { } // Wait for layout/placement pass to complete
-                            focusMap.requestFocus("play_pause_button")
+                        if (withButtons) {
+                            Box(Modifier.fillMaxWidth()) {
+                                val chapters = nowPlaying.chapterStartsMs
+                                PlaybackBar(
+                                    hazeState = hazeState,
+                                    // Like a tape: each press 1.5×, 3×, 6×, then playing again; play stops it.
+                                    onPrevious = ({ eventSink(PlayerEvent.TapePressed(TapeDirection.REWIND)) }).takeIf { nowPlaying.rewindAllowed },
+                                    onPlayPause = playPause,
+                                    onNext = { eventSink(PlayerEvent.TapePressed(TapeDirection.FAST_FORWARD)) },
+                                    isPlaying = nowPlaying.scan == null && !playPauseState.showPlay,
+                                    focusMap = focusMap,
+                                    // An episode: previous goes to the episode before; a movie: its previous chapter.
+                                    onPreviousChapter = if (nowPlaying.hasPreviousEpisode) ({ eventSink(PlayerEvent.PreviousEpisode) })
+                                        else ({ eventSink(PlayerEvent.PreviousChapter) }).takeIf { chapters.isNotEmpty() && nowPlaying.rewindAllowed },
+                                    // An episode: next goes to the next episode; a movie: its next chapter.
+                                    onNextChapter = if (nowPlaying.hasNextEpisode) ({ eventSink(PlayerEvent.NextEpisode) })
+                                        else ({ exoPlayer.seekToNextChapter(chapters) }).takeIf { chapters.isNotEmpty() },
+                                    modifier = Modifier.align(Alignment.Center),
+                                )
+                                // Playback settings (version, audio, subtitles, stream), at the far end.
+                                PlaybackSettingsButton(
+                                    hazeState = hazeState,
+                                    onClick = { sheet = PlayerSheet.Settings },
+                                    modifier = Modifier.align(Alignment.CenterEnd).focusRequester(focusMap.get("stream_button")),
+                                )
+                            }
+                            // Again when rewinding goes off: the focused button may be one that just went.
+                            LaunchedEffect(controls == ControlsShown.ALL, nowPlaying.rewindAllowed) {
+                                if (controls == ControlsShown.ALL) {
+                                    withFrameNanos { } // Wait for layout/placement pass to complete
+                                    focusMap.requestFocus("play_pause_button")
+                                }
+                            }
                         }
                     }
                 }
@@ -195,16 +233,19 @@ private fun BoxScope.PlayerContent(nowPlaying: NowPlaying, eventSink: (PlayerEve
         exoPlayer,
         audioPosition = nowPlaying.audioPosition,
         subtitlePosition = nowPlaying.subtitlePosition,
+        sidecarId = nowPlaying.sidecarSubtitle?.id,
         subtitlesOff = nowPlaying.subtitlesOff,
         enabled = nowPlaying.stream.method == PlayMethod.DIRECT_PLAY,
     )
 
     // A stream that fails, or plays with no sound (audio this box can't decode or pass on, e.g.
     // DTS to Bluetooth headphones): the next way of playing it (the server's stream).
-    FallBackWhenUnplayable(exoPlayer, nowPlaying.streamOptions, onStreamSelected = { index -> eventSink(PlayerEvent.StreamSelected(index)) })
-
-    // The stop report reads the position as the screen goes; the presenter releases the player after.
-    ReportPlayback(exoPlayer, nowPlaying.stream) { event, positionMs, paused -> eventSink(PlayerEvent.Progress(event, positionMs, paused)) }
+    FallBackWhenUnplayable(
+        exoPlayer,
+        nowPlaying.streamOptions,
+        onStreamSelected = { index -> eventSink(PlayerEvent.StreamSelected(index)) },
+        onFailed = { errorCode -> eventSink(PlayerEvent.PlaybackFailed(errorCode)) },
+    )
 }
 
 /**
@@ -229,15 +270,20 @@ private fun KeepScreenOnWhilePlaying(player: Player) {
     }
 }
 
-/** Calls [onEnded] when [player] plays to the end. */
+/** Tells the presenter when [player] pauses or plays, reaches the end, and leaves it again. */
 @Composable
-private fun TellWhenEnded(player: Player, onEnded: () -> Unit) {
-    val ended by rememberUpdatedState(onEnded)
+private fun TellPlayback(player: Player, eventSink: (PlayerEvent) -> Unit) {
+    val send by rememberUpdatedState(eventSink)
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) ended()
+                when (playbackState) {
+                    Player.STATE_ENDED -> send(PlayerEvent.Ended)
+                    Player.STATE_BUFFERING, Player.STATE_READY -> send(PlayerEvent.Replaying)
+                }
             }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = send(PlayerEvent.PausedChanged(!playWhenReady))
         }
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
@@ -297,13 +343,12 @@ private fun VideoSize.shape(): Float? =
 /**
  * Full-screen [content] over the video, in a window of its own (a Popup): the video is on top of
  * the app's window, and only another window goes above it. It takes focus, so the D-pad reaches
- * the controls; BACK leaves the player as usual (the app's back handling).
+ * the controls; BACK calls [onBack].
  */
 @Composable
-private fun Overlay(content: @Composable () -> Unit) {
-    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+private fun Overlay(onBack: () -> Unit, content: @Composable () -> Unit) {
     Popup(
-        onDismissRequest = { back?.onBackPressed() },
+        onDismissRequest = onBack,
         properties = PopupProperties(focusable = true),
     ) {
         content()
@@ -336,58 +381,63 @@ private fun TapeScanLabel(label: String, modifier: Modifier) {
     )
 }
 
+/**
+ * The remote over the video. With the buttons hidden: LEFT / RIGHT seek and show the time, OK and
+ * play / pause toggle and show the buttons, UP / DOWN show them. With them up, keys move and press
+ * them as usual, each keeping them up a while longer, and UP / DOWN hide them. Takes focus while
+ * the buttons are hidden, so keys don't get lost.
+ */
 @Composable
-fun Modifier.playbackControlsDpadHandler(
-    controlsVisible: Boolean,
-    onChangeVisibilityControls: (Boolean) -> Unit,
-    focusMap: FocusMap,
-    focusRequester: FocusRequester? = null
+private fun Modifier.playbackKeys(
+    controls: ControlsShown,
+    onShow: (ControlsShown) -> Unit,
+    onHide: () -> Unit,
+    onSeek: (forward: Boolean) -> Unit,
+    onPlayPause: () -> Unit,
 ): Modifier {
-    // Use provided FocusRequester or create a default internal one
-    val internalRequester = focusRequester ?: remember { FocusRequester() }
+    val root = remember { FocusRequester() }
+    // A key used here: its repeats and release are too, or the button that gets focus would take them.
+    var used by remember { mutableStateOf<Key?>(null) }
 
-    // Automatically grab focus when controls hide so key events never get lost
-    LaunchedEffect(controlsVisible) {
-        if (!controlsVisible) {
-            internalRequester.requestFocus()
-        }
+    LaunchedEffect(controls) {
+        if (controls != ControlsShown.ALL) root.requestFocus()
     }
 
     return this
-        .focusRequester(internalRequester)
+        .focusRequester(root)
         .focusable()
         .onPreviewKeyEvent { keyEvent ->
-            if (keyEvent.type != KeyEventType.KeyDown) {
-                return@onPreviewKeyEvent false
-            }
-
-            val isDpadEscape = when (keyEvent.key) {
-                Key.DirectionUp,
-                Key.DirectionDown -> true
-
-                else -> false
-            }
-
-            val isDpadConfirm = when (keyEvent.key) {
-                Key.DirectionCenter,
-                Key.Enter,
-                Key.NumPadEnter -> true
-
-                else -> false
-            }
-
-            if (!(isDpadEscape || isDpadConfirm)) {
-                return@onPreviewKeyEvent false
-            }
-
-            if (!controlsVisible) {
-                onChangeVisibilityControls(true)
-                true
-            } else if (isDpadEscape) {
-                onChangeVisibilityControls(false)
-                false
-            } else {
-                false
+            val pressed = keyEvent.key
+            when {
+                pressed == Key.Back -> false
+                keyEvent.type != KeyEventType.KeyDown -> (pressed == used).also { if (it) used = null }
+                controls == ControlsShown.ALL && pressed == used && keyEvent.nativeKeyEvent.repeatCount > 0 -> true
+                controls == ControlsShown.ALL -> {
+                    used = null
+                    if (pressed == Key.DirectionUp || pressed == Key.DirectionDown) onHide() else onShow(ControlsShown.ALL)
+                    false
+                }
+                else -> {
+                    val handled = when (pressed) {
+                        Key.DirectionLeft, Key.DirectionRight -> {
+                            onSeek(pressed == Key.DirectionRight)
+                            onShow(ControlsShown.TIMELINE)
+                            true
+                        }
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.MediaPlayPause -> {
+                            onPlayPause()
+                            onShow(ControlsShown.ALL)
+                            true
+                        }
+                        Key.DirectionUp, Key.DirectionDown -> {
+                            onShow(ControlsShown.ALL)
+                            true
+                        }
+                        else -> false
+                    }
+                    if (handled) used = pressed
+                    handled
+                }
             }
         }
 }

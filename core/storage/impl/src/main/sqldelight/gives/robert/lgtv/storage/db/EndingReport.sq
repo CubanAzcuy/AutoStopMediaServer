@@ -23,3 +23,6 @@ SELECT * FROM ending_report WHERE sent_at IS NULL ORDER BY reported_at;
 
 markSent:
 UPDATE ending_report SET sent_at = ? WHERE id = ?;
+
+deleteReportsOnServer:
+DELETE FROM ending_report WHERE base_url = ?;

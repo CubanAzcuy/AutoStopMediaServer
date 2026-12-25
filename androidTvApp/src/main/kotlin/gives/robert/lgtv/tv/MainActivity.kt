@@ -73,8 +73,7 @@ class MainActivity : ComponentActivity() {
                         LocalBackdrop provides backdrop,
                         LocalBoardStyle provides boardStyleOf(loadingStyle),
                     ) {
-                        // A blank Hello world screen to build on. The server flow (ServerSelect /
-                        // ServerAdd) is still registered in AppNavigation; switch back here when ready.
+                        // Start runs the startup check and goes on to Main, Accounts or ServerAdd.
                         RetainedAcrossConfigurationChanges {
                             AppNavigation(startDestination = Start, signInManager = graph.signInManager)
                         }

@@ -38,7 +38,12 @@ data class MainState(
     val leaveConfirm: LeaveConfirm? = null,
     /** Linking Trakt: the code to enter on a phone. Null: not linking. */
     val traktPanel: TraktText.Panel? = null,
+    /** OK on a linked Trakt: are you sure? Null: not asking. */
+    val unlinkConfirm: UnlinkConfirm? = null,
 ) : UiState
+
+/** "Are you sure?" before Trakt is unlinked: [title], [message]. */
+data class UnlinkConfirm(val title: String, val message: String)
 
 /** "Are you sure?" before a timed account leaves: [title], [message]. */
 data class LeaveConfirm(val title: String, val message: String)
@@ -61,6 +66,9 @@ sealed interface MainEvent : UiEvent {
 
     /** The answer to "are you sure?": [leave], or stay. */
     data class LeaveAnswered(val leave: Boolean) : MainEvent
+
+    /** The answer to "unlink Trakt?": [unlink], or keep it. */
+    data class UnlinkAnswered(val unlink: Boolean) : MainEvent
 
     /** OK on a settings row. */
     data class SettingPicked(val action: SettingsAction) : MainEvent

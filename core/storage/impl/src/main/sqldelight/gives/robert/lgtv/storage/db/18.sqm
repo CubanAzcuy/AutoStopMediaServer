@@ -1,0 +1,5 @@
+-- Version 18 → 19.
+-- Saved Plex poster addresses carried the account's token: cut it off (pictures now send it as a header).
+UPDATE library_item
+SET poster_url = substr(poster_url, 1, instr(poster_url, '?X-Plex-Token=') - 1)
+WHERE instr(poster_url, '?X-Plex-Token=') > 0;

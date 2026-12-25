@@ -11,10 +11,14 @@ import dev.zacsweers.metro.SingleIn
 import gives.robert.lgtv.commonsense.api.CommonSenseMatch
 import gives.robert.lgtv.commonsense.api.CommonSenseReview
 import gives.robert.lgtv.commonsense.api.CommonSenseSync
+import gives.robert.lgtv.commonsense.api.PageLookup
 import gives.robert.lgtv.commonsense.api.SyncProgress
+import gives.robert.lgtv.commonsense.api.normalizedReviewUrl
 import gives.robert.lgtv.data.library.api.LibraryRepository
+import gives.robert.lgtv.sdk.api.ApiResult
 import gives.robert.lgtv.sdk.api.library.LibraryType
 import gives.robert.lgtv.sdk.session.AccountSession
+import gives.robert.lgtv.sdk.session.PrimaryAccountOwner
 import gives.robert.lgtv.sdk.session.SessionCoroutineScope
 import gives.robert.lgtv.sdk.session.SessionScope
 import gives.robert.lgtv.storage.api.CatalogItem
@@ -22,10 +26,14 @@ import gives.robert.lgtv.storage.api.CatalogKind
 import gives.robert.lgtv.storage.api.LibraryOwner
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -34,6 +42,9 @@ import kotlinx.coroutines.launch
  * LibraryRepository saves the owner's lists), then hands the slow part, the Common Sense lookups, to
  * WorkManager ([CommonSenseWorker]): it carries on in the background, ratings appear as each
  * batch is saved, and [progress] follows the work, even after the app restarts.
+ *
+ * Only the owner changes ratings (a sub account shares the owner's server user, so anything it
+ * saved would count for everyone): for a sub account, [start] and [linkPage] do nothing.
  */
 @ContributesBinding(SessionScope::class)
 @SingleIn(SessionScope::class)
@@ -57,20 +68,32 @@ class DefaultCommonSenseSync(
     /** Loading the lists before the work is queued (quick, but not instant). */
     private val loadingLists = MutableStateFlow(false)
 
+    /** Why the last [start] couldn't load the lists (nothing was queued then); null if it could. */
+    private val loadFailure = MutableStateFlow<String?>(null)
+
     override val progress: StateFlow<SyncProgress> =
         if (owner == null) MutableStateFlow(SyncProgress.Failed("not signed in as a user"))
-        else combine(workManager.getWorkInfosForUniqueWorkFlow(CommonSenseWorker.uniqueName(owner)), loadingLists) { work, loading ->
-            if (loading) SyncProgress.Running(rated = 0, total = 0) else progressOf(work)
+        else combine(workManager.getWorkInfosForUniqueWorkFlow(CommonSenseWorker.uniqueName(owner)), loadingLists, loadFailure) { work, loading, failure ->
+            when {
+                loading -> SyncProgress.Running(rated = 0, total = 0)
+                failure != null -> SyncProgress.Failed(failure)
+                else -> progressOf(work)
+            }
         }.stateIn(scope, SharingStarted.Eagerly, SyncProgress.Idle)
 
     override fun start() {
         val syncFor = owner ?: return
-        if (progress.value is SyncProgress.Running) return
+        if (active !is PrimaryAccountOwner || progress.value is SyncProgress.Running) return
         scope.launch {
+            loadFailure.value = null
             loadingLists.value = true
             try {
-                library.fetchAll(LibraryType.MOVIES)
-                library.fetchAll(LibraryType.SHOWS)
+                val failure = listOf(LibraryType.MOVIES, LibraryType.SHOWS)
+                    .firstNotNullOfOrNull { type -> (library.fetchAll(type) as? ApiResult.Error)?.type?.message }
+                if (failure != null) {
+                    loadFailure.value = "couldn't load your library: $failure"
+                    return@launch
+                }
             } finally {
                 loadingLists.value = false
             }
@@ -81,12 +104,21 @@ class DefaultCommonSenseSync(
 
     override fun linkPage(itemId: String, pageUrl: String) {
         val linkFor = owner ?: return
+        if (active !is PrimaryAccountOwner) return
+        val page = normalizedReviewUrl(pageUrl) ?: return
         Log.i(TAG, "reading a page linked by hand")
         workManager.enqueueUniqueWork(
             CommonSenseWorker.pageWorkName(linkFor, itemId),
             ExistingWorkPolicy.REPLACE,
-            CommonSenseWorker.pageRequest(linkFor, itemId, pageUrl),
+            CommonSenseWorker.pageRequest(linkFor, itemId, page),
         )
+    }
+
+    override fun pageLookup(itemId: String): Flow<PageLookup> {
+        val linkFor = owner ?: return flowOf(PageLookup.None)
+        return workManager.getWorkInfosForUniqueWorkFlow(CommonSenseWorker.pageWorkName(linkFor, itemId))
+            .map { work -> pageLookupOf(work.map { info -> info.state to info.outputData.getString(CommonSenseWorker.REASON) }) }
+            .distinctUntilChanged()
     }
 
     /** The sync's state from its workers: one running or waiting, else how the last one ended. */

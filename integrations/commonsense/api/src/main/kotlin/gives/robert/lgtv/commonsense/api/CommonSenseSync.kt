@@ -2,6 +2,7 @@ package gives.robert.lgtv.commonsense.api
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Fetches Common Sense ratings for the signed-in user's library: every movie and show never
@@ -19,6 +20,22 @@ interface CommonSenseSync {
      * user found), read in the background. A page they chose is taken whatever its year.
      */
     fun linkPage(itemId: String, pageUrl: String)
+
+    /** How reading the page last linked by hand for [itemId] is going, and every change to it. */
+    fun pageLookup(itemId: String): Flow<PageLookup> = flowOf(PageLookup.None)
+}
+
+/** Where reading a page linked by hand is. */
+sealed interface PageLookup {
+    /** None linked (or it was replaced). */
+    data object None : PageLookup
+
+    data object Reading : PageLookup
+
+    /** Read, and linked. */
+    data object Read : PageLookup
+
+    data class Failed(val reason: String) : PageLookup
 }
 
 /** Where a sync is. */

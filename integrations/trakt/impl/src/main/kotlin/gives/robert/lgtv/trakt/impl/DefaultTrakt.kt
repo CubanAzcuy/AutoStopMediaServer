@@ -22,6 +22,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -71,6 +73,9 @@ class DefaultTrakt(
 
         /** The longest a screen waits for what was watched the first time; it carries on in the background. */
         private val LONGEST_WAIT = 1.seconds
+
+        /** Added to the time between device-code polls each time Trakt says to slow down. */
+        private val SLOW_DOWN_STEP = 5.seconds
     }
 
     /** Linking in progress (Starting, Waiting, Failed), by account; none: what's saved says. */
@@ -100,13 +105,17 @@ class DefaultTrakt(
         if (!api.configured) return
         synchronized(linkJobs) {
             linkJobs.remove(account)?.cancel()
-            linkJobs[account] = scope.launch { runLinking(account) }
+            val job = scope.launch(start = CoroutineStart.LAZY) { runLinking(account) }
+            linkJobs[account] = job
+            // Finished: forgotten, unless another has taken its place.
+            job.invokeOnCompletion { synchronized(linkJobs) { if (linkJobs[account] === job) linkJobs.remove(account) } }
+            job.start()
         }
     }
 
     override fun cancelLinking(account: AccountKey) {
         synchronized(linkJobs) { linkJobs.remove(account)?.cancel() }
-        linking.value -= account
+        linking.update { inProgress -> inProgress - account }
     }
 
     override suspend fun unlink(account: AccountKey) {
@@ -119,21 +128,26 @@ class DefaultTrakt(
 
     /** Asks for a code, shows it, and polls until it's entered (or runs out). */
     private suspend fun runLinking(account: AccountKey) {
-        linking.value += account to TraktLink.Starting
+        linking.update { inProgress -> inProgress + (account to TraktLink.Starting) }
         try {
             val code = api.startDeviceAuth()
-            linking.value += account to TraktLink.Waiting(code.userCode, code.verificationUrl)
+            linking.update { inProgress -> inProgress + (account to TraktLink.Waiting(code.userCode, code.verificationUrl)) }
             val until = timeSource.markNow() + code.expiresInSeconds.seconds
+            var interval = code.intervalSeconds.seconds
             var approved: TraktTokens? = null
             while (approved == null) {
                 if (until.hasPassedNow()) throw TraktException("The code ran out. Start again.")
-                delay(code.intervalSeconds.seconds)
-                approved = api.pollDeviceAuth(code)
+                delay(interval)
+                try {
+                    approved = api.pollDeviceAuth(code)
+                } catch (_: TraktSlowDownException) {
+                    interval += SLOW_DOWN_STEP
+                }
             }
             save(account, approved, username = api.username(approved.accessToken))
-            linking.value -= account
+            linking.update { inProgress -> inProgress - account }
         } catch (failure: TraktException) {
-            linking.value += account to TraktLink.Failed(failure.message ?: "Trakt didn't answer")
+            linking.update { inProgress -> inProgress + (account to TraktLink.Failed(failure.message ?: "Trakt didn't answer")) }
         }
     }
 
@@ -172,7 +186,10 @@ class DefaultTrakt(
     /** Asks Trakt and keeps the answer; when it fails, what was known, for [RETRY_AFTER]. Not linked: nothing is kept. */
     private suspend fun askWatched(account: AccountKey): TraktWatched {
         if (!isLinked(account)) return TraktWatched.Nothing
-        val fresh = accessToken(account)?.let { token -> quietly("watched") { api.watched(token) } }
+        val token = accessToken(account)
+        // The token turned out to be revoked: not linked any more, so nothing is kept.
+        if (token == null && !isLinked(account)) return TraktWatched.Nothing
+        val fresh = token?.let { quietly("watched") { api.watched(token) } }
         currentCoroutineContext().ensureActive()
         return synchronized(watchedCache) {
             val watched = fresh ?: watchedCache[account]?.watched ?: TraktWatched.Nothing
@@ -188,14 +205,30 @@ class DefaultTrakt(
 
     // ── Tokens ─────────────────────────────────────────────────────────────────────────────────
 
-    /** [account]'s access token, refreshed first when it's about to run out; null: not linked, or run out and the refresh failed. */
+    /**
+     * [account]'s access token, refreshed first when it's about to run out; null: not linked, or run out and the refresh failed.
+     * A refresh Trakt refuses for good (access revoked) unlinks the account.
+     */
     private suspend fun accessToken(account: AccountKey): String? = tokens.withLock {
         val saved = store.link(account).first() ?: return null
         val now = clock.now().toEpochMilliseconds()
         if (saved.expiresAtMillis - now > REFRESH_BEFORE.inWholeMilliseconds) return saved.accessToken
-        val refreshed = quietly("refresh") { api.refresh(saved.refreshToken) } ?: return saved.accessToken.takeIf { saved.expiresAtMillis > now }
+        val refreshed = try {
+            quietly("refresh") { api.refresh(saved.refreshToken) } ?: return saved.accessToken.takeIf { saved.expiresAtMillis > now }
+        } catch (_: TraktRevokedException) {
+            forgetRevoked(account, saved.refreshToken)
+            return null
+        }
         save(account, refreshed, saved.username)
         refreshed.accessToken
+    }
+
+    /** Removes the sign-in whose [refreshToken] was refused, unless the account has been linked again since. */
+    private suspend fun forgetRevoked(account: AccountKey, refreshToken: String) {
+        Log.w(TAG, "access was revoked: unlinking")
+        if (store.link(account).first()?.refreshToken != refreshToken) return
+        store.remove(account)
+        synchronized(watchedCache) { watchedCache.remove(account) }
     }
 
     private suspend fun save(account: AccountKey, tokens: TraktTokens, username: String) {
@@ -206,6 +239,9 @@ class DefaultTrakt(
     /** Runs [call]; Trakt failing is logged and gives null. */
     private inline fun <T> quietly(what: String, call: () -> T): T? = try {
         call()
+    } catch (revoked: TraktRevokedException) {
+        // Not a passing fault: whoever asked unlinks.
+        throw revoked
     } catch (failure: TraktException) {
         Log.w(TAG, "$what failed: ${failure.message}")
         null

@@ -4,10 +4,10 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,15 +16,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -49,12 +48,14 @@ import gives.robert.lgtv.feature.moviedetails.impl.details.DetailsButton
 import gives.robert.lgtv.feature.moviedetails.impl.details.MovieItemInfo
 import gives.robert.lgtv.ui.R
 import gives.robert.lgtv.ui.RemoteImage
+import gives.robert.lgtv.ui.dpadScrollable
 import gives.robert.lgtv.ui.glass.CircleGlassButton
 import gives.robert.lgtv.ui.glass.GlassSheet
 import gives.robert.lgtv.ui.glass.LocalGlassColors
 import gives.robert.lgtv.ui.glass.PanelSize
 import gives.robert.lgtv.ui.glass.onBackgroundColor
 import gives.robert.lgtv.ui.rememberRemoteBitmap
+import gives.robert.lgtv.ui.requestWhenReady
 
 // The top of a title's page, shared by the details page and the age-limited overview: the
 // backdrop, title art, a few lines of the description, the buttons, and the whole description.
@@ -129,10 +130,7 @@ internal fun ActionButtons(buttons: List<DetailsButton>, onClick: (DetailsAction
             }
         }
     }
-    LaunchedEffect(Unit) {
-        withFrameNanos { }
-        runCatching { first.requestFocus() }
-    }
+    LaunchedEffect(Unit) { first.requestWhenReady() }
 }
 
 @DrawableRes
@@ -154,9 +152,11 @@ internal fun OverviewSheet(info: MovieItemInfo, onDismiss: () -> Unit) {
         Text(info.title, style = MaterialTheme.typography.headlineSmall, color = ink)
         info.tagline?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = ink.copy(alpha = 0.8f)) }
         Spacer(Modifier.height(16.dp))
-        // Focusable, so the sheet has somewhere for focus to be.
-        Text(info.overview.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = ink, modifier = Modifier.focusRequester(focus).focusable())
-        SideEffect(Unit) { runCatching { focus.requestFocus() } }
+        // Focusable, so the sheet has somewhere for focus to be; UP and DOWN scroll a long one.
+        Column(Modifier.focusRequester(focus).dpadScrollable(rememberScrollState())) {
+            Text(info.overview.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = ink)
+        }
+        LaunchedEffect(Unit) { focus.requestWhenReady() }
     }
 }
 

@@ -6,8 +6,9 @@ import kotlin.time.Duration
 /**
  * A timed sub account's time: what's left of the time picked at sign-in. Only watching uses it
  * (browsing is free), but [IDLE_LIMIT] without picking anything ends the session too. When the
- * time's up, the title playing finishes, then [session] turns [WatchSession.Ended]. For every
- * other account [session] stays [WatchSession.Unlimited].
+ * time's up, the title playing finishes, then [session] turns [WatchSession.Ended]; with no OK on
+ * "Time's up" for [IDLE_LIMIT], the session is signed out anyway. For every other account
+ * [session] stays [WatchSession.Unlimited].
  */
 interface WatchClock {
     /** Active (with the minutes left) or Ended (and why): the one stream pages observe. */
@@ -24,6 +25,13 @@ interface WatchClock {
      * ([EndReason.NOTHING_FITS]). Only Home can tell, since the clock doesn't know the library.
      */
     fun nothingFits()
+
+    /**
+     * Nothing is playing any more (the player went away without a final report): clears that a
+     * title is open and playing, without adding time, so a lost STOPPED can't leave the clock
+     * stuck "in a title".
+     */
+    fun stopped()
 
     /** Ends a timed session now, saying [why] (leaving, idle, OK on "Time's up"). */
     fun end(why: String)

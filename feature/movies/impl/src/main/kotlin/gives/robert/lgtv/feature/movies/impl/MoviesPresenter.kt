@@ -1,6 +1,5 @@
 package gives.robert.lgtv.feature.movies.impl
 
-import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,10 +16,9 @@ import gives.robert.lgtv.feature.moviedetails.api.MovieDetails
 import gives.robert.lgtv.navigation.Navigator
 import gives.robert.lgtv.presenter.Presenter
 import gives.robert.lgtv.presenter.Screen
-import gives.robert.lgtv.presenter.StartedOnceEffect
+import gives.robert.lgtv.presenter.StartedEffect
 import gives.robert.lgtv.presenter.rememberEventSink
 import gives.robert.lgtv.presenter.rememberRetained
-import gives.robert.lgtv.sdk.api.ApiError
 import gives.robert.lgtv.sdk.api.ApiResult
 import gives.robert.lgtv.sdk.api.library.LibraryType
 import gives.robert.lgtv.sdk.api.library.MediaItem
@@ -44,19 +42,22 @@ class MoviesPresenter(
     private val phrases: LoadingPhrases,
 ) : Presenter<SharedEvents, MoviesState> {
 
-    companion object {
-        private const val TAG = "MoviesPresenter"
-    }
-
     @Composable
     override fun present(key: NavKey?, navigator: Navigator): Screen<MoviesState, SharedEvents> {
         var collection by rememberRetained { mutableStateOf<ApiResult<List<MediaItem>>?>(null) }
+        // What had been played when the list on screen was loaded.
+        var playedAtLoad by rememberRetained { mutableStateOf(emptySet<String>()) }
 
-        // Once: coming back to this tab keeps what it loaded. A 401 has already ended the session by the time this sees it.
-        StartedOnceEffect {
+        // Coming back to this tab keeps what it loaded, unless it failed (tried again) or something has been played since
+        // (loaded again behind the list, for the watched marks). A 401 has already ended the session by the time this sees it.
+        StartedEffect {
+            val played = library.playedThisSignIn
+            if (collection is ApiResult.Content && played == playedAtLoad) return@StartedEffect
+            // After a failure, the loading board again.
+            if (collection is ApiResult.Error) collection = null
             val loaded = library.fetchAll(LibraryType.MOVIES)
-            if (loaded is ApiResult.Error) Log.w(TAG, "fetchAll failed: ${loaded.type}", (loaded.type as? ApiError.Unknown)?.cause)
-            collection = loaded
+            collection = kept(collection, loaded)
+            if (loaded is ApiResult.Content) playedAtLoad = played
         }
 
         val eventSink = rememberEventSink<SharedEvents> { event ->
@@ -79,4 +80,8 @@ class MoviesPresenter(
             eventSink,
         )
     }
+
+    /** What to show after a load: a failure never replaces a list already on screen. */
+    private fun kept(shown: ApiResult<List<MediaItem>>?, loaded: ApiResult<List<MediaItem>>): ApiResult<List<MediaItem>> =
+        if (loaded is ApiResult.Error && shown is ApiResult.Content) shown else loaded
 }

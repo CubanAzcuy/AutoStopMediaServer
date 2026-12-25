@@ -14,10 +14,13 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import dev.chrisbanes.haze.HazeState
 import gives.robert.lgtv.feature.main.api.SharedEvents
+import gives.robert.lgtv.feature.main.api.timeUpMessage
 import gives.robert.lgtv.presenter.Screen
 import gives.robert.lgtv.sdk.api.library.MediaItem
 import gives.robert.lgtv.ui.ScreenError
+import gives.robert.lgtv.ui.glass.NoticeSheet
 import gives.robert.lgtv.ui.glass.OnBackgroundText
+import gives.robert.lgtv.ui.glass.TimeUpPopup
 import gives.robert.lgtv.ui.glass.rememberOnBackgroundColor
 import gives.robert.lgtv.ui.shelf.MediaShelf
 import gives.robert.lgtv.ui.shelf.rememberInteractive
@@ -43,6 +46,10 @@ fun SearchScreen(screen: Screen<SearchState, SharedEvents>, hazeState: HazeState
             else -> Hint()
         }
         state.modelNote?.let { note -> ModelNote(note) }
+        state.notice?.let { notice ->
+            NoticeSheet(title = "Can't play this now", message = notice, okLabel = "OK", onOk = { screen.eventSink(SearchEvent.NoticeClosed) })
+        }
+        TimeUpPopup(state.timeUp?.timeUpMessage(), onOk = { screen.eventSink(SearchEvent.TimeUpOk) })
     }
 }
 

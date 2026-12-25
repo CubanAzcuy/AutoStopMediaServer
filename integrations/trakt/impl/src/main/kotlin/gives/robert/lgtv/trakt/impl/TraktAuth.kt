@@ -13,4 +13,10 @@ data class TraktDeviceCode(
 data class TraktTokens(val accessToken: String, val refreshToken: String, val expiresInSeconds: Long)
 
 /** Trakt couldn't be reached, or said no. */
-class TraktException(message: String, cause: Throwable? = null) : Exception(message, cause)
+open class TraktException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** Device-code polling is too fast: wait longer between polls. */
+class TraktSlowDownException : TraktException("Trakt asked to slow down")
+
+/** The refresh token no longer works (access was revoked): only linking again helps. */
+class TraktRevokedException : TraktException("Trakt access was revoked")

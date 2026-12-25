@@ -56,6 +56,7 @@ private fun cropScale(image: ImageBitmap, area: IntSize): Float =
 internal fun rememberBlurredBackground(blurRadius: Dp): ImageBitmap? {
     val background = LocalGlassBackground.current ?: return null
     val area = LocalWindowInfo.current.containerSize
+    if (area.width < 1 || area.height < 1) return null
     val radius = with(LocalDensity.current) { blurRadius.toPx() } / cropScale(background.image, area)
     return remember(background, radius) { background.blurredCopy(radius) }
 }
@@ -71,6 +72,7 @@ private fun rememberBlurredBackgroundAsync(blurRadius: Dp): ImageBitmap? {
     val background = LocalGlassBackground.current ?: return null
     // Not until the frame has a size: blurring at a guessed scale would only be thrown away.
     val area = backgroundAreaSize() ?: return null
+    if (area.width < 1 || area.height < 1) return null
     val radius = with(LocalDensity.current) { blurRadius.toPx() } / cropScale(background.image, area)
     background.cachedBlur(radius)?.let { return it }
     val blurred by produceState<ImageBitmap?>(null, background, radius) {

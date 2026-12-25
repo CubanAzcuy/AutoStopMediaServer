@@ -22,8 +22,9 @@ private val RailEndGap = 24.dp
 fun VhsWall(items: List<InteractiveMediaItem>, letters: LetterIndex, modifier: Modifier = Modifier) {
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
-    val onJump: (Int) -> Unit = remember(gridState, scope) {
-        { index -> scope.launch { gridState.scrollToItem(index) } }
+    val onJump: (Int) -> Unit = remember(items, gridState, scope) {
+        // [letters] counts every item; the grid shows each title once.
+        { index -> scope.launch { gridState.scrollToItem(items.take(index).oncePerTitle().size) } }
     }
     Row(modifier) {
         VhsGrid(items, Modifier.weight(1f).fillMaxHeight(), gridState)

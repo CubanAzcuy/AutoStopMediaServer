@@ -31,7 +31,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Our Plex client (sdk/plex), shared by the Plex APIs (server, user, library): one client,
+ * Our Plex client (sdk/plex), shared by the Plex APIs (server, library): one client,
  * plus the error mapping and model conversion they all use. Make one per app.
  */
 class PlexClient(internal val plex: Plex) {
@@ -93,6 +93,7 @@ class PlexClient(internal val plex: Plex) {
      */
     internal fun PlexMetadata.toMediaItem(session: Session, libraryId: String?): MediaItem? {
         val itemType = type.toItemType() ?: return null
+        if (ratingKey.isBlank()) return null
         return MediaItem(
             id = ratingKey,
             name = title,
@@ -106,35 +107,35 @@ class PlexClient(internal val plex: Plex) {
             originalTitle = originalTitle?.takeIf { it.isNotBlank() && it != title },
             overview = summary?.takeIf { it.isNotBlank() },
             tagline = tagline?.takeIf { it.isNotBlank() },
-            genres = genres.map { it.tag },
+            genres = genres.map { it.tag }.filter { it.isNotBlank() },
             officialRating = contentRating?.takeIf { it.isNotBlank() },
             // Plex scores are both 0–10; critic goes to 0–100 to match Jellyfin.
             ratings = Ratings(community = audienceRating, critic = rating?.let { (it * 10).roundToInt() }),
             artwork = toArtwork(session),
-            versions = media.map { it.toMediaVersion() },
+            versions = media.map { it.toMediaVersion(fileUrl = server(session)::partUrl) },
             runtime = duration?.milliseconds,
             userData = UserData(
                 played = (viewCount ?: 0) > 0,
                 resumePosition = viewOffset?.takeIf { it > 0 }?.milliseconds,
             ),
             // Main cast first, then the crew.
-            people = roles.map { it.toPerson(session, PersonKind.ACTOR) } +
-                directors.map { it.toPerson(session, PersonKind.DIRECTOR) } +
-                writers.map { it.toPerson(session, PersonKind.WRITER) } +
-                producers.map { it.toPerson(session, PersonKind.PRODUCER) },
+            people = roles.toPeople(session, PersonKind.ACTOR) +
+                directors.toPeople(session, PersonKind.DIRECTOR) +
+                writers.toPeople(session, PersonKind.WRITER) +
+                producers.toPeople(session, PersonKind.PRODUCER),
             chapters = chapters.map { chapter ->
                 Chapter(
                     start = chapter.startTimeOffset.milliseconds,
                     name = chapter.tag?.takeIf { it.isNotBlank() },
-                    imageUrl = chapter.thumb?.let { session.imageUrl(it) },
+                    imageUrl = session.imageUrl(chapter.thumb),
                 )
             },
             externalIds = ExternalIds.fromGuids(guids.map { guid -> guid.id }),
         )
     }
 
-    /** An extra (Plex metadata with an extraType) → [Extra]. */
-    internal fun PlexMetadata.toExtra(session: Session) = Extra(
+    /** An extra (Plex metadata with an extraType) → [Extra]; null without an id. */
+    internal fun PlexMetadata.toExtra(session: Session): Extra? = if (ratingKey.isBlank()) null else Extra(
         id = ratingKey,
         name = title,
         kind = when (extraType) {
@@ -152,29 +153,38 @@ class PlexClient(internal val plex: Plex) {
         artwork = toArtwork(session).let { artwork -> artwork.copy(thumb = artwork.poster ?: artwork.thumb) },
     )
 
+    private fun List<PlexPerson>.toPeople(session: Session, kind: PersonKind): List<Person> =
+        filter { person -> person.tag.isNotBlank() }.map { person -> person.toPerson(session, kind) }
+
     private fun PlexPerson.toPerson(session: Session, kind: PersonKind) = Person(
         id = id?.toString() ?: tag,
         name = tag,
         kind = kind,
         role = role?.takeIf { it.isNotBlank() },
-        imageUrl = thumb?.let { session.imageUrl(it) },
+        imageUrl = session.imageUrl(thumb),
     )
 
-    /** A Plex image path (or full URL, as people's photos often are) as a loadable URL. */
-    private fun Session.imageUrl(path: String): String =
-        if (path.startsWith("http")) path else "$baseUrl$path?X-Plex-Token=$accessToken"
+    /**
+     * A Plex image path (or full URL, as people's photos often are) as a loadable URL. No token in
+     * it: the shared HTTP client adds it as a header for the signed-in server (core/network's
+     * ServerAuth).
+     */
+    private fun Session.imageUrl(path: String?): String? = when {
+        path.isNullOrBlank() -> null
+        path.startsWith("http://", ignoreCase = true) || path.startsWith("https://", ignoreCase = true) -> path
+        else -> "${baseUrl.trimEnd('/')}/${path.trimStart('/')}"
+    }
 
-    /** The item's pictures, see [Artwork]. The token is in each URL so image loaders need no headers. */
+    /** The item's pictures, see [Artwork]. */
     internal fun PlexMetadata.toArtwork(session: Session): Artwork {
-        fun url(path: String?): String? = path?.let { "${session.baseUrl}$it?X-Plex-Token=${session.accessToken}" }
         // An episode's thumb is a 16:9 still, so its poster is the show's.
         val episode = type == "episode"
         return Artwork(
-            poster = url(if (episode) grandparentThumb else thumb),
-            backdrop = url(art ?: grandparentArt),
-            thumb = url(if (episode) thumb else null),
-            logo = url(images.firstOrNull { it.type == "clearLogo" }?.url),
-            banner = url(banner),
+            poster = session.imageUrl(if (episode) grandparentThumb else thumb),
+            backdrop = session.imageUrl(art ?: grandparentArt),
+            thumb = session.imageUrl(if (episode) thumb else null),
+            logo = session.imageUrl(images.firstOrNull { it.type == "clearLogo" }?.url),
+            banner = session.imageUrl(banner),
             posterColor = ultraBlurColors?.average(),
         )
     }

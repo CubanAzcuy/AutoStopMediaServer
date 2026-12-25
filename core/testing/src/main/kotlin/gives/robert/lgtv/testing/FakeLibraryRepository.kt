@@ -35,6 +35,7 @@ class FakeLibraryRepository(var library: LibraryApi = FakeLibraryApi()) : Librar
     override suspend fun extras(itemId: String) = library.extras(itemId)
     override suspend fun episodes(seriesId: String) = library.episodes(seriesId)
     override suspend fun nextEpisode(episodeId: String) = library.nextEpisode(episodeId)
+    override suspend fun previousEpisode(episodeId: String) = library.previousEpisode(episodeId)
     override suspend fun possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) =
         library.possibleStreams(itemId, versionId, audioId, subtitleId)
     override suspend fun setPlayed(itemId: String, played: Boolean) = library.setPlayed(itemId, played)

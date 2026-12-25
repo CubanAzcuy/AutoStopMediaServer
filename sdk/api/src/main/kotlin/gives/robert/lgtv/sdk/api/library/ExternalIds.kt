@@ -18,7 +18,7 @@ data class ExternalIds(
 
         /** From "tmdb://603", "imdb://tt0133093", "tvdb://81189" style ids (Plex's guids); others are skipped. */
         fun fromGuids(guids: List<String>): ExternalIds {
-            fun valueOf(scheme: String) = guids.firstOrNull { guid -> guid.startsWith("$scheme://") }?.substringAfter("://")
+            fun valueOf(scheme: String) = guids.firstOrNull { guid -> guid.startsWith("$scheme://") }?.substringAfter("://")?.takeIf { it.isNotBlank() }
             return ExternalIds(tmdb = valueOf("tmdb")?.toIntOrNull(), imdb = valueOf("imdb"), tvdb = valueOf("tvdb")?.toIntOrNull())
         }
 

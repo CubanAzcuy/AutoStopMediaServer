@@ -14,14 +14,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,8 +39,6 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.chrisbanes.haze.HazeState
-import gives.robert.lgtv.sdk.api.library.PlaybackEvent
-import gives.robert.lgtv.sdk.api.library.PlaybackStream
 import gives.robert.lgtv.ui.R
 import gives.robert.lgtv.ui.format.clock
 import gives.robert.lgtv.ui.glass.CircleGlassButton
@@ -53,12 +49,6 @@ import gives.robert.lgtv.ui.playback.PlaybackSetting
 import gives.robert.lgtv.ui.playback.PlaybackSummary
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
-
-/** How often a playing video's position goes to the server. */
-private const val REPORT_EVERY_MS = 10_000L
-
-/** How often to check whether a new stream is ready, before its first report. */
-private const val READY_POLL_MS = 500L
 
 // The player's controls that aren't the PlaybackBar: the timeline, the stream picker, and moving
 // between chapters.
@@ -247,15 +237,16 @@ private fun PlaybackSettingsSheet(
 /**
  * Plays the picked audio and subtitles in a directly played file: the server sends the whole
  * file, every track in it, and the player would play its own default otherwise. [audioPosition]
- * / [subtitlePosition]: the tracks' places among the file's audio / subtitle tracks. Applied
- * when the player knows the file's tracks, and again whenever the picks change.
+ * / [subtitlePosition]: the tracks' places among the file's audio / subtitle tracks; [sidecarId]:
+ * or the subtitle file loaded next to it. Applied when the player knows the tracks, and again
+ * whenever the picks change.
  */
 @OptIn(UnstableApi::class)
 @Composable
-fun ApplyTrackPicks(player: Player, audioPosition: Int?, subtitlePosition: Int?, subtitlesOff: Boolean, enabled: Boolean) {
-    DisposableEffect(player, audioPosition, subtitlePosition, subtitlesOff, enabled) {
+fun ApplyTrackPicks(player: Player, audioPosition: Int?, subtitlePosition: Int?, sidecarId: String?, subtitlesOff: Boolean, enabled: Boolean) {
+    DisposableEffect(player, audioPosition, subtitlePosition, sidecarId, subtitlesOff, enabled) {
         if (!enabled) return@DisposableEffect onDispose { }
-        val apply = { player.selectTracks(audioPosition, subtitlePosition, subtitlesOff) }
+        val apply = { player.selectTracks(audioPosition, subtitlePosition, sidecarId, subtitlesOff) }
         val listener = object : Player.Listener {
             override fun onTracksChanged(tracks: Tracks) {
                 if (!tracks.isEmpty) apply()
@@ -267,15 +258,19 @@ fun ApplyTrackPicks(player: Player, audioPosition: Int?, subtitlePosition: Int?,
     }
 }
 
-/** Selects the [audio]th audio track and the [subtitle]th subtitle track (or none, [off]). */
+/** Selects the [audio]th audio track and the [subtitle]th subtitle track, or the file [sidecarId]'s (or none, [off]). */
 @OptIn(UnstableApi::class)
-private fun Player.selectTracks(audio: Int?, subtitle: Int?, off: Boolean) {
+private fun Player.selectTracks(audio: Int?, subtitle: Int?, sidecarId: String?, off: Boolean) {
     val groups = currentTracks.groups
     val audioGroups = groups.filter { it.type == C.TRACK_TYPE_AUDIO }
-    val textGroups = groups.filter { it.type == C.TRACK_TYPE_TEXT }
+    // Subtitle files loaded next to the video aren't among the file's own tracks.
+    val (sidecarGroups, textGroups) = groups.filter { it.type == C.TRACK_TYPE_TEXT }
+        .partition { it.getTrackFormat(0).id?.contains(SidecarSubtitle.ID_PREFIX) == true }
     val params = trackSelectionParameters.buildUpon()
     audio?.let { audioGroups.getOrNull(it) }?.let { params.setOverrideForType(TrackSelectionOverride(it.mediaTrackGroup, 0)) }
-    val text = subtitle?.let { textGroups.getOrNull(it) }
+    // Merged sources get their ids prefixed ("1:sidecar-3"), so only the end is compared.
+    val text = if (sidecarId != null) sidecarGroups.firstOrNull { it.getTrackFormat(0).id?.endsWith(sidecarId) == true }
+    else subtitle?.let { textGroups.getOrNull(it) }
     if (off || text == null) {
         params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
     } else {
@@ -284,34 +279,3 @@ private fun Player.selectTracks(audio: Int?, subtitle: Int?, off: Boolean) {
     }
     trackSelectionParameters = params.build()
 }
-
-/**
- * Tells the presenter where playback is, for the server's resume point: started (once the
- * [stream] is ready), every [REPORT_EVERY_MS] while it plays, on pause / play, and stopped when
- * the screen goes. A new [stream] starts again.
- */
-@Composable
-fun ReportPlayback(player: Player, stream: PlaybackStream, onPlayback: (PlaybackEvent, Long, Boolean) -> Unit) {
-    val report by rememberUpdatedState(onPlayback)
-    LaunchedEffect(player, stream) {
-        while (player.playbackState != Player.STATE_READY) delay(READY_POLL_MS)
-        report(PlaybackEvent.STARTED, player.currentPosition, !player.playWhenReady)
-        while (true) {
-            delay(REPORT_EVERY_MS)
-            report(PlaybackEvent.PROGRESS, player.currentPosition, !player.playWhenReady)
-        }
-    }
-    DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                if (player.playbackState == Player.STATE_READY) report(PlaybackEvent.PROGRESS, player.currentPosition, !playWhenReady)
-            }
-        }
-        player.addListener(listener)
-        onDispose {
-            player.removeListener(listener)
-            report(PlaybackEvent.STOPPED, player.currentPosition, true)
-        }
-    }
-}
-

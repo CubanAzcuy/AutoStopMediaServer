@@ -7,6 +7,17 @@ import gives.robert.lgtv.sdk.api.library.SubtitleTrack
 import java.util.Locale
 
 /**
+ * ISO 639-2/B, the "bibliographic" codes files often carry ("fre", "ger"): [Locale] only names the
+ * other forms, so each maps to its ISO 639-1 code.
+ */
+private val BibliographicCodes = mapOf(
+    "alb" to "sq", "arm" to "hy", "baq" to "eu", "bur" to "my", "chi" to "zh",
+    "cze" to "cs", "dut" to "nl", "fre" to "fr", "geo" to "ka", "ger" to "de",
+    "gre" to "el", "ice" to "is", "mac" to "mk", "mao" to "mi", "may" to "ms",
+    "per" to "fa", "rum" to "ro", "slo" to "sk", "tib" to "bo", "wel" to "cy",
+)
+
+/**
  * The [PlaybackChoices] for a title, for a presenter to put in its state: every version, and the
  * picked [version]'s audio tracks and subtitles (plus "Off"), with [versionId] / [audioId] /
  * [subtitleId] marked (null subtitle = off). Version is left out with no versions, Audio with no audio tracks.
@@ -83,8 +94,9 @@ private fun SubtitleTrack.option(index: Int) = PlaybackOption(
  */
 fun languageName(code: String?): String? {
     if (code.isNullOrBlank() || code.equals("und", ignoreCase = true)) return null
-    val name = Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault())
-    return name.takeIf { it.isNotBlank() && !it.equals(code, ignoreCase = true) }
+    val tag = BibliographicCodes[code.lowercase(Locale.ROOT)] ?: code
+    val name = Locale.forLanguageTag(tag).getDisplayLanguage(Locale.getDefault())
+    return name.takeIf { it.isNotBlank() && !it.equals(tag, ignoreCase = true) }
         ?.replaceFirstChar { it.titlecase(Locale.getDefault()) }
 }
 

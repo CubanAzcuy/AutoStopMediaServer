@@ -3,10 +3,12 @@ package gives.robert.lgtv.feature.home.impl
 import app.cash.turbine.test
 import gives.robert.lgtv.data.library.api.LibraryRepository
 import gives.robert.lgtv.data.library.api.WatchClock
+import gives.robert.lgtv.data.library.api.WatchSession
 import gives.robert.lgtv.feature.main.api.SharedEvents
 import gives.robert.lgtv.feature.player.api.Player
 import gives.robert.lgtv.feature.search.api.GridSearch
 import gives.robert.lgtv.navigation.RecordingNavigator
+import gives.robert.lgtv.sdk.api.ApiError
 import gives.robert.lgtv.sdk.api.ApiResult
 import gives.robert.lgtv.sdk.api.library.ItemType
 import gives.robert.lgtv.sdk.api.library.MediaItem
@@ -30,6 +32,7 @@ import gives.robert.lgtv.ui.loading.DefaultLoadingPhrases
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -117,8 +120,8 @@ class HomePresenterTest {
             while (state.grid == null) state = awaitItem()
             val tiles = state.grid!!
             assertEquals(25, tiles.size)
-            // Only what fits in 50 minutes: no movie over 50 minutes; shortest first.
-            assertTrue(tiles.all { it.item.runtime!! <= 50.minutes })
+            // Only what fits in 50 minutes (with its grace); shortest first.
+            assertTrue(tiles.all { clock.fits(it.item.runtime!!) })
             assertEquals(tiles.sortedBy { it.item.runtime }, tiles)
             events(SharedEvents.MediaSelected(tiles.first().item))
             while (navigator.calls.isEmpty()) awaitItem()
@@ -126,6 +129,40 @@ class HomePresenterTest {
         }
         assertEquals(listOf(RecordingNavigator.Call.Push(Player("e1", null, null, null, startMs = 0)).destination::class), navigator.calls.map { (it as RecordingNavigator.Call.Push).destination::class })
         assertEquals(emptyList<String>(), clock.ended)
+    }
+
+    private val timedGrid = SubAccountSession(TestSession as PrimaryAccountOwner, SubProfile("sub-1", "Sam", maxAge = 8, look = SubAccountLook.GRID, timed = true, allowance = 30.minutes))
+
+    @Test
+    fun aTitleThatDoesntFitSaysSoAndDoesntPlay() = runTest {
+        val short = dune.copy(id = "short", runtime = 20.minutes)
+        val long = dune.copy(id = "long", runtime = 120.minutes)
+        val library = FakeLibraryApi(favorites = ApiResult.Content(emptyList()), randomItems = ApiResult.Content(listOf(short)), randomEpisodes = ApiResult.Content(emptyList()))
+        val navigator = RecordingNavigator()
+        val running = runPresenter(presenter(FakeLibraryRepository(library), timedGrid, FakeWatchClock(left = 30.minutes)), navigator)
+
+        running.send(SharedEvents.MediaSelected(long))
+        assertEquals("Not enough time left for this one", running.state.notice)
+        assertEquals(emptyList<RecordingNavigator.Call>(), navigator.calls)
+
+        running.send(HomeEvent.NoticeClosed)
+        running.send(SharedEvents.MediaSelected(short))
+        running.send(SharedEvents.MediaSelected(short))
+        assertEquals(null, running.state.notice)
+        assertEquals(1, navigator.calls.size)
+    }
+
+    @Test
+    fun aFailedLoadIsAnErrorNotTheEndOfTheSession() = runTest {
+        val unreachable = ApiError.Unreachable("http://den")
+        val library = FakeLibraryApi(favorites = ApiResult.Content(emptyList()), randomItems = ApiResult.Error(unreachable), randomEpisodes = ApiResult.Error(unreachable))
+        val clock = FakeWatchClock(left = 30.minutes)
+        val running = runPresenter(presenter(FakeLibraryRepository(library), timedGrid, clock), RecordingNavigator())
+        // The load runs on the default dispatcher (the test's).
+        advanceUntilIdle()
+
+        assertEquals(unreachable.message, running.state.error)
+        assertEquals(WatchSession.Active(minutesLeft = 30), clock.session.value)
     }
 
     @Test

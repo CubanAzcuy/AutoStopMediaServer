@@ -8,6 +8,7 @@ import gives.robert.lgtv.sdk.api.library.PlaybackStream
 import gives.robert.lgtv.sdk.session.SessionScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import okhttp3.OkHttpClient
 
@@ -22,8 +23,24 @@ interface PlaybackController : AutoCloseable {
     /** Rewinding or fast forwarding; null when playing normally. */
     val scan: StateFlow<TapeScan?>
 
-    /** Plays [stream]: from [startMs] the first time, from where it was when switching streams. */
-    fun play(stream: PlaybackStream, startMs: Long, title: String, artworkUrl: String?)
+    /**
+     * Off: the media session (the remote's media keys, the TV, voice) can't go back to an earlier
+     * position. The screen's own buttons don't go through it: the presenter checks those.
+     */
+    var rewindAllowed: Boolean
+
+    /** The media session asked to go back while [rewindAllowed] was off. */
+    val rewindRefused: Flow<Unit>
+
+    /**
+     * Plays [stream]: from [startMs] the first time, from where it was when switching streams. The
+     * first time it can wait paused there ([startPaused]: it was paused when the screen stopped).
+     * [subtitle]: a subtitle file to load with it; another one reloads the stream in place.
+     */
+    fun play(stream: PlaybackStream, startMs: Long, title: String, artworkUrl: String?, startPaused: Boolean, subtitle: SidecarSubtitle?)
+
+    /** After an error: the same stream again, from where it stopped. */
+    fun retry()
 
     fun tapePressed(direction: TapeDirection)
     fun playNormally()
@@ -40,8 +57,16 @@ internal class VideoPlaybackController(private val video: VideoPlayer) : Playbac
 
     override val player: Player get() = video.player
     override val scan: StateFlow<TapeScan?> get() = deck.scan
+    override var rewindAllowed: Boolean
+        get() = video.sessionPlayer.rewindAllowed
+        set(value) {
+            video.sessionPlayer.rewindAllowed = value
+        }
+    override val rewindRefused: Flow<Unit> get() = video.sessionPlayer.rewindRefused
 
-    override fun play(stream: PlaybackStream, startMs: Long, title: String, artworkUrl: String?) = video.play(stream, startMs, title, artworkUrl)
+    override fun play(stream: PlaybackStream, startMs: Long, title: String, artworkUrl: String?, startPaused: Boolean, subtitle: SidecarSubtitle?) =
+        video.play(stream, startMs, title, artworkUrl, startPaused, subtitle)
+    override fun retry() = video.retry()
     override fun tapePressed(direction: TapeDirection) = deck.press(direction)
     override fun playNormally() = deck.playNormally()
 

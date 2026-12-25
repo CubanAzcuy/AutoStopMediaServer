@@ -22,6 +22,11 @@ class SqlAccountLockStore(
     private val clock: Clock = Clock.System,
 ) : AccountLockStore {
 
+    companion object {
+        /** A sub account's id in [gives.robert.lgtv.storage.api.AccountKey]: 'sub:<id>'. */
+        private const val SUB_ACCOUNT_PREFIX = "sub:"
+    }
+
     private val locks get() = database.accountLockQueries
 
     override suspend fun savePin(baseUrl: String, userId: String, pin: StoredPin) = withContext(io) {
@@ -31,11 +36,6 @@ class SqlAccountLockStore(
 
     override suspend fun pin(baseUrl: String, userId: String): StoredPin? = withContext(io) {
         locks.selectPin(baseUrl, userId).executeAsOneOrNull()?.let { row -> StoredPin(row.pin_hash, row.pin_salt) }
-    }
-
-    override suspend fun deletePin(baseUrl: String, userId: String) = withContext(io) {
-        locks.deletePin(baseUrl, userId)
-        Unit
     }
 
     override suspend fun subAccounts(baseUrl: String, parentUserId: String): List<StoredSubAccount> = withContext(io) {
@@ -86,8 +86,16 @@ class SqlAccountLockStore(
     }
 
     override suspend fun deleteSubAccount(id: String) = withContext(io) {
-        locks.deleteSubAccount(id)
-        Unit
+        database.transaction {
+            locks.selectSubAccount(id).executeAsOneOrNull()?.let { account ->
+                val accountId = SUB_ACCOUNT_PREFIX + id
+                database.accountItemQueries.deleteFavoritesOfAccount(account.base_url, accountId)
+                database.accountItemQueries.deleteChoicesOfAccount(account.base_url, accountId)
+                database.accountItemQueries.deleteProgressOfAccount(account.base_url, accountId)
+                database.traktLinkQueries.removeLink(account.base_url, accountId)
+            }
+            locks.deleteSubAccount(id)
+        }
     }
 
     private fun Sub_account.toStored() = StoredSubAccount(

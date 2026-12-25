@@ -21,6 +21,9 @@ import gives.robert.lgtv.feature.moviedetails.impl.details.DetailsButton
 import gives.robert.lgtv.feature.moviedetails.impl.details.favoriteButton
 import gives.robert.lgtv.feature.moviedetails.impl.details.itemInfoOf
 import gives.robert.lgtv.feature.moviedetails.impl.details.rememberAgeRating
+import gives.robert.lgtv.feature.moviedetails.impl.doesntFitNote
+import gives.robert.lgtv.feature.moviedetails.impl.lengthFrom
+import gives.robert.lgtv.feature.moviedetails.impl.rewindRefusal
 import gives.robert.lgtv.feature.player.api.Player
 import gives.robert.lgtv.navigation.Navigator
 import gives.robert.lgtv.presenter.Presenter
@@ -61,8 +64,11 @@ class TitleOverviewPresenter(
     private val clock: WatchClock,
 ) : Presenter<TitleOverviewEvent, TitleOverviewState> {
 
-    /** The title, and why it couldn't be loaded the last time (the one shown before stays). */
-    private data class Kept(val title: OverviewTitle? = null, val error: String? = null)
+    /**
+     * The title, why it couldn't be loaded the last time (the one shown before stays), and why
+     * the last OK on Play didn't play it ([notice]).
+     */
+    private data class Kept(val title: OverviewTitle? = null, val error: String? = null, val notice: String? = null)
 
     @Composable
     override fun present(key: NavKey?, navigator: Navigator): Screen<TitleOverviewState, TitleOverviewEvent> {
@@ -72,9 +78,12 @@ class TitleOverviewPresenter(
         val rating = rememberAgeRating(commonSense, itemId)
         val time = rememberWatchTime(clock, navigator)
         val scope = rememberRetainedScope()
+        // The player's been asked for and this hasn't been back since: another OK doesn't open a second one.
+        var playerAsked by remember { mutableStateOf(false) }
 
         // Each time it's shown: coming back from the player, where it stopped changed.
         StartedEffect(itemId) {
+            playerAsked = false
             when (val loaded = loadOverview(itemId)) {
                 is ApiResult.Error -> kept = kept.copy(error = loaded.type.message)
                 is ApiResult.Content -> kept = Kept(title = loaded.value)
@@ -85,12 +94,23 @@ class TitleOverviewPresenter(
             when (event) {
                 is TitleOverviewEvent.ButtonClicked -> kept.title?.let { shown ->
                     when (event.action) {
-                        // From where it stopped, or the start; only what fits the time left.
-                        DetailsAction.Play, DetailsAction.Restart -> {
+                        // From where it stopped, or the start (not once rewind is off); only what fits the time left.
+                        DetailsAction.Play, DetailsAction.Restart -> if (!playerAsked) {
                             val target = shown.toPlay
-                            val from = target.userData.resumePosition.takeIf { event.action == DetailsAction.Play }
-                            if (clock.fits(target.lengthLeft(from))) scope.launch { navigator.push(playerFor(target, from)) }
-                        }
+                            val resume = target.userData.resumePosition
+                            val from = resume.takeIf { event.action == DetailsAction.Play }
+                            val length = target.lengthFrom(from)
+                            val rewindOff = rewindRefusal(clock.session.value, from?.inWholeMilliseconds ?: 0, resume)
+                            if (rewindOff != null) {
+                                kept = kept.copy(notice = rewindOff)
+                            } else if (clock.fits(length ?: Duration.INFINITE)) {
+                                playerAsked = true
+                                kept = kept.copy(notice = null)
+                                scope.launch { navigator.push(playerFor(target, from)) }
+                            } else {
+                                kept = kept.copy(notice = doesntFitNote(length, time.minutesLeft))
+                            }
+                        } else Unit
                         DetailsAction.Favorite -> {
                             val favorite = !shown.item.userData.isFavorite
                             scope.launch {
@@ -115,10 +135,7 @@ class TitleOverviewPresenter(
                 review = rating.review,
                 ownAge = rating.ownAge,
                 buttons = remember(shown) { shown?.let(::buttonsOf).orEmpty() },
-                timeNote = time.minutesLeft?.let { left ->
-                    val needed = shown?.toPlay?.let { target -> target.lengthLeft(target.userData.resumePosition).inWholeMinutes }
-                    if (needed != null && needed > left) "Needs $needed min, only $left min left" else "$left min left"
-                },
+                timeNote = kept.notice ?: time.minutesLeft?.let { left -> timeNoteOf(shown, left) },
                 overviewOpen = overviewOpen,
                 timeUp = time.timeUp,
             ),
@@ -146,9 +163,13 @@ class TitleOverviewPresenter(
         )
     }
 
-    /** What's left of it to watch from [from] (unknown length: as long as can be, so it doesn't fit a timed account). */
-    private fun MediaItem.lengthLeft(from: Duration?): Duration =
-        runtime?.let { length -> (length - (from ?: Duration.ZERO)).coerceAtLeast(Duration.ZERO) } ?: Duration.INFINITE
+    /** A timed account's line under the buttons: the time left, or why Play won't play. */
+    private fun timeNoteOf(shown: OverviewTitle?, minutesLeft: Int): String {
+        // A show with no episode to play has nothing to measure.
+        val target = shown?.toPlay?.takeIf { it.type != ItemType.SERIES } ?: return "$minutesLeft min left"
+        val length = target.lengthFrom(target.userData.resumePosition)
+        return if (length != null && clock.fits(length)) "$minutesLeft min left" else doesntFitNote(length, minutesLeft)
+    }
 
     /** "S1 · E3"; null when the server didn't number it. */
     private fun MediaItem.label(): String? {

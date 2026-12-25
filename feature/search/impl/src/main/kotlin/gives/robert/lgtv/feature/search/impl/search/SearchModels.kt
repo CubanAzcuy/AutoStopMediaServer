@@ -1,5 +1,6 @@
 package gives.robert.lgtv.feature.search.impl.search
 
+import gives.robert.lgtv.data.library.api.EndReason
 import gives.robert.lgtv.feature.main.api.SharedEvents
 import gives.robert.lgtv.presenter.UiState
 import gives.robert.lgtv.sdk.api.library.MediaItem
@@ -15,6 +16,10 @@ data class SearchState(
     val error: String? = null,
     val results: SearchResults? = null,
     val modelNote: String? = null,
+    /** Why OK on a card didn't play it (a sheet until OK); null otherwise. */
+    val notice: String? = null,
+    /** A timed account's "Time's up": why (blocks the page until OK); null otherwise. */
+    val timeUp: EndReason? = null,
 ) : UiState
 
 /**
@@ -30,5 +35,11 @@ data class SearchResults(
     val items: List<MediaItem>,
 )
 
-/** The Search tab's own events, on top of the [SharedEvents] every tab under Main has. None yet. */
-sealed interface SearchEvent : SharedEvents
+/** The Search tab's own events, on top of the [SharedEvents] every tab under Main has. */
+sealed interface SearchEvent : SharedEvents {
+    /** OK on the sheet saying why a card didn't play. */
+    data object NoticeClosed : SearchEvent
+
+    /** OK on "Time's up": the session ends. */
+    data object TimeUpOk : SearchEvent
+}

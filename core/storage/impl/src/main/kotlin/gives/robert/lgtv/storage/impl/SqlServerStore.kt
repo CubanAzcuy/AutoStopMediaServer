@@ -52,9 +52,11 @@ class SqlServerStore(
     }
 
     /**
-     * Removes the server, its users (cascade), their PINs and sub accounts, and every account's
-     * favourites and picks on it. (Removing one user keeps theirs: a rejected token removes the
-     * user, and signing in again should find them.)
+     * Removes the server and everything saved under its address: its users and their libraries
+     * (cascade), their PINs and sub accounts, every account's favourites, picks, progress and Trakt
+     * link, the hand-set ages, Common Sense links and candidates, and ending reports. (The reviews
+     * themselves are shared between servers and stay.) Removing one user keeps all but their
+     * library: a rejected token removes the user, and signing in again should find the rest.
      */
     override suspend fun removeServer(baseUrl: String) = withContext(io) {
         database.transaction {
@@ -64,6 +66,11 @@ class SqlServerStore(
             database.accountItemQueries.deleteFavoritesOnServer(baseUrl)
             database.accountItemQueries.deleteChoicesOnServer(baseUrl)
             database.accountItemQueries.deleteProgressOnServer(baseUrl)
+            database.traktLinkQueries.deleteLinksOnServer(baseUrl)
+            database.libraryItemQueries.deleteOwnAgesOnServer(baseUrl)
+            database.commonSenseQueries.deleteTitleLinksOnServer(baseUrl)
+            database.commonSenseQueries.clearCandidates(baseUrl)
+            database.endingReportQueries.deleteReportsOnServer(baseUrl)
         }
     }
 
@@ -78,7 +85,14 @@ class SqlServerStore(
         withContext(io) {
             val now = clock.now().toEpochMilliseconds()
             database.transaction {
-                users.upsert(baseUrl, userId, userName, imageUrl, accessToken, now)
+                users.upsert(
+                    user_name = userName,
+                    user_image_url = imageUrl,
+                    access_token = accessToken,
+                    last_used_at = now,
+                    base_url = baseUrl,
+                    user_id = userId,
+                )
                 servers.touch(now, baseUrl)
             }
         }

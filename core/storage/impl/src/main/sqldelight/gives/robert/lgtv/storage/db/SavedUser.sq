@@ -25,10 +25,15 @@ JOIN saved_server ON saved_server.base_url = saved_users.base_url
 ORDER BY saved_users.last_used_at DESC
 LIMIT 1;
 
--- Every column is given, so replacing the row is safe.
-upsert:
-INSERT OR REPLACE INTO saved_users (base_url, user_id, user_name, user_image_url, access_token, last_used_at)
-VALUES (?, ?, ?, ?, ?, ?);
+-- Adds a user, or updates one already saved. The row is updated in place, never replaced: replacing
+-- deletes it first, which cascades and wipes their saved library. (Two statements: the dialect has
+-- no ON CONFLICT DO UPDATE. INSERT OR IGNORE still fails for a server that isn't saved.)
+upsert {
+    UPDATE saved_users SET user_name = :user_name, user_image_url = :user_image_url, access_token = :access_token, last_used_at = :last_used_at
+    WHERE base_url = :base_url AND user_id = :user_id;
+    INSERT OR IGNORE INTO saved_users (base_url, user_id, user_name, user_image_url, access_token, last_used_at)
+    VALUES (:base_url, :user_id, :user_name, :user_image_url, :access_token, :last_used_at);
+}
 
 touch:
 UPDATE saved_users SET last_used_at = ? WHERE base_url = ? AND user_id = ?;

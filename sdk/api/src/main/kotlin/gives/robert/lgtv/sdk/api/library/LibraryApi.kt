@@ -32,6 +32,9 @@ interface LibraryApi {
     /** The episode after [episodeId] in its show (into the next season), or null after the last. */
     suspend fun nextEpisode(episodeId: String): ApiResult<MediaItem?>
 
+    /** The episode before [episodeId] in its show (back into the season before), or null before the first. */
+    suspend fun previousEpisode(episodeId: String): ApiResult<MediaItem?>
+
     /** Marks it watched (or not) for the signed-in user. */
     suspend fun setPlayed(itemId: String, played: Boolean): ApiResult<Unit>
 

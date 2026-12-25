@@ -16,10 +16,10 @@ interface TraktApi {
     /** Step 1 of sign-in. Show the user [TraktDeviceCode.userCode] at [TraktDeviceCode.verificationUrl]. */
     suspend fun startDeviceAuth(): TraktDeviceCode
 
-    /** Step 2: the tokens once the user has approved; null while they haven't yet. */
+    /** Step 2: the tokens once the user has approved; null while they haven't yet. [TraktSlowDownException]: poll less often. */
     suspend fun pollDeviceAuth(code: TraktDeviceCode): TraktTokens?
 
-    /** New tokens from a [refreshToken]. */
+    /** New tokens from a [refreshToken]. [TraktRevokedException] when it no longer works. */
     suspend fun refresh(refreshToken: String): TraktTokens
 
     /** The signed-in Trakt user's name. */

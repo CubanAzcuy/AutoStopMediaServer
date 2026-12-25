@@ -1,6 +1,7 @@
-package gives.robert.lgtv.data.library.impl.clock
+package gives.robert.lgtv.data.library.api
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -8,7 +9,10 @@ import kotlin.time.Duration.Companion.seconds
  * left is fine. Grows with the time left, between [POINTS] in a straight line; past the last, each
  * doubling of the time adds the last two graces together (Fibonacci-like: 15, 28, 43…).
  */
-internal object TimeGrace {
+object TimeGrace {
+    /** With this much time left, or less, a timed account can no longer go backwards (see [canRewind]). */
+    val REWIND_BUFFER = 5.minutes
+
     /** Time left (minutes) → grace (minutes). */
     private val POINTS = listOf(
         0 to 0,
@@ -21,6 +25,16 @@ internal object TimeGrace {
         120 to 13,
         180 to 15,
     )
+
+    /**
+     * Whether playback may go back to an earlier position. A title that's playing may finish after
+     * the time is up, so rewinding near the end, over and over, would stretch the limit: a timed
+     * account can only rewind while more than [REWIND_BUFFER] is left. Untimed accounts always can.
+     */
+    fun canRewind(session: WatchSession): Boolean = when (session) {
+        is WatchSession.Active -> session.minutesLeft?.let { left -> left > REWIND_BUFFER.inWholeMinutes } ?: true
+        is WatchSession.Ended -> false
+    }
 
     /** The grace for [left]. */
     fun of(left: Duration): Duration {

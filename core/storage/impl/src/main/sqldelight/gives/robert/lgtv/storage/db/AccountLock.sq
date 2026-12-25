@@ -1,7 +1,6 @@
 -- PINs and sub accounts: rows only (hashing and the rules are data/account's). Not tied to
--- saved_users with a foreign key: saving a user replaces its row (INSERT OR REPLACE deletes then
--- inserts), which would cascade and wipe these on every sign-in. Removing a user keeps them (a
--- rejected token removes the user; signing in again finds them); removing the server deletes them
+-- saved_users with a foreign key: removing a user must keep them (a rejected token removes the
+-- user; signing in again finds them). Removing the server deletes them
 -- (SqlServerStore.removeServer).
 
 -- A saved user's 4-digit PIN, salted and hashed. Asked before signing in as them.
@@ -39,9 +38,6 @@ INSERT OR REPLACE INTO account_pin (base_url, user_id, pin_hash, pin_salt, set_a
 
 selectPin:
 SELECT * FROM account_pin WHERE base_url = ? AND user_id = ?;
-
-deletePin:
-DELETE FROM account_pin WHERE base_url = ? AND user_id = ?;
 
 insertSubAccount:
 INSERT INTO sub_account VALUES ?;

@@ -21,8 +21,10 @@ import gives.robert.lgtv.sdk.api.server.SessionProvider
 import gives.robert.lgtv.sdk.api.toUUID
 import gives.robert.lgtv.sdk.api.user.UserProfile
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 import org.jellyfin.sdk.Jellyfin
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.exception.InvalidContentException
@@ -31,6 +33,7 @@ import org.jellyfin.sdk.api.client.exception.MissingBaseUrlException
 import org.jellyfin.sdk.api.client.exception.SecureConnectionException
 import org.jellyfin.sdk.api.client.exception.TimeoutException
 import org.jellyfin.sdk.api.client.extensions.imageApi
+import org.jellyfin.sdk.api.okhttp.OkHttpFactory
 import org.jellyfin.sdk.createJellyfin
 import org.jellyfin.sdk.model.ClientInfo
 import org.jellyfin.sdk.model.DeviceInfo
@@ -52,31 +55,55 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.jellyfin.sdk.model.api.PersonKind as JellyfinPersonKind
 
 /**
- * The official Jellyfin SDK, shared by the Jellyfin APIs (server, user, library): one SDK
+ * The official Jellyfin SDK, shared by the Jellyfin APIs (server, library): one SDK
  * instance, plus the error mapping and model conversion they all use. Make one per app.
  */
 class JellyfinClient(
     /** The Jellyfin SDK requires an Android context on Android (it throws without one). */
     context: Context,
     clientName: String = "Hour Glass TV",
-    clientVersion: String = "1.0",
+    /** The app's version as Jellyfin's dashboard shows it; null: the installed app's. */
+    clientVersion: String? = null,
     /** This TV's own id (one per install): Jellyfin keeps one sign-in per device id. */
     deviceId: String,
     /** This TV as Jellyfin's dashboard shows it ("Google TV Streamer"). */
     deviceName: String = "Android TV",
+    /** The app's HTTP (core/network), so the SDK shares its pool and threads; null: the SDK's own. */
+    okHttp: OkHttpClient? = null,
+    /** Where SDK calls run (AppDispatchers.io). */
+    internal val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
+    /** The signed-in client last made: kept until another server or token is asked for. */
+    private var signedInApi: SignedInApi? = null
+
     /** For what isn't the SDK's: e.g. the device profile asks the audio output what it takes. */
     internal val appContext: Context = context.applicationContext
 
     internal val jellyfin: Jellyfin = createJellyfin {
         this.context = context.applicationContext
-        clientInfo = ClientInfo(name = clientName, version = clientVersion)
+        clientInfo = ClientInfo(name = clientName, version = clientVersion ?: context.appVersion())
         deviceInfo = DeviceInfo(id = deviceId, name = deviceName)
+        okHttp?.let { shared ->
+            val factory = OkHttpFactory(shared)
+            apiClientFactory = factory
+            socketConnectionFactory = factory
+        }
     }
 
-    /** A client for [baseUrl], signed in when [accessToken] is set. */
-    internal fun apiForSession(baseUrl: String, accessToken: String? = null): ApiClient =
-        jellyfin.createApi(baseUrl = baseUrl, accessToken = accessToken)
+    /** A client for [baseUrl], signed in when [accessToken] is set; the signed-in one is reused. */
+    internal fun apiForSession(baseUrl: String, accessToken: String? = null): ApiClient {
+        if (accessToken == null) return jellyfin.createApi(baseUrl = baseUrl)
+        return synchronized(this) {
+            val kept = signedInApi
+            if (kept != null && kept.baseUrl == baseUrl && kept.accessToken == accessToken) {
+                kept.api
+            } else {
+                val made = jellyfin.createApi(baseUrl = baseUrl, accessToken = accessToken)
+                signedInApi = SignedInApi(baseUrl, accessToken, made)
+                made
+            }
+        }
+    }
 
     /** A client for [session]'s server, as its user. */
     internal fun apiForSession(session: Session): ApiClient =
@@ -93,7 +120,7 @@ class JellyfinClient(
         address: String?,
         crossinline block: suspend () -> T
     ): ApiResult<T> = try {
-        ApiResult.Content(withContext(Dispatchers.IO) { block() })
+        ApiResult.Content(withContext(io) { block() })
     } catch (exception: CancellationException) {
         throw exception
     } catch (exception: Exception) {
@@ -160,7 +187,7 @@ class JellyfinClient(
             // Community: 0–10. Critic: 0–100 (Rotten Tomatoes style).
             ratings = Ratings(community = communityRating, critic = criticRating?.roundToInt()),
             artwork = toArtwork(session.baseUrl),
-            versions = mediaSources.orEmpty().map { it.toMediaVersion() },
+            versions = mediaSources.orEmpty().map { it.toMediaVersion(session.baseUrl, id.toString()) },
             runtime = runTimeTicks?.ticksToDuration(),
             userData = userData?.let { data ->
                 UserData(
@@ -273,4 +300,10 @@ class JellyfinClient(
         BaseItemKind.TRAILER, BaseItemKind.VIDEO -> ItemType.VIDEO
         else -> null
     }
+
+    private class SignedInApi(val baseUrl: String, val accessToken: String, val api: ApiClient)
 }
+
+/** The installed app's version name ("1.0" if Android doesn't say). */
+private fun Context.appVersion(): String =
+    runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "1.0"

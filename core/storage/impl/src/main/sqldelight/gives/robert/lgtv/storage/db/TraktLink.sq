@@ -19,3 +19,6 @@ INSERT OR REPLACE INTO trakt_link (base_url, account_id, username, access_token,
 
 removeLink:
 DELETE FROM trakt_link WHERE base_url = ? AND account_id = ?;
+
+deleteLinksOnServer:
+DELETE FROM trakt_link WHERE base_url = ?;

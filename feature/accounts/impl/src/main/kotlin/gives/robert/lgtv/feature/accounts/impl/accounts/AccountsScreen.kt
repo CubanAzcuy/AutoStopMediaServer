@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -56,6 +57,7 @@ import gives.robert.lgtv.ui.glass.PinSheet
 import gives.robert.lgtv.ui.glass.palette
 import gives.robert.lgtv.ui.message
 import gives.robert.lgtv.ui.playback.ChoiceLine
+import gives.robert.lgtv.ui.requestWhenReady
 import kotlin.time.Duration.Companion.minutes
 
 private val RowWidth = 460.dp
@@ -106,7 +108,8 @@ private fun TimeSheet(picker: TimePicker, eventSink: (AccountsEvent) -> Unit) {
                 )
             }
         }
-        SideEffect(Unit) { runCatching { first.requestFocus() } }
+        // A lazy item: it isn't there until the list has laid out.
+        LaunchedEffect(picker.title) { first.requestWhenReady() }
     }
 }
 

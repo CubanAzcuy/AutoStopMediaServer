@@ -29,7 +29,7 @@ internal val LIST_FIELDS = listOf(
  * One media source → [MediaVersion]. Track ids are Jellyfin stream indexes (what playback's
  * `AudioStreamIndex` / `SubtitleStreamIndex` take); the version id is the media source id.
  */
-internal fun MediaSourceInfo.toMediaVersion(): MediaVersion {
+internal fun MediaSourceInfo.toMediaVersion(baseUrl: String, itemId: String): MediaVersion {
     val streams = mediaStreams.orEmpty()
     val video = streams.firstOrNull { it.type == MediaStreamType.VIDEO }?.toVideoTrack()
     return MediaVersion(
@@ -39,7 +39,7 @@ internal fun MediaSourceInfo.toMediaVersion(): MediaVersion {
         bitrateBps = bitrate?.toLong(),
         video = video,
         audio = streams.filter { it.type == MediaStreamType.AUDIO }.map { it.toAudioTrack() },
-        subtitles = streams.filter { it.type == MediaStreamType.SUBTITLE }.map { it.toSubtitleTrack() },
+        subtitles = streams.filter { it.type == MediaStreamType.SUBTITLE }.map { it.toSubtitleTrack(baseUrl, itemId, mediaSourceId = id.orEmpty()) },
     )
 }
 
@@ -89,7 +89,7 @@ private fun MediaStream.toAudioTrack() = AudioTrack(
     isDefault = isDefault,
 )
 
-private fun MediaStream.toSubtitleTrack() = SubtitleTrack(
+private fun MediaStream.toSubtitleTrack(baseUrl: String, itemId: String, mediaSourceId: String) = SubtitleTrack(
     id = index.toString(),
     language = language,
     title = title?.takeIf { it.isNotBlank() } ?: displayTitle,
@@ -97,5 +97,20 @@ private fun MediaStream.toSubtitleTrack() = SubtitleTrack(
     isDefault = isDefault,
     isForced = isForced,
     isExternal = isExternal,
+    url = sidecarUrl(baseUrl, itemId, mediaSourceId),
 )
+
+/**
+ * Where a separate text subtitle file is fetched from (null for one inside the video, or an image
+ * one). Built here: the server only fills `deliveryUrl` in its PlaybackInfo answer, and the tracks
+ * come from the item's details. Jellyfin converts to the format asked for: ASS stays ASS (to keep
+ * its styling), the rest come as WebVTT. No token in it: the player sends the stream's
+ * Authorization header with every request.
+ */
+private fun MediaStream.sidecarUrl(baseUrl: String, itemId: String, mediaSourceId: String): String? {
+    val textCodec = codec?.lowercase()?.takeIf { it in SubtitleTrack.TEXT_CODECS }
+    if (!isExternal || textCodec == null || mediaSourceId.isBlank()) return null
+    val format = if (textCodec == "ass" || textCodec == "ssa") "ass" else "vtt"
+    return "${baseUrl.trimEnd('/')}/Videos/$itemId/$mediaSourceId/Subtitles/$index/0/Stream.$format"
+}
 

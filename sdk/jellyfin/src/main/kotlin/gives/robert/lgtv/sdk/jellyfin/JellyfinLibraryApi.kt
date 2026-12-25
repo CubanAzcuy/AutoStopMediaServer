@@ -64,7 +64,6 @@ class JellyfinLibraryApi(
         /** Jellyfin positions are in ticks: 10,000 to a millisecond. */
         private const val TICKS_PER_MS = 10_000L
 
-        /** Items per home shelf. */
         /** Items per Home row: more than a row loops from (MediaRowDefaults.LoopFrom), so none repeat on screen. */
         private const val HOME_ROW_SIZE = 20
 
@@ -84,7 +83,6 @@ class JellyfinLibraryApi(
         private val IMAGE_TYPES = listOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB, ImageType.LOGO, ImageType.BANNER)
     }
 
-    /** What this box decodes, worked out once on first use (see [deviceProfile]). */
     /** Built per request: where the sound goes (HDMI or Bluetooth) changes what can pass through. */
     private val deviceProfile get() = deviceProfile(client.appContext)
 
@@ -164,8 +162,12 @@ class JellyfinLibraryApi(
         ).content.items.mapNotNull { episode -> episode.toMediaItem(session, libraryId = null) }
     }
 
-    /** Its show's episodes around it (Jellyfin's adjacentTo: the one before, it, the one after). */
-    override suspend fun nextEpisode(episodeId: String): ApiResult<MediaItem?> = run { session ->
+    override suspend fun nextEpisode(episodeId: String): ApiResult<MediaItem?> = neighbour(episodeId, offset = 1)
+
+    override suspend fun previousEpisode(episodeId: String): ApiResult<MediaItem?> = neighbour(episodeId, offset = -1)
+
+    /** The episode [offset] places from [episodeId] (Jellyfin's adjacentTo: the one before, it, the one after). */
+    private suspend fun neighbour(episodeId: String, offset: Int): ApiResult<MediaItem?> = run { session ->
         val api = apiForSession(session)
         val episode = api.libraryApi.getItem(itemId = episodeId.toUUID(), userId = session.userUuid()).content
         val seriesId = episode.seriesId ?: return@run null
@@ -177,7 +179,7 @@ class JellyfinLibraryApi(
             enableImageTypes = IMAGE_TYPES,
         ).content.items
         val index = around.indexOfFirst { item -> item.id == episode.id }
-        around.getOrNull(index + 1)?.takeIf { index >= 0 }?.toMediaItem(session, libraryId = null)
+        around.getOrNull(index + offset)?.takeIf { index >= 0 }?.toMediaItem(session, libraryId = null)
     }
 
     override suspend fun extras(itemId: String): ApiResult<List<Extra>> = run { session ->

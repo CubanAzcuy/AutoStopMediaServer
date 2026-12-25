@@ -25,6 +25,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 
 /**
  * Voice input that listens inside the app, with no system voice dialog on top.
@@ -58,14 +60,21 @@ class VoiceInput internal constructor(
     internal var onFinished: () -> Unit = {}
     private var recognizer: SpeechRecognizer? = null
 
+    /** False once cancelled: what arrives after that is dropped. */
+    internal var isWanted: Boolean = false
+        private set
+
+    /** Waiting on the permission question or the system's voice dialog, which may cover the app. */
+    internal var isAskingSystem: Boolean = false
+
     /** The recogniser's callbacks: partial text, the result, and the end (any reason). */
     private val listener = object : RecognitionListener {
         override fun onPartialResults(partialResults: Bundle?) {
-            partialResults.bestMatch()?.let(onPartial)
+            if (isWanted) partialResults.bestMatch()?.let(onPartial)
         }
 
         override fun onResults(results: Bundle?) {
-            results.bestMatch()?.let(onResult)
+            if (isWanted) results.bestMatch()?.let(onResult)
             finish()
         }
 
@@ -85,7 +94,9 @@ class VoiceInput internal constructor(
 
     /** Starts listening, asking for the microphone first if needed. Does nothing if already listening. */
     fun start() {
-        if (!isListening) onStart(this)
+        if (isListening) return
+        isWanted = true
+        onStart(this)
     }
 
     /** Stops listening early. Whatever was heard so far still arrives as the result. */
@@ -95,12 +106,19 @@ class VoiceInput internal constructor(
 
     /** Stops listening and drops what was heard. */
     fun cancel() {
+        isWanted = false
         recognizer?.cancel()
         finish()
     }
 
+    /** The app went to the background: stop, unless it's the system's own question or dialog on top. */
+    internal fun stopInBackground() {
+        if (isListening && !isAskingSystem) cancel()
+    }
+
     internal fun listen() {
         val appContext = context ?: return finish()
+        if (!isWanted) return finish()
         val speech = recognizer ?: SpeechRecognizer.createSpeechRecognizer(appContext).also { made ->
             made.setRecognitionListener(listener)
             recognizer = made
@@ -149,11 +167,13 @@ fun rememberVoiceInput(
     val holder = remember { arrayOfNulls<VoiceInput>(1) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val voice = holder[0] ?: return@rememberLauncherForActivityResult
+        voice.isAskingSystem = false
         if (granted) voice.listen() else voice.finish()
     }
     val systemDialog = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val voice = holder[0] ?: return@rememberLauncherForActivityResult
-        result.spokenText()?.let(voice.onResult)
+        voice.isAskingSystem = false
+        if (voice.isWanted) result.spokenText()?.let(voice.onResult)
         voice.finish()
     }
 
@@ -165,6 +185,7 @@ fun rememberVoiceInput(
                     PackageManager.PERMISSION_GRANTED -> voice.listen()
                 else -> {
                     voice.isListening = true
+                    voice.isAskingSystem = true
                     permission.launch(Manifest.permission.RECORD_AUDIO)
                 }
             }
@@ -178,12 +199,14 @@ fun rememberVoiceInput(
         voice.onFinished = onFinished
     }
     DisposableEffect(voice) { onDispose { voice.destroy() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { voice.stopInBackground() }
     return voice
 }
 
 /** Fallback for devices without a recognition service: the system voice dialog. */
 private fun VoiceInput.launchSystemDialog(launcher: ManagedActivityResultLauncher<Intent, ActivityResult>) {
     isListening = true
+    isAskingSystem = true
     try {
         launcher.launch(
             Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -191,6 +214,7 @@ private fun VoiceInput.launchSystemDialog(launcher: ManagedActivityResultLaunche
         )
     } catch (missing: ActivityNotFoundException) {
         Log.w("VoiceInput", "No speech recogniser on this device", missing)
+        isAskingSystem = false
         finish()
     }
 }

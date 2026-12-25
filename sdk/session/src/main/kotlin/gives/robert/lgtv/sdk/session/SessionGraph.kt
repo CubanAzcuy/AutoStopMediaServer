@@ -7,7 +7,6 @@ import dev.zacsweers.metro.Provides
 import gives.robert.lgtv.presenter.PresenterFactory
 import gives.robert.lgtv.sdk.api.server.ServerKind
 import gives.robert.lgtv.sdk.api.server.Session
-import gives.robert.lgtv.sdk.api.user.UserApi
 import gives.robert.lgtv.sdk.api.user.UserProfile
 import gives.robert.lgtv.storage.api.SavedServer
 import gives.robert.lgtv.storage.api.SavedUser
@@ -143,9 +142,6 @@ fun PrimaryAccountOwner(server: SavedServer, user: SavedUser): PrimaryAccountOwn
 @GraphExtension(SessionScope::class)
 interface SessionGraph {
     val active: AccountSession
-
-    /** The signed-in user and the server's other profiles, bound to this session. */
-    val users: UserApi
 
     /** Makes the presenters contributed to [SessionScope] (the screens inside Main). */
     val presenterFactory: PresenterFactory

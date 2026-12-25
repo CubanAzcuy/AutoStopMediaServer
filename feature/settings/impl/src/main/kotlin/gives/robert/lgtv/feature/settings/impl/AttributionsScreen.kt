@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -45,7 +46,9 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
+import gives.robert.lgtv.ui.LoadingMessage
 import gives.robert.lgtv.ui.Scaffold
+import gives.robert.lgtv.ui.ScreenLoading
 import gives.robert.lgtv.ui.TopAppBar
 import gives.robert.lgtv.ui.glass.GeometricBackground
 import gives.robert.lgtv.ui.glass.GlassStyle
@@ -67,10 +70,10 @@ private const val SCROLL_STEP_PX = 320f
  * D-pad: UP/DOWN moves through the list and the right pane follows. OK (or RIGHT) moves into the
  * text, where UP/DOWN scroll it. LEFT goes back to the list.
  *
- * [openSource] is null while the library list is still loading.
+ * [openSource] is null while the library list is still loading; [loading] is the board shown on its tab meanwhile.
  */
 @Composable
-fun AttributionsScreen(art: List<Credit>, openSource: List<Credit>?) {
+fun AttributionsScreen(art: List<Credit>, openSource: List<Credit>?, loading: LoadingMessage? = null) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val credits = if (tab == 0) art else openSource.orEmpty()
     val tabs = listOf("Art (${art.size})", if (openSource == null) "Open source" else "Open source (${openSource.size})")
@@ -90,11 +93,12 @@ fun AttributionsScreen(art: List<Credit>, openSource: List<Credit>?) {
                     toggles = tabs.mapIndexed { i, label -> Toggle(label, key = i, selected = i == tab) },
                     hazeState = hazeState,
                     onClick = { tab = it.key },
+                    requestInitialFocus = true,
                 )
                 // Keyed on the tab, so switching tabs starts the list and the text at the top.
                 androidx.compose.runtime.key(tab) {
                     when {
-                        tab == 1 && openSource == null -> Message("Loading…")
+                        tab == 1 && loading != null -> Box(Modifier.fillMaxSize()) { ScreenLoading(loading, hazeState) }
                         credits.isEmpty() -> Message("Nothing to credit yet.")
                         else -> CreditBrowser(credits, hazeState)
                     }

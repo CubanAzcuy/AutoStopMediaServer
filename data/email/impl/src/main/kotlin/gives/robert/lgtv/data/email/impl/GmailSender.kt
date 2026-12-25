@@ -3,9 +3,12 @@ package gives.robert.lgtv.data.email.impl
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
+import java.net.InetSocketAddress
 import java.util.Base64
+import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Sends a plain-text email from [address] to itself through Gmail's SMTP server (TLS from the
@@ -17,16 +20,17 @@ internal class GmailSender(private val address: String, private val appPassword:
     companion object {
         private const val HOST = "smtp.gmail.com"
         private const val PORT = 465
-        private const val TIMEOUT_MS = 20_000
+        private val CONNECT_TIMEOUT = 15.seconds
+        private val REPLY_TIMEOUT = 20.seconds
     }
 
     /** Whether there's an address and password to send with. */
     val configured: Boolean get() = address.isNotBlank() && appPassword.isNotBlank()
 
     fun send(subject: String, body: String) {
-        val socket = SSLSocketFactory.getDefault().createSocket(HOST, PORT) as SSLSocket
-        socket.soTimeout = TIMEOUT_MS
+        val socket = SSLSocketFactory.getDefault().createSocket() as SSLSocket
         socket.use {
+            connectVerified(socket)
             val reader = BufferedReader(InputStreamReader(socket.inputStream, Charsets.UTF_8))
             val writer = OutputStreamWriter(socket.outputStream, Charsets.UTF_8)
 
@@ -63,5 +67,17 @@ internal class GmailSender(private val address: String, private val appPassword:
             step(message, 250)
             runCatching { step("QUIT", 221) }
         }
+    }
+
+    /**
+     * Connects [socket] to Gmail and checks the certificate is Gmail's: a raw SSLSocket doesn't check
+     * the host name by itself on Android, and the password goes over this connection.
+     */
+    private fun connectVerified(socket: SSLSocket) {
+        socket.connect(InetSocketAddress(HOST, PORT), CONNECT_TIMEOUT.inWholeMilliseconds.toInt())
+        socket.soTimeout = REPLY_TIMEOUT.inWholeMilliseconds.toInt()
+        socket.sslParameters = socket.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
+        socket.startHandshake()
+        check(HttpsURLConnection.getDefaultHostnameVerifier().verify(HOST, socket.session)) { "the mail server's certificate isn't $HOST's" }
     }
 }

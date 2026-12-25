@@ -17,9 +17,14 @@ import gives.robert.lgtv.commonsense.api.commonSenseReviewUrl
 import gives.robert.lgtv.commonsense.api.isCommonSenseReviewUrl
 import gives.robert.lgtv.data.library.api.LibraryRepository
 import gives.robert.lgtv.data.library.api.Picks
+import gives.robert.lgtv.data.library.api.WatchClock
 import gives.robert.lgtv.feature.main.api.SharedEvents
 import gives.robert.lgtv.feature.main.api.rememberTrackPicks
+import gives.robert.lgtv.feature.main.api.rememberWatchTime
 import gives.robert.lgtv.feature.moviedetails.api.MovieDetails
+import gives.robert.lgtv.feature.moviedetails.impl.doesntFitNote
+import gives.robert.lgtv.feature.moviedetails.impl.lengthFrom
+import gives.robert.lgtv.feature.moviedetails.impl.rewindRefusal
 import gives.robert.lgtv.feature.player.api.Player
 import gives.robert.lgtv.navigation.ExternalLinks
 import gives.robert.lgtv.navigation.Navigator
@@ -31,11 +36,13 @@ import gives.robert.lgtv.presenter.rememberRetained
 import gives.robert.lgtv.presenter.rememberRetainedScope
 import gives.robert.lgtv.sdk.api.ApiError
 import gives.robert.lgtv.sdk.api.ApiResult
+import gives.robert.lgtv.sdk.api.library.Extra
 import gives.robert.lgtv.sdk.api.library.ExtraKind
 import gives.robert.lgtv.sdk.api.library.ItemType
 import gives.robert.lgtv.sdk.api.library.MediaItem
 import gives.robert.lgtv.sdk.api.library.UserData
 import gives.robert.lgtv.sdk.session.AccountSession
+import gives.robert.lgtv.sdk.session.PrimaryAccountOwner
 import gives.robert.lgtv.sdk.session.SessionScope
 import gives.robert.lgtv.ui.boardAccent
 import gives.robert.lgtv.ui.loading.Destination
@@ -43,6 +50,7 @@ import gives.robert.lgtv.ui.loading.LoadingPhrases
 import gives.robert.lgtv.ui.message
 import gives.robert.lgtv.ui.playback.playbackChoicesOf
 import gives.robert.lgtv.ui.rememberLoadingMessage
+import gives.robert.lgtv.ui.shelf.lengthLeft
 import kotlin.time.Duration
 import kotlinx.coroutines.launch
 
@@ -50,7 +58,10 @@ import kotlinx.coroutines.launch
  * A movie's or a show's details page: loads the item (with its versions, people and chapters),
  * its extras and similar titles together (and a show's episodes), keeps which version / audio /
  * subtitles are picked, and runs the buttons. Play opens the player (a show: its first episode);
- * Trailer and extras play in the player, a YouTube trailer opens in the YouTube app.
+ * Trailer and extras play in the player, a YouTube trailer opens in the YouTube app. A timed
+ * account only starts what fits in the time left, and gets "Time's up" here too; once rewind is off
+ * ([rewindRefusal]) it can't start a title before its resume point. Only the owner
+ * links a title's Common Sense page.
  */
 @ContributesIntoMap(SessionScope::class, binding = binding<Presenter<*, *>>())
 @ClassKey(MovieDetailsPresenter::class)
@@ -65,11 +76,16 @@ class MovieDetailsPresenter(
     private val links: ExternalLinks,
     private val commonSense: CommonSenseRatings,
     private val sync: CommonSenseSync,
+    /** A timed sub account's time: only what fits can play. */
+    private val clock: WatchClock,
 ) : Presenter<SharedEvents, MovieDetailsState> {
 
     companion object {
         private const val TAG = "MovieDetailsPresenter"
     }
+
+    /** Linking a review by hand changes its age for every profile: the owner's only. */
+    private val canLinkReview = active is PrimaryAccountOwner
 
     /** The sheet open over the page. Common Sense: its breakdown, or without a review yet, linking its page. */
     private enum class OpenSheet { Overview, MediaInfo, CommonSense }
@@ -89,6 +105,12 @@ class MovieDetailsPresenter(
         fun withUserData(change: UserData.() -> UserData) = copy(page = page?.withUserData(change))
     }
 
+    /**
+     * Something to play: the [player] for it, how long it has to go ([length]; null: unknown), and
+     * where the title stopped before ([resume]; null: nowhere to go back from).
+     */
+    private data class Start(val player: Player, val length: Duration?, val resume: Duration? = null)
+
     @Composable
     override fun present(key: NavKey?, navigator: Navigator): Screen<MovieDetailsState, SharedEvents> {
         val itemId = (key as MovieDetails).itemId
@@ -97,6 +119,7 @@ class MovieDetailsPresenter(
         // Shows up mid-visit if a background sync rates it.
         val rating = rememberAgeRating(commonSense, itemId)
         val scope = rememberRetainedScope()
+        val time = rememberWatchTime(clock, navigator)
 
         // The first time, the whole page. Coming back keeps it, and asks again only for what the
         // player may have changed (the resume point, watched).
@@ -119,17 +142,20 @@ class MovieDetailsPresenter(
                 // A similar title: a movie or show opens its own details page on top of this one.
                 is SharedEvents.MediaSelected -> when (event.media.type) {
                     ItemType.MOVIE, ItemType.SERIES -> navigator.push(MovieDetails(event.media.id))
-                    ItemType.EPISODE, ItemType.VIDEO -> navigator.push(playerFor(event.media.id, event.media.userData.resumePosition))
+                    ItemType.EPISODE, ItemType.VIDEO -> {
+                        val start = Start(playerFor(event.media.id, event.media.userData.resumePosition), event.media.lengthLeft())
+                        kept = kept.copy(notice = startIfItFits(start, navigator, time.minutesLeft))
+                    }
                 }
                 is MovieDetailsEvent.ButtonClicked -> kept.page?.let { page ->
                     when (event.action) {
-                        DetailsAction.Play -> playerFor(page, tracks.picks, fromStart = false)?.let { player -> navigator.push(player) }
-                        DetailsAction.Restart -> playerFor(page, tracks.picks, fromStart = true)?.let { player -> navigator.push(player) }
+                        DetailsAction.Play, DetailsAction.Restart -> startOf(page, tracks.picks, fromStart = event.action == DetailsAction.Restart)
+                            ?.let { start -> kept = kept.copy(notice = startIfItFits(start, navigator, time.minutesLeft)) }
                         // An on-server trailer first (it plays in our player), else the first linked one (YouTube's app).
                         DetailsAction.Trailer -> {
                             val local = page.extras.firstOrNull { extra -> extra.kind == ExtraKind.TRAILER }
                             val remote = page.item.remoteTrailers.firstOrNull()
-                            if (local != null) navigator.push(playerFor(local.id))
+                            if (local != null) kept = kept.copy(notice = startIfItFits(startOf(local), navigator, time.minutesLeft))
                             else if (remote != null && !links.open(remote.url)) kept = kept.copy(notice = "No app here can play the trailer")
                         }
                         // Both flip right away, and back if the server refuses.
@@ -158,13 +184,14 @@ class MovieDetailsPresenter(
                     }
                 }
                 is MovieDetailsEvent.OptionPicked -> kept.page?.let { tracks.pick(it.item, event.setting, event.id) }
-                is MovieDetailsEvent.CardClicked -> kept.page?.let { page -> playerFor(event, page, tracks.picks) }?.let { player -> navigator.push(player) }
+                is MovieDetailsEvent.CardClicked -> kept.page?.let { page -> startOf(event, page, tracks.picks) }
+                    ?.let { start -> kept = kept.copy(notice = startIfItFits(start, navigator, time.minutesLeft)) }
                 MovieDetailsEvent.OverviewClicked -> kept = kept.copy(sheet = OpenSheet.Overview)
-                MovieDetailsEvent.CommonSenseClicked -> kept = kept.copy(sheet = OpenSheet.CommonSense, linkNotice = null)
+                MovieDetailsEvent.CommonSenseClicked -> if (rating.review != null || canLinkReview) kept = kept.copy(sheet = OpenSheet.CommonSense, linkNotice = null) else Unit
                 MovieDetailsEvent.SheetClosed -> kept = kept.copy(sheet = null)
                 is MovieDetailsEvent.LinkAddressChanged -> kept = kept.copy(linkAddress = event.address, linkNotice = null)
                 // The typed (or guessed) page is read in the background; the badge shows when it's in.
-                MovieDetailsEvent.LinkLookUpClicked -> kept.page?.let { page ->
+                MovieDetailsEvent.LinkLookUpClicked -> kept.page?.takeIf { canLinkReview }?.let { page ->
                     val address = (kept.linkAddress ?: guessedPage(page.item)).trim()
                     val isReview = isCommonSenseReviewUrl(address)
                     if (isReview) sync.linkPage(page.item.id, address)
@@ -173,6 +200,7 @@ class MovieDetailsPresenter(
                         else "That isn't a Common Sense review address (…/movie-reviews/… or …/tv-reviews/…)",
                     )
                 }
+                MovieDetailsEvent.TimeUpOk -> time.confirmTimeUp()
                 else -> Unit
             }
         }
@@ -192,25 +220,43 @@ class MovieDetailsPresenter(
                     OpenSheet.Overview -> DetailsSheet.Overview
                     OpenSheet.MediaInfo -> DetailsSheet.MediaInfo
                     OpenSheet.CommonSense -> rating.review?.let { DetailsSheet.CommonSense(it) }
-                        ?: DetailsSheet.LinkPage(address = kept.linkAddress ?: guessedPage(shown.item), notice = kept.linkNotice)
+                        ?: DetailsSheet.LinkPage(address = kept.linkAddress ?: guessedPage(shown.item), notice = kept.linkNotice).takeIf { canLinkReview }
                 },
                 commonSense = rating.review,
                 ownAge = rating.ownAge,
+                canLinkReview = canLinkReview,
+                timeUp = time.timeUp,
             ),
             eventSink,
         )
     }
 
-    /** The player for the page's title: from the resume point unless [fromStart]. A show plays its first episode (not a special). */
-    private fun playerFor(page: DetailsPage, picks: Picks, fromStart: Boolean): Player? =
-        if (page.item.type != ItemType.SERIES) playerFor(page.item, picks, page.item.userData.resumePosition.takeIf { !fromStart })
-        else page.firstEpisode?.let { first -> playerFor(first.id, first.userData.resumePosition.takeIf { !fromStart }) }
+    /** Plays [start] if it fits in the time left and doesn't go back while rewind is off; if not, returns why. */
+    private fun startIfItFits(start: Start, navigator: Navigator, minutesLeft: Int?): String? {
+        rewindRefusal(clock.session.value, start.player.startMs, start.resume)?.let { refusal -> return refusal }
+        if (!clock.fits(start.length ?: Duration.INFINITE)) return doesntFitNote(start.length, minutesLeft)
+        navigator.push(start.player)
+        return null
+    }
 
-    /** The player for a card, or null if it doesn't play. */
-    private fun playerFor(card: MovieDetailsEvent.CardClicked, page: DetailsPage, picks: Picks): Player? = when (card.shelf) {
-        DetailsShelf.Episodes -> page.episodes.firstOrNull { it.id == card.id }?.let { playerFor(it.id, it.userData.resumePosition) }
-        DetailsShelf.Chapters -> page.item.chapters.getOrNull(card.index)?.let { chapter -> playerFor(page.item, picks, chapter.start) }
-        DetailsShelf.Extras -> playerFor(card.id)
+    /** The page's title: from the resume point unless [fromStart]. A show plays its first episode (not a special). */
+    private fun startOf(page: DetailsPage, picks: Picks, fromStart: Boolean): Start? {
+        if (page.item.type != ItemType.SERIES) {
+            val from = page.item.userData.resumePosition.takeIf { !fromStart }
+            return Start(playerFor(page.item, picks, from), page.item.lengthFrom(from), page.item.userData.resumePosition)
+        }
+        val first = page.firstEpisode ?: return null
+        val from = first.userData.resumePosition.takeIf { !fromStart }
+        return Start(playerFor(first.id, from), first.lengthFrom(from), first.userData.resumePosition)
+    }
+
+    /** What a card plays, or null if it doesn't play. */
+    private fun startOf(card: MovieDetailsEvent.CardClicked, page: DetailsPage, picks: Picks): Start? = when (card.shelf) {
+        DetailsShelf.Episodes -> page.episodes.firstOrNull { it.id == card.id }
+            ?.let { Start(playerFor(it.id, it.userData.resumePosition), it.lengthFrom(it.userData.resumePosition)) }
+        DetailsShelf.Chapters -> page.item.chapters.getOrNull(card.index)
+            ?.let { chapter -> Start(playerFor(page.item, picks, chapter.start), page.item.lengthFrom(chapter.start), page.item.userData.resumePosition) }
+        DetailsShelf.Extras -> page.extras.firstOrNull { it.id == card.id }?.let { extra -> startOf(extra) }
         // No person screen yet.
         DetailsShelf.CastAndCrew -> {
             Log.d(TAG, "person: ${card.id}")
@@ -218,6 +264,9 @@ class MovieDetailsPresenter(
         }
         DetailsShelf.MoreLikeThis -> null // MediaSelected
     }
+
+    /** A trailer or another bonus video. */
+    private fun startOf(extra: Extra) = Start(playerFor(extra.id), extra.runtime?.takeIf { it.isPositive() })
 
     /** With the picked version, audio and subtitles, at [from] (null: the start). */
     private fun playerFor(item: MediaItem, picks: Picks, from: Duration?) =

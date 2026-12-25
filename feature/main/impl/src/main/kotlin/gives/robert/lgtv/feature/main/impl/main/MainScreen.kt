@@ -65,6 +65,16 @@ fun MainScreen(screen: Screen<MainState, MainEvent>, content: @Composable (HazeS
             onClose = { screen.eventSink(MainEvent.TraktPanelAnswered(retry = false)) },
         )
     }
+    state.unlinkConfirm?.let { confirm ->
+        ConfirmSheet(
+            confirm.title,
+            confirm.message,
+            confirmLabel = "Unlink",
+            cancelLabel = "Keep linked",
+            onConfirm = { screen.eventSink(MainEvent.UnlinkAnswered(unlink = true)) },
+            onDismiss = { screen.eventSink(MainEvent.UnlinkAnswered(unlink = false)) },
+        )
+    }
     state.leaveConfirm?.let { confirm ->
         ConfirmSheet(
             confirm.title,

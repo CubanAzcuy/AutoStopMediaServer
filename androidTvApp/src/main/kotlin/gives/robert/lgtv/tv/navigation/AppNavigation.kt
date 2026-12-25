@@ -38,8 +38,6 @@ import gives.robert.lgtv.feature.search.api.GridSearch
 import gives.robert.lgtv.feature.search.api.Search
 import gives.robert.lgtv.feature.serveradd.api.ServerAdd
 import gives.robert.lgtv.feature.serveradd.impl.ServerAddRoute
-import gives.robert.lgtv.feature.serverselect.api.ServerSelect
-import gives.robert.lgtv.feature.serverselect.impl.ServerSelectRoute
 import gives.robert.lgtv.feature.settings.api.Attributions
 import gives.robert.lgtv.feature.settings.api.Settings
 import gives.robert.lgtv.feature.settings.impl.AttributionsRoute
@@ -84,7 +82,6 @@ fun AppNavigation(startDestination: NavKey, signInManager: SignInManager) {
             // Each route gets the navigator; its presenter decides where to go.
             entry<Start> { StartRoute(navigator = app) }
             // Keys with arguments (deep links) go to the route, which hands them to the presenter.
-            entry<ServerSelect> { key -> ServerSelectRoute(navigator = app, key = key) }
             entry<Accounts> { AccountsRoute(navigator = app) }
             entry<ServerAdd> { key -> ServerAddRoute(navigator = app, key = key) }
             entry<Settings> { SettingsRoute(navigator = app) }
@@ -159,8 +156,10 @@ private fun SignedIn(signInManager: SignInManager, app: BackStackNavigator, cont
     val session by signInManager.signedIn.collectAsState()
     val graph = session
     if (graph == null) {
-        // No session: the app was stopped in the background and this screen restored without
-        // one. Sign the last user back in (this recomposes with their graph); nothing saved: Accounts.
+        // No session. Either the app was stopped in the background and this screen restored
+        // without one: sign the last user back in (this recomposes with their graph). Or the
+        // session ended while running (signed out, turned down, time up): nothing is resumed
+        // then (resumeLastSession), and you pick on Accounts.
         LaunchedEffect(Unit) { if (!signInManager.resumeLastSession()) app.goTo(Accounts) }
         return
     }

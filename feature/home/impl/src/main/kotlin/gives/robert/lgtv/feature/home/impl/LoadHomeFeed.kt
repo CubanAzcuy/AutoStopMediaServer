@@ -5,6 +5,7 @@ import dev.zacsweers.metro.Inject
 import gives.robert.lgtv.coroutines.AppDispatchers
 import gives.robert.lgtv.data.library.api.LibraryRepository
 import gives.robert.lgtv.data.library.api.WatchClock
+import gives.robert.lgtv.data.library.api.WatchSession
 import gives.robert.lgtv.sdk.api.ApiError
 import gives.robert.lgtv.sdk.api.ApiResult
 import gives.robert.lgtv.sdk.api.contentOrNull
@@ -65,11 +66,14 @@ class LoadHomeFeed(
         private const val GRID_ASK = 40
     }
 
-    /** Home now. [shown]: what's on screen already (the grid keeps what still fits of it). */
+    /**
+     * Home now. [shown]: what's on screen already (the grid keeps what still fits of it). A request
+     * that failed is a failure, not an empty library (see [unlessFailed]).
+     */
     suspend operator fun invoke(shown: HomeFeed?): ApiResult<HomeFeed> = withContext(dispatchers.default) {
         when {
-            active.isGrid -> ApiResult.Content(grid((shown as? HomeFeed.Grid)?.items))
-            active.isSimpleApp -> simple()
+            active.isGrid -> grid(shown as? HomeFeed.Grid)
+            active.isSimpleApp -> simple(shown)
             else -> standard()
         }
     }
@@ -79,20 +83,22 @@ class LoadHomeFeed(
      * random movies and episodes, all already within its age limit and the time left. Shown again:
      * the titles played since, and any that no longer fit, are swapped for new ones; the rest stay.
      */
-    private suspend fun grid(shown: List<MediaItem>?): HomeFeed.Grid = coroutineScope {
+    private suspend fun grid(shown: HomeFeed.Grid?): ApiResult<HomeFeed> = coroutineScope {
         val played = library.playedThisSignIn
-        val keep = shown.orEmpty().filter { item -> item.id !in played && clock.fitsNow(item) }
-        if (shown != null && keep.size == shown.size) return@coroutineScope HomeFeed.Grid(shown)
-        val favorites = async { library.favorites().contentOrNull().orEmpty() }
+        val keep = shown?.items.orEmpty().filter { item -> item.id !in played && clock.fitsNow(item) }
+        if (shown != null && keep.size == shown.items.size) return@coroutineScope ApiResult.Content(shown)
+        val favoritesAsked = async { library.favorites() }
         val rewatched = async { library.rewatched(HomeGrid.SIZE) }
-        val randomMovies = async { library.randomItems(LibraryType.MOVIES, GRID_ASK).contentOrNull().orEmpty() }
-        val randomEpisodes = async { library.randomEpisodes(GRID_ASK).contentOrNull().orEmpty() }
-        HomeFeed.Grid(
-            HomeGrid.pick(
-                favorites.await(), rewatched.await(), randomMovies.await(), randomEpisodes.await(),
-                fits = { item -> clock.fitsNow(item) }, keep = keep, exclude = played,
-            ),
+        val moviesAsked = async { library.randomItems(LibraryType.MOVIES, GRID_ASK) }
+        val episodesAsked = async { library.randomEpisodes(GRID_ASK) }
+        val favorites = favoritesAsked.await()
+        val randomMovies = moviesAsked.await()
+        val randomEpisodes = episodesAsked.await()
+        val picked = HomeGrid.pick(
+            favorites.contentOrNull().orEmpty(), rewatched.await(), randomMovies.contentOrNull().orEmpty(), randomEpisodes.contentOrNull().orEmpty(),
+            fits = { item -> clock.fitsNow(item) }, keep = keep, exclude = played,
         )
+        unlessFailed(HomeFeed.Grid(picked), shown, favorites, randomMovies, randomEpisodes)
     }
 
     /**
@@ -100,21 +106,25 @@ class LoadHomeFeed(
      * [KIDS_NEWEST] newest and [KIDS_RANDOM] random titles; then the last thing watched only, up
      * to [KIDS_ROW] random episodes, and up to [KIDS_ROW] random movies. No Latest row.
      */
-    private suspend fun simple(): ApiResult<HomeFeed> = coroutineScope {
-        val randomMovies = async { library.randomItems(LibraryType.MOVIES, KIDS_ASK).contentOrNull().orEmpty() }
-        val randomShows = async { library.randomItems(LibraryType.SHOWS, KIDS_ASK).contentOrNull().orEmpty() }
-        val randomEpisodes = async { library.randomEpisodes(KIDS_ASK).contentOrNull().orEmpty() }
+    private suspend fun simple(shown: HomeFeed?): ApiResult<HomeFeed> = coroutineScope {
+        val moviesAsked = async { library.randomItems(LibraryType.MOVIES, KIDS_ASK) }
+        val showsAsked = async { library.randomItems(LibraryType.SHOWS, KIDS_ASK) }
+        val episodesAsked = async { library.randomEpisodes(KIDS_ASK) }
         when (val home = library.fetchHome()) {
             is ApiResult.Error -> home
             is ApiResult.Content -> {
+                val movies = moviesAsked.await()
+                val shows = showsAsked.await()
+                val episodes = episodesAsked.await()
+                val randomMovies = movies.contentOrNull().orEmpty()
                 val newest = home.value[ShelfKey.LATEST].orEmpty().take(KIDS_NEWEST)
-                val picked = (randomMovies.await() + randomShows.await()).shuffled().filter { item -> newest.none { it.id == item.id } }.take(KIDS_RANDOM)
+                val picked = (randomMovies + shows.contentOrNull().orEmpty()).shuffled().filter { item -> newest.none { it.id == item.id } }.take(KIDS_RANDOM)
                 val shelves = shelvesOf(
                     ShelfKey.CONTINUE_WATCHING to home.value[ShelfKey.CONTINUE_WATCHING].orEmpty().take(1),
-                    ShelfKey.TV to randomEpisodes.await().take(KIDS_ROW),
-                    ShelfKey.MOVIES to randomMovies.await().shuffled().take(KIDS_ROW),
+                    ShelfKey.TV to episodes.contentOrNull().orEmpty().take(KIDS_ROW),
+                    ShelfKey.MOVIES to randomMovies.shuffled().take(KIDS_ROW),
                 )
-                ApiResult.Content(HomeFeed.Rows(newest + picked, shelves))
+                unlessFailed(HomeFeed.Rows(newest + picked, shelves), shown, movies, shows, episodes)
             }
         }
     }
@@ -126,16 +136,29 @@ class LoadHomeFeed(
      */
     private suspend fun standard(): ApiResult<HomeFeed> = coroutineScope {
         val favorites = async { library.favorites().contentOrNull().orEmpty() }
-        val randomMovies = async { library.randomItems(LibraryType.MOVIES, RANDOM_MOVIES).contentOrNull().orEmpty() }
+        val moviesAsked = async { library.randomItems(LibraryType.MOVIES, RANDOM_MOVIES) }
         when (val home = library.fetchHome()) {
             is ApiResult.Error -> {
                 Log.w(TAG, "fetchHome failed: ${home.type}", (home.type as? ApiError.Unknown)?.cause)
                 home
             }
-            is ApiResult.Content -> ApiResult.Content(HomeFeed.Rows(spotlightsOf(home.value, favorites.await(), randomMovies.await()), home.value))
+            is ApiResult.Content -> {
+                val randomMovies = moviesAsked.await()
+                val spotlight = spotlightsOf(home.value, favorites.await(), randomMovies.contentOrNull().orEmpty())
+                unlessFailed(HomeFeed.Rows(spotlight, home.value), shown = null, randomMovies)
+            }
         }
+    }
+
+    /**
+     * [feed], unless one of the [requests] failed and it would show too little: nothing at all, or
+     * less than what's [shown] already. Then the failure, so nobody takes it for an empty library.
+     */
+    private fun unlessFailed(feed: HomeFeed, shown: HomeFeed?, vararg requests: ApiResult<*>): ApiResult<HomeFeed> {
+        val failure = requests.filterIsInstance<ApiResult.Error>().firstOrNull()
+        return if (failure != null && (shown != null || feed.isEmpty)) failure else ApiResult.Content(feed)
     }
 }
 
-/** What's left of [item] fits in the time left. */
-internal fun WatchClock.fitsNow(item: MediaItem): Boolean = item.lengthLeft()?.let(::fits) ?: false
+/** What's left of [item] fits in the time left (unknown length: only when there's no time limit). */
+internal fun WatchClock.fitsNow(item: MediaItem): Boolean = item.lengthLeft()?.let(::fits) ?: (session.value == WatchSession.Unlimited)

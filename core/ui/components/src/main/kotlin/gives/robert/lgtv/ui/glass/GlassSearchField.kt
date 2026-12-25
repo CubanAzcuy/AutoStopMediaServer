@@ -32,6 +32,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -147,14 +149,11 @@ fun GlassSearchField(
     // Listening glow: a soft red bloom that breathes around the field, fading in and out with [listening].
     // Both are kept as State and read only while drawing, so the pulse never recomposes the field.
     val glowIn = animateFloatAsState(if (listening) 1f else 0f, tween(300), label = "VoiceGlowIn")
-    val pulse = rememberInfiniteTransition(label = "VoicePulse").animateFloat(
-        initialValue = 0.6f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "VoicePulseValue",
-    )
     // Recomposes only when the glow starts or ends, not on every frame of its fade.
     val glowing by remember { derivedStateOf { glowIn.value > 0f } }
+    // The pulse only exists while there's something to pulse: an infinite animation that's read
+    // while drawing redraws the field every frame, however faint the glow.
+    val pulse = if (listening || glowing) rememberPulse() else StillPulse
     Box(modifier = modifier) {
     if (glowing) {
         Box(
@@ -334,6 +333,16 @@ fun GlassSearchField(
     }
 }
 
+/** The glow's breathing, 0.6 to 1 and back. */
+@Composable
+private fun rememberPulse(): State<Float> = rememberInfiniteTransition(label = "VoicePulse").animateFloat(
+    initialValue = 0.6f,
+    targetValue = 1f,
+    animationSpec = infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+    label = "VoicePulseValue",
+)
+
+private val StillPulse: State<Float> = mutableFloatStateOf(1f)
 private val VoiceRed = Color(0xFFFF3B47)
 private val DefaultExpandedWidth = 480.dp
 private val DefaultHeight = 40.dp

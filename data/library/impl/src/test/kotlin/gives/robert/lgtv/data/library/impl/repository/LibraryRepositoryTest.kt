@@ -4,7 +4,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.CompletableDeferred
 import gives.robert.lgtv.data.library.impl.clock.DefaultWatchClock
+import gives.robert.lgtv.commonsense.api.CommonSenseReview
 import gives.robert.lgtv.data.library.impl.rules.AgeRule
+import gives.robert.lgtv.data.library.impl.rules.SavedCatalog
 import gives.robert.lgtv.data.library.impl.rules.TimeRule
 import gives.robert.lgtv.data.library.impl.watching.LocalWatching
 import gives.robert.lgtv.data.library.impl.watching.ServerWatching
@@ -20,6 +22,7 @@ import gives.robert.lgtv.sdk.api.library.PlayMethod
 import gives.robert.lgtv.sdk.api.library.PlaybackEvent
 import gives.robert.lgtv.sdk.api.library.PlaybackReport
 import gives.robert.lgtv.sdk.api.library.PlaybackStream
+import gives.robert.lgtv.sdk.api.library.RemoteTrailer
 import gives.robert.lgtv.sdk.api.library.ShelfKey
 import gives.robert.lgtv.sdk.api.library.StreamFormat
 import gives.robert.lgtv.sdk.api.library.UserData
@@ -30,7 +33,8 @@ import gives.robert.lgtv.sdk.session.SubAccountLook
 import gives.robert.lgtv.sdk.session.SubAccountSession
 import gives.robert.lgtv.sdk.session.SubProfile
 import gives.robert.lgtv.storage.api.AccountKey
-import gives.robert.lgtv.storage.api.AgeFacts
+import gives.robert.lgtv.storage.api.CatalogItem
+import gives.robert.lgtv.storage.api.CatalogKind
 import gives.robert.lgtv.storage.api.LibraryOwner
 import gives.robert.lgtv.testing.FakeAccountItemStore
 import gives.robert.lgtv.testing.FakeCatalogStore
@@ -48,6 +52,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,14 +86,38 @@ class LibraryRepositoryTest {
     private val parentsDune = MediaItem("m1", "Dune", 2021, ItemType.MOVIE, libraryId = null, userData = UserData(played = false, resumePosition = 90.minutes))
     private val stream = PlaybackStream(PlayMethod.DIRECT_PLAY, StreamFormat.FILE, "http://den/m1")
 
-    private fun ageCatalog() = FakeCatalogStore().apply {
-        savedAgeFacts["s1"] = AgeFacts(officialRating = null, commonSenseAge = 4)
-        savedAgeFacts["m4"] = AgeFacts(officialRating = "PG-13", commonSenseAge = 7)
-        // Rated PG, but Common Sense says 12, and that counts.
-        savedAgeFacts["m1"] = AgeFacts(officialRating = "PG", commonSenseAge = 12)
-        // Rated R, but set to 10 by hand, and that counts over both.
-        savedAgeFacts["m2"] = AgeFacts(officialRating = "R", commonSenseAge = 15, ownAge = 10)
+    private suspend fun ageCatalog() = FakeCatalogStore().apply {
+        saveLibrary(
+            owner,
+            CatalogKind.MOVIE,
+            listOf(catalogItem("s1", null), catalogItem("m4", "PG-13"), catalogItem("m1", "PG"), catalogItem("m2", "R")),
+        )
+        // m1 is rated PG, but Common Sense says 12, and that counts.
+        saveCommonSense(
+            owner.baseUrl,
+            mapOf("s1" to review("s1", 4), "m4" to review("m4", 7), "m1" to review("m1", 12), "m2" to review("m2", 15)),
+            notFound = emptyList(),
+        )
+        // Rated R, but set to 10 by hand, and that counts over both, and over the server's ceiling.
+        setOwnAge(owner.baseUrl, "m2", 10)
     }
+
+    private fun catalogItem(itemId: String, officialRating: String?) = CatalogItem(
+        itemId, CatalogKind.MOVIE, title = itemId, sortName = itemId, year = null, overview = null, genres = emptyList(),
+        officialRating = officialRating, posterUrl = null,
+    )
+
+    /** Bluey, and Wanted (rated R) with [ownAge] set by hand (null: none). */
+    private suspend fun handSetCatalog(ownAge: Int?) = FakeCatalogStore().apply {
+        saveLibrary(owner, CatalogKind.MOVIE, listOf(catalogItem("s1", "TV-Y"), catalogItem("m2", "R").copy(title = "Wanted", sortName = "Wanted")))
+        setOwnAge(owner.baseUrl, "m2", ownAge)
+    }
+
+    private fun review(itemId: String, age: Int) = CommonSenseReview(
+        url = "https://www.commonsensemedia.org/movie-reviews/$itemId", title = itemId, year = null, mediaType = null,
+        ageRecommendation = age, officialRating = null, overallRating = null, parentsSay = null, kidsSay = null,
+        verdict = null, contentAreas = emptyMap(),
+    )
 
     private fun report(event: PlaybackEvent, minutes: Int) =
         PlaybackReport("m1", event, minutes.minutes, duration = 150.minutes, paused = false, stream = stream, versionId = null, audioId = null, subtitleId = null)
@@ -105,13 +134,15 @@ class LibraryRepositoryTest {
         trakt: FakeTrakt = FakeTrakt(),
     ): DefaultLibraryRepository {
         val clock = DefaultWatchClock(active, FakeSignInManager(), backgroundScope)
+        val saved = SavedCatalog(catalog, owner, backgroundScope, UnconfinedTestDispatcher(testScheduler))
         return DefaultLibraryRepository(
             server = server,
-            age = AgeRule(catalog, owner, maxAge),
-            time = TimeRule(clock, catalog, owner),
+            age = AgeRule(saved, maxAge),
+            time = TimeRule(clock, saved),
             watching = if (active is SubAccountSession) LocalWatching(items, account) else ServerWatching(server),
             trakt = TraktStep(trakt, account, server),
             clock = clock,
+            outsideLinks = active !is SubAccountSession,
             items = items,
             account = account,
             catalogSaver = if (saveCatalog) CatalogSaver(catalog, owner) else null,
@@ -129,8 +160,68 @@ class LibraryRepositoryTest {
     fun onlyTitlesUpToTheAgeAndNeverUnratedOnes() = runTest {
         val server = FakeLibraryApi(all = ApiResult.Content(listOf(bluey, zootopia, wanted, homeVideo, pg13ButGentle)))
         val library = repository(server, maxAge = 10, catalog = ageCatalog())
-        // Zootopia: PG (10) but Common Sense says 12. Wanted: R, set to 10 by hand. Gentle: PG-13, Common Sense 7.
+        // Zootopia: PG (10) but Common Sense says 12. Wanted: R, but set to 10 by hand. Gentle: PG-13, Common Sense 7.
         assertEquals(listOf("Bluey", "Wanted", "Gentle"), library.fetchAll(LibraryType.MOVIES).names())
+    }
+
+    @Test
+    fun anAgeSetByHandWinsOverTheServersCeiling() = runTest {
+        // The server, asked for up to PG-13, leaves the R film out of its lists and search.
+        val server = FakeLibraryApi(
+            all = ApiResult.Content(listOf(bluey, zootopia)),
+            search = ApiResult.Content(emptyList()),
+            details = ApiResult.Content(wanted),
+        )
+        val library = repository(server, maxAge = 10, catalog = handSetCatalog(ownAge = 10))
+
+        assertEquals(listOf("Bluey", "Wanted", "Zootopia"), library.fetchAll(LibraryType.MOVIES).names())
+        assertEquals(listOf("Wanted"), library.search("want").names())
+        assertEquals(emptyList<String>(), library.search("bluey").names())
+        assertTrue(library.details("m2") is ApiResult.Content)
+    }
+
+    @Test
+    fun anAgeSetByHandAboveTheLimitOrOnlyCommonSensesStaysHidden() = runTest {
+        for (ownAge in listOf(11, null)) {
+            val server = FakeLibraryApi(
+                all = ApiResult.Content(emptyList()),
+                search = ApiResult.Content(emptyList()),
+                details = ApiResult.Content(wanted),
+            )
+            // Common Sense says 4: that doesn't count over the ceiling.
+            val catalog = handSetCatalog(ownAge).apply { saveCommonSense(owner.baseUrl, mapOf("m2" to review("m2", 4)), emptyList()) }
+            val library = repository(server, maxAge = 10, catalog = catalog)
+
+            assertEquals(emptyList<String>(), library.fetchAll(LibraryType.MOVIES).names())
+            assertEquals(emptyList<String>(), library.search("m2").names())
+            assertEquals(emptyList<String>(), server.detailsAsked)
+            assertTrue(library.details("m2") is ApiResult.Error)
+        }
+    }
+
+    @Test
+    fun nothingExtraIsAskedForWhenNoAgeIsSetByHand() = runTest {
+        val server = FakeLibraryApi(all = ApiResult.Content(listOf(bluey)), search = ApiResult.Content(listOf(bluey)))
+        val library = repository(server, maxAge = 10, catalog = handSetCatalog(ownAge = null))
+
+        library.fetchAll(LibraryType.MOVIES)
+        library.search("m2")
+
+        assertEquals(emptyList<String>(), server.detailsAsked)
+    }
+
+    @Test
+    fun anAgeSetAfterTheFirstReadIsSeen() = runTest {
+        val catalog = ageCatalog()
+        val server = FakeLibraryApi(all = ApiResult.Content(listOf(zootopia)))
+        catalog.setOwnAge(owner.baseUrl, "m2", null)
+        val library = repository(server, maxAge = 10, catalog = catalog)
+        assertEquals(emptyList<String>(), library.fetchAll(LibraryType.MOVIES).names())
+
+        catalog.setOwnAge(owner.baseUrl, "m1", 8)
+        runCurrent()
+
+        assertEquals(listOf("Zootopia"), library.fetchAll(LibraryType.MOVIES).names())
     }
 
     @Test
@@ -162,6 +253,45 @@ class LibraryRepositoryTest {
         val show = MediaItem("s1", "A show", 2020, ItemType.SERIES, libraryId = null)
         val server = FakeLibraryApi(all = ApiResult.Content(listOf(short, long, unknown, show)))
         assertEquals(listOf("Short", "A show"), repository(server, active = timedSam, account = mia).fetchAll(LibraryType.MOVIES).names())
+    }
+
+    @Test
+    fun theNextEpisodeHasToFitTheTimeLeft() = runTest {
+        val long = blueyEpisode.copy(runtime = 45.minutes)
+        val short = blueyEpisode.copy(runtime = 22.minutes)
+
+        val tooLong = repository(FakeLibraryApi(nextEpisode = ApiResult.Content(long)), active = timedSam, account = mia)
+        val fits = repository(FakeLibraryApi(nextEpisode = ApiResult.Content(short)), active = timedSam, account = mia)
+
+        assertNull(tooLong.nextEpisode("e0").value())
+        assertEquals("e1", fits.nextEpisode("e0").value()?.id)
+    }
+
+    @Test
+    fun thePreviousEpisodeHasToBeWithinTheAgeButNeedNotFit() = runTest {
+        val long = blueyEpisode.copy(runtime = 45.minutes, officialRating = "TV-Y")
+        val adult = blueyEpisode.copy(officialRating = "TV-MA")
+
+        val timed = repository(FakeLibraryApi(previousEpisode = ApiResult.Content(long)), active = timedSam, account = mia)
+        val tooOld = repository(FakeLibraryApi(previousEpisode = ApiResult.Content(adult)), maxAge = 7)
+        val young = repository(FakeLibraryApi(previousEpisode = ApiResult.Content(long)), maxAge = 7)
+
+        assertEquals("e1", timed.previousEpisode("e2").value()?.id)
+        assertNull(tooOld.previousEpisode("e2").value())
+        assertEquals("e1", young.previousEpisode("e2").value()?.id)
+    }
+
+    // ── Links out of the app ───────────────────────────────────────────────────────────────────
+
+    @Test
+    fun onlyTheOwnerGetsRemoteTrailers() = runTest {
+        val withTrailer = dune.copy(remoteTrailers = listOf(RemoteTrailer(name = "Trailer", url = "https://youtube.com/watch")))
+        val server = FakeLibraryApi(details = ApiResult.Content(withTrailer), all = ApiResult.Content(listOf(withTrailer)))
+
+        assertEquals(1, repository(server).details("m1").value().remoteTrailers.size)
+        val sub = repository(server, active = untimedMia, account = mia)
+        assertTrue(sub.details("m1").value().remoteTrailers.isEmpty())
+        assertTrue(sub.fetchAll(LibraryType.MOVIES).value().single().remoteTrailers.isEmpty())
     }
 
     // ── Favourites ─────────────────────────────────────────────────────────────────────────────

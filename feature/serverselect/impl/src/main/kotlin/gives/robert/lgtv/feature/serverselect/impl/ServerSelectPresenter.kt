@@ -23,6 +23,7 @@ import gives.robert.lgtv.presenter.rememberEventSink
 import gives.robert.lgtv.presenter.rememberRetained
 import gives.robert.lgtv.presenter.rememberRetainedScope
 import gives.robert.lgtv.sdk.session.CompleteSignIn
+import gives.robert.lgtv.storage.api.AccountLockStore
 import gives.robert.lgtv.storage.api.SavedServer
 import gives.robert.lgtv.storage.api.SavedUser
 import gives.robert.lgtv.storage.api.ServerStore
@@ -39,6 +40,8 @@ import kotlinx.coroutines.launch
 class ServerSelectPresenter(
     private val store: ServerStore,
     private val completeSignIn: CompleteSignIn,
+    /** A user with a PIN is only signed in from the Accounts screen, which asks for it. */
+    private val locks: AccountLockStore,
     private val phrases: LoadingPhrases,
 ) : Presenter<ServerSelectEvent, ServerSelectState> {
 
@@ -75,6 +78,8 @@ class ServerSelectPresenter(
                     val picking = step as? Step.PickUser
                     val user = picking?.users?.firstOrNull { user -> user.userId == event.userId }
                     if (user != null) scope.launch {
+                        // This screen can't ask for a PIN, so it never signs in an account that has one.
+                        if (locks.pin(picking.server.baseUrl, user.userId) != null) return@launch
                         completeSignIn.savedUser(picking.server, user)
                         navigator.goTo(Main())
                     }

@@ -4,19 +4,21 @@ import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem as ExoMediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.MediaSession
 import gives.robert.lgtv.sdk.api.library.PlaybackStream
 import gives.robert.lgtv.sdk.api.library.StreamFormat
@@ -59,6 +61,11 @@ internal class VideoPlayer(context: Context, http: Call.Factory) : Tape {
         .setLoadControl(DefaultLoadControl.Builder().setBackBuffer(BACK_BUFFER_MS, true).setTargetBufferBytes(bufferBytes(context)).build())
         .setSeekBackIncrementMs(SKIP_MS)
         .setSeekForwardIncrementMs(SKIP_MS)
+        // A film's sound: it takes audio focus, so it pauses when something else needs to be heard.
+        .setAudioAttributes(
+            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+            /* handleAudioFocus = */ true,
+        )
         .build()
         .apply { videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT }
 
@@ -66,16 +73,21 @@ internal class VideoPlayer(context: Context, http: Call.Factory) : Tape {
      * Set while the tape runs fast (rewind / fast forward): the remote's play / pause then calls
      * this instead (back to playing at 1×), like the bar's play button.
      */
-    override var onPlayWhileScanning: (() -> Unit)? = null
+    override var onPlayWhileScanning: (() -> Unit)?
+        get() = sessionPlayer.onPlayWhileScanning
+        set(value) {
+            sessionPlayer.onPlayWhileScanning = value
+        }
 
-    /** What the media session drives: the player, except play / pause while the tape runs fast. */
-    private val sessionPlayer = object : ForwardingPlayer(exoPlayer) {
-        override fun play() = onPlayWhileScanning?.invoke() ?: super.play()
-        override fun pause() = onPlayWhileScanning?.invoke() ?: super.pause()
-    }
+    /** What the media session drives (see [SessionPlayer]). */
+    val sessionPlayer = SessionPlayer(exoPlayer)
 
     /** Its own id: two players may overlap for a moment (one episode to the next). */
-    private val session: MediaSession = MediaSession.Builder(context, sessionPlayer).setId("player-${UUID.randomUUID()}").build()
+    private val session: MediaSession = MediaSession.Builder(context, sessionPlayer)
+        .setId("player-${UUID.randomUUID()}")
+        // The artwork is fetched through the app's HTTP, which adds the server's sign-in header (its URL has no token).
+        .setBitmapLoader(CacheBitmapLoader(DataSourceBitmapLoader.Builder(context).setDataSourceFactory(source).build()))
+        .build()
 
     /** What the screen draws and controls. */
     val player: Player get() = exoPlayer
@@ -83,16 +95,31 @@ internal class VideoPlayer(context: Context, http: Call.Factory) : Tape {
     /** The stream playing now (switching to another keeps the place). */
     private var playing: String? = null
 
+    /** The subtitle file loaded with it, by [SidecarSubtitle.id]; null: none. */
+    private var loadedSubtitle: String? = null
+
     /**
      * Plays [stream]: from [startMs] the first time (the resume point, a chapter), from where it
-     * was when switching streams (e.g. falling back to the server's transcode). [title] and
-     * [artworkUrl] are what Now playing shows. HLS is marked as HLS whatever the URL looks like.
+     * was when switching streams (e.g. falling back to the server's transcode). [startPaused] only
+     * counts the first time. [title] and [artworkUrl] are what Now playing shows. HLS is marked as
+     * HLS whatever the URL looks like.
+     *
+     * [subtitle] is a subtitle file to load with it: one not loaded yet reloads the same stream where
+     * it is, playing or paused as it was. Without one, what's loaded stays (it's just not selected).
      */
-    fun play(stream: PlaybackStream, startMs: Long, title: String, artworkUrl: String?) {
-        if (stream.url == playing) return
+    fun play(stream: PlaybackStream, startMs: Long, title: String, artworkUrl: String?, startPaused: Boolean, subtitle: SidecarSubtitle?) {
+        val sameStream = stream.url == playing
+        if (sameStream && (subtitle == null || subtitle.id == loadedSubtitle)) return
         playing = stream.url
+        loadedSubtitle = subtitle?.id
         source.setDefaultRequestProperties(stream.headers)
-        val position = if (exoPlayer.currentMediaItem == null) startMs else exoPlayer.currentPosition
+        val first = exoPlayer.currentMediaItem == null
+        val position = if (first) startMs else exoPlayer.currentPosition
+        // The last stream's track picks don't carry over (subtitles turned off would stay off).
+        exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .clearOverrides()
+            .build()
         val metadata = MediaMetadata.Builder()
             .setTitle(title)
             .setArtworkUri(artworkUrl?.let(Uri::parse))
@@ -101,8 +128,23 @@ internal class VideoPlayer(context: Context, http: Call.Factory) : Tape {
             .setUri(stream.url)
             .setMimeType(if (stream.format == StreamFormat.HLS) MimeTypes.APPLICATION_M3U8 else null)
             .setMediaMetadata(metadata)
+            .setSubtitleConfigurations(listOfNotNull(subtitle?.toConfiguration()))
             .build()
         exoPlayer.setMediaItem(item, position)
+        exoPlayer.prepare()
+        if (!sameStream) exoPlayer.playWhenReady = !(first && startPaused)
+    }
+
+    private fun SidecarSubtitle.toConfiguration() = ExoMediaItem.SubtitleConfiguration.Builder(Uri.parse(url))
+        .setId(id)
+        .setMimeType(mimeType)
+        .setLanguage(language)
+        .setLabel(label)
+        .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+        .build()
+
+    /** After an error: prepares the same stream again, from where it stopped. */
+    fun retry() {
         exoPlayer.prepare()
         exoPlayer.playWhenReady = true
     }

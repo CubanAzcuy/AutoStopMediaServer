@@ -2,7 +2,8 @@
 -- title (version, audio, subtitles), and, for a sub account, how far it's watched (its parent's
 -- server keeps the parent's). Per account, so a sub account (signed in as its parent on the
 -- server) has its own. account_id: the user's id for the primary account owner, 'sub:<id>' for a
--- sub account. Removing the server deletes them (SqlServerStore.removeServer).
+-- sub account. Removing the server deletes them (SqlServerStore.removeServer), and removing a sub
+-- account deletes its own (SqlAccountLockStore.deleteSubAccount).
 
 CREATE TABLE account_favorite (
     base_url TEXT NOT NULL,
@@ -42,6 +43,15 @@ INSERT OR REPLACE INTO account_favorite (base_url, account_id, item_id, added_at
 
 removeFavorite:
 DELETE FROM account_favorite WHERE base_url = ? AND account_id = ? AND item_id = ?;
+
+deleteFavoritesOfAccount:
+DELETE FROM account_favorite WHERE base_url = ? AND account_id = ?;
+
+deleteChoicesOfAccount:
+DELETE FROM item_choice WHERE base_url = ? AND account_id = ?;
+
+deleteProgressOfAccount:
+DELETE FROM account_progress WHERE base_url = ? AND account_id = ?;
 
 selectFavorites:
 SELECT item_id FROM account_favorite WHERE base_url = ? AND account_id = ? ORDER BY added_at DESC;

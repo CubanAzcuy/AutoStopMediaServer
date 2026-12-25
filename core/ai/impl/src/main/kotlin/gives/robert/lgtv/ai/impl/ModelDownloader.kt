@@ -1,5 +1,6 @@
 package gives.robert.lgtv.ai.impl
 
+import android.os.StatFs
 import gives.robert.lgtv.network.downloadClient
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
@@ -37,6 +38,16 @@ internal class ModelDownloader(
 
     /** The finished file, if it's been downloaded and checked. */
     fun downloaded(spec: ModelSpec): File? = File(directory, spec.fileName).takeIf { file -> file.length() == spec.sizeBytes }
+
+    /** Why [spec] can't be downloaded for lack of space; null when there's room. */
+    fun shortOfSpace(spec: ModelSpec): String? {
+        directory.mkdirs()
+        // What the download carries on from, and the older models it deletes first.
+        val reusable = directory.listFiles().orEmpty()
+            .filter { file -> file.name == spec.fileName + ".part" || !file.name.startsWith(spec.fileName) }
+            .sumOf { file -> file.length() }
+        return spaceShortfall(spec.sizeBytes, reusable, StatFs(directory.path).availableBytes)
+    }
 
     /** Downloads [spec] (or finishes it), calling [onProgress] with 0–1 as it goes; returns the checked file. */
     suspend fun download(spec: ModelSpec, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {

@@ -12,6 +12,7 @@ import gives.robert.lgtv.sdk.session.SearchQuery
 import gives.robert.lgtv.testing.FakeLanguageModel
 import gives.robert.lgtv.testing.FakeLibraryApi
 import gives.robert.lgtv.testing.FakeLibraryRepository
+import gives.robert.lgtv.testing.FakeWatchClock
 import gives.robert.lgtv.testing.TestDispatchers
 import gives.robert.lgtv.testing.TestEntry
 import gives.robert.lgtv.testing.presenterFlow
@@ -42,7 +43,7 @@ class SearchPresenterTest {
     fun resetMain() = Dispatchers.resetMain()
 
     private fun presenter(library: LibraryApi, query: SearchQuery, model: FakeLanguageModel) =
-        SearchPresenter(query, model, FindTitles(FakeLibraryRepository(library), model, TestDispatchers()))
+        SearchPresenter(query, model, FindTitles(FakeLibraryRepository(library), model, TestDispatchers()), FakeWatchClock())
 
     private val remake = MediaItem("1", "The Martian", 1998, ItemType.MOVIE, libraryId = null)
     private val martian = MediaItem("2", "The Martian", 2015, ItemType.MOVIE, libraryId = null)

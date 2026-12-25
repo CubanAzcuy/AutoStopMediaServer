@@ -7,6 +7,8 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -41,8 +43,14 @@ private const val SEARCH_TAB_KEY = Int.MIN_VALUE
 class TabTrayState(searchActive: Boolean = false, query: String = "") {
     companion object {
         val Saver: Saver<TabTrayState, Any> = Saver(
-            save = { listOf(it.isSearchActive, it.query) },
-            restore = { saved -> (saved as List<*>).let { values -> TabTrayState(values[0] as Boolean, values[1] as String) } },
+            save = { listOf(it.isSearchActive, it.query, it.trayWidth, it.trayHeight) },
+            restore = { saved ->
+                val values = saved as List<*>
+                TabTrayState(values[0] as Boolean, values[1] as String).apply {
+                    trayWidth = values[2] as Int
+                    trayHeight = values[3] as Int
+                }
+            },
         )
     }
 
@@ -58,6 +66,14 @@ class TabTrayState(searchActive: Boolean = false, query: String = "") {
         internal set
 
     internal val focusRequester = FocusRequester()
+
+    /**
+     * The tray's size in pixels as the tabs last measured it, which the search field fills. Saved
+     * with the rest: restored with search open, the tabs are never measured, and the field would be
+     * 0 x 0. Not state: written and read during layout only.
+     */
+    internal var trayWidth: Int = 0
+    internal var trayHeight: Int = 0
 
     fun openSearch() {
         isSearchActive = true
@@ -128,6 +144,10 @@ fun TabTray(
     // The mic toggles: press again to stop early and keep what was heard.
     val onMic: () -> Unit = { if (voice.isListening) voice.stop() else voice.start() }
     val listening = voice.isListening
+    // Search closed, however it was: stop listening, and drop what was heard.
+    SideEffect(state.isSearchActive) { if (!state.isSearchActive) voice.cancel() }
+    // The tabs take focus the first time the tray is shown, not on coming back to the screen.
+    var tabsShownBefore by rememberSaveable { mutableStateOf(false) }
 
     // Kept as State and read only while drawing (the clip edges); composition reads just the two flags
     // below, which change at the start and end of the wipe rather than on every frame.
@@ -138,9 +158,6 @@ fun TabTray(
     )
     val showTabs by remember { derivedStateOf { wipe.value < 1f } }
     val showSearch by remember { derivedStateOf { wipe.value > 0f } }
-    // The tray's size while the tabs show, held during layout (not in state) so the area stays the
-    // same once only the search field remains. The search field fills it.
-    val held = remember { IntArray(2) }
     Box(
         modifier = modifier
             // The tray as one focus group: requestFocus() enters it, and ToggleGroup's onEnter
@@ -155,20 +172,25 @@ fun TabTray(
                     constraints
                 } else {
                     constraints.copy(
-                        minWidth = held[0].coerceIn(constraints.minWidth, constraints.maxWidth),
-                        minHeight = held[1].coerceIn(constraints.minHeight, constraints.maxHeight),
+                        minWidth = state.trayWidth.coerceIn(constraints.minWidth, constraints.maxWidth),
+                        minHeight = state.trayHeight.coerceIn(constraints.minHeight, constraints.maxHeight),
                     )
                 },
             )
             if (tabs) {
-                held[0] = placeable.width
-                held[1] = placeable.height
+                // The area stays this size once only the search field remains.
+                state.trayWidth = placeable.width
+                state.trayHeight = placeable.height
             }
             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         },
         contentAlignment = Alignment.CenterStart,
     ) {
         if (showTabs) {
+            // As the tabs appear: the first time, or back from search with focus still in the tray
+            // (BACK closed it). Not when focus left the field, e.g. to the settings button.
+            val tabsTakeFocus = remember { !tabsShownBefore || state.hasFocus }
+            SideEffect(Unit) { tabsShownBefore = true }
             Box(
                 Modifier
                     // The tabs show only on the far side of the wipe edge (it moves away from Search's end).
@@ -189,10 +211,12 @@ fun TabTray(
                         }
                     },
                     hazeState = hazeState,
+                    requestInitialFocus = tabsTakeFocus,
                 )
             }
         }
         if (showSearch) {
+            DisposableEffect(voice) { onDispose { voice.cancel() } }
             Box(
                 Modifier
                     .matchParentSize()

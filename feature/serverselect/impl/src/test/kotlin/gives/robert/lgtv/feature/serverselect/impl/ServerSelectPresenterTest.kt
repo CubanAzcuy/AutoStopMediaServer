@@ -11,6 +11,8 @@ import gives.robert.lgtv.sdk.api.server.ServerKind
 import gives.robert.lgtv.sdk.session.CompleteSignIn
 import gives.robert.lgtv.storage.api.SavedServer
 import gives.robert.lgtv.storage.api.SavedUser
+import gives.robert.lgtv.storage.api.StoredPin
+import gives.robert.lgtv.testing.FakeAccountLockStore
 import gives.robert.lgtv.testing.FakeServerStore
 import gives.robert.lgtv.testing.FakeSignInManager
 import gives.robert.lgtv.testing.runPresenter
@@ -50,11 +52,14 @@ class ServerSelectPresenterTest {
 
     private val signInManager = FakeSignInManager()
 
+    private val locks = FakeAccountLockStore()
+
     private val store = FakeServerStore(listOf(den), users = listOf(rob))
 
     private fun presenter() = ServerSelectPresenter(
         store = store,
         completeSignIn = CompleteSignIn(store, signInManager),
+        locks = locks,
         phrases = DefaultLoadingPhrases(),
     )
 
@@ -96,6 +101,16 @@ class ServerSelectPresenterTest {
         running.send(ServerSelectEvent.SelectUserClicked(den.baseUrl, "u1"))
         assertEquals("token-9", signInManager.started.single().session.accessToken)
         assertEquals(listOf(GoTo(Main(), emptyList())), navigator.calls)
+    }
+
+    @Test
+    fun aUserWithAPinIsNotSignedInFromHere() = runTest {
+        locks.savePin(den.baseUrl, "u1", StoredPin("hash", "salt"))
+        val navigator = RecordingNavigator()
+        val running = runPresenter(presenter(), navigator, key = ServerSelect(den.baseUrl))
+        running.send(ServerSelectEvent.SelectUserClicked(den.baseUrl, "u1"))
+        assertTrue(signInManager.started.isEmpty())
+        assertTrue(navigator.calls.isEmpty())
     }
 
     @Test

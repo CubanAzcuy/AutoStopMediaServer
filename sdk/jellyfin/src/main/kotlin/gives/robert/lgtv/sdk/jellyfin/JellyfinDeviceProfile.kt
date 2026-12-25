@@ -1,6 +1,7 @@
 package gives.robert.lgtv.sdk.jellyfin
 
 import android.content.Context
+import android.hardware.display.DisplayManager
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
@@ -8,6 +9,7 @@ import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.os.Build
+import android.view.Display
 import org.jellyfin.sdk.model.api.CodecProfile
 import org.jellyfin.sdk.model.api.CodecType
 import org.jellyfin.sdk.model.api.DeviceProfile
@@ -18,6 +20,7 @@ import org.jellyfin.sdk.model.api.ProfileCondition
 import org.jellyfin.sdk.model.api.ProfileConditionType
 import org.jellyfin.sdk.model.api.ProfileConditionValue
 import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod
+import org.jellyfin.sdk.model.api.VideoRangeType
 import org.jellyfin.sdk.model.deviceprofile.buildDeviceProfile
 import android.media.MediaCodecInfo.CodecProfileLevel as Level
 
@@ -26,6 +29,21 @@ private val DIRECT_PLAY_CONTAINERS = arrayOf("mkv", "webm", "mp4", "m4v", "mov",
 
 /** 120 Mbps: enough for 4K remuxes on the local network. */
 private const val MAX_BITRATE = 120_000_000
+
+/** Uncompressed sound, which ExoPlayer plays with no decoder. */
+private val PCM_CODECS = listOf("pcm_s16le", "pcm_s24le", "pcm_s32le", "pcm_s16be", "pcm_s24be", "pcm_f32le")
+
+/** Video that's only direct played with a hardware decoder: in software it stutters on a TV box. */
+private val HARDWARE_ONLY_CODECS = setOf("hevc", "av1", "vp9")
+
+private const val DOLBY_VISION_MIME = "video/dolby-vision"
+
+/** The output types that are the HDMI cable to a TV or receiver. */
+private val HDMI_OUTPUTS = buildSet {
+    add(AudioDeviceInfo.TYPE_HDMI)
+    add(AudioDeviceInfo.TYPE_HDMI_ARC)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(AudioDeviceInfo.TYPE_HDMI_EARC)
+}
 
 /**
  * A software (CPU) decoder. Android 10+ says so; before that (the SHIELD is on 9), Android's own
@@ -41,7 +59,9 @@ private val MediaCodecInfo.isSoftware: Boolean
  * must be transcoded, and gives the transcode's URL.
  *
  * - Direct play: the containers ExoPlayer reads, with the video codecs this box decodes and the
- *   audio it decodes or passes through to the TV / receiver over HDMI (DTS, TrueHD…).
+ *   audio it decodes or passes through to the TV / receiver over HDMI (DTS, TrueHD…), and PCM.
+ *   HEVC, AV1 and VP9 only with a hardware decoder.
+ * - Video range: only the HDR kinds the screen shows (and what falls back to one of them).
  * - Codec limits: per video codec, the hardware decoder's size, profiles and level, so a file
  *   beyond them (4K on a 1080p box, 10-bit on an 8-bit decoder) isn't sent as it is. No bitrate
  *   limit per codec (decoders report it unreliably); [MAX_BITRATE] caps the whole stream.
@@ -53,7 +73,9 @@ private val MediaCodecInfo.isSoftware: Boolean
 internal fun deviceProfile(appContext: Context): DeviceProfile {
     val decoders = boxDecoders
     val video = decoders.video.keys.toTypedArray()
-    val audio = (decoders.audio + hdmiPassthrough(appContext)).toTypedArray()
+    val audio = (decoders.audio + PCM_CODECS + hdmiPassthrough(appContext)).toTypedArray()
+    val hdrTypes = displayHdrTypes(appContext)
+    val ranges = videoRanges(hdrTypes, dolbyVision = decoders.dolbyVision && Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION in hdrTypes)
     return buildDeviceProfile {
         name = "Hour Glass TV"
         maxStreamingBitrate = MAX_BITRATE
@@ -76,7 +98,7 @@ internal fun deviceProfile(appContext: Context): DeviceProfile {
             maxAudioChannels = "6"
         }
 
-        decoders.video.forEach { (codec, best) -> add(codecProfile(codec, best)) }
+        decoders.video.forEach { (codec, best) -> add(codecProfile(codec, best, ranges)) }
 
         // Text subtitles: as their own file, or in the HLS manifest when transcoding.
         listOf("srt", "subrip", "vtt", "webvtt", "ass", "ssa").forEach { format ->
@@ -89,8 +111,51 @@ internal fun deviceProfile(appContext: Context): DeviceProfile {
     }
 }
 
-/** This box's decoders: per Jellyfin video codec, the most capable one; the audio codecs it decodes. */
-private class Decoders(val video: Map<String, MediaCodecInfo.CodecCapabilities>, val audio: Set<String>)
+/** The HDR kinds ([Display.HdrCapabilities] types) the screen shows now: none on an SDR one. */
+private fun displayHdrTypes(context: Context): Set<Int> {
+    val display = context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY) ?: return emptySet()
+    val types = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        display.mode.supportedHdrTypes
+    } else {
+        @Suppress("DEPRECATION")
+        display.hdrCapabilities?.supportedHdrTypes
+    }
+    return types?.toSet().orEmpty()
+}
+
+/**
+ * The video ranges to direct play on a screen showing [hdrTypes]. [dolbyVision]: the screen and a
+ * decoder both do it; without that, Dolby Vision files with a base layer the screen shows still
+ * play as that (ExoPlayer decodes the base layer), and the ones without one don't.
+ */
+internal fun videoRanges(hdrTypes: Set<Int>, dolbyVision: Boolean): List<VideoRangeType> = buildList {
+    val hdr10 = Display.HdrCapabilities.HDR_TYPE_HDR10 in hdrTypes
+    val hlg = Display.HdrCapabilities.HDR_TYPE_HLG in hdrTypes
+    val hdr10Plus = Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS in hdrTypes
+    add(VideoRangeType.SDR)
+    add(VideoRangeType.DOVI_WITH_SDR)
+    if (hdr10) add(VideoRangeType.HDR10)
+    if (hlg) add(VideoRangeType.HLG)
+    if (hdr10Plus) add(VideoRangeType.HDR10_PLUS)
+    if (hdr10 || dolbyVision) add(VideoRangeType.DOVI_WITH_HDR10)
+    if (hlg || dolbyVision) add(VideoRangeType.DOVI_WITH_HLG)
+    if (hdr10Plus || dolbyVision) add(VideoRangeType.DOVI_WITH_HDR10_PLUS)
+    if (dolbyVision) {
+        add(VideoRangeType.DOVI)
+        add(VideoRangeType.DOVI_WITH_EL)
+        add(VideoRangeType.DOVI_WITH_ELHDR10_PLUS)
+    }
+}
+
+/**
+ * This box's decoders: per Jellyfin video codec, the most capable one; the audio codecs it
+ * decodes; whether it has a Dolby Vision one.
+ */
+private class Decoders(
+    val video: Map<String, MediaCodecInfo.CodecCapabilities>,
+    val audio: Set<String>,
+    val dolbyVision: Boolean,
+)
 
 /** Read once: the box's decoders don't change while the app runs. */
 private val boxDecoders: Decoders by lazy { decoders() }
@@ -98,11 +163,14 @@ private val boxDecoders: Decoders by lazy { decoders() }
 private fun decoders(): Decoders {
     val video = mutableMapOf<String, Pair<MediaCodecInfo.CodecCapabilities, MediaCodecInfo>>()
     val audio = mutableSetOf<String>()
+    var dolbyVision = false
     for (info in MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos) {
         if (info.isEncoder) continue
         for (mime in info.supportedTypes) {
             jellyfinAudioCodec(mime)?.let { audio += it }
+            if (mime.equals(DOLBY_VISION_MIME, ignoreCase = true)) dolbyVision = true
             val codec = jellyfinVideoCodec(mime) ?: continue
+            if (codec in HARDWARE_ONLY_CODECS && info.isSoftware) continue
             val capabilities = info.getCapabilitiesForType(mime)
             // Several decoders per codec (hardware, software): keep the one that goes biggest,
             // preferring hardware; software 4K decoding can't keep up on a TV box.
@@ -110,7 +178,7 @@ private fun decoders(): Decoders {
             if (current == null || capabilities.isBetterThan(current.first, info, current.second)) video[codec] = capabilities to info
         }
     }
-    return Decoders(video.mapValues { it.value.first }, audio)
+    return Decoders(video.mapValues { it.value.first }, audio, dolbyVision)
 }
 
 /**
@@ -141,7 +209,7 @@ private fun hdmiPassthrough(context: Context): Set<String> {
     val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
     if (outputs.any { it.type in SOUND_TAKES_PRIORITY_OVER_HDMI }) return emptySet()
     val encodings = outputs
-        .filter { it.type == AudioDeviceInfo.TYPE_HDMI || it.type == AudioDeviceInfo.TYPE_HDMI_ARC }
+        .filter { it.type in HDMI_OUTPUTS }
         .flatMap { it.encodings.toList() }
         .toSet()
     return buildSet {
@@ -164,12 +232,14 @@ private val SOUND_TAKES_PRIORITY_OVER_HDMI = buildSet {
     }
 }
 
-/** The decoder's limits for [codec]: size and bitrate, profiles, highest level. */
-private fun codecProfile(codec: String, capabilities: MediaCodecInfo.CodecCapabilities): CodecProfile {
+/** The limits for [codec]: the decoder's size, profiles and highest level; the screen's video [ranges]. */
+private fun codecProfile(codec: String, capabilities: MediaCodecInfo.CodecCapabilities, ranges: List<VideoRangeType>): CodecProfile {
     val mime = capabilities.mimeType
     val conditions = buildList {
         capabilities.videoCapabilities?.let { addAll(size(it)) }
         addAll(profilesAndLevel(capabilities.profileLevels.orEmpty().toList(), mime))
+        val allowedRanges = ranges.joinToString("|") { it.serialName }
+        add(ProfileCondition(ProfileConditionType.EQUALS_ANY, ProfileConditionValue.VIDEO_RANGE_TYPE, allowedRanges, isRequired = false))
     }
     return CodecProfile(type = CodecType.VIDEO, codec = codec, conditions = conditions, applyConditions = emptyList())
 }
@@ -180,13 +250,19 @@ private fun size(video: MediaCodecInfo.VideoCapabilities): List<ProfileCondition
 )
 
 private fun profilesAndLevel(levels: List<MediaCodecInfo.CodecProfileLevel>, mime: String): List<ProfileCondition> = buildList {
-    val profiles = levels.mapNotNull { jellyfinProfile(mime, it.profile) }.distinct()
+    val profiles = levels.mapNotNull { jellyfinProfile(mime, it.profile) }.flatMap { withConstrained(it) }.distinct()
     if (profiles.isNotEmpty()) {
         // Jellyfin takes the allowed values pipe-separated.
         add(ProfileCondition(ProfileConditionType.EQUALS_ANY, ProfileConditionValue.VIDEO_PROFILE, profiles.joinToString("|"), isRequired = false))
     }
     // Android's level constants grow with the level, so the largest is the highest supported.
     levels.maxOfOrNull { it.level }?.let { jellyfinLevel(mime, it) }?.let { add(atMost(ProfileConditionValue.VIDEO_LEVEL, it)) }
+}
+
+/** A box that decodes baseline or high decodes the constrained kind of it, which Jellyfin names apart. */
+private fun withConstrained(profile: String): List<String> = when (profile) {
+    "baseline", "high" -> listOf(profile, "constrained $profile")
+    else -> listOf(profile)
 }
 
 private fun atMost(property: ProfileConditionValue, value: Int) =
@@ -198,12 +274,15 @@ private fun jellyfinVideoCodec(mime: String): String? = when (mime) {
     MediaFormat.MIMETYPE_VIDEO_AV1 -> "av1"
     MediaFormat.MIMETYPE_VIDEO_VP9 -> "vp9"
     MediaFormat.MIMETYPE_VIDEO_MPEG2 -> "mpeg2video"
+    MediaFormat.MIMETYPE_VIDEO_MPEG4 -> "mpeg4"
+    "video/wvc1", "video/vc1" -> "vc1"
     else -> null
 }
 
 private fun jellyfinAudioCodec(mime: String): String? = when (mime) {
     MediaFormat.MIMETYPE_AUDIO_AAC -> "aac"
     MediaFormat.MIMETYPE_AUDIO_MPEG -> "mp3"
+    "audio/mpeg-L2" -> "mp2"
     MediaFormat.MIMETYPE_AUDIO_AC3 -> "ac3"
     MediaFormat.MIMETYPE_AUDIO_EAC3 -> "eac3"
     MediaFormat.MIMETYPE_AUDIO_FLAC -> "flac"

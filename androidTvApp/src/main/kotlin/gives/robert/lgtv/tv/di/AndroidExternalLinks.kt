@@ -21,6 +21,9 @@ class AndroidExternalLinks(private val application: Application) : ExternalLinks
             true
         } catch (_: ActivityNotFoundException) {
             false
+        } catch (_: SecurityException) {
+            // An app that claims the link but doesn't let us start it.
+            false
         }
     }
 }
