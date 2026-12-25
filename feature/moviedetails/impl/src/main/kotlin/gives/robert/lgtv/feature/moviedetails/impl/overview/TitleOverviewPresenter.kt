@@ -82,31 +82,23 @@ class TitleOverviewPresenter(
             }
         }
 
-        /** Plays it (a show: its next episode) with the account's picks, from where it stopped unless [fromStart]. */
-        fun play(target: MediaItem, fromStart: Boolean) {
-            val from = target.userData.resumePosition.takeIf { !fromStart }
-            if (!clock.fits(target.lengthLeft(from))) return
-            scope.launch {
-                val picks = library.choice(target.id).picksFor(target.versions)
-                navigator.push(Player(target.id, picks.versionId, picks.audioId, picks.subtitleId, startMs = from?.inWholeMilliseconds ?: 0, fromDetails = true))
-            }
-        }
-
-        fun toggleFavorite(shown: OverviewTitle) {
-            val favorite = !shown.item.userData.isFavorite
-            scope.launch {
-                library.setFavorite(shown.item.id, favorite)
-                title = title?.let { now -> now.copy(item = now.item.copy(userData = now.item.userData.copy(isFavorite = favorite))) }
-            }
-        }
-
         val eventSink = rememberEventSink<TitleOverviewEvent> { event ->
             when (event) {
                 is TitleOverviewEvent.ButtonClicked -> title?.let { shown ->
                     when (event.action) {
-                        DetailsAction.Play -> play(shown.toPlay, fromStart = false)
-                        DetailsAction.Restart -> play(shown.toPlay, fromStart = true)
-                        DetailsAction.Favorite -> toggleFavorite(shown)
+                        // From where it stopped, or the start; only what fits the time left.
+                        DetailsAction.Play, DetailsAction.Restart -> {
+                            val target = shown.toPlay
+                            val from = target.userData.resumePosition.takeIf { event.action == DetailsAction.Play }
+                            if (clock.fits(target.lengthLeft(from))) scope.launch { navigator.push(playerFor(target, from)) }
+                        }
+                        DetailsAction.Favorite -> {
+                            val favorite = !shown.item.userData.isFavorite
+                            scope.launch {
+                                library.setFavorite(shown.item.id, favorite)
+                                title = title?.withFavorite(favorite)
+                            }
+                        }
                         DetailsAction.Trailer, DetailsAction.Watched, DetailsAction.MediaInfo -> Unit // not offered here
                     }
                 }
@@ -134,6 +126,14 @@ class TitleOverviewPresenter(
             eventSink,
         )
     }
+
+    /** The player for [target], with the account's picks for it. */
+    private suspend fun playerFor(target: MediaItem, from: Duration?): Player {
+        val picks = library.choice(target.id).picksFor(target.versions)
+        return Player(target.id, picks.versionId, picks.audioId, picks.subtitleId, startMs = from?.inWholeMilliseconds ?: 0, fromDetails = true)
+    }
+
+    private fun OverviewTitle.withFavorite(favorite: Boolean) = copy(item = item.copy(userData = item.userData.copy(isFavorite = favorite)))
 
     /** Play (or Resume, or a show's next episode), Restart when part-way, and Favourite. */
     private fun buttonsOf(title: OverviewTitle): List<DetailsButton> {

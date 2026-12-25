@@ -85,18 +85,13 @@ class MainPresenter(
         val scope = rememberRetainedScope()
         val loadingStyle = boardStyleOf(loadingCode)
 
-        /** Only navigates; the stack changing comes back as [MainEvent.TabShown]. */
-        fun open(tab: NavKey) {
-            if (tab != selected) navigator.goTo(tab)
-        }
-
         val eventSink = rememberEventSink<MainEvent> { event ->
             when (event) {
                 is MainEvent.TabShown -> {
                     selected = event.tab
                     if (event.tab != Search) lastTab = event.tab
                 }
-                is MainEvent.TabSelected -> open(event.tab)
+                is MainEvent.TabSelected -> navigator.open(event.tab, selected)
                 is MainEvent.SettingsShown -> settingsOpen = event.open
                 // A timed account's time is only for this sign-in: leaving ends it, so ask first.
                 MainEvent.Left -> if (active.timeAllowance != null) confirmingLeave = true else navigator.goTo(Accounts)
@@ -108,7 +103,7 @@ class MainPresenter(
                     }
                 }
                 // Opening search shows the Search screen; closing it goes back to the tab before.
-                is MainEvent.SearchActiveChanged -> if (event.active) open(Search) else if (selected == Search) open(lastTab ?: Home)
+                is MainEvent.SearchActiveChanged -> if (event.active) navigator.open(Search, selected) else if (selected == Search) navigator.open(lastTab ?: Home, selected)
                 is MainEvent.SearchChanged -> searchQuery.update(event.query, event.submitted, event.spoken)
                 is MainEvent.SettingPicked -> when (val action = event.action) {
                     SettingsAction.LoadingBoard -> scope.launch {
@@ -141,6 +136,11 @@ class MainPresenter(
             ),
             eventSink,
         )
+    }
+
+    /** Only navigates, and not to the tab [showing] already; the stack changing comes back as [MainEvent.TabShown]. */
+    private fun Navigator.open(tab: NavKey, showing: NavKey?) {
+        if (tab != showing) goTo(tab)
     }
 
     /** The screen a settings row opens; null for the ones that do something here. */

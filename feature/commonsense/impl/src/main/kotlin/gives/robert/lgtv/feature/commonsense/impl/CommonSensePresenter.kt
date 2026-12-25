@@ -77,31 +77,6 @@ class CommonSensePresenter(
 
         StartedEffect { ratings.library().collect { rated -> titles = rated } }
 
-        fun titleOf(itemId: String): RatedTitle? = titles?.firstOrNull { title -> title.itemId == itemId }
-
-        /** Sets (or, with null, clears) the open title's own age, and closes the sheet. */
-        fun setOwnAge(age: Int?) {
-            val itemId = sheet?.itemId ?: return
-            val name = titleOf(itemId)?.title ?: "It"
-            scope.launch {
-                ratings.setOwnAge(itemId, age)
-                sheet = null
-                notice = if (age == null) "$name uses Common Sense's age again" else "$name is set to $age+"
-            }
-        }
-
-        /** Sends a review address to be read in the background; anything else says what's wanted. */
-        fun lookUp(linking: Sheet.Address) {
-            val address = linking.address.trim()
-            if (!isCommonSenseReviewUrl(address)) {
-                sheet = linking.copy(notice = "That isn't a review page: it looks like commonsensemedia.org/movie-reviews/…")
-                return
-            }
-            sync.linkPage(linking.itemId, address)
-            sheet = null
-            notice = "Looking up ${titleOf(linking.itemId)?.title ?: "it"}'s review: it updates here when it's read"
-        }
-
         val eventSink = rememberEventSink<CommonSenseEvent> { event ->
             when (event) {
                 CommonSenseEvent.SyncClicked -> sync.start()
@@ -109,14 +84,32 @@ class CommonSensePresenter(
                 is CommonSenseEvent.KindPicked -> kind = event.kind
                 is CommonSenseEvent.TitleClicked -> sheet = Sheet.Actions(event.itemId)
                 // The review it's linked to, or the likeliest page.
-                CommonSenseEvent.LinkReviewClicked -> sheet?.let { open -> titleOf(open.itemId) }?.let { title ->
+                CommonSenseEvent.LinkReviewClicked -> sheet?.let { open -> titles.titleOf(open.itemId) }?.let { title ->
                     sheet = Sheet.Address(title.itemId, title.reviewUrl ?: commonSenseReviewUrl(title.title, show = title.isShow))
                 }
                 CommonSenseEvent.SetAgeClicked -> sheet?.let { open -> sheet = Sheet.Age(open.itemId) }
-                CommonSenseEvent.ClearAgeClicked -> setOwnAge(null)
-                is CommonSenseEvent.AgePicked -> setOwnAge(event.age)
+                // Sets (or clears) the open title's own age, and closes the sheet.
+                CommonSenseEvent.ClearAgeClicked, is CommonSenseEvent.AgePicked -> sheet?.let { open ->
+                    val age = (event as? CommonSenseEvent.AgePicked)?.age
+                    val name = titles.titleOf(open.itemId)?.title ?: "It"
+                    scope.launch {
+                        ratings.setOwnAge(open.itemId, age)
+                        sheet = null
+                        notice = if (age == null) "$name uses Common Sense's age again" else "$name is set to $age+"
+                    }
+                }
                 is CommonSenseEvent.AddressChanged -> (sheet as? Sheet.Address)?.let { open -> sheet = open.copy(address = event.address, notice = null) }
-                CommonSenseEvent.LookUpClicked -> (sheet as? Sheet.Address)?.let { open -> lookUp(open) }
+                // A review address is read in the background; anything else says what's wanted.
+                CommonSenseEvent.LookUpClicked -> (sheet as? Sheet.Address)?.let { open ->
+                    val address = open.address.trim()
+                    if (isCommonSenseReviewUrl(address)) {
+                        sync.linkPage(open.itemId, address)
+                        sheet = null
+                        notice = "Looking up ${titles.titleOf(open.itemId)?.title ?: "it"}'s review: it updates here when it's read"
+                    } else {
+                        sheet = open.copy(notice = "That isn't a review page: it looks like commonsensemedia.org/movie-reviews/…")
+                    }
+                }
                 CommonSenseEvent.SheetClosed -> sheet = null
                 CommonSenseEvent.BackPressed -> navigator.back()
             }
@@ -124,7 +117,7 @@ class CommonSensePresenter(
 
         val shown = remember(titles, query, kind) { titles.orEmpty().filter { title -> title.matches(query, kind) } }
         val open = sheet
-        val openTitle = open?.let { titleOf(it.itemId) }
+        val openTitle = open?.let { titles.titleOf(it.itemId) }
         return Screen(
             CommonSenseState(
                 loading = titles == null,
@@ -142,6 +135,8 @@ class CommonSensePresenter(
             eventSink,
         )
     }
+
+    private fun List<RatedTitle>?.titleOf(itemId: String): RatedTitle? = this?.firstOrNull { title -> title.itemId == itemId }
 
     /** Whether it's of [kind] and its title has [query] in it (any case, accents ignored). */
     private fun RatedTitle.matches(query: String, kind: TitleKind): Boolean {

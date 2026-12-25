@@ -152,55 +152,12 @@ class PlayerPresenter(
             asking = null
         }
 
-        /**
-         * Played to the end: the grid look goes back (to the grid, which swaps what was watched);
-         * otherwise to the title's page: back to it when it opened the player, else it in the
-         * player's place (a show's page for an episode in the full app).
-         */
-        fun leave() {
-            navigator.back()
-            val title = item ?: return
-            if (active.isGrid || opened.fromDetails) return
-            val seriesId = title.seriesId
-            navigator.push(
-                when {
-                    active.isSimpleApp -> TitleOverview(title.id)
-                    title.type == ItemType.EPISODE && seriesId != null -> MovieDetails(seriesId)
-                    else -> MovieDetails(title.id)
-                },
-            )
-        }
         StartedEffect(ended, optionsOpen) {
             if (ended && !optionsOpen) {
                 delay(AFTER_END)
-                leave()
+                navigator.back()
+                item?.let { title -> pageAfter(title, opened) }?.let { page -> navigator.push(page) }
             }
-        }
-
-        /** Swaps this player for [episode]'s (BACK still goes to where the first one started). */
-        fun playEpisode(episode: MediaItem?) {
-            if (episode == null) return
-            navigator.back()
-            navigator.push(Player(episode.id, versionId = null, audioId = null, subtitleId = null, startMs = episode.userData.resumePosition?.inWholeMilliseconds ?: 0, fromDetails = opened.fromDetails))
-        }
-
-        /** Tells the server where playback is (sent in the background, even as the screen goes). */
-        fun report(progress: PlayerEvent.Progress) {
-            val title = item ?: return
-            val picks = tracks.picks
-            library.reportPlayback(
-                PlaybackReport(
-                    itemId = title.id,
-                    event = progress.event,
-                    position = progress.positionMs.milliseconds,
-                    duration = title.runtime,
-                    paused = progress.paused,
-                    stream = streams.playing ?: return,
-                    versionId = picks.versionId ?: title.versions.firstOrNull()?.id,
-                    audioId = picks.audioId,
-                    subtitleId = picks.subtitleId,
-                ),
-            )
         }
 
         val eventSink = rememberEventSink<PlayerEvent> { event ->
@@ -210,9 +167,16 @@ class PlayerPresenter(
                     tracks.pick(title, event.setting, event.id)
                     asking = tracks.picks
                 }
-                is PlayerEvent.Progress -> report(event)
-                PlayerEvent.NextEpisode -> playEpisode(neighbours.next)
-                PlayerEvent.PreviousEpisode -> playEpisode(neighbours.previous)
+                // Tells the server where playback is (sent in the background, even as the screen goes).
+                is PlayerEvent.Progress -> item?.let { title ->
+                    streams.playing?.let { playing -> library.reportPlayback(reportOf(title, playing, tracks.picks, event)) }
+                }
+                // Swaps this player for the episode's (BACK still goes to where the first one started).
+                PlayerEvent.NextEpisode, PlayerEvent.PreviousEpisode ->
+                    (if (event == PlayerEvent.NextEpisode) neighbours.next else neighbours.previous)?.let { episode ->
+                        navigator.back()
+                        navigator.push(playerFor(episode, opened))
+                    }
                 is PlayerEvent.TapePressed -> controller?.tapePressed(event.direction)
                 PlayerEvent.PlayNormally -> controller?.playNormally()
                 PlayerEvent.Ended -> if (!ended) {
@@ -254,6 +218,42 @@ class PlayerPresenter(
             eventSink,
         )
     }
+
+    /**
+     * The page that takes the player's place once [title] played to the end. Null when going back is
+     * enough: to the grid (which swaps what was watched), or to the title's page that opened the
+     * player. A show's page for an episode in the full app.
+     */
+    private fun pageAfter(title: MediaItem, opened: Player): NavKey? {
+        val seriesId = title.seriesId
+        return when {
+            active.isGrid || opened.fromDetails -> null
+            active.isSimpleApp -> TitleOverview(title.id)
+            title.type == ItemType.EPISODE && seriesId != null -> MovieDetails(seriesId)
+            else -> MovieDetails(title.id)
+        }
+    }
+
+    private fun playerFor(episode: MediaItem, opened: Player) = Player(
+        episode.id,
+        versionId = null,
+        audioId = null,
+        subtitleId = null,
+        startMs = episode.userData.resumePosition?.inWholeMilliseconds ?: 0,
+        fromDetails = opened.fromDetails,
+    )
+
+    private fun reportOf(title: MediaItem, playing: PlaybackStream, picks: Picks, progress: PlayerEvent.Progress) = PlaybackReport(
+        itemId = title.id,
+        event = progress.event,
+        position = progress.positionMs.milliseconds,
+        duration = title.runtime,
+        paused = progress.paused,
+        stream = playing,
+        versionId = picks.versionId ?: title.versions.firstOrNull()?.id,
+        audioId = picks.audioId,
+        subtitleId = picks.subtitleId,
+    )
 
     /** The server's answer: the first plays, unless one is the same kind as [keep] (what was playing before a pick). */
     private fun streamsOf(answer: ApiResult<List<PlaybackStream>>, keep: PlaybackStream? = null): Streams {

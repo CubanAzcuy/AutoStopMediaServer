@@ -55,23 +55,18 @@ class ServerSelectPresenter(
         var step by rememberRetained { mutableStateOf<Step>(Step.Loading) }
         val scope = rememberRetainedScope()
 
-        suspend fun showUsers(baseUrl: String) {
-            val server = servers.firstOrNull { it.baseUrl == baseUrl } ?: return
-            step = Step.PickUser(server, store.users(baseUrl))
-        }
-
         // First time only: coming back to this screen keeps the list it had.
         StartedOnceEffect {
             servers = store.servers()
             step = Step.PickServer
             // Deep link: straight on to that server's users.
-            (key as? ServerSelect)?.baseUrl?.let { linked -> showUsers(linked) }
+            (key as? ServerSelect)?.baseUrl?.let { linked -> usersOf(servers, linked) }?.let { users -> step = users }
         }
 
         val eventSink = rememberEventSink<ServerSelectEvent> { event ->
             when (event) {
                 ServerSelectEvent.AddServerClicked -> navigator.push(ServerAdd())
-                is ServerSelectEvent.SelectServerClicked -> scope.launch { showUsers(event.baseUrl) }
+                is ServerSelectEvent.SelectServerClicked -> scope.launch { usersOf(servers, event.baseUrl)?.let { users -> step = users } }
                 // Adding a user is ServerAdd's sign-in, deep linked to this server.
                 is ServerSelectEvent.AddUserClicked -> navigator.push(ServerAdd(event.baseUrl))
                 // A token the server no longer accepts ends the session on the first call and comes
@@ -102,6 +97,10 @@ class ServerSelectPresenter(
             eventSink,
         )
     }
+
+    /** The step that picks one of a server's users; null if that server isn't saved. */
+    private suspend fun usersOf(servers: List<SavedServer>, baseUrl: String): Step.PickUser? =
+        servers.firstOrNull { server -> server.baseUrl == baseUrl }?.let { server -> Step.PickUser(server, store.users(baseUrl)) }
 }
 
 private fun SavedServer.toDisplay() = DisplayServer(baseUrl = baseUrl, name = name, kind = kind)

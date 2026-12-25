@@ -90,29 +90,16 @@ class AccountsPresenter(
         // Read each time it's shown: coming back from adding a server lists it.
         StartedEffect { saved = accounts.accounts() }
 
-        /** Signs in (a fresh session: the last one's caches go) and opens Main, or asks for the PIN or the time. */
-        fun signIn(account: Picked, pin: String? = null, allowance: Duration? = null) = scope.launch {
-            when (accounts.signIn(account.server, account.user, account.subAccount, pin, allowance)) {
-                SignInResult.SignedIn -> {
-                    asking = null
-                    navigator.goTo(Main())
-                }
-                SignInResult.PinNeeded -> asking = Asking.Pin(account, wrong = false)
-                SignInResult.WrongPin -> asking = Asking.Pin(account, wrong = true)
-                SignInResult.TimeNeeded -> asking = Asking.Time(account, pin)
-            }
-        }
-
         val eventSink = rememberEventSink<AccountsEvent> { event ->
             when (event) {
                 is AccountsEvent.AccountClicked -> saved.orEmpty().firstOrNull { it.server.baseUrl == event.baseUrl }?.let { server ->
                     val account = server.users.firstOrNull { it.user.userId == event.userId }
                     // No one saved on it: sign someone in.
                     if (account == null) navigator.push(ServerAdd(event.baseUrl))
-                    else signIn(Picked(server.server, account.user, account.subAccounts.firstOrNull { sub -> sub.id == event.subAccountId }))
+                    else scope.launch { asking = signIn(navigator, Picked(server.server, account.user, account.subAccounts.firstOrNull { sub -> sub.id == event.subAccountId })) }
                 }
-                is AccountsEvent.PinEntered -> (asking as? Asking.Pin)?.let { now -> signIn(now.account, event.pin) }
-                is AccountsEvent.TimePicked -> (asking as? Asking.Time)?.let { now -> signIn(now.account, now.pin, event.minutes.minutes) }
+                is AccountsEvent.PinEntered -> (asking as? Asking.Pin)?.let { now -> scope.launch { asking = signIn(navigator, now.account, event.pin) } }
+                is AccountsEvent.TimePicked -> (asking as? Asking.Time)?.let { now -> scope.launch { asking = signIn(navigator, now.account, now.pin, event.minutes.minutes) } }
                 AccountsEvent.PinCancelled -> asking = null
                 AccountsEvent.AddServerClicked -> navigator.push(ServerAdd())
                 AccountsEvent.BackPressed -> navigator.back()
@@ -131,6 +118,18 @@ class AccountsPresenter(
             eventSink,
         )
     }
+
+    /** Signs in (a fresh session: the last one's caches go) and opens Main. Returns what has to be asked first, or null once it's signed in. */
+    private suspend fun signIn(navigator: Navigator, account: Picked, pin: String? = null, allowance: Duration? = null): Asking? =
+        when (accounts.signIn(account.server, account.user, account.subAccount, pin, allowance)) {
+            SignInResult.SignedIn -> {
+                navigator.goTo(Main())
+                null
+            }
+            SignInResult.PinNeeded -> Asking.Pin(account, wrong = false)
+            SignInResult.WrongPin -> Asking.Pin(account, wrong = true)
+            SignInResult.TimeNeeded -> Asking.Time(account, pin)
+        }
 
     /** One row per user, then their sub accounts; [current] (the account in use) is marked. */
     private fun rowsOf(saved: List<ServerAccounts>, current: AccountSession?): List<AccountRow> = saved.flatMap { server ->

@@ -59,20 +59,12 @@ fun PinSheet(title: String, message: String?, onEntered: (String) -> Unit, onDis
         var digits by remember { mutableStateOf("") }
         val ink = LocalGlassColors.current.onGlass
         val firstKey = remember { FocusRequester() }
-        fun type(digit: Char) {
-            if (digits.length >= PIN_LENGTH) return
-            digits += digit
-            if (digits.length == PIN_LENGTH) {
-                onEntered(digits)
-                digits = ""
-            }
-        }
         Column(
             Modifier.onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val digit = DigitKeys[event.key]
                 when {
-                    digit != null -> type(digit).let { true }
+                    digit != null -> { digits = typed(digits, digit, onEntered); true }
                     event.key == Key.Backspace || event.key == Key.Delete -> { digits = digits.dropLast(1); true }
                     else -> false
                 }
@@ -91,7 +83,7 @@ fun PinSheet(title: String, message: String?, onEntered: (String) -> Unit, onDis
                             when (key) {
                                 "" -> Spacer(Modifier.size(PadKeySize))
                                 DELETE -> PadKey(key, onClick = { digits = digits.dropLast(1) })
-                                else -> PadKey(key, onClick = { type(key.single()) }, modifier = if (key == "1") Modifier.focusRequester(firstKey) else Modifier)
+                                else -> PadKey(key, onClick = { digits = typed(digits, key.single(), onEntered) }, modifier = if (key == "1") Modifier.focusRequester(firstKey) else Modifier)
                             }
                         }
                     }
@@ -138,4 +130,12 @@ private fun PadKey(label: String, onClick: () -> Unit, modifier: Modifier = Modi
             Text(label, style = MaterialTheme.typography.titleLarge)
         }
     }
+}
+
+/** The digits after typing [digit]. The last one gives the whole PIN to [onEntered] and starts over. */
+private fun typed(digits: String, digit: Char, onEntered: (String) -> Unit): String {
+    val now = digits + digit
+    if (now.length < PIN_LENGTH) return now
+    onEntered(now)
+    return ""
 }
