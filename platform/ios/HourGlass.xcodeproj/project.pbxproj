@@ -7,74 +7,76 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		29997457C53C8427977CC982 /* SharedApp in Frameworks */ = {isa = PBXBuildFile; productRef = 968DED109FB9B79A80071F03 /* SharedApp */; };
-		DD2DF60804AA25E4BE12C930 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 610E68B363B81B6F64D56877 /* AppDelegate.swift */; };
-		F819FE77EFD597555A8B999D /* assets in Resources */ = {isa = PBXBuildFile; fileRef = 9A5F29D8434A4B1A56FCFD30 /* assets */; };
+		294620C7412DB545D6BB4281 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00556481E874FF5DED5E7BB /* AppDelegate.swift */; };
+		99F4DF0201A903EF9BBC6D41 /* SharedApp in Frameworks */ = {isa = PBXBuildFile; productRef = DDA22BD04994046E612127B8 /* SharedApp */; };
+		DDE9DDE39AAE98C88A131C70 /* assets in Resources */ = {isa = PBXBuildFile; fileRef = 9B072EA38C4D2D150A189413 /* assets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		23D0BECF968AB9CE754F3DC4 /* template */ = {isa = PBXFileReference; lastKnownFileType = folder; name = template; path = ../..; sourceTree = SOURCE_ROOT; };
-		415B3FC881CE99E5E3739DB3 /* HourGlass.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HourGlass.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		610E68B363B81B6F64D56877 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		9A5F29D8434A4B1A56FCFD30 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../../assets; sourceTree = SOURCE_ROOT; };
+		11D0B7CA968399A2DA73402E /* HourGlass.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HourGlass.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9B072EA38C4D2D150A189413 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../../assets; sourceTree = SOURCE_ROOT; };
+		9F34BF19F706308C5CE26F1C /* KmpTv */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KmpTv; path = ../..; sourceTree = SOURCE_ROOT; };
+		C973E70E0720ED326C840183 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		D00556481E874FF5DED5E7BB /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		80DF6D4795258F5DAA3F98DD /* Frameworks */ = {
+		83AE6849F880EA97875F1754 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				29997457C53C8427977CC982 /* SharedApp in Frameworks */,
+				99F4DF0201A903EF9BBC6D41 /* SharedApp in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		3207ECD9E2D28867789A221B /* Packages */ = {
+		682300BB83925701BFCE4AD7 = {
 			isa = PBXGroup;
 			children = (
-				23D0BECF968AB9CE754F3DC4 /* template */,
+				9B072EA38C4D2D150A189413 /* assets */,
+				A6BAAB4968594AE468E694BE /* App */,
+				D9E55982E7E8DB2234D81ADD /* Packages */,
+				DAECA7A242B2EC5680C6EC73 /* Products */,
 			);
-			name = Packages;
 			sourceTree = "<group>";
 		};
-		D934FEAE48538D53A5EC4468 /* App */ = {
+		A6BAAB4968594AE468E694BE /* App */ = {
 			isa = PBXGroup;
 			children = (
-				610E68B363B81B6F64D56877 /* AppDelegate.swift */,
+				D00556481E874FF5DED5E7BB /* AppDelegate.swift */,
+				C973E70E0720ED326C840183 /* Info.plist */,
 			);
 			path = App;
 			sourceTree = "<group>";
 		};
-		E5631666DFB90DFFD42FD6C0 /* Products */ = {
+		D9E55982E7E8DB2234D81ADD /* Packages */ = {
 			isa = PBXGroup;
 			children = (
-				415B3FC881CE99E5E3739DB3 /* HourGlass.app */,
+				9F34BF19F706308C5CE26F1C /* KmpTv */,
 			);
-			name = Products;
+			name = Packages;
 			sourceTree = "<group>";
 		};
-		EE293BA65B8F78BA04EC9158 = {
+		DAECA7A242B2EC5680C6EC73 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				9A5F29D8434A4B1A56FCFD30 /* assets */,
-				D934FEAE48538D53A5EC4468 /* App */,
-				3207ECD9E2D28867789A221B /* Packages */,
-				E5631666DFB90DFFD42FD6C0 /* Products */,
+				11D0B7CA968399A2DA73402E /* HourGlass.app */,
 			);
+			name = Products;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		66B5BD6DB61807D45D8A0EBE /* HourGlass */ = {
+		037B1198D1B3D69158C14B7A /* HourGlass */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 56D1A4D45C97663124AA2631 /* Build configuration list for PBXNativeTarget "HourGlass" */;
+			buildConfigurationList = 163625E2C4903ADEEF42DBD6 /* Build configuration list for PBXNativeTarget "HourGlass" */;
 			buildPhases = (
-				F8085A97CE3678255DD3C6E6 /* Sources */,
-				6838D73FA101FEB4E2951AD4 /* Resources */,
-				80DF6D4795258F5DAA3F98DD /* Frameworks */,
+				C0A4B5EC0A841BC190F877BB /* Sources */,
+				6311A9F0D06DE6260F52CDE5 /* Resources */,
+				83AE6849F880EA97875F1754 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -82,81 +84,83 @@
 			);
 			name = HourGlass;
 			packageProductDependencies = (
-				968DED109FB9B79A80071F03 /* SharedApp */,
+				DDA22BD04994046E612127B8 /* SharedApp */,
 			);
 			productName = HourGlass;
-			productReference = 415B3FC881CE99E5E3739DB3 /* HourGlass.app */;
+			productReference = 11D0B7CA968399A2DA73402E /* HourGlass.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		E0EC80C75E8F38F800A1084E /* Project object */ = {
+		D0330E11A89A38DB157447B1 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
-					66B5BD6DB61807D45D8A0EBE = {
+					037B1198D1B3D69158C14B7A = {
 						ProvisioningStyle = Automatic;
 					};
 				};
 			};
-			buildConfigurationList = B2B4E7956BDBB928F25375F9 /* Build configuration list for PBXProject "HourGlass" */;
+			buildConfigurationList = 9639C6BA8BE20DE2D4C51E2C /* Build configuration list for PBXProject "HourGlass" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
 				en,
 			);
-			mainGroup = EE293BA65B8F78BA04EC9158;
+			mainGroup = 682300BB83925701BFCE4AD7;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				896085CEDB99A8F518C30B3E /* XCLocalSwiftPackageReference "../.." */,
+				89B76AF0B578BD61D83CCE3F /* XCLocalSwiftPackageReference "../.." */,
 			);
 			preferredProjectObjectVersion = 77;
-			productRefGroup = E5631666DFB90DFFD42FD6C0 /* Products */;
+			productRefGroup = DAECA7A242B2EC5680C6EC73 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				66B5BD6DB61807D45D8A0EBE /* HourGlass */,
+				037B1198D1B3D69158C14B7A /* HourGlass */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		6838D73FA101FEB4E2951AD4 /* Resources */ = {
+		6311A9F0D06DE6260F52CDE5 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				F819FE77EFD597555A8B999D /* assets in Resources */,
+				DDE9DDE39AAE98C88A131C70 /* assets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		F8085A97CE3678255DD3C6E6 /* Sources */ = {
+		C0A4B5EC0A841BC190F877BB /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				DD2DF60804AA25E4BE12C930 /* AppDelegate.swift in Sources */,
+				294620C7412DB545D6BB4281 /* AppDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		0E6FDF28041D227061233F29 /* Debug */ = {
+		0682D8CB226E27217E4CF6CE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Hour Glass;
+				INFOPLIST_FILE = App/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Hour Glass";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Hour Glass connects to your Bluetooth devices.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Hour Glass uses the camera to take pictures and films you ask for.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Hour Glass connects to the media server on your network.";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Hour Glass uses your location also in the background.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Hour Glass uses your location while you use it.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hour Glass uses the microphone to record sound you ask for.";
@@ -175,11 +179,11 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2,3";
+				TARGETED_DEVICE_FAMILY = "1,2,3,6";
 			};
 			name = Debug;
 		};
-		21E876517013E5196008DFC7 /* Debug */ = {
+		4E966F6D4EA9C433216A4FC8 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -243,39 +247,7 @@
 			};
 			name = Debug;
 		};
-		779136568CA1E8784861A552 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CODE_SIGN_STYLE = Automatic;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Hour Glass;
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Hour Glass connects to your Bluetooth devices.";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Hour Glass uses the camera to take pictures and films you ask for.";
-				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Hour Glass uses your location also in the background.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Hour Glass uses your location while you use it.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hour Glass uses the microphone to record sound you ask for.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Hour Glass reads the photos you allow.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = gives.robert.hourglass;
-				SDKROOT = auto;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator appletvos appletvsimulator";
-				SUPPORTS_MACCATALYST = YES;
-				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2,3";
-			};
-			name = Release;
-		};
-		CAFC132A0CB83C4C21BF9133 /* Release */ = {
+		ADB798C0BFC606A8EA7C7EC2 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -332,23 +304,57 @@
 			};
 			name = Release;
 		};
+		DBDC311041E7C8351DADAF2D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Hour Glass";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Hour Glass connects to your Bluetooth devices.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Hour Glass uses the camera to take pictures and films you ask for.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Hour Glass connects to the media server on your network.";
+				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Hour Glass uses your location also in the background.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Hour Glass uses your location while you use it.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hour Glass uses the microphone to record sound you ask for.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Hour Glass reads the photos you allow.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = gives.robert.hourglass;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator appletvos appletvsimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,3,6";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		56D1A4D45C97663124AA2631 /* Build configuration list for PBXNativeTarget "HourGlass" */ = {
+		163625E2C4903ADEEF42DBD6 /* Build configuration list for PBXNativeTarget "HourGlass" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				0E6FDF28041D227061233F29 /* Debug */,
-				779136568CA1E8784861A552 /* Release */,
+				0682D8CB226E27217E4CF6CE /* Debug */,
+				DBDC311041E7C8351DADAF2D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		B2B4E7956BDBB928F25375F9 /* Build configuration list for PBXProject "HourGlass" */ = {
+		9639C6BA8BE20DE2D4C51E2C /* Build configuration list for PBXProject "HourGlass" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				21E876517013E5196008DFC7 /* Debug */,
-				CAFC132A0CB83C4C21BF9133 /* Release */,
+				4E966F6D4EA9C433216A4FC8 /* Debug */,
+				ADB798C0BFC606A8EA7C7EC2 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -356,18 +362,18 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		896085CEDB99A8F518C30B3E /* XCLocalSwiftPackageReference "../.." */ = {
+		89B76AF0B578BD61D83CCE3F /* XCLocalSwiftPackageReference "../.." */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../..;
 		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		968DED109FB9B79A80071F03 /* SharedApp */ = {
+		DDA22BD04994046E612127B8 /* SharedApp */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SharedApp;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = E0EC80C75E8F38F800A1084E /* Project object */;
+	rootObject = D0330E11A89A38DB157447B1 /* Project object */;
 }

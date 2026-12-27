@@ -4,10 +4,10 @@ import SwiftMultiplatformRuntime
 @Composable
 public func platformDeviceKind() -> DeviceKind {
     #if os(tvOS)
-    .tv
+    return DeviceKind.tv
     #elseif targetEnvironment(macCatalyst)
-    .desk
+    return DeviceKind.desk
     #else
-    .phone
+    return DeviceKind.phone
     #endif
 }

@@ -20,6 +20,14 @@ targets:
     dependencies:
       - package: App
         product: SharedApp
+    info:
+      path: App/Info.plist
+      properties:
+        # Home media servers mostly speak plain http, by address or by a name on the home network: allowed, as the Android manifest does.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        # The app is dark everywhere, so the launch screen, the status bar's words and the keyboard are too.
+        UIUserInterfaceStyle: Dark
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: gives.robert.hourglass
@@ -33,9 +41,10 @@ targets:
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Hour Glass uses your location while you use it."
         INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: "Hour Glass uses your location also in the background."
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Hour Glass connects to your Bluetooth devices."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Hour Glass connects to the media server on your network."
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-        TARGETED_DEVICE_FAMILY: "1,2,3"
+        TARGETED_DEVICE_FAMILY: "1,2,3,6"      # 6 is the Mac at its own size, not an iPad app made smaller
         SWIFT_VERSION: "5.0"
         CODE_SIGN_STYLE: Automatic
