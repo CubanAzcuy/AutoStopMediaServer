@@ -19,7 +19,8 @@ extension Modifier {
                 $0.blurRadius(blurRadius)
                 if solidBlur { $0.optics { $0.depth = .fixed(1) } }
             }
-            glass = self.hazeGlass(hazeState, style: style).background(tint, in: shape)
+            // At half size each way: a blur this wide looks the same, and it is a quarter of the pixels to blur in every frame.
+            glass = self.hazeGlass(hazeState, style: style, performanceMode: .Performance).background(tint, in: shape)
         } else {
             glass = self.frostedGlass(shape: shape, tint: tint, blurRadius: blurRadius, file: file, line: line, column: column)
         }
