@@ -50,13 +50,15 @@ let navigation = Target.Dependency.product(name: "SwiftMultiplatformNavigation",
 let navigationUI = Target.Dependency.product(name: "SwiftMultiplatformNavigationUI", package: "swift-multiplatform-navigation")
 let images = Target.Dependency.product(name: "TileUI", package: "tile")
 let imageLoading = Target.Dependency.product(name: "TileCore", package: "tile")
+let video = Target.Dependency.product(name: "SwiftMultiplatformVideo", package: "swift-multiplatform-video")
 
 let package = Package(
     name: "HourGlass",
-    platforms: [.iOS(.v17), .tvOS(.v17), .macOS(.v14)],
+    platforms: [.iOS("17.4"), .tvOS("17.4"), .macOS("14.4")],          // 17.4 and 14.4 are the video library's
     products: [.library(name: "SharedApp", targets: ["SharedApp"])],        // for the Xcode project in platform/ios
     dependencies: [library("swift-multiplatform"), library("swift-multiplatform-navigation"), library("swift-multiplatform-http"),
                    library("swift-multiplatform-storage"), library("grdb-sq"), library("tile"),
+                   library("swift-multiplatform-video"),
                    .package(url: "https://github.com/dfed/SafeDI.git", from: "2.4.6")],
     targets: [
         module("CoreNavigation", "source/core/navigation", [navigation]),
@@ -90,6 +92,10 @@ let package = Package(
                 api: ["CoreUILogic", "CorePresenter", "SdkApi", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", runtime],
                 impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureSearchApi"]
                     + (isTestingLogic ? [] : [navigationUI])) + [
+        // The player: the video library only where its screen is built.
+      ] + feature("Player", "source/feature/player",
+                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureMainApi"] + (isTestingLogic ? [] : [video])) + [
+        tests("FeaturePlayerTests", "player", ["FeatureShellFakes", "FeaturePlayerImpl", "FeaturePlayerApi", "FeatureMainApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
         // swift-multiplatform module: new ones come above this line
         module("SharedApp", "source/app", ["CoreNavigation", "CorePresenter", "CoreUI", "CoreUILogic", "SdkApi", "SdkPlex", "SdkJellyfin", "SdkSession",
                                              "CoreStorageApi", "CoreStorageImpl", "DataAccountApi", "DataAccountImpl", "DataLibraryApi", "DataLibraryImpl",
@@ -98,6 +104,7 @@ let package = Package(
                                              "FeatureLibraryApi", "FeatureLibraryImpl", "FeatureMainApi", "FeatureMainImpl",
                                              "FeatureDetailsApi", "FeatureDetailsImpl",
                                              "FeatureSearchApi", "FeatureSearchImpl", "CoreAiApi", "CoreAiImpl",
+                                             "FeaturePlayerApi", "FeaturePlayerImpl",
                                              ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI, images, imageLoading]),
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),

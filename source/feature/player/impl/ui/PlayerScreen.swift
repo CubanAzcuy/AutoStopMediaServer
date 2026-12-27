@@ -1,0 +1,247 @@
+import CorePresenter
+import CoreUI
+import CoreUILogic
+import FeaturePlayerApi
+import SwiftMultiplatform
+import SwiftMultiplatformRuntime
+import SwiftMultiplatformVideo
+
+private let tvEdge: CGFloat = 48
+
+/// Presentational only: the player. The video, and over it what's playing (top left), the clock and the controls (bottom).
+///
+/// The video is below the app's drawing and shows through it (see `VideoSurface`), so the screen is only black while there's no video
+/// (loading, error).
+@Composable
+public func PlayerScreen(screen: Screen<PlayerState, PlayerEvent>, modifier: Modifier = .empty) {
+    let state = screen.state
+    // The glass's blur source while there's no video (the board while loading). The video itself can't be blurred.
+    let hazeState = remember { HazeState() }
+    Box(modifier.fillMaxSize()) {
+        if state.nowPlaying == nil {
+            Box(Modifier.empty.fillMaxSize().background(Color(0xFF000000)).hazeSource(hazeState)) {}
+        }
+        if let nowPlaying = state.nowPlaying {
+            PlayerContent(nowPlaying, eventSink: { screen.eventSink($0) }, hazeState: hazeState)
+        } else if let error = state.error, state.canRetry {
+            PlaybackStopped("Couldn't play: \(error)", hazeState: hazeState, onRetry: { screen.eventSink(.retry) })
+        } else if let error = state.error {
+            ScreenError("Couldn't play: \(error)")
+        } else if let loading = state.loadingMessage {
+            ScreenLoading(loading, hazeState: hazeState)
+        }
+    }
+}
+
+/// Playback failed part way: why, and OK to try the same stream again.
+@Composable
+private func PlaybackStopped(_ message: String, hazeState: HazeState, onRetry: @escaping () -> Void) {
+    let retry = remember { FocusRequester() }
+    Box(Modifier.empty.fillMaxSize()) {
+        ScreenError(message)
+        HourGlassButton("Retry", hazeState: hazeState, onClick: onRetry,
+                        modifier: Modifier.empty.align(.bottomCenter).padding(bottom: tvEdge * 3).focusRequester(retry))
+    }
+    LaunchedEffect(true) { _ in _ = await retry.requestWhenReady() }
+}
+
+/// The video, and over it the title and picks at the top, the timeline and controls below.
+@Composable
+private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void, hazeState: HazeState) {
+    let engine = nowPlaying.player.controller.engine
+    let controls = nowPlaying.controls
+    let send = rememberUpdatedState(eventSink)
+    // The open playback panel (settings, a setting's options, the stream picker), if any.
+    let sheet = remember { mutableStateOf(PlayerSheet?.none) }
+    let position = rememberPlayerPosition(engine)
+
+    TellPlayback(nowPlaying, eventSink: eventSink)
+    ApplyTrackPicks(nowPlaying)
+    FullScreenWhileShown(engine)
+    // Leaving after the end waits while the playback panel is open.
+    LaunchedEffect(sheet.value != nil) { _ in send.value(.optionsShown(sheet.value != nil)) }
+    // BACK hides the controls first; with none up (or at the end) it leaves.
+    BackHandler(enabled: controls != .hidden && !nowPlaying.ended) { send.value(.hideControls) }
+    let scanning = nowPlaying.scan != nil
+
+    let keys = playbackKeys(controls, actions: PlayerKeyActions(
+        show: { send.value(.showControls($0)) },
+        hide: { send.value(.hideControls) },
+        seek: { send.value(.skip(forward: $0)) },
+        playPause: { send.value(.playPause) },
+        // While the tape runs, either stops it.
+        play: { if scanning || !engine.playWhenReady { send.value(.playPause) } },
+        pause: { if scanning || engine.playWhenReady { send.value(.playPause) } }))
+
+    // Black round the picture: the surface only clears where the video is.
+    Box(Modifier.empty.fillMaxSize().background(Color(0xFF000000)).then(keys)) {
+        if let library = engine as? LibraryVideoEngine {
+            VideoSurface(engine: library.player, modifier: Modifier.empty.fillMaxSize())
+        }
+        // Ended: black over the last frame, under the controls.
+        if nowPlaying.ended { Box(Modifier.empty.fillMaxSize().background(Color(0xFF000000))) {} }
+        // Under the controls, always shown (the video's surface draws no subtitles itself).
+        PlayerSubtitles(engine: engine, modifier: Modifier.empty.fillMaxSize())
+        TapToShowControls(shown: controls != .hidden, onTap: { send.value($0 ? .hideControls : .showControls(.all)) })
+        // The tape running fast: "▶▶ 3×" in the corner, controls up or not (like a VCR's screen).
+        if let scan = nowPlaying.scan { TapeScanLabel(scan.label, modifier: Modifier.empty.align(.topEnd).safeDrawingPadding().padding(screenSidePadding())) }
+        AnimatedVisibility(controls != .hidden, modifier: Modifier.empty.fillMaxSize()) { _ in
+            ControlsOverVideo(nowPlaying, eventSink: eventSink, hazeState: hazeState, position: position,
+                              onSettings: { sheet.value = .settings })
+        }
+    }
+
+    PlayerSheets(sheet.value, nowPlaying: nowPlaying, eventSink: eventSink, onShow: { sheet.value = $0 },
+                 position: { nowPlaying.player.controller.positionMs })
+}
+
+/// A tap (or a click) on the picture shows the controls, and another hides them.
+@Composable
+private func TapToShowControls(shown: Bool, onTap: @escaping (_ wasShown: Bool) -> Void) {
+    let wasShown = rememberUpdatedState(shown)
+    let tap = rememberUpdatedState(onTap)
+    Box(Modifier.empty.fillMaxSize().pointerInput(true) { scope in
+        try await scope.detectTapGestures(onTap: { _ in tap.value(wasShown.value) })
+    }) {}
+}
+
+/// What's over the video: the title and picks at the top, the time, the bar and the buttons below.
+@Composable
+private func ControlsOverVideo(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void, hazeState: HazeState,
+                               position: MutableState<Int64>, onSettings: @escaping () -> Void) {
+    let phone = LocalLayoutStyle.current == .phone
+    let remote = LocalInputStyle.current == .remote
+    let edge = screenSidePadding()
+    // The buttons, or only the title and time; kept as it was while the controls fade out.
+    let withButtons = remember { mutableStateOf(false) }
+    let controls = nowPlaying.controls
+    SideEffect { if controls != .hidden { withButtons.value = controls == .all } }
+    let notes = [nowPlaying.picks, nowPlaying.notice].compactMap { $0 }.joined(separator: "\n")
+
+    Box(Modifier.empty.fillMaxSize().safeDrawingPadding()) {
+        TitleBlock(nowPlaying.title, notes, modifier: Modifier.empty.align(.topStart).padding(start: edge, top: edge, end: phone ? edge + 56 : edge))
+        // A phone's bar is full: the settings go to the top corner.
+        if phone && withButtons.value {
+            PlaybackSettingsButton(hazeState: hazeState, onClick: onSettings, modifier: Modifier.empty.align(.topEnd).padding(edge))
+        }
+        Column(Modifier.empty.align(.bottomCenter).fillMaxWidth().padding(start: edge, end: edge, bottom: edge),
+               verticalArrangement: .spacedBy(phone ? 12 : 16), horizontalAlignment: .center) {
+            // The time so far and the length: one view (see `PlaybackTime`).
+            PlaybackTime(position: position, durationMs: nowPlaying.durationMs)
+            if !remote, let durationMs = nowPlaying.durationMs {
+                PlaybackTimeline(position: position, durationMs: durationMs, onTouch: { eventSink(.showControls(controls)) },
+                                 onSeek: {
+                                     position.value = nowPlaying.rewindAllowed ? $0 : max($0, position.value)
+                                     eventSink(.seekTo($0))
+                                     eventSink(.showControls(controls))
+                                 })
+            }
+            if withButtons.value {
+                ControlButtons(nowPlaying, eventSink: eventSink, hazeState: hazeState, withSettings: !phone, onSettings: onSettings)
+            }
+        }
+    }
+}
+
+/// The row of buttons, with the settings at its far end; play / pause takes the focus as it appears.
+@Composable
+private func ControlButtons(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void, hazeState: HazeState,
+                            withSettings: Bool, onSettings: @escaping () -> Void) {
+    let focusMap = remember { FocusMap() }
+    let engine = nowPlaying.player.controller.engine
+    let playing = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.status == .playing || engine.status == .buffering } }.value
+    let chapters = nowPlaying.chapterStartsMs
+    // Like a tape: each press 1.5×, 3×, 6×, then playing again; play stops it.
+    let rewind: (() -> Void)? = nowPlaying.rewindAllowed ? { eventSink(.tapePressed(.rewind)) } : nil
+    // An episode: previous goes to the episode before; a movie: its previous chapter.
+    let previousChapter: (() -> Void)? = nowPlaying.hasPreviousEpisode ? { eventSink(.previousEpisode) }
+        : !chapters.isEmpty && nowPlaying.rewindAllowed ? { eventSink(.previousChapter) } : nil
+    // An episode: next goes to the next episode; a movie: its next chapter.
+    let nextChapter: (() -> Void)? = nowPlaying.hasNextEpisode ? { eventSink(.nextEpisode) }
+        : !chapters.isEmpty ? { eventSink(.nextChapter) } : nil
+
+    Box(Modifier.empty.fillMaxWidth()) {
+        PlaybackBar(hazeState: hazeState, onPrevious: rewind, onPlayPause: { eventSink(.playPause) },
+                    onNext: { eventSink(.tapePressed(.fastForward)) }, modifier: Modifier.empty.align(.center),
+                    isPlaying: nowPlaying.scan == nil && playing && !nowPlaying.ended, onPreviousChapter: previousChapter,
+                    onNextChapter: nextChapter, playPauseRequester: focusMap.requester(.playPause))
+        // Playback settings (version, audio, subtitles, stream), at the far end.
+        if withSettings {
+            PlaybackSettingsButton(hazeState: hazeState, onClick: onSettings,
+                                   modifier: Modifier.empty.align(.centerEnd).focusRequester(focusMap.requester(.settings)))
+        }
+    }
+    // Again when rewinding goes off: the focused button may be one that just went.
+    LaunchedEffect(nowPlaying.controls == .all, nowPlaying.rewindAllowed) { _ in
+        if nowPlaying.controls == .all { _ = await focusMap.requester(.playPause).requestWhenReady() }
+    }
+}
+
+/// Tells the presenter when the player pauses or plays, reaches the end, and leaves it again, and moves on from a stream that fails or
+/// plays with no sound (audio this box can't decode or pass on, e.g. DTS to Bluetooth headphones): the next way of playing it.
+@Composable
+private func TellPlayback(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void) {
+    let engine = nowPlaying.player.controller.engine
+    let status = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.status } }.value
+    let tracks = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.tracks } }.value
+    let before = remember(ObjectIdentifier(engine)) { mutableStateOf(VideoStatus.idle) }
+    let send = rememberUpdatedState(eventSink)
+    let options = rememberUpdatedState(nowPlaying.streamOptions)
+    let hasAudio = nowPlaying.settings[.audio] != nil
+
+    LaunchedEffect(status) { _ in
+        for event in playbackEvents(from: before.value, to: status) { send.value(event) }
+        before.value = status
+    }
+    let silent = tracks.contains { $0.kind == .video } && !tracks.contains { $0.kind == .audio }
+    LaunchedEffect(status, silent) { _ in
+        if let event = fallBack(status: status, tracks: tracks, hasAudio: hasAudio, options: options.value) { send.value(event) }
+    }
+}
+
+/// A directly played file has every track: play the picked ones (a transcode has only those). Applied when the player knows the tracks, and
+/// again whenever the picks change.
+@Composable
+private func ApplyTrackPicks(_ nowPlaying: NowPlaying) {
+    let engine = nowPlaying.player.controller.engine
+    let tracks = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.tracks } }.value
+    let selection = nowPlaying.stream.method != .directPlay ? nil : TrackSelection.of(
+        tracks, audioPosition: nowPlaying.audioPosition, subtitlePosition: nowPlaying.subtitlePosition,
+        sidecarId: nowPlaying.sidecarSubtitle?.id, subtitlesOff: nowPlaying.subtitlesOff)
+    LaunchedEffect(selection?.audio, selection.map { String(describing: $0.subtitle) }) { _ in
+        guard let selection else { return }
+        if let audio = selection.audio { engine.selectAudio(audio) }
+        switch selection.subtitle {
+        case .unchanged: break
+        case .off: engine.selectSubtitle(nil)
+        case .track(let id): engine.selectSubtitle(id)
+        }
+    }
+}
+
+/// A phone's player fills the screen: no system bars, and the phone turned to the video's way up once its size is known.
+@Composable
+private func FullScreenWhileShown(_ engine: any VideoEngine) {
+    let library = engine as? LibraryVideoEngine
+    let sized = remember(ObjectIdentifier(engine)) { derivedStateOf { (library?.player.snapshot.value.videoWidth ?? 0) > 0 } }.value
+    LaunchedEffect(ObjectIdentifier(engine), sized) { _ in
+        if sized { library?.player.setFullScreen(true) }
+    }
+}
+
+/// The title, and the version / audio / subtitles under it. Strings only, so it skips while playing.
+@Composable
+private func TitleBlock(_ title: String, _ picks: String, modifier: Modifier) {
+    let typography = LocalAppTypography.current
+    Column(modifier, verticalArrangement: .spacedBy(6)) {
+        BasicText(title, style: typography.headlineMedium.copy(color: Color(0xFFFFFFFF)))
+        BasicText(picks, style: typography.labelLarge.copy(color: Color(1, 1, 1, 0.8)))
+    }
+}
+
+/// The tape running fast, VCR style: "▶▶ 3×", big white letters on a dark chip.
+@Composable
+private func TapeScanLabel(_ label: String, modifier: Modifier) {
+    BasicText(label, modifier: modifier.background(Color(0, 0, 0, 0.55), shape: .rounded(10)).padding(horizontal: 16, vertical: 8),
+              style: LocalAppTypography.current.headlineMedium.copy(color: Color(0xFFFFFFFF)))
+}

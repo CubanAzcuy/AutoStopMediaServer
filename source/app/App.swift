@@ -12,6 +12,7 @@ import FeatureMainApi
 import FeatureMainImpl
 import FeatureSearchApi
 import FeatureSearchImpl
+import FeaturePlayerImpl
 import FeatureServerAddApi
 import FeatureServerAddImpl
 import FeatureStartApi
@@ -81,11 +82,7 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
                     $0.entry(GridSearch.self) { key in
                         GridSearchRoute(component.gridSearchPresenter, navigator: navigator(backStack, for: key))
                     }
-                    // PLACEHOLDER until the player is merged: replace this entry with the player's route.
-                    $0.entry(TitlePlayer.self) { key in
-                        NoticeSheet(title: "Not built yet", message: "Playing is not in this version yet.",
-                                    onOk: { navigator(backStack, for: key).back() })
-                    }
+                    $0.entry(TitlePlayer.self) { PlayerRoute(component.playerPresenter, key: $0, navigator: navigator(backStack, for: $0)) }
                 })
             }
         }

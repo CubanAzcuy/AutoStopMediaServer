@@ -13,6 +13,7 @@ import FeatureHomeImpl
 import FeatureLibraryImpl
 import FeatureMainImpl
 import FeatureSearchImpl
+import FeaturePlayerImpl
 import FeatureServerAddImpl
 import FeatureStartImpl
 import SafeDI
@@ -63,6 +64,7 @@ public final class AppComponent: Instantiable {
     @Instantiated let libraryPresenter: Instantiator<LibraryPresenter>
     @Instantiated let detailsPresenter: Instantiator<MovieDetailsPresenter>
     @Instantiated let overviewPresenter: Instantiator<TitleOverviewPresenter>
+    @Instantiated let playerPresenter: Instantiator<PlayerPresenter>
 
     /// Holds what the screens on the back stack keep (`rememberRetained`). It is here because the app lives longer than an Android activity.
     let retained = SimpleViewModelStoreOwner()
@@ -77,7 +79,8 @@ public final class AppComponent: Instantiable {
                 libraryProviders: any LibraryProviders, mainPresenter: Instantiator<MainPresenter>, homePresenter: Instantiator<HomePresenter>,
                 libraryPresenter: Instantiator<LibraryPresenter>, detailsPresenter: Instantiator<MovieDetailsPresenter>,
                 overviewPresenter: Instantiator<TitleOverviewPresenter>, geminiModel: GeminiModel, languageModel: any LanguageModel,
-                searchPresenter: Instantiator<SearchPresenter>, gridSearchPresenter: Instantiator<GridSearchPresenter>) {
+                searchPresenter: Instantiator<SearchPresenter>, gridSearchPresenter: Instantiator<GridSearchPresenter>,
+                playerPresenter: Instantiator<PlayerPresenter>) {
         self.appIdentity = appIdentity
         self.http = http
         self.databaseFile = databaseFile
@@ -113,6 +116,7 @@ public final class AppComponent: Instantiable {
         self.languageModel = languageModel
         self.searchPresenter = searchPresenter
         self.gridSearchPresenter = gridSearchPresenter
+        self.playerPresenter = playerPresenter
         installSignedPictures(serverAuth)
     }
 }

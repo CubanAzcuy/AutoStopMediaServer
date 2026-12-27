@@ -4,9 +4,11 @@
     <!-- For Android TV: no touchscreen needed, and LEANBACK_LAUNCHER with the banner below puts the app on a television's home screen. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
+    <!-- The activity stays through a turn or a new size: the player turns a phone to the video, which would otherwise start it over. -->
     <!-- Media servers at home are mostly plain http. -->
     <application android:usesCleartextTraffic="true" android:label="Hour Glass" android:banner="@mipmap/banner" android:icon="@mipmap/ic_launcher" android:theme="@style/App" android:enableOnBackInvokedCallback="true">
-        <activity android:name="dev.swiftmultiplatform.ComposeActivity" android:exported="true" android:windowSoftInputMode="stateHidden|adjustResize">
+        <activity android:name="dev.swiftmultiplatform.ComposeActivity" android:exported="true" android:windowSoftInputMode="stateHidden|adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
