@@ -33,6 +33,13 @@ public struct PixelImage: Equatable, Sendable {
         return PixelImage(width: newWidth, height: newHeight, pixels: result)
     }
 
+    /// Made smaller, keeping its shape, until neither side is longer than `longSide`; itself when it already is.
+    public func shrunk(longSide: Int) -> PixelImage {
+        let long = max(width, height)
+        if long <= longSide { return self }
+        return scaled(width: max(1, width * longSide / long), height: max(1, height * longSide / long))
+    }
+
     /// The colours: shrunk to 5 by 5, then averaged.
     public func sampleColors() -> PictureColors {
         PictureColors(grid: scaled(width: PictureColors.gridSide, height: PictureColors.gridSide).pixels)

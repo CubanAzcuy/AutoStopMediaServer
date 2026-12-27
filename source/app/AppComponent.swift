@@ -117,6 +117,6 @@ public final class AppComponent: Instantiable {
         self.searchPresenter = searchPresenter
         self.gridSearchPresenter = gridSearchPresenter
         self.playerPresenter = playerPresenter
-        installSignedPictures(serverAuth)
+        installSignedPictures(serverAuth, http: http)
     }
 }

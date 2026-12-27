@@ -3,8 +3,12 @@ import SwiftMultiplatformRuntime
 import TileCore
 import TileUI
 
+/// The size of the picture the colours are taken from.
+private let sampledWidth = 96
+private let sampledHeight = 54
+
 /// The title in focus: its id, and the picture to take colours from.
-public struct FocusedItem: Equatable {
+public struct FocusedItem: Equatable, Sendable {
     public let id: String
     public let imageUrl: String?
 
@@ -15,8 +19,8 @@ public struct FocusedItem: Equatable {
 }
 
 /// Which title is in focus, and its colours, so the background can follow. One for the app, provided as `LocalBackdrop`;
-/// `BackdropBackground` watches it.
-public final class Backdrop {
+/// `BackdropBackground` watches it. Used on the main thread.
+public final class Backdrop: @unchecked Sendable {
     /// How long focus must stay on one title before the background follows it.
     private static let settle: UInt64 = 200_000_000
 
@@ -49,10 +53,11 @@ public final class Backdrop {
             colors.value = known
             return
         }
-        let result = await SingletonImageLoader.get().execute(ImageRequest(urlString: url))
+        // 25 colours don't need more pixels; Tile reads its disk cache if a card already showed this address.
+        let request = ImageRequest(urlString: url).resized(.fixed(sampledWidth, sampledHeight))
+        let result = await SingletonImageLoader.get().execute(request)
         guard !Task.isCancelled, let bitmap = result.success?.image.toSwiftMultiplatformBitmap() else { return }
-        let pixels = bitmap.pixelImage()
-        let found = await Task.detached { pixels.sampleColors() }.value
+        let found = await Task.detached { bitmap.sampleColors() }.value
         cache[url] = found
         if !Task.isCancelled { colors.value = found }
     }

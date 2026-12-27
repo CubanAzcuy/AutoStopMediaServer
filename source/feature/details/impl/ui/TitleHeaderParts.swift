@@ -19,22 +19,27 @@ extension Modifier {
     /// Fades the picture out towards its left and bottom edges (draws it, then cuts it with two gradients).
     __consuming func fadeEdges() -> Modifier {
         graphicsLayer(compositingStrategy: .offscreen)
-            .drawWithContent { scope in
-                scope.drawContent()
-                scope.drawRect(Brush.horizontalGradient(colorStops: [ColorStop(0, Color(0, 0, 0, 0)), ColorStop(0.45, Color(0, 0, 0))]),
-                               blendMode: .dstIn)
-                scope.drawRect(Brush.verticalGradient(colorStops: [ColorStop(0.55, Color(0, 0, 0)), ColorStop(1, Color(0, 0, 0, 0))]),
-                               blendMode: .dstIn)
+            .drawWithCache { cache in
+                // The brushes are made once per size, not in every frame.
+                let across = Brush.horizontalGradient(colorStops: [ColorStop(0, Color(0, 0, 0, 0)), ColorStop(0.45, Color(0, 0, 0))])
+                let down = Brush.verticalGradient(colorStops: [ColorStop(0.55, Color(0, 0, 0)), ColorStop(1, Color(0, 0, 0, 0))])
+                return cache.onDrawWithContent { scope in
+                    scope.drawContent()
+                    scope.drawRect(across, blendMode: .dstIn)
+                    scope.drawRect(down, blendMode: .dstIn)
+                }
             }
     }
 
     /// Fades the picture out towards its bottom edge only (the phone's backdrop, as wide as the screen).
     __consuming func fadeBottom() -> Modifier {
         graphicsLayer(compositingStrategy: .offscreen)
-            .drawWithContent { scope in
-                scope.drawContent()
-                scope.drawRect(Brush.verticalGradient(colorStops: [ColorStop(0.45, Color(0, 0, 0)), ColorStop(1, Color(0, 0, 0, 0))]),
-                               blendMode: .dstIn)
+            .drawWithCache { cache in
+                let down = Brush.verticalGradient(colorStops: [ColorStop(0.45, Color(0, 0, 0)), ColorStop(1, Color(0, 0, 0, 0))])
+                return cache.onDrawWithContent { scope in
+                    scope.drawContent()
+                    scope.drawRect(down, blendMode: .dstIn)
+                }
             }
     }
 }

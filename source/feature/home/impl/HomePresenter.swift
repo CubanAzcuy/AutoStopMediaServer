@@ -16,6 +16,13 @@ private struct Load: Hashable {
     var attempt: Int
 }
 
+/// The last cards made and what they were made from. Used on the main thread.
+private final class MadeCards {
+    var feed: HomeFeed?
+    var available: [Bool] = []
+    var stage: HomeStage?
+}
+
 /// The Home tab: the spotlight and the shelves, or the grid look's one grid.
 @Instantiable
 public struct HomePresenter: Presenter, Instantiable {
@@ -37,6 +44,8 @@ public struct HomePresenter: Presenter, Instantiable {
         let feed = rememberRetained(key: session) { mutableStateOf(HomeFeed?.none) }
         let error = rememberRetained(key: session) { mutableStateOf(String?.none) }
         let attempt = rememberRetained { mutableStateOf(0) }
+        // The cards as last made, handed on while what they're made from is the same.
+        let made = rememberRetained(key: session) { MadeCards() }
         // Why OK on a title didn't play it.
         let notice = remember(session) { mutableStateOf(String?.none) }
         // The player's been asked for and Home hasn't been back since: another OK doesn't open a second one.
@@ -81,7 +90,7 @@ public struct HomePresenter: Presenter, Instantiable {
             }
         }
 
-        return Screen(HomeState(stage: stageOf(feed.value, error: error.value, kind: graph?.active.kind, clock: library?.watchClock),
+        return Screen(HomeState(stage: stageOf(feed.value, error: error.value, kind: graph?.active.kind, clock: library?.watchClock, made: made),
                                 notice: notice.value, timeUp: watchTime.timeUp?.timeUpMessage),
                       eventSink)
     }
@@ -104,16 +113,26 @@ public struct HomePresenter: Presenter, Instantiable {
         }
     }
 
-    private func stageOf(_ feed: HomeFeed?, error: String?, kind: ServerKind?, clock: (any WatchClock)?) -> HomeStage {
-        switch feed {
+    private func stageOf(_ feed: HomeFeed?, error: String?, kind: ServerKind?, clock: (any WatchClock)?, made: MadeCards) -> HomeStage {
+        guard let feed else {
+            if let error { return .failed(error) }
+            return .loading(phrases.message(.home, accent: kind == .plex ? .plex : .jellyfin))
+        }
+        // Which titles of the grid can play now; the rows don't say.
+        var available: [Bool] = []
+        if case .grid(let items) = feed { available = items.map { clock?.fitsNow($0) ?? true } }
+        if let stage = made.stage, made.feed == feed, made.available == available { return stage }
+        let stage: HomeStage = switch feed {
         case .rows(let spotlight, let shelves):
             .rows(spotlight: spotlight.map(shelfCardOf).oncePerTitle(),
                   shelves: shelves.map { HomeShelf(key: $0.key, title: titleOf($0.key), cards: $0.items.map(shelfCardOf).oncePerTitle()) })
         case .grid(let items):
-            .grid(items.map { gridCardOf($0, available: clock?.fitsNow($0) ?? true) }.oncePerTitle())
-        case nil:
-            if let error { .failed(error) } else { .loading(phrases.message(.home, accent: kind == .plex ? .plex : .jellyfin)) }
+            .grid(zip(items, available).map { gridCardOf($0, available: $1) }.oncePerTitle())
         }
+        made.feed = feed
+        made.available = available
+        made.stage = stage
+        return stage
     }
 
     private func titleOf(_ key: ShelfKey) -> String {

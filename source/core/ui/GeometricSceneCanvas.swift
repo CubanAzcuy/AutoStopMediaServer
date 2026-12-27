@@ -1,13 +1,14 @@
-#if os(Android) || os(Linux)
+#if os(Linux)
 import CoreUILogic
 import Foundation
 import SwiftMultiplatform
 
-// The drawn scene as a picture, with the library's canvas, as the Kotlin app draws it. Apple's is `apple/PlatformScene.swift`: the library
-// has no canvas into a picture there.
+// The drawn scene as a picture, with the library's canvas, which only works on the main thread. Linux only: Android paints it away from the
+// main thread (`android/PlatformScene.swift`), Apple with Core Graphics (`apple/PlatformScene.swift`).
 
 /// `scene` drawn `width` by `height` pixels.
-func geometricPicture(_ scene: GeometricScene, width: Int, height: Int) -> ImageBitmap? {
+@MainActor
+func paintedScene(_ scene: GeometricScene, width: Int, height: Int) async -> ImageBitmap? {
     guard let bitmap = ImageBitmap(width: width, height: height) else { return nil }
     let dp = CGFloat(max(width, height)) / sceneLongSideDp
     let size = CGSize(width: CGFloat(width) / dp, height: CGFloat(height) / dp)
