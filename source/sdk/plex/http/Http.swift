@@ -31,7 +31,10 @@ extension PlexApiClient {
     }
 
     private func answer(_ url: HttpUrl, method: String) async throws -> HttpResponse {
-        let response = try await plex.http.send(request(url, method: method))
+        // The token stays with the server it was sent to: a redirect to another host goes without it.
+        var asked = request(url, method: method)
+        asked.privateHeaders.append("X-Plex-Token")
+        let response = try await plex.http.send(asked)
         try checkSuccess(response)
         return response
     }
