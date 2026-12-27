@@ -1,0 +1,149 @@
+import SwiftMultiplatform
+import SwiftMultiplatformRuntime
+
+private let fieldCorner: CGFloat = 12
+
+public enum HourGlassTextFieldDefaults {
+    /// Square-ish corners: rounder than Material's 4, flatter than the pill buttons.
+    public static let shape = Shape.rounded(fieldCorner)
+    public static let height: CGFloat = 48
+    public static let errorColor = Color(0xFFFF6B6B)
+}
+
+/// A text field for use inside a glass container. It doesn't blur again: a slightly lighter inset, with the `label` above and the
+/// `supportingText` (or `errorText`) below.
+///
+/// With a remote the field is a focus stop like a button; passing over it doesn't open the keyboard. OK starts typing. The keyboard's
+/// action key stops typing, gives the field the focus back and calls `onImeAction`. With touch or a pointer a tap just starts typing.
+@Composable
+public func HourGlassTextField(value: String, onValueChange: @escaping (String) -> Void, modifier: Modifier = .empty, label: String? = nil,
+                               placeholder: String? = nil, supportingText: String? = nil, errorText: String? = nil, enabled: Bool = true,
+                               leadingIcon: (() -> Void)? = nil, trailingIcon: (() -> Void)? = nil,
+                               visualTransformation: VisualTransformation? = nil, keyboardOptions: KeyboardOptions = .Default,
+                               onImeAction: (() -> Void)? = nil, height: CGFloat = HourGlassTextFieldDefaults.height) {
+    let remote = LocalInputStyle.current == .remote
+    let ink = LocalGlassColors.current.onGlass
+    let typography = LocalAppTypography.current
+    let isError = errorText != nil
+    let outer = remember { FocusRequester() }
+    let inner = remember { FocusRequester() }
+    let keyboard = LocalSoftwareKeyboardController.current
+    let focusManager = LocalFocusManager.current
+    let source = remember { MutableInteractionSource() }
+    let textFocused = remember { mutableStateOf(false) }
+    let editing = remember { mutableStateOf(false) }
+    // The keyboard's action key: focus goes back to the field once it can take it again.
+    let returnFocus = remember { mutableStateOf(false) }
+    let isEditing = editing.value
+
+    // OK on the field: move focus into the text, then show the keyboard, which needs a frame after the focus.
+    LaunchedEffect(isEditing) { _ in
+        guard remote else { return }
+        if isEditing {
+            inner.requestFocus()
+            _ = try? await withFrameNanos { _ in }
+            keyboard?.show()
+        } else if returnFocus.value {
+            // Only now: while editing, the field's own focus target is off.
+            _ = await outer.requestWhenReady()
+            returnFocus.value = false
+        }
+    }
+
+    let lit = isLit(source)
+    let active = lit || isEditing || textFocused.value
+    let fill = animateValueAsState(ink.copy(alpha: isEditing || textFocused.value ? 0.16 : lit ? 0.12 : 0.06), converter: .color,
+                                   animationSpec: .tween(durationMillis: 150))
+    let edge = animateValueAsState(isError ? HourGlassTextFieldDefaults.errorColor : ink.copy(alpha: active ? 0.9 : 0.18),
+                                   converter: .color, animationSpec: .tween(durationMillis: 150))
+    let edgeWidth: CGFloat = active || isError ? 2 : 1
+    let lift = animateFloatState(remote && lit && !isEditing ? 1.02 : 1)
+    let shape = HourGlassTextFieldDefaults.shape
+
+    Column(modifier.graphicsLayer { $0.alpha = enabled ? 1 : 0.5 }, spacing: 6) {
+        if let label {
+            BasicText(label, modifier: Modifier.empty.padding(start: 4),
+                      style: typography.labelMedium.copy(color: isError ? HourGlassTextFieldDefaults.errorColor : ink.copy(alpha: 0.75)))
+        }
+        let resting = Modifier.empty
+            .fillMaxWidth()
+            .height(height)
+            .graphicsLayer {
+                $0.scaleX = CGFloat(lift.value)
+                $0.scaleY = CGFloat(lift.value)
+            }
+            .clip(shape)
+            // Fill and edge are read only while drawing, so their fades don't recompose the field.
+            .drawBehind { scope in
+                scope.drawRect(fill.value)
+                scope.drawRoundRect(edge.value, topLeft: CGPoint(x: edgeWidth / 2, y: edgeWidth / 2),
+                                    size: CGSize(width: scope.size.width - edgeWidth, height: scope.size.height - edgeWidth),
+                                    cornerRadius: fieldCorner - edgeWidth / 2, style: .stroke(width: edgeWidth))
+            }
+        // With a remote the row is the focus stop; otherwise the text itself is, and the row only shows the pointer over it.
+        let stop = remote
+            ? resting.focusRequester(outer)
+                .focusProperties { $0.canFocus = enabled }
+                .clickable(interactionSource: source, indication: nil, enabled: enabled && !isEditing) { editing.value = true }
+            : resting.hoverable(source)
+        Row(stop.padding(horizontal: 14), spacing: 10, verticalAlignment: .center) {
+            leadingIcon?()
+            Box(Modifier.empty.weight(1), contentAlignment: .centerStart) {
+                let style = typography.bodyLarge.copy(color: ink)
+                if value.isEmpty, let placeholder {
+                    BasicText(placeholder, style: style.copy(color: ink.copy(alpha: 0.4)), overflow: .ellipsis, maxLines: 1)
+                }
+                let typed = Modifier.empty
+                    .fillMaxWidth()
+                    // With a remote, only focusable while typing, so passing over the field never opens the keyboard.
+                    .focusProperties { $0.canFocus = enabled && (!remote || editing.value) }
+                    .focusRequester(inner)
+                    .onFocusChanged { state in
+                        textFocused.value = state.isFocused
+                        if !state.isFocused && editing.value { editing.value = false }
+                    }
+                let keyed = remote
+                    ? typed.onPreviewKeyEvent { event in
+                        fieldKey(event, keyboard: keyboard, focusManager: focusManager, editing: editing)
+                    }
+                    : typed
+                BasicTextField(value: value, onValueChange: onValueChange, modifier: keyed, enabled: enabled, textStyle: style,
+                               keyboardOptions: keyboardOptions,
+                               keyboardActions: fieldKeyboardActions {
+                                   returnFocus.value = remote
+                                   editing.value = false
+                                   keyboard?.hide()
+                                   onImeAction?()
+                               },
+                               singleLine: true, visualTransformation: visualTransformation, cursorBrush: .solid(ink))
+            }
+            trailingIcon?()
+        }
+        if let below = errorText ?? supportingText {
+            BasicText(below, modifier: Modifier.empty.padding(start: 4),
+                      style: typography.bodySmall.copy(color: isError ? HourGlassTextFieldDefaults.errorColor : ink.copy(alpha: 0.6)))
+        }
+    }
+}
+
+private func fieldKeyboardActions(_ action: @escaping () -> Void) -> KeyboardActions {
+    KeyboardActions(onDone: action, onGo: action, onNext: action, onSearch: action, onSend: action)
+}
+
+/// While typing with a remote: OK brings back a keyboard closed with Back, up and down stop typing and move on.
+private func fieldKey(_ event: KeyEvent, keyboard: SoftwareKeyboardController?, focusManager: FocusManager,
+                      editing: MutableState<Bool>) -> Bool {
+    if event.type != .KeyDown { return false }
+    switch event.key {
+    case Key.DirectionCenter, Key.Enter:
+        keyboard?.show()
+        return true
+    case Key.DirectionUp, Key.DirectionDown:
+        editing.value = false
+        keyboard?.hide()
+        focusManager.moveFocus(event.key == Key.DirectionUp ? .up : .down)
+        return true
+    default:
+        return false
+    }
+}

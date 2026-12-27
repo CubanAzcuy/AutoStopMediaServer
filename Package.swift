@@ -59,7 +59,8 @@ let package = Package(
     targets: [
         module("CoreNavigation", "source/core/navigation", [navigation]),
         module("CorePresenter", "source/core/presenter", ["CoreNavigation", navigation, runtime, di]),
-        module("CoreUI", "source/core/ui", ["CorePresenter", ui, tvMaterial, runtime, images]),
+        module("CoreUILogic", "source/core/uilogic"),
+        module("CoreUI", "source/core/ui", ["CoreUILogic", "CorePresenter", ui, tvMaterial, runtime, images]),
         module("SdkApi", "source/sdk/api"),
         module("SdkPlex", "source/sdk/plex", ["SdkApi", http, di]),
         module("SdkJellyfin", "source/sdk/jellyfin", ["SdkApi", http, di]),
@@ -78,6 +79,7 @@ let package = Package(
                                              "FeatureStartApi", "FeatureStartImpl", "FeatureAccountsApi", "FeatureAccountsImpl",
                                              "FeatureServerAddApi", "FeatureServerAddImpl", "FeatureHomeApi", "FeatureHomeImpl",
                                              ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI]),
+        tests("CoreUILogicTests", "ui", ["CoreUILogic"]),
         tests("SdkApiTests", "sdkapi", ["SdkApi"]),
         tests("SdkPlexTests", "plex", ["SdkPlex", "SdkApi", http]),
         tests("SdkJellyfinTests", "jellyfin", ["SdkJellyfin", "SdkApi", http]),
