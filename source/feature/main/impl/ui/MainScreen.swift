@@ -19,7 +19,7 @@ private let avatarTop = TopAppBarDefaults.topPadding + (TopAppBarDefaults.height
 public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping () -> Void) {
     // What the showing tab's list has scrolled under the phone's top bar.
     let topBarScroll = remember { TopBarScroll() }
-    BackdropBackground(palette: screen.state.serverKind == .plex ? .plex : .purple) { hazeState in
+    BackdropBackground(palette: screen.state.serverKind == .plex ? .plex : .purple, modifier: underPlatformTopBar()) { hazeState in
         CompositionLocalProvider(LocalHazeState.provides(hazeState), LocalTopBarScroll.provides(topBarScroll)) {
             Shell(screen: screen, hazeState: hazeState, content: content)
         }
@@ -41,8 +41,9 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
     }
 
     // Back from the content goes up to the tray first (with a remote); from the tray, or where there is none, to the accounts. Composed before
-    // the content, so a screen's own BackHandler wins.
-    BackHandler {
+    // the content, so a screen's own BackHandler wins. Only while the shell is the screen on top: Apple's back swipe draws it again under the
+    // page being swiped away, and the swipe is that page's.
+    BackHandler(enabled: LocalLifecycle.current.currentState == .resumed) {
         if remote && !phone && !state.homeOnly && !trayHasFocus.value { _ = tray.requestFocus() } else { screen.eventSink(.left) }
     }
 
@@ -71,13 +72,19 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
                     }
                 }
             } else {
-                TabBar(tabs, hazeState: hazeState, onClick: onTab,
-                       modifier: Modifier.empty.focusRequester(tray).onFocusChanged { trayHasFocus.value = $0.hasFocus }.focusGroup(),
-                       requestInitialFocus: remote, end: {
+                PlatformTopTabs(tabs, onClick: onTab, end: {
                     if let account = state.account {
                         AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
                     }
-                })
+                }) {
+                    TabBar(tabs, hazeState: hazeState, onClick: onTab,
+                           modifier: Modifier.empty.focusRequester(tray).onFocusChanged { trayHasFocus.value = $0.hasFocus }.focusGroup(),
+                           requestInitialFocus: remote, end: {
+                        if let account = state.account {
+                            AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
+                        }
+                    })
+                }
             }
         }
         if state.signingOut {

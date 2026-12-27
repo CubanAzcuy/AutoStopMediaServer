@@ -17,8 +17,10 @@ public func AddressSheet(title: String, message: String, address: String, label:
         HourGlassTextField(value: address, onValueChange: onAddressChange, modifier: Modifier.empty.fillMaxWidth().focusRequester(field),
                            label: label, keyboardOptions: KeyboardOptions(keyboardType: .uri, imeAction: .go), onImeAction: onSubmit)
         Spacer(Modifier.empty.height(12))
-        HourGlassRow(onClick: onSubmit, contentAlignment: .center) { rowInk in
-            BasicText(submitLabel, style: typography.labelLarge.copy(color: rowInk))
+        PlatformButton(submitLabel, onClick: onSubmit, modifier: Modifier.empty.fillMaxWidth()) {
+            HourGlassRow(onClick: onSubmit, contentAlignment: .center) { rowInk in
+                BasicText(submitLabel, style: typography.labelLarge.copy(color: rowInk))
+            }
         }
         if let notice {
             Spacer(Modifier.empty.height(12))

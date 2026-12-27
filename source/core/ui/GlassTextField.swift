@@ -21,6 +21,22 @@ public func HourGlassTextField(value: String, onValueChange: @escaping (String) 
                                leadingIcon: (() -> Void)? = nil, trailingIcon: (() -> Void)? = nil,
                                visualTransformation: VisualTransformation? = nil, keyboardOptions: KeyboardOptions = .Default,
                                onImeAction: (() -> Void)? = nil, height: CGFloat = HourGlassTextFieldDefaults.height) {
+    PlatformTextField(value: value, onValueChange: onValueChange, modifier: modifier, label: label, placeholder: placeholder,
+                      supportingText: supportingText, errorText: errorText, enabled: enabled, secure: visualTransformation != nil,
+                      keyboardOptions: keyboardOptions, onImeAction: onImeAction) {
+        OwnTextField(value: value, onValueChange: onValueChange, modifier: modifier, label: label, placeholder: placeholder,
+                     supportingText: supportingText, errorText: errorText, enabled: enabled, leadingIcon: leadingIcon,
+                     trailingIcon: trailingIcon, visualTransformation: visualTransformation, keyboardOptions: keyboardOptions,
+                     onImeAction: onImeAction, height: height)
+    }
+}
+
+/// The app's own field.
+@Composable
+private func OwnTextField(value: String, onValueChange: @escaping (String) -> Void, modifier: Modifier, label: String?,
+                          placeholder: String?, supportingText: String?, errorText: String?, enabled: Bool, leadingIcon: (() -> Void)?,
+                          trailingIcon: (() -> Void)?, visualTransformation: VisualTransformation?, keyboardOptions: KeyboardOptions,
+                          onImeAction: (() -> Void)?, height: CGFloat) {
     let remote = LocalInputStyle.current == .remote
     let ink = LocalGlassColors.current.onGlass
     let typography = LocalAppTypography.current

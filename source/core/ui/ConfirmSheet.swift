@@ -5,6 +5,16 @@ import SwiftMultiplatformRuntime
 @Composable
 public func ConfirmSheet(title: String, message: String, confirmLabel: String, cancelLabel: String, onConfirm: @escaping () -> Void,
                          onDismiss: @escaping () -> Void) {
+    PlatformAlert(title: title, message: message, cancel: PlatformChoice(cancelLabel, action: onDismiss),
+                  confirm: PlatformChoice(confirmLabel, action: onConfirm)) {
+        OwnConfirmSheet(title: title, message: message, confirmLabel: confirmLabel, cancelLabel: cancelLabel, onConfirm: onConfirm,
+                        onDismiss: onDismiss)
+    }
+}
+
+@Composable
+private func OwnConfirmSheet(title: String, message: String, confirmLabel: String, cancelLabel: String, onConfirm: @escaping () -> Void,
+                             onDismiss: @escaping () -> Void) {
     HourGlassSheet(onDismiss: onDismiss) {
         let ink = LocalGlassColors.current.onGlass
         let typography = LocalAppTypography.current

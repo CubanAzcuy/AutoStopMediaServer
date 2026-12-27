@@ -16,6 +16,14 @@ private let sheetHeightShare: CGFloat = 0.85
 @Composable
 public func HourGlassSheet(onDismiss: @escaping () -> Void, side: PanelSide = .end, size: PanelSize = .large, spacing: CGFloat = 0,
                            content: @escaping () -> Void) {
+    PlatformSheet(onDismiss: onDismiss, spacing: spacing, content: content) {
+        OwnSheet(onDismiss: onDismiss, side: side, size: size, spacing: spacing, content: content)
+    }
+}
+
+/// The app's own sheet.
+@Composable
+private func OwnSheet(onDismiss: @escaping () -> Void, side: PanelSide, size: PanelSize, spacing: CGFloat, content: @escaping () -> Void) {
     // Read here, so the sheet's colour is that of the screen it opens over.
     let placement = sheetPlacement(device: LocalDeviceKind.current, window: LocalWindowClass.current)
     // A bottom or centred sheet lies over the page's text: glass over that page, blurred, and darker than a side panel.

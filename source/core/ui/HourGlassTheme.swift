@@ -21,7 +21,9 @@ public func HourGlassTheme(colors: GlassColors = GlassColors(), content: @escapi
                              LocalInputStyle.provides(inputStyle(device: device, lastPointer: lastPointer.value)),
                              LocalGlassColors.provides(colors),
                              LocalAppTypography.provides(typography)) {
-        Box(Modifier.empty.fillMaxSize().trackingPointer(lastPointer)) { content() }
+        PlatformTheme {
+            Box(Modifier.empty.fillMaxSize().trackingPointer(lastPointer)) { content() }
+        }
     }
 }
 

@@ -5,6 +5,13 @@ import SwiftMultiplatformRuntime
 /// keyboard). Back and a tap outside are OK too.
 @Composable
 public func NoticeSheet(title: String, message: String, okLabel: String = "OK", onOk: @escaping () -> Void) {
+    PlatformAlert(title: title, message: message, cancel: PlatformChoice(okLabel, action: onOk), confirm: nil) {
+        OwnNoticeSheet(title: title, message: message, okLabel: okLabel, onOk: onOk)
+    }
+}
+
+@Composable
+private func OwnNoticeSheet(title: String, message: String, okLabel: String, onOk: @escaping () -> Void) {
     HourGlassSheet(onDismiss: onOk) {
         let ink = LocalGlassColors.current.onGlass
         let typography = LocalAppTypography.current
