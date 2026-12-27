@@ -15,7 +15,7 @@ private let avatarSize: CGFloat = 36
 /// style the glass tray is at the top with the avatar at its end. The screens fill the window and keep their content clear of the bars themselves, so it scrolls behind the glass.
 @Composable
 public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping () -> Void) {
-    BackdropBackground(palette: .purple) { hazeState in
+    BackdropBackground(palette: screen.state.serverKind == .plex ? .plex : .purple) { hazeState in
         CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
             Shell(screen: screen, hazeState: hazeState, content: content)
         }
