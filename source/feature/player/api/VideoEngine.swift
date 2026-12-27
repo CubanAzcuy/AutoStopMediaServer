@@ -71,7 +71,7 @@ public struct SidecarSubtitle: Hashable, Sendable {
 }
 
 /// Where playback stands.
-public enum VideoStatus: Equatable, Sendable {
+public enum VideoStatus: Hashable, Sendable {
     case idle, buffering, playing, paused, ended
     /// Why: the player's error code ("ERROR_CODE_IO_BAD_HTTP_STATUS") or its words. Never shown or logged as it is: it may name the server.
     case failed(String)

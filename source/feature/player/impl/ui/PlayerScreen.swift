@@ -62,16 +62,19 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
     LaunchedEffect(sheet.value != nil) { _ in send.value(.optionsShown(sheet.value != nil)) }
     // BACK hides the controls first; with none up (or at the end) it leaves.
     BackHandler(enabled: controls != .hidden && !nowPlaying.ended) { send.value(.hideControls) }
+    let scanning = nowPlaying.scan != nil
 
     let keys = playbackKeys(controls, actions: PlayerKeyActions(
         show: { send.value(.showControls($0)) },
         hide: { send.value(.hideControls) },
         seek: { send.value(.skip(forward: $0)) },
         playPause: { send.value(.playPause) },
-        play: { if !engine.playWhenReady { send.value(.playPause) } },
-        pause: { if engine.playWhenReady { send.value(.playPause) } }))
+        // While the tape runs, either stops it.
+        play: { if scanning || !engine.playWhenReady { send.value(.playPause) } },
+        pause: { if scanning || engine.playWhenReady { send.value(.playPause) } }))
 
-    Box(Modifier.empty.fillMaxSize().then(keys)) {
+    // Black round the picture: the surface only clears where the video is.
+    Box(Modifier.empty.fillMaxSize().background(Color(0xFF000000)).then(keys)) {
         if let library = engine as? LibraryVideoEngine {
             VideoSurface(engine: library.player, modifier: Modifier.empty.fillMaxSize())
         }

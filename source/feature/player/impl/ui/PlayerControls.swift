@@ -103,7 +103,7 @@ enum PlayerSheet: Equatable {
 /// The open playback panel, if any (`sheet`), and moving between them: the settings list opens a setting's options or the stream picker;
 /// picking closes. Each is its own window (`HourGlassSheet`), above the video.
 @Composable
-func PlayerSheets(_ sheet: PlayerSheet?, nowPlaying: NowPlaying, eventSink: EventSinkOf, onShow: @escaping (PlayerSheet?) -> Void,
+func PlayerSheets(_ sheet: PlayerSheet?, nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void, onShow: @escaping (PlayerSheet?) -> Void,
                   position: @escaping () -> Int64) {
     switch sheet {
     case nil: break
@@ -121,7 +121,6 @@ func PlayerSheets(_ sheet: PlayerSheet?, nowPlaying: NowPlaying, eventSink: Even
     }
 }
 
-typealias EventSinkOf = (PlayerEvent) -> Void
 
 @Composable
 private func SheetTitle(_ title: String) {
