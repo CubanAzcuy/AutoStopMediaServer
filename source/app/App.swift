@@ -9,6 +9,7 @@ import FeatureLibraryApi
 import FeatureLibraryImpl
 import FeatureMainApi
 import FeatureMainImpl
+import FeaturePlayerImpl
 import FeatureServerAddApi
 import FeatureServerAddImpl
 import FeatureStartApi
@@ -43,6 +44,8 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
         keys.register(Accounts.self)
         keys.register(ServerAdd.self)
         keys.register(Main.self)
+        keys.register(TitleDetails.self)
+        keys.register(TitlePlayer.self)
         return keys
     }
     let backStack = rememberNavBackStack(keys: [first], registry: keys)
@@ -62,14 +65,27 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
                     $0.entry(Accounts.self) { AccountsRoute(component.accountsPresenter, navigator: navigator(backStack, for: $0)) }
                     $0.entry(ServerAdd.self) { ServerAddRoute(key: $0, navigator: navigator(backStack, for: $0), presenters: component.serverAddPresenter) }
                     $0.entry(Main.self) { mainKey in
-                        MainRoute(component.mainPresenter, key: mainKey, navigator: navigator(backStack, for: mainKey)) { shell in
+                        let outer = navigator(backStack, for: mainKey)
+                        // What the shell's screens open goes over the shell, on the app's own stack.
+                        MainRoute(component.mainPresenter, key: mainKey, navigator: outer, onOpenTitle: { outer.push($0) }) { shell in
                             shellEntries(component: component, shell: shell)
                         }
+                    }
+                    $0.entry(TitlePlayer.self) { PlayerRoute(component.playerPresenter, key: $0, navigator: navigator(backStack, for: $0)) }
+                    // No details screen in this branch yet: it says so, as the shell did.
+                    $0.entry(TitleDetails.self) { detailsKey in
+                        DetailsNotBuilt(navigator: navigator(backStack, for: detailsKey))
                     }
                 })
             }
         }
     }
+}
+
+/// Stands in for the details screen until it is here.
+@Composable
+private func DetailsNotBuilt(navigator: any Navigator) {
+    NoticeSheet(title: "Not built yet", message: "Title pages are not in this version yet.", onOk: { navigator.back() })
 }
 
 /// The screens under the shell's bar.

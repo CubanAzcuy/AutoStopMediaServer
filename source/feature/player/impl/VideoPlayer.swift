@@ -1,0 +1,68 @@
+import FeaturePlayerApi
+import SdkApi
+
+/// One showing's video player: what is opened on the engine, and the tape's moves on it. Made and released by the `PlaybackController`.
+final class VideoPlayer: Tape {
+    /// Fast forward this fast or faster plays no sound (like a tape).
+    private static let silentFromSpeed: Float = 3
+
+    let engine: any VideoEngine
+    /// The stream playing now (switching to another keeps the place).
+    private var playing: String?
+    /// The subtitle file loaded with it, by `SidecarSubtitle.id`; nil: none.
+    private var loadedSubtitle: String?
+    /// The source last opened, to open again after an error.
+    private var source: VideoSource?
+
+    init(engine: any VideoEngine) { self.engine = engine }
+
+    /// Plays `stream`: from `startMs` the first time (the resume point, a chapter), from where it was when switching streams (e.g. falling back
+    /// to the server's transcode). `startPaused` only counts the first time. `subtitle` is a subtitle file to load with it: one not loaded yet
+    /// reloads the same stream where it is, playing or paused as it was. Without one, what's loaded stays (it's just not selected).
+    func play(_ stream: PlaybackStream, startMs: Int64, title: String, startPaused: Bool, subtitle: SidecarSubtitle?) {
+        let sameStream = stream.url == playing
+        if sameStream && (subtitle == nil || subtitle?.id == loadedSubtitle) { return }
+        let first = playing == nil
+        let paused = sameStream ? !engine.playWhenReady : first && startPaused
+        let next = VideoSource(url: stream.url, headers: stream.headers, startPositionMs: first ? startMs : engine.positionMs,
+                               title: title, isHls: stream.format == .hls, subtitle: subtitle)
+        playing = stream.url
+        loadedSubtitle = subtitle?.id
+        source = next
+        engine.open(next)
+        if paused { engine.pause() }
+    }
+
+    /// After an error: the same stream again, from where it stopped.
+    func retry() {
+        guard var again = source else { return }
+        again.startPositionMs = engine.positionMs
+        engine.open(again)
+    }
+
+    var positionMs: Int64 { engine.positionMs }
+
+    /// Fast forward: plays at `speed` times normal, silent from `silentFromSpeed`.
+    func fastForward(speed: Float) {
+        engine.setSpeed(speed)
+        engine.setMuted(speed >= Self.silentFromSpeed)
+        engine.play()
+    }
+
+    /// Ready to rewind: paused and silent.
+    func startRewind() {
+        engine.setSpeed(1)
+        engine.setMuted(true)
+        engine.pause()
+    }
+
+    /// Shows `toMs` while rewinding.
+    func rewind(toMs: Int64) { engine.seek(toMs: max(toMs, 0)) }
+
+    /// Back to normal: 1×, sound on; playing unless `paused`.
+    func playNormally(paused: Bool) {
+        engine.setSpeed(1)
+        engine.setMuted(false)
+        if paused { engine.pause() } else { engine.play() }
+    }
+}

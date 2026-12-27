@@ -1,6 +1,24 @@
 {
-  "originHash" : "9b8c83a3b4dc24c770429e521c5ac8833f08a71e566a2bac29c391a68998cc64",
+  "originHash" : "b8b23895704e2a8ac793b6d56cb43246c6ac26bd0da062e3b7d0c0f86d69de6c",
   "pins" : [
+    {
+      "identity" : "aetherengine",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/superuser404notfound/AetherEngine",
+      "state" : {
+        "revision" : "7e0235fae75e58f2ba6c9ff0fa9aefaca74a5c66",
+        "version" : "7.85.0"
+      }
+    },
+    {
+      "identity" : "ffmpegbuild",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/superuser404notfound/FFmpegBuild",
+      "state" : {
+        "revision" : "1d079deaf86e1bc54e223951a77920bcb266db05",
+        "version" : "4.2.2"
+      }
+    },
     {
       "identity" : "grdb-sq",
       "kind" : "remoteSourceControl",
@@ -20,12 +38,30 @@
       }
     },
     {
+      "identity" : "libdovi",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/superuser404notfound/LibDovi",
+      "state" : {
+        "revision" : "caff700968700467c089a3f38c8b4180620518b5",
+        "version" : "2.2.0"
+      }
+    },
+    {
       "identity" : "safedi",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/dfed/SafeDI.git",
       "state" : {
         "revision" : "785b6ef8846e8ba10e45d837a22495b5bbc9a7cb",
         "version" : "2.4.6"
+      }
+    },
+    {
+      "identity" : "smbclient",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/kishikawakatsumi/SMBClient",
+      "state" : {
+        "revision" : "e636c2b2458930770932a36d311ec9d478575b90",
+        "version" : "0.3.1"
       }
     },
     {
@@ -74,12 +110,30 @@
       }
     },
     {
+      "identity" : "swift-multiplatform-player",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-player.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "aab710a2b3007f3d1890b4513a605781fe7319c7"
+      }
+    },
+    {
       "identity" : "swift-multiplatform-storage",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-storage.git",
       "state" : {
         "branch" : "main",
         "revision" : "b5e29c2588ceb420415fb40d2eb7100a5a6ade2b"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform-video",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-video.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "692e939e5b7c78e38d12884d128f1553f2a0ed33"
       }
     },
     {
