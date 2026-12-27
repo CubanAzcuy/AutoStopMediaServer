@@ -72,7 +72,9 @@ let package = Package(
         module("DataAccountImpl", "source/data/account/impl", ["DataAccountApi", "CoreStorageApi", "SdkApi", "SdkSession", di]),
         module("DataLibraryApi", "source/data/library/api", ["SdkApi", "CoreStorageApi", "SdkSession"]),
         module("DataLibraryImpl", "source/data/library/impl", ["DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", di]),
-    ] + feature("Start", "source/feature/start", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureServerAddApi", "FeatureMainApi"])
+    ] + feature("Details", "source/feature/details",
+                impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "CoreStorageApi", "FeatureMainApi"])
+      + feature("Start", "source/feature/start", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureServerAddApi", "FeatureMainApi"])
       + feature("Accounts", "source/feature/accounts", impl: ["CoreUILogic", "DataAccountApi", "CoreStorageApi", "SdkSession", "FeatureServerAddApi", "FeatureMainApi"])
       + feature("ServerAdd", "source/feature/serveradd", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureMainApi", "FeatureAccountsApi"])
       + feature("Home", "source/feature/home", impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureMainApi"])
@@ -87,6 +89,7 @@ let package = Package(
                                              "FeatureStartApi", "FeatureStartImpl", "FeatureAccountsApi", "FeatureAccountsImpl",
                                              "FeatureServerAddApi", "FeatureServerAddImpl", "FeatureHomeApi", "FeatureHomeImpl",
                                              "FeatureLibraryApi", "FeatureLibraryImpl", "FeatureMainApi", "FeatureMainImpl",
+                                             "FeatureDetailsApi", "FeatureDetailsImpl",
                                              ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI, images, imageLoading]),
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
@@ -106,6 +109,7 @@ let package = Package(
         tests("FeatureServerAddTests", "serveradd", ["CoreUILogic", "FeatureMainApi", "FeatureServerAddImpl", "FeatureServerAddApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", "CoreStorageApi", runtime, headless, navigation]),
         tests("FeatureHomeTests", "home", ["FeatureShellFakes", "FeatureHomeImpl", "FeatureHomeApi", "FeatureMainApi", "FeatureAccountsApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
         tests("FeatureLibraryTests", "library-feature", ["FeatureShellFakes", "FeatureLibraryImpl", "FeatureLibraryApi", "FeatureMainApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
+        tests("FeatureDetailsTests", "details", ["FeatureShellFakes", "FeatureDetailsImpl", "FeatureDetailsApi", "FeatureMainApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CoreStorageImpl", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
         tests("FeatureMainTests", "main", ["FeatureShellFakes", "FeatureMainImpl", "FeatureMainApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureAccountsApi", "DataLibraryApi", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
     ],
     swiftLanguageModes: [.v5]

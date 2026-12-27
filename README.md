@@ -74,3 +74,6 @@ even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE
 [LICENSE](LICENSE) file for the full text.
 
 Third-party libraries keep their own licenses; the app lists them under Settings → Attributions.
+
+The fonts in `fonts/` (Anton, Bebas Neue, Figtree, Space Grotesk, Unbounded), bundled for Apple platforms and Linux, are from
+[google/fonts](https://github.com/google/fonts) under the SIL Open Font License 1.1; each has its `OFL-*.txt` beside it.

@@ -52,10 +52,10 @@ trap 'docker rm -f "$container" >/dev/null' EXIT
 
 # Copies keep their times, so only what changed is compiled again.
 export COPYFILE_DISABLE=1
-docker exec "$container" sh -c 'rm -rf /build/repos /build/app/source /build/app/platform /build/app/tests /build/app/assets && mkdir -p /build/repos /build/app /build/cache && ln -sfn /build/cache /root/.cache'
+docker exec "$container" sh -c 'rm -rf /build/repos /build/app/source /build/app/platform /build/app/tests /build/app/assets /build/app/fonts && mkdir -p /build/repos /build/app /build/cache && ln -sfn /build/cache /root/.cache'
 tar --no-xattrs -C "$REPOS" --exclude .build --exclude .git --exclude .gradle --exclude jniLibs --exclude .DS_Store -cf - . | docker exec -i "$container" tar -xf - --no-same-owner -C /build/repos
 [ -z "$LIBRARY_PATCH" ] || docker exec -i -w /build/repos/swift-multiplatform "$container" git apply - <"$LIBRARY_PATCH"
-tar --no-xattrs -C "$APP" --exclude .DS_Store -cf - Package.swift Package.resolved .swift-version compose.properties source platform/linux tests assets \
+tar --no-xattrs -C "$APP" --exclude .DS_Store -cf - Package.swift Package.resolved .swift-version compose.properties source platform/linux tests assets fonts \
   | docker exec -i "$container" tar -xf - --no-same-owner -C /build/app
 
 # The public packages Swift already has here are handed over: some are large and slow to fetch again.

@@ -9,14 +9,16 @@
 /* Begin PBXBuildFile section */
 		294620C7412DB545D6BB4281 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00556481E874FF5DED5E7BB /* AppDelegate.swift */; };
 		99F4DF0201A903EF9BBC6D41 /* SharedApp in Frameworks */ = {isa = PBXBuildFile; productRef = DDA22BD04994046E612127B8 /* SharedApp */; };
+		AC38B5E92604C9390D87C5A1 /* fonts in Resources */ = {isa = PBXBuildFile; fileRef = C9F1508AB18363E88DE3B1DD /* fonts */; };
 		DDE9DDE39AAE98C88A131C70 /* assets in Resources */ = {isa = PBXBuildFile; fileRef = 9B072EA38C4D2D150A189413 /* assets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		11D0B7CA968399A2DA73402E /* HourGlass.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HourGlass.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		9B072EA38C4D2D150A189413 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../../assets; sourceTree = SOURCE_ROOT; };
 		9F34BF19F706308C5CE26F1C /* KmpTv */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KmpTv; path = ../..; sourceTree = SOURCE_ROOT; };
+		9B072EA38C4D2D150A189413 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../../assets; sourceTree = SOURCE_ROOT; };
 		C973E70E0720ED326C840183 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		C9F1508AB18363E88DE3B1DD /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fonts; path = ../../fonts; sourceTree = SOURCE_ROOT; };
 		D00556481E874FF5DED5E7BB /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -36,6 +38,7 @@
 			isa = PBXGroup;
 			children = (
 				9B072EA38C4D2D150A189413 /* assets */,
+				C9F1508AB18363E88DE3B1DD /* fonts */,
 				A6BAAB4968594AE468E694BE /* App */,
 				D9E55982E7E8DB2234D81ADD /* Packages */,
 				DAECA7A242B2EC5680C6EC73 /* Products */,
@@ -132,6 +135,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DDE9DDE39AAE98C88A131C70 /* assets in Resources */,
+				AC38B5E92604C9390D87C5A1 /* fonts in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

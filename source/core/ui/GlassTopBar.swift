@@ -13,10 +13,11 @@ public func glassTopBarHeight() -> CGFloat {
 }
 
 /// The phone style's bar at the top: a strip of glass over the status bar and the content that scrolls under it, the section's `title` at the
-/// start (cross-fading when it changes) and `end` (an avatar) at the end. Put it at the top of a `Box`, over the content, with the same
+/// start (cross-fading when it changes), after `start` (a back button) if any, and `end` (an avatar) at the end. Put it at the top of a `Box`, over the content, with the same
 /// `HazeState` as a `GlassTabBar`.
 @Composable
-public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifier = .empty, end: (() -> Void)? = nil) {
+public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifier = .empty, start: (() -> Void)? = nil,
+                        end: (() -> Void)? = nil) {
     let colors = LocalGlassColors.current
     let side = screenSidePadding()
     let style = LocalAppTypography.current.titleLarge
@@ -30,8 +31,11 @@ public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifie
         .windowInsetsPadding(.statusBars)
         .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
         Box(Modifier.empty.fillMaxWidth().height(topBarHeight).padding(start: side, end: side), contentAlignment: .centerStart) {
-            Crossfade(title, animationSpec: .tween(durationMillis: 220)) { shown in
-                BasicText(shown, style: style.copy(color: colors.onGlass), overflow: .ellipsis, maxLines: 1)
+            Row(horizontalArrangement: .spacedBy(10), verticalAlignment: .center) {
+                start?()
+                Crossfade(title, animationSpec: .tween(durationMillis: 220)) { shown in
+                    BasicText(shown, style: style.copy(color: colors.onGlass), overflow: .ellipsis, maxLines: 1)
+                }
             }
             if let end {
                 Box(Modifier.empty.align(.centerEnd)) { end() }
