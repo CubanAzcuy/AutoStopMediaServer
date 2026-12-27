@@ -3,6 +3,7 @@ import SdkApi
 import CoreUI
 import FeatureAccountsApi
 import FeatureAccountsImpl
+import FeatureDetailsImpl
 import FeatureHomeApi
 import FeatureHomeImpl
 import FeatureLibraryApi
@@ -43,6 +44,8 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
         keys.register(Accounts.self)
         keys.register(ServerAdd.self)
         keys.register(Main.self)
+        keys.register(TitleDetails.self)
+        keys.register(TitlePlayer.self)
         return keys
     }
     let backStack = rememberNavBackStack(keys: [first], registry: keys)
@@ -62,9 +65,20 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
                     $0.entry(Accounts.self) { AccountsRoute(component.accountsPresenter, navigator: navigator(backStack, for: $0)) }
                     $0.entry(ServerAdd.self) { ServerAddRoute(key: $0, navigator: navigator(backStack, for: $0), presenters: component.serverAddPresenter) }
                     $0.entry(Main.self) { mainKey in
-                        MainRoute(component.mainPresenter, key: mainKey, navigator: navigator(backStack, for: mainKey)) { shell in
+                        // A title that's opened goes over the shell, on the app's own stack.
+                        MainRoute(component.mainPresenter, key: mainKey, navigator: navigator(backStack, for: mainKey),
+                                  onOpenTitle: { navigator(backStack, for: mainKey).push($0) }) { shell in
                             shellEntries(component: component, shell: shell)
                         }
+                    }
+                    $0.entry(TitleDetails.self) { key in
+                        TitleDetailsRoute(component.detailsPresenter, component.overviewPresenter, signInManager: component.signInManager,
+                                          itemId: key.itemId, navigator: navigator(backStack, for: key))
+                    }
+                    // PLACEHOLDER until the player is merged: replace this entry with the player's route.
+                    $0.entry(TitlePlayer.self) { key in
+                        NoticeSheet(title: "Not built yet", message: "Playing is not in this version yet.",
+                                    onOk: { navigator(backStack, for: key).back() })
                     }
                 })
             }

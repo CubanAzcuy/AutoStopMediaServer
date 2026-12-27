@@ -6,6 +6,7 @@ import DataAccountImpl
 import DataLibraryApi
 import DataLibraryImpl
 import FeatureAccountsImpl
+import FeatureDetailsImpl
 import FeatureHomeImpl
 import FeatureLibraryImpl
 import FeatureMainImpl
@@ -51,6 +52,8 @@ public final class AppComponent: Instantiable {
     @Instantiated let mainPresenter: Instantiator<MainPresenter>
     @Instantiated let homePresenter: Instantiator<HomePresenter>
     @Instantiated let libraryPresenter: Instantiator<LibraryPresenter>
+    @Instantiated let detailsPresenter: Instantiator<MovieDetailsPresenter>
+    @Instantiated let overviewPresenter: Instantiator<TitleOverviewPresenter>
 
     /// Holds what the screens on the back stack keep (`rememberRetained`). It is here because the app lives longer than an Android activity.
     let retained = SimpleViewModelStoreOwner()
@@ -63,7 +66,8 @@ public final class AppComponent: Instantiable {
                 accountsPresenter: Instantiator<AccountsPresenter>, serverAddPresenter: Instantiator<ServerAddPresenter>, catalogStore: any CatalogStore, accountItemStore: any AccountItemStore,
                 endingReportStore: any EndingReportStore, traktSync: any TraktSync, libraryClock: any LibraryClock,
                 libraryProviders: any LibraryProviders, mainPresenter: Instantiator<MainPresenter>, homePresenter: Instantiator<HomePresenter>,
-                libraryPresenter: Instantiator<LibraryPresenter>) {
+                libraryPresenter: Instantiator<LibraryPresenter>, detailsPresenter: Instantiator<MovieDetailsPresenter>,
+                overviewPresenter: Instantiator<TitleOverviewPresenter>) {
         self.appIdentity = appIdentity
         self.http = http
         self.databaseFile = databaseFile
@@ -93,6 +97,8 @@ public final class AppComponent: Instantiable {
         self.mainPresenter = mainPresenter
         self.homePresenter = homePresenter
         self.libraryPresenter = libraryPresenter
+        self.detailsPresenter = detailsPresenter
+        self.overviewPresenter = overviewPresenter
         installSignedPictures(serverAuth)
     }
 }
