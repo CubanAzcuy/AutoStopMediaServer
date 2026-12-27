@@ -1,5 +1,5 @@
 {
-  "originHash" : "b8b23895704e2a8ac793b6d56cb43246c6ac26bd0da062e3b7d0c0f86d69de6c",
+  "originHash" : "853ce2735b938b3188ce3b69e15fdcf7110c975b2fd30501b1f2667b04dd19f2",
   "pins" : [
     {
       "identity" : "aetherengine",
@@ -79,7 +79,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform.git",
       "state" : {
         "branch" : "main",
-        "revision" : "b75874d53a7ba000d7a8e3e1ef9b545b81110a59"
+        "revision" : "197462f73c96a5ee984c98bee580ba1efb2ad143"
       }
     },
     {
@@ -88,7 +88,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-android.git",
       "state" : {
         "branch" : "main",
-        "revision" : "468d36066eaf4093ace14584ed02f83d22668ba8"
+        "revision" : "cdbaae4239fa773ef69ed897ee1f9124c5609de0"
       }
     },
     {
@@ -115,7 +115,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-player.git",
       "state" : {
         "branch" : "main",
-        "revision" : "aab710a2b3007f3d1890b4513a605781fe7319c7"
+        "revision" : "6df7a4808bb6b177ecdea2eba8e83e19164b4439"
       }
     },
     {
@@ -133,7 +133,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-video.git",
       "state" : {
         "branch" : "main",
-        "revision" : "692e939e5b7c78e38d12884d128f1553f2a0ed33"
+        "revision" : "e65acc0683acea86d347bfd4bcbb4296629582da"
       }
     },
     {
