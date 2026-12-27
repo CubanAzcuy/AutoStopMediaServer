@@ -61,9 +61,8 @@ final class DeviceProfileTests: XCTestCase {
         for format in ["pgssub", "dvdsub", "dvbsub"] {
             XCTAssertTrue(android.subtitleProfiles.contains { $0.format == format && $0.method == "Embed" })
         }
-        for fixed in [JellyfinCapabilities.appleEngine, .appleAVPlayer] {
-            XCTAssertFalse(deviceProfile(fixed).subtitleProfiles.contains { $0.format == "pgssub" })
-        }
+        XCTAssertTrue(deviceProfile(.appleEngine).subtitleProfiles.contains { $0.format == "pgssub" && $0.method == "Embed" })
+        XCTAssertFalse(deviceProfile(.appleAVPlayer).subtitleProfiles.contains { $0.format == "pgssub" })
     }
 
     func testTheMacTakesNoMkvAndNoHevcStream() {

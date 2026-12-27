@@ -28,9 +28,9 @@ func PlayerSubtitles(engine: any VideoEngine, controlsShown: Bool, controlsHeigh
     let lifted = controlsShown ? max(rest, controlsHeight.value + WindowInsets.safeDrawing.bottom + aboveControls) : rest
     let bottom = animateDpAsState(lifted, animationSpec: .tween(durationMillis: liftMillis))
     Box(modifier) {
-        // Picture subtitles: the library draws them on Android and Linux. On Apple it has nothing for them, so the server puts them in the
-        // video (`VideoEngineFactory.drawsPictureSubtitles`).
-        #if os(Android) || os(Linux)
+        // Picture subtitles: the library draws them, over a video shown whole (fit) at this size. Not with the Mac's AVPlayer, where the
+        // server puts them in the video (`VideoEngineFactory.drawsPictureSubtitles`).
+        #if !targetEnvironment(macCatalyst)
         if let library = engine as? LibraryVideoEngine {
             SubtitlePictures(engine: library.player, modifier: Modifier.empty.fillMaxSize())
         }
