@@ -22,9 +22,12 @@ func PlayerSubtitles(engine: any VideoEngine, modifier: Modifier = .empty) {
     let side: CGFloat = tv ? 96 : 16
     let bottom: CGFloat = tv ? 56 : 32
     Box(modifier) {
+        // Picture subtitles: the library draws them on Android and Linux only; on Apple the engine draws its own.
+        #if os(Android) || os(Linux)
         if let library = engine as? LibraryVideoEngine {
             SubtitlePictures(engine: library.player, modifier: Modifier.empty.fillMaxSize())
         }
+        #endif
         if !text.isEmpty {
             OutlinedText(text: text, scale: tv ? 1 : armsLength,
                          modifier: Modifier.empty.align(.bottomCenter).padding(start: side, end: side, bottom: bottom))

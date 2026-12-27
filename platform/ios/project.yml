@@ -2,8 +2,8 @@
 name: HourGlass
 options:
   deploymentTarget:
-    iOS: "17.0"
-    tvOS: "17.0"
+    iOS: "17.4"
+    tvOS: "17.4"
 packages:
   App:
     path: ../..
