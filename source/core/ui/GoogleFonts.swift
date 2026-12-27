@@ -1,7 +1,8 @@
 import SwiftMultiplatform
 
-/// Google Fonts downloaded while the app runs, by Android's font provider. Until one arrives, and on Apple and Linux, text shows in the
-/// default font. The typography uses five; the others are for Settings, Typography.
+/// Google Fonts. On Android they are downloaded while the app runs, by its font provider; until one arrives text shows in the default
+/// font. Apple platforms and Linux read the files in the repo's `fonts/` folder (`BundledFonts`). The typography uses five, and only
+/// those are bundled; the others are for Settings, Typography, and show in the default font there.
 public enum GoogleFonts {
     public static let Spectral = family("Spectral", .Normal, .Medium, .Bold)
     public static let Orbitron = family("Orbitron", .Normal, .Medium, .Bold)
@@ -65,6 +66,11 @@ public enum GoogleFonts {
 
     /// `name` as on fonts.google.com, in each of `weights` (only weights the family has).
     public static func family(_ name: String, _ weights: FontWeight...) -> FontFamily {
+        platformFontFamily(name, weights)
+    }
+
+    /// `name` from Android's font provider, the default font where there is none.
+    static func downloaded(_ name: String, _ weights: [FontWeight]) -> FontFamily {
         FontFamily(weights.map { Font(googleFont: GoogleFont(name), weight: $0) })
     }
 

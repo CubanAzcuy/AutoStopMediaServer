@@ -17,6 +17,9 @@ targets:
       - path: ../../assets
         type: folder
         buildPhase: resources
+      - path: ../../fonts
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: App
         product: SharedApp
