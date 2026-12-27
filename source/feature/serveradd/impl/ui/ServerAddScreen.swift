@@ -140,11 +140,17 @@ private func PanelFor(panel: ServerAddPanel, hazeState: HazeState, events: Event
     case .serversFound(let kind, let servers):
         ServersFoundPanel(kind: kind, servers: servers, hazeState: hazeState, onServerPicked: { events(.serverPicked($0)) },
                           onEnterAddress: { events(.enterAddressClicked) })
+    case .accountServers(let kind, let servers, let ticked, let error):
+        AccountServersPanel(kind: kind, servers: servers, ticked: ticked, error: error, hazeState: hazeState,
+                            onServerToggled: { events(.serverToggled($0)) }, onConnect: { events(.connectSelectedClicked) },
+                            onEnterAddress: { events(.enterAddressClicked) })
     case .enterAddress(_, let address, let error):
         EnterAddressPanel(address: address, error: error, hazeState: hazeState, onAddressChanged: { events(.addressChanged($0)) },
                           onConnect: { events(.connectClicked) })
     case .connecting(_, let name):
         ConnectingPanel(name: name, hazeState: hazeState)
+    case .connectedPartly(_, let name, let notice):
+        ConnectingPanel(name: name, hazeState: hazeState, notice: notice)
     case .signInCode(let code):
         SignInCodePanel(panel: code, hazeState: hazeState, onNewCode: { events(.newCodeClicked) })
     case .signInPassword(let form):
@@ -173,10 +179,10 @@ private func serverAddDevice(_ device: DeviceKind) -> ServerAddDevice {
 /// On TV the remote's Back does it, so a button is only for the panels with nothing else to focus.
 private func showsBack(_ panel: ServerAddPanel, television: Bool) -> Bool {
     switch panel {
-    case .chooseType: false
+    case .chooseType, .connectedPartly: false
     case .searching, .connecting: true
     case .signInCode(let code): !television || (!code.offersPassword && code.error == nil)
-    case .serversFound, .enterAddress, .signInPassword: !television
+    case .serversFound, .accountServers, .enterAddress, .signInPassword: !television
     }
 }
 
@@ -194,8 +200,10 @@ private func panelName(_ panel: ServerAddPanel) -> String {
     case .chooseType: "chooseType"
     case .searching: "searching"
     case .serversFound: "serversFound"
+    case .accountServers: "accountServers"
     case .enterAddress: "enterAddress"
     case .connecting: "connecting"
+    case .connectedPartly: "connectedPartly"
     case .signInCode: "signInCode"
     case .signInPassword: "signInPassword"
     }
@@ -210,9 +218,9 @@ private func isSearching(_ panel: ServerAddPanel) -> Bool {
 private func panelDepth(_ panel: ServerAddPanel) -> Int {
     switch panel {
     case .chooseType: 0
-    case .searching, .serversFound: 1
+    case .searching, .serversFound, .accountServers: 1
     case .enterAddress: 2
-    case .connecting: 3
+    case .connecting, .connectedPartly: 3
     case .signInCode, .signInPassword: 4
     }
 }
@@ -243,7 +251,8 @@ private func PanelTitle(_ panel: ServerAddPanel, contentAlignment: Alignment = .
 private func panelTitle(_ panel: ServerAddPanel) -> String {
     switch panel {
     case .chooseType: "Setup Server"
-    case .searching(let kind, _), .serversFound(let kind, _), .enterAddress(let kind, _, _): "Setup \(serverLabel(kind)) Server"
+    case .searching(let kind, _), .serversFound(let kind, _), .accountServers(let kind, _, _, _), .enterAddress(let kind, _, _),
+         .connectedPartly(let kind, _, _): "Setup \(serverLabel(kind)) Server"
     case .connecting(let kind, _): kind.map { "Setup \(serverLabel($0)) Server" } ?? "Setup Server"
     case .signInCode(let code): "Sign in to \(serverLabel(code.kind))"
     case .signInPassword: "Sign in to Jellyfin"

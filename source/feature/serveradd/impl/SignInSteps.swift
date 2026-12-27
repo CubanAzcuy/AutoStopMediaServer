@@ -16,8 +16,15 @@ enum Step: Hashable, Sendable {
     case openingSaved(baseUrl: String)
     /// Looking for servers on the network.
     case discovering(ServerKind)
-    /// Picking one of `servers`: found on the network, or the Plex `account`'s.
+    /// Picking one of `servers`: found on the network, or the Plex `account`'s (only when a user is being added and the saved server isn't
+    /// among them).
     case pickServer(ServerKind, servers: [DiscoveredServer], account: PlexAccount?)
+    /// Ticking which of the Plex `account`'s servers to connect; `ticked` holds their ids. `error`: why the last try connected none.
+    case pickAccountServers(ServerKind, account: PlexAccount, ticked: Set<String>, error: String?)
+    /// Connecting the ticked servers one after another, in list order. `connected` and `unreached` (names) are how the ones before went.
+    case connectingPicked(ServerKind, account: PlexAccount, ticked: Set<String>, connected: [ServerSignIn], unreached: [String])
+    /// Saving every server that connected, and starting the session on the first.
+    case savingPicked(ServerKind, account: PlexAccount, ticked: Set<String>, connected: [ServerSignIn], unreached: [String])
     /// Typing an address. `error`: why the last try failed.
     case enterAddress(ServerKind, address: String, error: String?, account: PlexAccount?)
     /// Connecting to `address` (the Plex `account`'s sign-in works there too).
@@ -47,6 +54,8 @@ enum Step: Hashable, Sendable {
 private let accountName = "Plex"
 
 private let expiredCodeMessage = "The code expired"
+
+private let notSavedMessage = "Couldn't save the sign-in"
 
 /// Does each `Step`'s work and says which comes next.
 struct SignInSteps: Sendable {
@@ -86,10 +95,23 @@ struct SignInSteps: Sendable {
         return .connecting(kind, address: normalizeServerAddress(server.address), account: account)
     }
 
+    /// A tick in the list of the Plex account's servers, on or off.
+    func toggled(_ step: Step, server: DiscoveredServer) -> Step {
+        guard case .pickAccountServers(let kind, let account, let ticked, _) = step else { return step }
+        return .pickAccountServers(kind, account: account, ticked: ticked.symmetricDifference([server.id]), error: nil)
+    }
+
+    /// "Connect": the ticked servers, if any are.
+    func connectTicked(_ step: Step) -> Step {
+        guard case .pickAccountServers(let kind, let account, let ticked, _) = step, !ticked.isEmpty else { return step }
+        return .connectingPicked(kind, account: account, ticked: ticked, connected: [], unreached: [])
+    }
+
     /// "Enter an address" instead of picking one.
     func enterAddress(_ step: Step) -> Step {
         switch step {
         case .pickServer(let kind, _, let account): .enterAddress(kind, address: "", error: nil, account: account)
+        case .pickAccountServers(let kind, let account, _, _): .enterAddress(kind, address: "", error: nil, account: account)
         case .discovering(let kind): .enterAddress(kind, address: "", error: nil, account: nil)
         default: step
         }
@@ -151,10 +173,14 @@ struct SignInSteps: Sendable {
             do {
                 try await completeSignIn.newSignIn(kind: kind, server: server, session: session)
             } catch {
-                return .enterAddress(kind, address: server.baseUrl, error: "Couldn't save the sign-in", account: nil)
+                return .enterAddress(kind, address: server.baseUrl, error: notSavedMessage, account: nil)
             }
             return .signedIn(kind, shown: shown)
-        case .chooseType, .pickServer, .enterAddress, .password, .codeFailed, .signedIn: return nil
+        case .connectingPicked(let kind, let account, let ticked, let connected, let unreached):
+            return await connectNext(kind, account: account, ticked: ticked, connected: connected, unreached: unreached)
+        case .savingPicked(let kind, let account, let ticked, let connected, let unreached):
+            return await save(kind, account: account, ticked: ticked, connected: connected, unreached: unreached, shown: panel(step))
+        case .chooseType, .pickServer, .pickAccountServers, .enterAddress, .password, .codeFailed, .signedIn: return nil
         }
     }
 
@@ -194,6 +220,50 @@ struct SignInSteps: Sendable {
         return device == .tv ? .startingCode(kind, server: server) : .password(kind, server: server, name: "", password: "", error: nil)
     }
 
+    /// Connects the next ticked server. One that fails doesn't stop the rest; if none connected, back to the list, ticks kept.
+    private func connectNext(_ kind: ServerKind, account: PlexAccount, ticked: Set<String>, connected: [ServerSignIn],
+                             unreached: [String]) async -> Step {
+        let servers = tickedServers(account, ticked)
+        let server = servers[connected.count + unreached.count]
+        var connected = connected
+        var unreached = unreached
+        switch await mediaApis.server(kind: kind).connect(account: account.session, server: server) {
+        case .content(let signIn): connected.append(signIn)
+        case .error: unreached.append(server.name)
+        }
+        if connected.count + unreached.count < servers.count {
+            return .connectingPicked(kind, account: account, ticked: ticked, connected: connected, unreached: unreached)
+        }
+        if connected.isEmpty {
+            return .pickAccountServers(kind, account: account, ticked: ticked, error: "Couldn't reach \(listed(unreached))")
+        }
+        return .savingPicked(kind, account: account, ticked: ticked, connected: connected, unreached: unreached)
+    }
+
+    /// Saves every connected server. Each sign-in becomes the active one as it is saved, so they go in from last to first: the first in the
+    /// list ends up signed in (and the saved servers, last used first, keep the list's order). `shown`: what stays on screen if all went well.
+    private func save(_ kind: ServerKind, account: PlexAccount, ticked: Set<String>, connected: [ServerSignIn], unreached: [String],
+                      shown: ServerAddPanel) async -> Step {
+        var saved: [String] = []
+        var unsaved: [String] = []
+        for signIn in connected.reversed() {
+            do {
+                try await completeSignIn.newSignIn(kind: kind, server: signIn.server, session: signIn.session)
+                saved.insert(signIn.server.name, at: 0)
+            } catch {
+                unsaved.insert(signIn.server.name, at: 0)
+            }
+        }
+        guard let active = saved.first else {
+            return .pickAccountServers(kind, account: account, ticked: ticked, error: notSavedMessage)
+        }
+        var failures: [String] = []
+        if !unreached.isEmpty { failures.append("Couldn't reach \(listed(unreached))") }
+        if !unsaved.isEmpty { failures.append("Couldn't save \(listed(unsaved))") }
+        if failures.isEmpty { return .signedIn(kind, shown: shown) }
+        return .signedIn(kind, shown: .connectedPartly(kind, name: active, notice: failures.joined(separator: ". ")))
+    }
+
     /// Asks every `pollInterval` whether the code was approved.
     private func poll(_ kind: ServerKind, server: ServerInfo?, challenge: SignInChallenge) async -> Step? {
         let api = mediaApis.server(kind: kind)
@@ -225,7 +295,7 @@ struct SignInSteps: Sendable {
         }
     }
 
-    /// The account's servers: the one a user is being added to, or the only one, goes straight through; several show the list.
+    /// The account's servers: the one a user is being added to, or the only one, goes straight through; several show the list, all ticked.
     private func listAccountServers(_ kind: ServerKind, session: Session, addingTo: String?) async -> Step {
         let servers: [AccountServer]
         switch await mediaApis.server(kind: kind).accountServers(account: session) {
@@ -242,7 +312,8 @@ struct SignInSteps: Sendable {
         }
         if servers.isEmpty { return .enterAddress(kind, address: "", error: "No servers on this Plex account", account: account) }
         if servers.count == 1 { return .connectingAccountServer(kind, account: account, server: servers[0]) }
-        return .pickServer(kind, servers: servers.map(discovered), account: account)
+        if addingTo != nil { return .pickServer(kind, servers: servers.map(discovered), account: account) }
+        return .pickAccountServers(kind, account: account, ticked: Set(servers.map(\.id)), error: nil)
     }
 
     // MARK: What a step looks like, and where Back goes
@@ -256,6 +327,13 @@ struct SignInSteps: Sendable {
             let message = phrases.message(.addServer, accent: kind == .plex ? .plex : .jellyfin)
             return found.isEmpty ? .searching(kind, message) : .serversFound(kind, servers: found)
         case .pickServer(let kind, let servers, _): return .serversFound(kind, servers: servers)
+        case .pickAccountServers(let kind, let account, let ticked, let error):
+            return .accountServers(kind, servers: account.servers.map(discovered), ticked: ticked, error: error)
+        case .connectingPicked(let kind, let account, let ticked, let connected, let unreached):
+            return progress(kind, servers: tickedServers(account, ticked), index: connected.count + unreached.count)
+        case .savingPicked(let kind, let account, let ticked, _, _):
+            let servers = tickedServers(account, ticked)
+            return progress(kind, servers: servers, index: servers.count - 1)
         case .enterAddress(let kind, let address, let error, _): return .enterAddress(kind, address: address, error: error)
         case .connecting(let kind, let address, _): return .connecting(kind, name: address)
         case .startingAccountSignIn(let kind), .listingAccountServers(let kind, _): return .connecting(kind, name: accountName)
@@ -280,7 +358,9 @@ struct SignInSteps: Sendable {
     func back(_ step: Step) -> Step? {
         switch step {
         case .chooseType, .openingSaved: nil
-        case .discovering, .pickServer, .enterAddress, .startingAccountSignIn, .listingAccountServers: .chooseType
+        case .discovering, .pickServer, .pickAccountServers, .enterAddress, .startingAccountSignIn, .listingAccountServers: .chooseType
+        case .connectingPicked(let kind, let account, let ticked, _, _):
+            .pickAccountServers(kind, account: account, ticked: ticked, error: nil)
         case .connecting(let kind, let address, let account): .enterAddress(kind, address: address, error: nil, account: account)
         case .connectingAccountServer(let kind, let account, _):
             account.servers.count > 1 ? .pickServer(kind, servers: account.servers.map(discovered), account: account) : .chooseType
@@ -290,8 +370,24 @@ struct SignInSteps: Sendable {
         // The Plex account's code: back to the type picker. A server's: back to its address.
         case .pollingCode(let kind, let server, _, _):
             server.map { .enterAddress(kind, address: $0.baseUrl, error: nil, account: nil) } ?? .chooseType
-        case .finishing, .signedIn: step
+        case .finishing, .savingPicked, .signedIn: step
         }
+    }
+
+    /// The ticked servers, in list order.
+    private func tickedServers(_ account: PlexAccount, _ ticked: Set<String>) -> [AccountServer] {
+        account.servers.filter { ticked.contains($0.id) }
+    }
+
+    /// "Connecting to NAME (2 of 3)".
+    private func progress(_ kind: ServerKind, servers: [AccountServer], index: Int) -> ServerAddPanel {
+        .connecting(kind, name: "\(servers[index].name) (\(index + 1) of \(servers.count))")
+    }
+
+    /// "A", "A and B", "A, B and C".
+    private func listed(_ names: [String]) -> String {
+        guard names.count > 1, let last = names.last else { return names.first ?? "" }
+        return "\(names.dropLast().joined(separator: ", ")) and \(last)"
     }
 
     private func offersPassword(_ kind: ServerKind) -> Bool { mediaApis.server(kind: kind) is any PasswordSignIn }
@@ -309,7 +405,8 @@ extension Step {
         case .chooseType, .openingSaved: nil
         case .discovering(let kind), .startingAccountSignIn(let kind): kind
         case .pickServer(let kind, _, _), .enterAddress(let kind, _, _, _), .connecting(let kind, _, _), .listingAccountServers(let kind, _),
-             .connectingAccountServer(let kind, _, _), .startingCode(let kind, _), .pollingCode(let kind, _, _, _),
+             .connectingAccountServer(let kind, _, _), .pickAccountServers(let kind, _, _, _), .connectingPicked(let kind, _, _, _, _),
+             .savingPicked(let kind, _, _, _, _), .startingCode(let kind, _), .pollingCode(let kind, _, _, _),
              .password(let kind, _, _, _, _), .signingIn(let kind, _, _, _), .codeFailed(let kind, _, _), .finishing(let kind, _, _, _),
              .signedIn(let kind, _): kind
         }

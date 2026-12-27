@@ -27,12 +27,16 @@ public enum ServerAddPanel: Hashable, Sendable {
     case chooseType
     /// Looking for servers on the network.
     case searching(ServerKind, LoadingMessage)
-    /// Servers that answered, or the Plex account's.
+    /// Servers that answered (pick one).
     case serversFound(ServerKind, servers: [DiscoveredServer])
+    /// The Plex account's servers, each ticked or not; `ticked` holds ids. `error`: why the last try connected none.
+    case accountServers(ServerKind, servers: [DiscoveredServer], ticked: Set<String>, error: String?)
     /// Typing an address. `error` is why the last try failed, if it did.
     case enterAddress(ServerKind, address: String, error: String?)
     /// Checking the address and starting sign-in. `kind` is nil while a saved server is being read.
     case connecting(ServerKind?, name: String)
+    /// Signed in to `name`, but not to every server that was ticked: `notice` says which.
+    case connectedPartly(ServerKind, name: String, notice: String)
     /// The code to approve: Quick Connect for Jellyfin, plex.tv/link for Plex.
     case signInCode(SignInCodePanelState)
     /// Jellyfin by name and password.
@@ -85,6 +89,10 @@ public enum ServerAddEvent: UiEvent {
     case typeHovered(ServerKind)
     /// OK on a server in the list.
     case serverPicked(DiscoveredServer)
+    /// OK on one of the Plex account's servers: its tick goes on or off.
+    case serverToggled(DiscoveredServer)
+    /// "Connect" under the Plex account's servers.
+    case connectSelectedClicked
     /// "Enter an address" instead of picking a server.
     case enterAddressClicked
     case addressChanged(String)

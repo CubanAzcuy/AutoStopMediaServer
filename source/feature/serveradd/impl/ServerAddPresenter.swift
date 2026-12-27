@@ -28,15 +28,19 @@ public struct ServerAddPresenter: Presenter, Instantiable {
     @Received private let completeSignIn: CompleteSignIn
     private let phrases: any LoadingPhrases
     private let pollInterval: Duration
+    /// How long the panel stays up instead when it says that some servers failed: long enough to read.
+    private let noticeTime: Duration
 
     public init(key: ServerAdd, mediaApis: any MediaApis, serverStore: any ServerStore, completeSignIn: CompleteSignIn,
-                phrases: any LoadingPhrases = DefaultLoadingPhrases(), pollInterval: Duration = .seconds(3)) {
+                phrases: any LoadingPhrases = DefaultLoadingPhrases(), pollInterval: Duration = .seconds(3),
+                noticeTime: Duration = .seconds(4)) {
         self.key = key
         self.mediaApis = mediaApis
         self.serverStore = serverStore
         self.completeSignIn = completeSignIn
         self.phrases = phrases
         self.pollInterval = pollInterval
+        self.noticeTime = noticeTime
     }
 
     @Composable
@@ -59,8 +63,12 @@ public struct ServerAddPresenter: Presenter, Instantiable {
         let isLeaving = leaving.value
         StartedEffect([AnyHashable(now), AnyHashable(isLeaving)]) {
             if isLeaving { return }
-            if case .signedIn = now {
-                try? await Task.sleep(for: beforeLeaving)
+            if case .signedIn(_, let shown) = now {
+                if case .connectedPartly = shown {
+                    try? await Task.sleep(for: self.noticeTime)
+                } else {
+                    try? await Task.sleep(for: beforeLeaving)
+                }
                 if !Task.isCancelled { navigator.goTo(Main()) }
                 return
             }
@@ -84,6 +92,8 @@ public struct ServerAddPresenter: Presenter, Instantiable {
                 found.value = []
                 step.value = steps.first(kind)
             case .serverPicked(let server): step.value = steps.picked(step.value, server: server)
+            case .serverToggled(let server): step.value = steps.toggled(step.value, server: server)
+            case .connectSelectedClicked: step.value = steps.connectTicked(step.value)
             case .enterAddressClicked: step.value = steps.enterAddress(step.value)
             case .addressChanged(let address):
                 if case .enterAddress(let kind, _, _, let account) = step.value {
