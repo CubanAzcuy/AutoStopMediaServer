@@ -19,7 +19,7 @@ public func TitleOverviewScreen(screen: Screen<TitleOverviewState, TitleOverview
     FollowsTitle(state.info?.title, info: state.info)
     let topBarScroll = remember { TopBarScroll() }
     CompositionLocalProvider(LocalTopBarScroll.provides(topBarScroll)) {
-        Box(underPlatformTopBar().fillMaxSize()) {
+        Box(Modifier.empty.fillMaxSize()) {
             Box(Modifier.empty.fillMaxSize()
                 .glassSource(hazeState, zIndex: 1)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {

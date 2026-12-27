@@ -45,7 +45,8 @@ final class LibraryVideoEngine: VideoEngine {
             case .audio: .audio
             case .subtitle: .subtitle
             }
-            return VideoEngineTrack(id: track.id, kind: kind, label: track.label, isSelected: track.isSelected)
+            return VideoEngineTrack(id: track.id, kind: kind, label: track.label, isSelected: track.isSelected,
+                                    language: track.language)
         }
     }
 

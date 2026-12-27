@@ -12,7 +12,9 @@ public func Avatar(userId: String, name: String, modifier: Modifier = .empty, im
     let source = remember { MutableInteractionSource() }
     let lit = onClick != nil && isLit(source)
     let lift = animateFloatState(lit ? 1.06 : 1)
+    let opener = sheetOpenerModifier()
     let resting = modifier
+        .then(opener)
         .size(size)
         .graphicsLayer {
             $0.scaleX = CGFloat(lift.value)

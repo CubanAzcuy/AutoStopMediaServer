@@ -29,13 +29,17 @@ public func TitleDetailsRoute(_ details: Instantiator<MovieDetailsPresenter>, _ 
     let graph = rememberSignedIn(signInManager)
     let uriHandler = LocalUriHandler.current
     let arguments = DetailsArguments(itemId: itemId, links: UriHandlerLinks(handler: uriHandler))
-    BackdropBackground(palette: graph?.active.kind == .plex ? .plex : .purple) { hazeState in
+    let palette: GeometricPalette = graph?.active.kind == .plex ? .plex : .purple
+    // The background and the page both reach up under the platform's top bar: the background alone would leave a plain band there.
+    BackdropBackground(palette: palette, modifier: underPlatformTopBar()) { hazeState in
         CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
-            if let graph {
-                if graph.active.isSimpleApp {
-                    OverviewPage(overview, arguments: arguments, navigator: navigator)
-                } else {
-                    DetailsPageScreen(details, arguments: arguments, navigator: navigator)
+            PlatformAccent(palette: palette) {
+                if let graph {
+                    if graph.active.isSimpleApp {
+                        OverviewPage(overview, arguments: arguments, navigator: navigator)
+                    } else {
+                        DetailsPageScreen(details, arguments: arguments, navigator: navigator)
+                    }
                 }
             }
         }

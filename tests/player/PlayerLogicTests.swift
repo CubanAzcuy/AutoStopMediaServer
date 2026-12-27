@@ -121,20 +121,82 @@ final class PlayerLogicTests: XCTestCase {
         XCTAssertEqual(playbackEvents(from: .playing, to: .playing), [])
     }
 
-    private func track(_ id: String, _ kind: VideoEngineTrack.Kind, selected: Bool = false, label: String = "") -> VideoEngineTrack {
-        VideoEngineTrack(id: id, kind: kind, label: label, isSelected: selected)
+    private func track(_ id: String, _ kind: VideoEngineTrack.Kind, selected: Bool = false, label: String = "",
+                       language: String = "") -> VideoEngineTrack {
+        VideoEngineTrack(id: id, kind: kind, label: label, isSelected: selected, language: language)
     }
 
-    func testThePickedTracksAreSelectedByTheirPlace() {
+    private func selection(_ tracks: [VideoEngineTrack], audio: [FileTrack] = [], subtitles: [FileTrack] = [], audioPosition: Int? = nil,
+                           subtitlePosition: Int? = nil, sidecarId: String? = nil, subtitlesOff: Bool = false) -> TrackSelection? {
+        TrackSelection.of(tracks, fileAudio: audio, fileSubtitles: subtitles, audioPosition: audioPosition, subtitlePosition: subtitlePosition,
+                          sidecarId: sidecarId, subtitlesOff: subtitlesOff)
+    }
+
+    func testTracksWithNothingToTellThemByAreSelectedByTheirPlace() {
         let tracks = [track("0:0", .video, selected: true), track("1:0", .audio, selected: true), track("2:0", .audio),
                       track("3:0", .subtitle), track("4:0", .subtitle, label: "sidecar-7")]
-        XCTAssertEqual(TrackSelection.of(tracks, audioPosition: 1, subtitlePosition: 0, sidecarId: nil, subtitlesOff: false),
+        let two = [FileTrack(), FileTrack()]
+        XCTAssertEqual(selection(tracks, audio: two, subtitles: [FileTrack()], audioPosition: 1, subtitlePosition: 0),
                        TrackSelection(audio: "2:0", subtitle: .track("3:0")))
-        XCTAssertEqual(TrackSelection.of(tracks, audioPosition: 0, subtitlePosition: nil, sidecarId: "sidecar-7", subtitlesOff: false),
+        XCTAssertEqual(selection(tracks, audio: two, audioPosition: 0, sidecarId: "sidecar-7"),
                        TrackSelection(audio: nil, subtitle: .track("4:0")))
-        XCTAssertEqual(TrackSelection.of(tracks, audioPosition: nil, subtitlePosition: 0, sidecarId: nil, subtitlesOff: true),
+        XCTAssertEqual(selection(tracks, subtitles: [FileTrack()], subtitlePosition: 0, subtitlesOff: true),
                        TrackSelection(audio: nil, subtitle: .unchanged))
-        XCTAssertNil(TrackSelection.of([], audioPosition: 0, subtitlePosition: 0, sidecarId: nil, subtitlesOff: false))
+        XCTAssertNil(selection([], audio: two, audioPosition: 0, subtitlePosition: 0))
+    }
+
+    func testAnAudioTrackMissingFromTheMiddleDoesNotShiftTheRest() {
+        let file = [FileTrack(language: "eng", title: "English - AC3 5.1"), FileTrack(language: "fre", title: "French - TrueHD 7.1"),
+                    FileTrack(language: "ger", title: "German - AAC stereo"), FileTrack(language: "jpn")]
+        // The French one can't be played here, so the player doesn't list it.
+        let tracks = [track("1:0", .audio, selected: true, label: "English", language: "en"), track("3:0", .audio, label: "German", language: "de"),
+                      track("4:0", .audio, label: "Japanese", language: "ja")]
+        XCTAssertEqual(selection(tracks, audio: file, audioPosition: 2)?.audio, "3:0")
+        XCTAssertEqual(selection(tracks, audio: file, audioPosition: 3)?.audio, "4:0")
+        XCTAssertNil(selection(tracks, audio: file, audioPosition: 1)?.audio)
+    }
+
+    func testTwoTracksOfOneLanguageGoByNameThenOrder() {
+        let file = [FileTrack(language: "eng", title: "English - Stereo"), FileTrack(language: "fre"),
+                    FileTrack(language: "eng", title: "Commentary")]
+        let tracks = [track("1:0", .audio, selected: true, label: "English", language: "en"),
+                      track("3:0", .audio, label: "Commentary", language: "en")]
+        XCTAssertEqual(selection(tracks, audio: file, audioPosition: 2)?.audio, "3:0")
+        XCTAssertNil(selection(tracks, audio: file, audioPosition: 0)?.audio)
+    }
+
+    func testAPictureSubtitleThePlayerLeavesOutDoesNotShiftTheRest() {
+        let file = [FileTrack(language: "eng"), FileTrack(language: "eng", isPicture: true), FileTrack(language: "eng"),
+                    FileTrack(language: "spa", isPicture: true), FileTrack(language: "dut")]
+        let tracks = [track("2:0", .subtitle, label: "English", language: "en"), track("4:0", .subtitle, label: "English", language: "en"),
+                      track("6:0", .subtitle, label: "Dutch", language: "nl")]
+        XCTAssertEqual(selection(tracks, subtitles: file, subtitlePosition: 2)?.subtitle, .track("4:0"))
+        XCTAssertEqual(selection(tracks, subtitles: file, subtitlePosition: 4)?.subtitle, .track("6:0"))
+        // The picked one isn't there to be shown: nothing else is shown in its stead.
+        XCTAssertEqual(selection(tracks, subtitles: file, subtitlePosition: 3)?.subtitle, .unchanged)
+        XCTAssertEqual(selection(tracks, subtitles: file, subtitlePosition: 1)?.subtitle, .unchanged)
+    }
+
+    func testAPlayerThatListsPictureSubtitlesKeepsThemInOrder() {
+        let file = [FileTrack(language: "eng", isPicture: true), FileTrack(language: "eng")]
+        let tracks = [track("2", .subtitle, language: "eng"), track("3", .subtitle, language: "eng")]
+        XCTAssertEqual(selection(tracks, subtitles: file, subtitlePosition: 0)?.subtitle, .track("2"))
+        XCTAssertEqual(selection(tracks, subtitles: file, subtitlePosition: 1)?.subtitle, .track("3"))
+    }
+
+    func testForcedSubtitlesAreToldFromFullOnesWhereThePlayerSaysSo() {
+        let file = [FileTrack(language: "eng", isForced: true), FileTrack(language: "eng")]
+        let tracks = [track("3:0", .subtitle, label: "English", language: "en"),
+                      track("4:0", .subtitle, label: "English (forced)", language: "en")]
+        XCTAssertEqual(selection(tracks, subtitles: file, subtitlePosition: 0)?.subtitle, .track("4:0"))
+        XCTAssertEqual(selection(tracks, subtitles: file, subtitlePosition: 1)?.subtitle, .track("3:0"))
+    }
+
+    func testAKnownLanguageIsNeverAnsweredWithAnother() {
+        let tracks = [track("1:0", .audio, selected: true, language: "en"), track("2:0", .audio, language: "de")]
+        XCTAssertNil(selection(tracks, audio: [FileTrack(language: "fra")], audioPosition: 0)?.audio)
+        XCTAssertEqual(languageKey("en-US"), "en")
+        XCTAssertNil(languageKey("und"))
     }
 
     func testOnlyTextFilesAreLoadedAsSubtitles() {

@@ -10,6 +10,12 @@ import SwiftMultiplatformRuntime
 private let segmentsWidth: CGFloat = 320
 /// Around a sheet's content.
 private let sheetPadding: CGFloat = 24
+/// A text field on a glass card: a translucent white ground, as the glass insets use, its corners and the room inside it.
+private let fieldGround = Color(1, 1, 1, 0.12)
+private let fieldShape = Shape.rounded(10)
+private let fieldHeight: CGFloat = 44
+private let fieldSide: CGFloat = 12
+private let fieldAir: CGFloat = 11
 
 /// A sheet: the library's, holding the app's content, as high as that content.
 @Composable
@@ -41,17 +47,17 @@ func PlatformAlert(title: String, message: String, cancel: PlatformChoice, confi
     Alert(title, isPresented: shown, message: message, actions: actions)
 }
 
-/// A few things to do about something: the library's confirmation dialog. A tap outside and Cancel are `onDismiss`.
+/// A few things to do, listed in a sheet of the app's: the library's rows in one group, those that undo or end something in red.
 @Composable
-public func PlatformChoiceDialog(title: String, message: String, choices: [PlatformChoice], onDismiss: @escaping () -> Void,
-                                 own: () -> Void) {
-    let shown = remember { mutableStateOf(true) }
-    var actions: [AlertAction] = []
-    for choice in choices {
-        actions.append(AlertAction(choice.label, role: choice.destructive ? .destructive : nil, action: choice.action))
+public func PlatformSheetRows(_ choices: [PlatformChoice], own: () -> Void) {
+    Section {
+        for choice in choices {
+            key(choice.label) {
+                ListRow(title: choice.label, subtitle: choice.detail,
+                        titleColor: choice.destructive ? LocalColorScheme.current.red : nil, onClick: choice.action)
+            }
+        }
     }
-    actions.append(AlertAction.cancel(action: onDismiss))
-    ConfirmationDialog(title, isPresented: shown, message: message, actions: actions)
 }
 
 /// A labelled text field: the library's `TextField`, or its `SecureField` for a password.
@@ -68,14 +74,31 @@ func PlatformTextField(value: String, onValueChange: @escaping (String) -> Void,
         if let label {
             Text(label, style: typography.footnote, color: errorText == nil ? colors.secondaryLabel : colors.red)
         }
-        if secure {
-            SecureField(placeholder ?? label ?? "", text: text, style: .roundedBorder, enabled: enabled, keyboardActions: actions)
-        } else {
-            TextField(placeholder ?? label ?? "", text: text, style: .roundedBorder, enabled: enabled, keyboardOptions: keyboardOptions,
-                      keyboardActions: actions)
-        }
+        FieldInGlassInk(placeholder ?? label ?? "", text: text, secure: secure, enabled: enabled, keyboardOptions: keyboardOptions,
+                        keyboardActions: actions)
         if let below = errorText ?? supportingText {
             Text(below, style: typography.footnote, color: errorText == nil ? colors.secondaryLabel : colors.red)
+        }
+    }
+}
+
+/// The library's field, plain, on the app's own ground: its bordered style is solid black in the dark, which is a hole in a glass card. Its
+/// text and placeholder take the glass's ink.
+@Composable
+private func FieldInGlassInk(_ placeholder: String, text: Binding<String>, secure: Bool, enabled: Bool, keyboardOptions: KeyboardOptions,
+                             keyboardActions: KeyboardActions) {
+    let ink = LocalGlassColors.current.onGlass
+    var colors = LocalColorScheme.current
+    colors.label = ink
+    colors.tertiaryLabel = ink.copy(alpha: 0.5)
+    let ground = Modifier.empty.heightIn(min: fieldHeight).background(fieldGround, shape: fieldShape)
+        .padding(horizontal: fieldSide, vertical: fieldAir)
+    ComposeTheme(colorScheme: colors) {
+        if secure {
+            SecureField(placeholder, text: text, style: .plain, modifier: ground, enabled: enabled, keyboardActions: keyboardActions)
+        } else {
+            TextField(placeholder, text: text, style: .plain, modifier: ground, enabled: enabled, keyboardOptions: keyboardOptions,
+                      keyboardActions: keyboardActions)
         }
     }
 }
@@ -120,8 +143,7 @@ func PlatformAlert(title: String, message: String, cancel: PlatformChoice, confi
 }
 
 @Composable
-public func PlatformChoiceDialog(title: String, message: String, choices: [PlatformChoice], onDismiss: @escaping () -> Void,
-                                 own: () -> Void) {
+public func PlatformSheetRows(_ choices: [PlatformChoice], own: () -> Void) {
     own()
 }
 

@@ -17,7 +17,8 @@ public func GridSearchScreen(screen: Screen<GridSearchState, GridSearchEvent>) {
     let side = screenSidePadding()
     let top = phone ? glassTopBarHeight() : 32 + WindowInsets.statusBars.asPaddingValues().top
     let bottom = WindowInsets.navigationBars.asPaddingValues().bottom + 48
-    Box(Modifier.empty.fillMaxSize()) {
+    // The phone's page starts under the platform's bar, where it has one: this takes it back up, so the title stands once.
+    Box(underPlatformTopBar().fillMaxSize()) {
         Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1).windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
             Column(Modifier.empty.fillMaxSize().padding(top: top), spacing: 16) {
                 Box(Modifier.empty.fillMaxWidth().padding(horizontal: side), contentAlignment: .center) {

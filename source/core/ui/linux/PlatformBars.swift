@@ -9,6 +9,11 @@ func PlatformTheme(content: @escaping () -> Void) {
 }
 
 @Composable
+public func PlatformAccent(palette: GeometricPalette, content: @escaping () -> Void) {
+    content()
+}
+
+@Composable
 func PlatformTabBar(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, modifier: Modifier, own: () -> Void) {
     own()
 }

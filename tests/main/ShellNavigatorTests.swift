@@ -80,3 +80,17 @@ final class KeptOnPopNavEntryDecoratorTests: XCTestCase {
         XCTAssertEqual(inner.popped, [])
     }
 }
+
+final class BackToTrayTests: XCTestCase {
+    func testKeysGoUpToTheTrayAndAFingerLeaves() {
+        XCTAssertTrue(backGoesToTray(remote: true, keysUsed: false, phone: false, homeOnly: false, trayHasFocus: false))
+        XCTAssertTrue(backGoesToTray(remote: false, keysUsed: true, phone: false, homeOnly: false, trayHasFocus: false))
+        XCTAssertFalse(backGoesToTray(remote: false, keysUsed: false, phone: false, homeOnly: false, trayHasFocus: false))
+    }
+
+    func testFromTheTrayOrWithoutOneBackLeaves() {
+        XCTAssertFalse(backGoesToTray(remote: true, keysUsed: true, phone: false, homeOnly: false, trayHasFocus: true))
+        XCTAssertFalse(backGoesToTray(remote: true, keysUsed: true, phone: false, homeOnly: true, trayHasFocus: false))
+        XCTAssertFalse(backGoesToTray(remote: true, keysUsed: true, phone: true, homeOnly: false, trayHasFocus: false))
+    }
+}
