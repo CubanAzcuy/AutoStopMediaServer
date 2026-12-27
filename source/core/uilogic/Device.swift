@@ -19,7 +19,15 @@ public enum WindowClass: Equatable, Sendable {
     }
 }
 
-/// How a sheet shows: a panel at the side of a TV, from the bottom of a narrow window, in the middle otherwise.
+/// The app's two layouts, chosen by size. `phone`: a compact window that isn't a TV. `tv`: a TV, and any wider window (tablet, Mac, Linux).
+/// Screens ask this for their layout, and `DeviceKind` only for sizes and for focus or touch.
+public enum LayoutStyle: Equatable, Sendable { case phone, tv }
+
+public func layoutStyle(device: DeviceKind, window: WindowClass) -> LayoutStyle {
+    device != .tv && window == .compact ? .phone : .tv
+}
+
+/// How a sheet shows: a panel at the side in the TV style, from the bottom in the phone style. `center` is for a sheet that asks for it.
 public enum SheetPlacement: Equatable, Sendable { case side, bottom, center }
 
 /// A television is moved by its remote. Elsewhere it is what was used last, and before that a finger on a phone and a mouse on a desk.
@@ -43,6 +51,5 @@ public func sidePadding(device: DeviceKind, window: WindowClass) -> Double {
 }
 
 public func sheetPlacement(device: DeviceKind, window: WindowClass) -> SheetPlacement {
-    if device == .tv { return .side }
-    return window == .compact ? .bottom : .center
+    layoutStyle(device: device, window: window) == .phone ? .bottom : .side
 }

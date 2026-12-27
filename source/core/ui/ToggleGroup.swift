@@ -18,10 +18,11 @@ private let trayShape = Shape.rounded(32)
 
 /// A glass tray of tabs; one is selected. Focus moves along them without selecting. In a compact window the tray fills the width and the tabs
 /// share it; in a wider one too narrow for them they scroll.
-/// `requestInitialFocus`: focus the selected tab as the group appears, for a group that's the first thing to focus.
+/// `requestInitialFocus`: focus the selected tab as the group appears, for a group that's the first thing to focus. `solidBlur`: for a tray
+/// that content scrolls under, so its text doesn't show through.
 @Composable
 public func ToggleGroup(_ toggles: [Toggle], hazeState: HazeState, onClick: @escaping (Toggle) -> Void, modifier: Modifier = .empty,
-                        requestInitialFocus: Bool = false) {
+                        requestInitialFocus: Bool = false, solidBlur: Bool = false) {
     // One requester per tab, always attached: adding or removing one on selection moves the focus a tab along.
     let requesters = remember(toggles.count) { FocusRequester.createRefs(toggles.count) }
     let selectedIndex = max(toggles.firstIndex { $0.selected } ?? 0, 0)
@@ -46,7 +47,7 @@ public func ToggleGroup(_ toggles: [Toggle], hazeState: HazeState, onClick: @esc
         .padding(vertical: 4)
         .shadow(3, shape: trayShape, clip: false)
         .clip(trayShape)
-        .hourGlass(hazeState, shape: trayShape, tint: colors.tint(colors.isDark ? 0.26 : 0.46), blurRadius: 4, borderAlpha: 0.15)
+        .hourGlass(hazeState, shape: trayShape, tint: colors.tint(colors.isDark ? 0.26 : 0.46), blurRadius: solidBlur ? 24 : 4, borderAlpha: 0.15, solidBlur: solidBlur)
         // Entering the tray from outside always lands on the selected tab.
         .focusProperties { properties in
             properties.onEnter = { _ in if selectedIndex < requesters.count { requesters[selectedIndex].requestFocus() } }

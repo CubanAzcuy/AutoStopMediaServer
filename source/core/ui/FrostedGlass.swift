@@ -4,8 +4,10 @@ import SwiftMultiplatformRuntime
 extension Modifier {
     /// The one way the app draws glass: `hazeGlass` with a `GlassStyle`, then the tint and a thin white edge. Where glass can't blur live
     /// (Android 12 and older, Linux) it is `frostedGlass`, at the same blur.
+    /// `solidBlur`: none of the sharp picture shows through. Without it a small element mixes some in, which leaves text under a tab bar
+    /// readable through it.
     public __consuming func hourGlass(_ hazeState: HazeState, shape: Shape, tint: Color, blurRadius: CGFloat = 12, borderAlpha: Float = 0,
-                                      file: StaticString = #fileID, line: UInt = #line, column: UInt = #column) -> Modifier {
+                                      solidBlur: Bool = false, file: StaticString = #fileID, line: UInt = #line, column: UInt = #column) -> Modifier {
         let glass: Modifier
         if liveGlassSupported {
             // The tint is drawn on top: the shader's own barely shows, and both ways should look alike.
@@ -15,6 +17,7 @@ extension Modifier {
                 $0.shape(shape)
                 $0.tint(Color(0, 0, 0, 0))
                 $0.blurRadius(blurRadius)
+                if solidBlur { $0.optics { $0.depth = .fixed(1) } }
             }
             glass = self.hazeGlass(hazeState, style: style).background(tint, in: shape)
         } else {
@@ -24,8 +27,10 @@ extension Modifier {
     }
 
     /// Marks what glass blurs. Where nothing reads it, it does nothing, so the screen isn't recorded into an extra layer.
-    public __consuming func glassSource(_ hazeState: HazeState) -> Modifier {
-        liveGlassSupported ? hazeSource(hazeState) : self
+    /// `zIndex`: content drawn over the background that is a source of the same state (what scrolls under a tab bar) takes 1, so glass
+    /// inside it still blurs only the background.
+    public __consuming func glassSource(_ hazeState: HazeState, zIndex: CGFloat = 0) -> Modifier {
+        liveGlassSupported ? hazeSource(hazeState, zIndex: zIndex) : self
     }
 
     /// Glass that fakes the blur: it draws the part of a blurred copy of the background picture that lies behind this element, then the

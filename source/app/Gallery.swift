@@ -1,4 +1,5 @@
 import CoreUI
+import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
@@ -8,7 +9,7 @@ func Gallery() {
     let backdrop = remember { Backdrop() }
     CompositionLocalProvider(LocalBackdrop.provides(backdrop)) {
         BackdropBackground { hazeState in
-            GalleryPage(hazeState: hazeState)
+            GalleryShell(hazeState: hazeState)
         }
     }
 }
@@ -24,9 +25,72 @@ private struct GalleryState: Equatable {
 
 private let galleryTabs = ["Jellyfin", "Plex", "Quick Connect"]
 private let galleryUsers = ["Alex", "Blair", "Casey", "Devon"]
+private let galleryIcons: [CircleIcon] = [.menu, .previous, .playPause, .next, .search, .mic, .settings, .home, .movies, .shows, .person]
+private let gallerySections: [(String, CircleIcon)] = [("Home", .home), ("Movies", .movies), ("Shows", .shows), ("Parts", .settings)]
+
+private let galleryTitles = ["The Long Harbour", "Paper Lanterns", "Copper Sky", "A Very Long Title That Will Not Fit on One Line", "Night Ferry",
+                             "Orchard Road", "Salt and Iron", "The Quiet Hour", "Winter Kites", "Blue Meridian", "Small Engines", "Lighthouse",
+                             "Red Orchard", "The Cartographer", "Glass River", "Summer Static", "Ninth Floor", "Harvest Moon"]
+
+private func galleryCards(_ prefix: String) -> [ShelfCard] {
+    galleryTitles.enumerated().map { index, title in
+        ShelfCard(id: "\(prefix)\(index)", title: title, subtitle: index % 3 == 0 ? "S1 · E\(index + 1)" : "20\(10 + index)",
+                  facts: "1992 · PG · 1h 52m · 4K", overview: "A made-up story about a town by the sea, and the people who keep its lamps lit.",
+                  length: index % 4 == 0 ? "22 min" : nil, progress: index % 3 == 0 ? 0.35 : nil, watched: index % 5 == 1,
+                  available: index != 7)
+    }
+}
+
+/// The signed-in app's shape with made-up titles: the tabs at the bottom of a phone and at the top elsewhere, over the content.
+@Composable
+private func GalleryShell(hazeState: HazeState) {
+    let section = remember { mutableStateOf(0) }
+    let phone = LocalLayoutStyle.current == .phone
+    let tabs = gallerySections.enumerated().map { TabItem(key: $0.offset, label: $0.element.0, icon: $0.element.1, selected: section.value == $0.offset) }
+    let top: CGFloat = phone ? WindowInsets.statusBars.asPaddingValues().top : tabBarHeight()
+    let bottom: CGFloat = phone ? glassTabBarHeight() : 0
+    Box(Modifier.empty.fillMaxSize()) {
+        Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) {
+            key(section.value) {
+                switch section.value {
+                case 0: GalleryHome(top: top, bottom: bottom)
+                case 1: GalleryGrid(prefix: "movie", top: top, bottom: bottom)
+                case 2: GalleryGrid(prefix: "show", top: top, bottom: bottom)
+                default: GalleryPage(hazeState: hazeState, top: top, bottom: bottom)
+                }
+            }
+        }
+        if phone {
+            GlassTabBar(tabs, hazeState: hazeState, onClick: { section.value = $0.key }, modifier: Modifier.empty.align(.bottomCenter))
+        } else {
+            TabBar(tabs, hazeState: hazeState, onClick: { section.value = $0.key }, end: {
+                Avatar(userId: "Alex", name: "Alex", size: 40, onClick: {})
+            })
+        }
+    }
+}
 
 @Composable
-private func GalleryPage(hazeState: HazeState) {
+private func GalleryHome(top: CGFloat, bottom: CGFloat) {
+    let scroll = rememberScrollState()
+    Column(Modifier.empty.fillMaxSize().verticalScroll(scroll).padding(top: top + 8, bottom: bottom + 16), spacing: 8) {
+        SpotlightRow(galleryCards("spot"), onClick: { _ in })
+        WideShelf("Continue watching", galleryCards("continue"), onClick: { _ in })
+        PosterShelf("Recently added", galleryCards("recent"), onClick: { _ in })
+        PeopleRow("Cast", galleryUsers.map { PersonCardItem(id: $0, name: $0, role: "Director") }, onClick: { _ in })
+        StillRow("Chapters", (1...6).map { StillCardItem(id: "\($0)", title: "Chapter \($0)", subtitle: "12:34") }, onClick: { _ in })
+    }
+}
+
+@Composable
+private func GalleryGrid(prefix: String, top: CGFloat, bottom: CGFloat) {
+    let side = screenSidePadding()
+    PosterGrid(galleryCards(prefix), onClick: { _ in },
+               contentPadding: EdgeInsets(left: side, top: top + 16, right: side, bottom: bottom + 16))
+}
+
+@Composable
+private func GalleryPage(hazeState: HazeState, top: CGFloat, bottom: CGFloat) {
     let state = remember { mutableStateOf(GalleryState()) }
     let first = remember { FocusRequester() }
     let scroll = rememberScrollState()
@@ -37,8 +101,9 @@ private func GalleryPage(hazeState: HazeState) {
         _ = await first.requestWhenReady()
     }
 
-    Column(Modifier.empty.fillMaxSize().safeDrawingPadding().verticalScroll(scroll), spacing: 20) {
+    Column(Modifier.empty.fillMaxSize().verticalScroll(scroll).padding(top: top, bottom: bottom), spacing: 20) {
         GalleryTop()
+        GalleryIcons(hazeState: hazeState)
         Column(Modifier.empty.fillMaxWidth().padding(start: side, end: side, bottom: 32), spacing: 20) {
             ToggleGroup(galleryTabs.enumerated().map { Toggle(label: $0.element, key: $0.offset, selected: gallery.tab == $0.offset) },
                         hazeState: hazeState, onClick: { toggle in state.value.tab = toggle.key })
@@ -54,6 +119,18 @@ private func GalleryPage(hazeState: HazeState) {
 
     if gallery.sheetOpen {
         GallerySheet(hazeState: hazeState, onDismiss: { state.value.sheetOpen = false })
+    }
+}
+
+@Composable
+private func GalleryIcons(hazeState: HazeState) {
+    let color = onBackgroundColor()
+    Row(Modifier.empty.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal: screenSidePadding(), vertical: 8), spacing: 16) {
+        for (index, icon) in galleryIcons.enumerated() {
+            key(index) {
+                Glyph(icon, size: 24, color: color)
+            }
+        }
     }
 }
 
@@ -134,7 +211,7 @@ private func GallerySheet(hazeState: HazeState, onDismiss: @escaping () -> Void)
         let colors = LocalGlassColors.current
         let typography = LocalAppTypography.current
         BasicText("A sheet", style: typography.headlineSmall.copy(color: colors.onGlass))
-        BasicText("At the side on TV, from the bottom on a phone, in the middle of a wide window.",
+        BasicText("At the side in the TV style, from the bottom in the phone style.",
                   style: typography.bodyMedium.copy(color: colors.onGlass.copy(alpha: 0.85)))
         HourGlassButton("Close", hazeState: hazeState, onClick: onDismiss, modifier: Modifier.empty.focusRequester(close))
         LaunchedEffect(true) { _ in
