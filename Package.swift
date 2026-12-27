@@ -69,6 +69,8 @@ let package = Package(
         module("SdkSession", "source/sdk/session", ["SdkApi", "SdkPlex", "SdkJellyfin", "CoreStorageApi", http, di]),
         module("DataAccountApi", "source/data/account/api", ["SdkApi", "CoreStorageApi"]),
         module("DataAccountImpl", "source/data/account/impl", ["DataAccountApi", "CoreStorageApi", "SdkApi", "SdkSession", di]),
+        module("DataLibraryApi", "source/data/library/api", ["SdkApi", "CoreStorageApi", "SdkSession"]),
+        module("DataLibraryImpl", "source/data/library/impl", ["DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", di]),
     ] + feature("Start", "source/feature/start", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureServerAddApi", "FeatureHomeApi"])
       + feature("Accounts", "source/feature/accounts", impl: ["CoreUILogic", "DataAccountApi", "CoreStorageApi", "SdkSession", "FeatureServerAddApi", "FeatureHomeApi"])
       + feature("ServerAdd", "source/feature/serveradd", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureHomeApi", "FeatureAccountsApi"])
@@ -88,6 +90,7 @@ let package = Package(
         tests("SdkSessionTests", "session", ["SdkSession", "SdkApi", "CoreStorageApi", "CoreStorageImpl", http]),
         tests("CoreStorageTests", "storage", ["CoreStorageImpl", "CoreStorageApi", "SdkApi", database, storage]),
         tests("DataAccountTests", "account", ["DataAccountImpl", "DataAccountApi", "CoreStorageApi", "CoreStorageImpl", "SdkApi", "SdkSession"]),
+        tests("DataLibraryTests", "library", ["DataLibraryImpl", "DataLibraryApi", "CoreStorageApi", "CoreStorageImpl", "SdkApi", "SdkSession"]),
         tests("CorePresenterTests", "presenter", ["CorePresenter", "CoreNavigation", runtime, headless, navigation]),
         tests("FeatureStartTests", "start", ["CoreUILogic", "FeatureStartImpl", "FeatureAccountsApi", "FeatureServerAddApi", "FeatureHomeApi", "FeatureStartApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", "CoreStorageApi", runtime, headless, navigation]),
         tests("FeatureAccountsTests", "accounts", ["CoreUILogic", "FeatureAccountsImpl", "FeatureHomeApi", "FeatureServerAddApi", "FeatureAccountsApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "CoreStorageApi", "SdkSession", runtime, headless, navigation]),
