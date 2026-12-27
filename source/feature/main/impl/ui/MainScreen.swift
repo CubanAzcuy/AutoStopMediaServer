@@ -1,49 +1,114 @@
 import CorePresenter
 import CoreUI
+import CoreUILogic
 import FeatureMainApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// A stand-in until the bar is drawn: the screens in `content`, and under them the tabs, the account and its menu as plain buttons. It has its
-/// own background, in the signed-in server's colours, as the add-server screen has: keep that when the shell is drawn.
+/// The avatar's size at the top of the shell.
+private let avatarSize: CGFloat = 36
+
+/// Presentational only: the screens in `content`, with the one bar over them (the tabs, the account) and the account's sheets. Its own
+/// background, in the signed-in server's colours.
+///
+/// In the phone style the bar is at the bottom and the avatar at the top right; in the TV style the glass tray is at the top with the avatar
+/// at its end. The screens fill the window and keep their content clear of the bars themselves, so it scrolls behind the glass.
 @Composable
 public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping () -> Void) {
     BackdropBackground(palette: screen.state.serverKind == .plex ? .plex : .purple) { hazeState in
         CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
-            ShellStandIn(screen: screen, hazeState: hazeState, content: content)
+            Shell(screen: screen, hazeState: hazeState, content: content)
         }
     }
 }
 
 @Composable
-private func ShellStandIn(screen: Screen<MainState, MainEvent>, hazeState: HazeState, content: @escaping () -> Void) {
+private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, content: @escaping () -> Void) {
     let state = screen.state
-    let style = LocalAppTypography.current.titleMedium.copy(color: onBackgroundColor())
-    Column(Modifier.empty.fillMaxSize().safeDrawingPadding(), spacing: 8) {
-        Box(Modifier.empty.fillMaxWidth().weight(1)) { content() }
-        if let confirm = state.leaveConfirm {
-            BasicText(confirm.title, style: style)
-            HourGlassButton("Leave", hazeState: hazeState, onClick: { screen.eventSink(.leaveAnswered(leave: true)) })
-            HourGlassButton("Keep watching", hazeState: hazeState, onClick: { screen.eventSink(.leaveAnswered(leave: false)) })
+    let phone = LocalLayoutStyle.current == .phone
+    let remote = LocalInputStyle.current == .remote
+    let tray = remember { FocusRequester() }
+    let trayHasFocus = remember { mutableStateOf(false) }
+    let tabs = state.tabs.enumerated().map { index, tab in
+        TabItem(key: index, label: tab.label, icon: iconOf(tab), selected: tab == state.selected)
+    }
+    let onTab = { (item: TabItem) in
+        if item.key < state.tabs.count { screen.eventSink(.tabSelected(state.tabs[item.key])) }
+    }
+
+    // Back from the content goes up to the tray first (with a remote); from the tray, or where there is none, to the accounts. Composed before
+    // the content, so a screen's own BackHandler wins.
+    BackHandler {
+        if remote && !phone && !state.homeOnly && !trayHasFocus.value { _ = tray.requestFocus() } else { screen.eventSink(.left) }
+    }
+
+    Box(Modifier.empty.fillMaxSize()) {
+        Box(Modifier.empty.fillMaxSize()
+            .glassSource(hazeState, zIndex: 1)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
+            content()
         }
-        if let rows = state.accountMenu {
-            for row in rows {
-                key(row.label) {
-                    HourGlassButton(row.label, hazeState: hazeState,
-                                    onClick: { screen.eventSink(row == .switchAccount ? .switchAccountClicked : .signOutClicked) })
-                }
-            }
-        }
-        Row(Modifier.empty.fillMaxWidth(), spacing: 8) {
-            for tab in state.tabs {
-                key(tab) {
-                    HourGlassButton(tab.label, hazeState: hazeState, onClick: { screen.eventSink(.tabSelected(tab)) })
-                }
-            }
+        if phone {
             if let account = state.account {
-                HourGlassButton(account.name, hazeState: hazeState,
-                                onClick: { screen.eventSink(state.accountMenu == nil ? .accountClicked : .menuDismissed) })
+                Box(Modifier.empty.align(.topEnd).windowInsetsPadding(.statusBars).padding(top: 8, end: screenSidePadding())) {
+                    AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
+                }
             }
+            if !state.homeOnly {
+                GlassTabBar(tabs, hazeState: hazeState, onClick: onTab, modifier: Modifier.empty.align(.bottomCenter))
+            }
+        } else {
+            // With only Home the tray has no tabs, so the avatar stands alone where the tray's end is.
+            if state.homeOnly {
+                if let account = state.account {
+                    Box(Modifier.empty.align(.topEnd).windowInsetsPadding(.statusBars).padding(top: 18, end: screenSidePadding())) {
+                        AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
+                    }
+                }
+            } else {
+                TabBar(tabs, hazeState: hazeState, onClick: onTab,
+                       modifier: Modifier.empty.focusRequester(tray).onFocusChanged { trayHasFocus.value = $0.hasFocus }.focusGroup(),
+                       requestInitialFocus: remote, end: {
+                    if let account = state.account {
+                        AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
+                    }
+                })
+            }
+        }
+        if state.signingOut {
+            SigningOut(hazeState: hazeState)
+        }
+    }
+
+    if let rows = state.accountMenu, let account = state.account {
+        AccountSheet(account, rows: rows, onPick: { row in
+            screen.eventSink(row == .switchAccount ? .switchAccountClicked : .signOutClicked)
+        }, onDismiss: { screen.eventSink(.menuDismissed) })
+    }
+    if let confirm = state.leaveConfirm {
+        LeaveSheet(confirm, onAnswer: { leave in screen.eventSink(.leaveAnswered(leave: leave)) })
+    }
+}
+
+private func iconOf(_ tab: MainTab) -> CircleIcon {
+    switch tab {
+    case .home: .home
+    case .movies: .movies
+    case .shows: .shows
+    }
+}
+
+@Composable
+private func AccountAvatar(_ account: MainAccount, onClick: @escaping () -> Void) {
+    Avatar(userId: account.id, name: account.name, imageUrl: account.pictureUrl, size: avatarSize, onClick: onClick)
+}
+
+@Composable
+private func SigningOut(hazeState: HazeState) {
+    let colors = LocalGlassColors.current
+    Box(Modifier.empty.fillMaxSize(), contentAlignment: .center) {
+        HourGlassCard(hazeState: hazeState, contentPadding: 16, tint: colors.shade(0.55)) {
+            BasicText("Signing out…", style: LocalAppTypography.current.titleMedium.copy(color: colors.onGlass))
         }
     }
 }

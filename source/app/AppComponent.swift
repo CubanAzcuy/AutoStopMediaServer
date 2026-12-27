@@ -93,5 +93,6 @@ public final class AppComponent: Instantiable {
         self.mainPresenter = mainPresenter
         self.homePresenter = homePresenter
         self.libraryPresenter = libraryPresenter
+        installSignedPictures(serverAuth)
     }
 }

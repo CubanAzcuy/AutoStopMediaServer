@@ -48,6 +48,7 @@ let di = Target.Dependency.product(name: "SafeDI", package: "SafeDI")       // i
 let navigation = Target.Dependency.product(name: "SwiftMultiplatformNavigation", package: "swift-multiplatform-navigation")
 let navigationUI = Target.Dependency.product(name: "SwiftMultiplatformNavigationUI", package: "swift-multiplatform-navigation")
 let images = Target.Dependency.product(name: "TileUI", package: "tile")
+let imageLoading = Target.Dependency.product(name: "TileCore", package: "tile")
 
 let package = Package(
     name: "HourGlass",
@@ -78,7 +79,7 @@ let package = Package(
       + feature("Library", "source/feature/library", impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureMainApi"])
       + feature("Main", "source/feature/main",
                 api: ["CoreUILogic", "CorePresenter", "SdkApi", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", runtime],
-                impl: ["SdkSession", "DataLibraryApi", "FeatureAccountsApi", "FeatureHomeApi", "FeatureLibraryApi"]
+                impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", "FeatureHomeApi", "FeatureLibraryApi"]
                     + (isTestingLogic ? [] : [navigationUI])) + [
         // swift-multiplatform module: new ones come above this line
         module("SharedApp", "source/app", ["CoreNavigation", "CorePresenter", "CoreUI", "CoreUILogic", "SdkApi", "SdkPlex", "SdkJellyfin", "SdkSession",
@@ -86,7 +87,7 @@ let package = Package(
                                              "FeatureStartApi", "FeatureStartImpl", "FeatureAccountsApi", "FeatureAccountsImpl",
                                              "FeatureServerAddApi", "FeatureServerAddImpl", "FeatureHomeApi", "FeatureHomeImpl",
                                              "FeatureLibraryApi", "FeatureLibraryImpl", "FeatureMainApi", "FeatureMainImpl",
-                                             ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI]),
+                                             ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI, images, imageLoading]),
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
         tests("CoreUILogicTests", "ui", ["CoreUILogic"]),

@@ -8,5 +8,5 @@ import SwiftMultiplatformRuntime
 @Composable
 public func LibraryRoute(_ presenters: Instantiator<LibraryPresenter>, type: LibraryType, navigator: any Navigator) {
     let screen = rememberPresenter { presenters.instantiate(type) }.present(navigator: navigator)
-    LibraryScreen(screen: screen)
+    LibraryScreen(screen: screen, type: type)
 }
