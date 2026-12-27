@@ -1,0 +1,48 @@
+/// What kind of thing the app runs on. Screens ask this, never the platform's name.
+public enum DeviceKind: Equatable, Sendable { case tv, phone, desk }
+
+/// What moves the app just now.
+public enum InputStyle: Equatable, Sendable { case remote, touch, pointer }
+
+/// What the last pointer event came from.
+public enum PointerKind: Equatable, Sendable { case finger, mouse }
+
+/// The window's width class: compact under 600, medium 600 to 839, expanded from 840.
+public enum WindowClass: Equatable, Sendable {
+    case compact, medium, expanded
+
+    public static let mediumLowerBound: Double = 600
+    public static let expandedLowerBound: Double = 840
+
+    public init(width: Double) {
+        self = width < Self.mediumLowerBound ? .compact : width < Self.expandedLowerBound ? .medium : .expanded
+    }
+}
+
+/// How a sheet shows: a panel at the side of a TV, from the bottom of a narrow window, in the middle otherwise.
+public enum SheetPlacement: Equatable, Sendable { case side, bottom, center }
+
+/// A television is moved by its remote. Elsewhere it is what was used last, and before that a finger on a phone and a mouse on a desk.
+public func inputStyle(device: DeviceKind, lastPointer: PointerKind?) -> InputStyle {
+    if device == .tv { return .remote }
+    switch lastPointer {
+    case .finger: return .touch
+    case .mouse: return .pointer
+    case nil: return device == .desk ? .pointer : .touch
+    }
+}
+
+/// The room left at each side of a screen: 48 on TV, 16 in a compact window, 24 to 32 otherwise.
+public func sidePadding(device: DeviceKind, window: WindowClass) -> Double {
+    if device == .tv { return 48 }
+    switch window {
+    case .compact: return 16
+    case .medium: return 24
+    case .expanded: return 32
+    }
+}
+
+public func sheetPlacement(device: DeviceKind, window: WindowClass) -> SheetPlacement {
+    if device == .tv { return .side }
+    return window == .compact ? .bottom : .center
+}

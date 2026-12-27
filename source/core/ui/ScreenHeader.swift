@@ -1,0 +1,21 @@
+import SwiftMultiplatform
+import SwiftMultiplatformRuntime
+
+/// A screen title with an optional smaller `hint` under it, at the top left. `top`: the space above it (less for a screen that needs the
+/// height).
+@Composable
+public func ScreenHeader(_ title: String, modifier: Modifier = .empty, hint: String? = nil, top: CGFloat? = nil) {
+    // On the background itself, not on glass: black on a light picture, white on a dark one.
+    let color = onBackgroundColor()
+    let typography = LocalAppTypography.current
+    let television = LocalDeviceKind.current == .tv
+    let side = screenSidePadding()
+    let above: CGFloat = top ?? (television ? 72 : LocalWindowClass.current == .compact ? 16 : 24)
+    // TV: as far in again as the safe margin, as in the Kotlin app.
+    Column(modifier.padding(start: television ? 96 : side, top: above, end: side), spacing: 4) {
+        BasicText(title, style: typography.headlineMedium.copy(color: color))
+        if let hint {
+            BasicText(hint, style: typography.bodyMedium.copy(color: color.copy(alpha: 0.75)))
+        }
+    }
+}
