@@ -69,8 +69,11 @@ public func ColorFieldBackground(_ colors: PictureColors, modifier: Modifier = .
 public func BackdropBackground(palette: GeometricPalette = .purple, modifier: Modifier = .empty, content: @escaping (HazeState) -> Void) {
     let backdrop = LocalBackdrop.current
     if let backdrop {
-        let focused = backdrop.focused.value
-        LaunchedEffect(focused?.id ?? "", focused?.imageUrl ?? "") { _ in await backdrop.watch(focused) }
+        // The focus is read by the flow only, so a move of it recomposes nothing; a newer title cancels the work on an older one.
+        LaunchedEffect(ObjectIdentifier(backdrop)) { _ in
+            let focused: SnapshotFlow<FocusedItem?> = snapshotFlow { backdrop.focused.value }
+            await focused.collectLatest { item in await backdrop.watch(item) }
+        }
     }
     FocusableSceneBackground(palette: palette, colors: backdrop?.colors.value, modifier: modifier, content: content)
 }

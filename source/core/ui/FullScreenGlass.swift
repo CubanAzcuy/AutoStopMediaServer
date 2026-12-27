@@ -14,9 +14,14 @@ public func FullScreenGlass(_ hazeState: HazeState, blurRadius: CGFloat, tint: C
         if liveGlassSupported {
             content(layerState)
         } else {
-            // Without live blur, the picture glass in `content` sees is the blurred one. It is small, so blurring here is quick.
+            // Without live blur, the picture glass in `content` sees is the blurred one. It is made from the small copy glass keeps, so
+            // blurring here is quick.
             let blurred = remember(background.map { ObjectIdentifier($0).hashValue } ?? 0, blurRadius) {
-                background?.image.blurred(radius: Double(blurRadius) / 4)
+                background.flatMap { picture in
+                    let radius = Double(blurRadius) / 4 * Double(picture.pixels.width) / Double(picture.image.width)
+                    let key = Int(radius.rounded())
+                    return picture.cachedBlur(key) ?? picture.keep(picture.pixels.blurred(radius: radius), radius: key)
+                }
             }
             ProvideGlassBackground(blurred ?? background?.image) { content(layerState) }
         }

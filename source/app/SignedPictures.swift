@@ -1,4 +1,5 @@
 import SdkSession
+import SwiftMultiplatformHttp
 import TileCore
 import TileUI
 
@@ -16,11 +17,13 @@ struct SignedPictureClient: NetworkClient {
 }
 
 /// Makes every picture the app shows go through `SignedPictureClient`. Call it before the first one.
-func installSignedPictures(_ serverAuth: ServerAuth) {
+/// `http` is the app's client, which pictures share where the platform's folder says so; the memory for decoded pictures is by the
+/// device there too.
+func installSignedPictures(_ serverAuth: ServerAuth, http: any HttpClient) {
     SingletonImageLoader.setSafe {
-        ImageLoaderBuilder()
-            .addFetcher(HTTPFetcherFactory(client: SignedPictureClient(network: PlatformNetworkClient(), serverAuth: serverAuth)))
-            .platformDefaults()
-            .build()
+        let builder = ImageLoaderBuilder()
+            .addFetcher(HTTPFetcherFactory(client: SignedPictureClient(network: platformPictureNetwork(http), serverAuth: serverAuth)))
+        if let bytes = platformPictureMemoryBytes() { builder.memoryCache(RealMemoryCache(maxSize: bytes)) }
+        return builder.platformDefaults().build()
     }
 }

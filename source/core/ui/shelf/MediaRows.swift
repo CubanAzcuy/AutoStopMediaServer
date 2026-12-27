@@ -77,7 +77,7 @@ private func SpotlightCard(_ item: ShelfCard, size: CardSize, spot: ShelfSpot, i
     // Where glass can't blur live (Android 12 and older, Linux) it blurs a copy of a picture: give it this card's own (small: it is only
     // blurred) and where it is drawn, or the panel would show the screen's background.
     let cardFrame = rememberGlassFrame()
-    let cardPicture = rememberRemoteBitmap(liveGlassSupported ? nil : item.backdropUrl ?? item.wideUrl, width: 480, height: 270)
+    let cardPicture = rememberRemoteBitmap(liveGlassSupported ? nil : item.backdropUrl ?? item.wideUrl, width: 480, height: 270, forGlass: true)
     let colors = LocalGlassColors.current
     let typography = LocalAppTypography.current
     let compact = LocalLayoutStyle.current == .phone
@@ -175,6 +175,8 @@ private func WrappedCards(_ title: String, _ items: [ShelfCard], onClick: @escap
     let size = posterCardSize(device: LocalDeviceKind.current, window: LocalWindowClass.current)
     let side = screenSidePadding()
     let spot = rememberShelfSpot()
+    // Once for the shelf, not in every card.
+    let ink = rememberOnBackgroundColor()
     let shown = remember(items) { items.oncePerTitle() }
     // The card to go back to, read once, as the shelf comes on screen.
     let returnId = remember { spot.openedId }
@@ -191,7 +193,7 @@ private func WrappedCards(_ title: String, _ items: [ShelfCard], onClick: @escap
                 verticalArrangement: .spacedBy(16)) {
             for (index, item) in shown.enumerated() {
                 key(item.id) {
-                    ShelfItem(item, kind: .poster, size: size, spot: spot, index: index, isReturn: item.id == returnId,
+                    ShelfItem(item, kind: .poster, size: size, ink: ink, spot: spot, index: index, isReturn: item.id == returnId,
                               changesBackdrop: changesBackdrop, onClick: {
                                   spot.openedId = item.id
                                   onClick(item)
@@ -216,6 +218,8 @@ private func CardRow(_ title: String, _ items: [ShelfCard], kind: ShelfKind, onC
     let shown = remember(items, loops) { loops ? items : items.oncePerTitle() }
     let ids = remember(items, loops) { shown.map(\.id) }
     let spot = rememberShelfSpot()
+    // Once for the row, not in every card.
+    let ink = rememberOnBackgroundColor()
     // A looping row starts in the middle of a long range, on a multiple of the list. A new length moves every card's index there, so it
     // starts again, on the card focus was on.
     let listState = rememberShelfState(loops ? items.count : 0, loops ? items.count * (loopRounds / 2) + max(ids.firstIndex(of: spot.focusedId ?? "") ?? 0, 0) : 0)
@@ -230,7 +234,7 @@ private func CardRow(_ title: String, _ items: [ShelfCard], kind: ShelfKind, onC
                 if loops {
                     list.items(count: shown.count * loopRounds, contentType: { _ in "card" }) { virtualIndex in
                         let item = shown[virtualIndex % shown.count]
-                        ShelfItem(item, kind: kind, size: size, spot: spot, index: virtualIndex % shown.count,
+                        ShelfItem(item, kind: kind, size: size, ink: ink, spot: spot, index: virtualIndex % shown.count,
                                   isReturn: virtualIndex == returnCard, changesBackdrop: changesBackdrop, onClick: {
                                       spot.openedId = item.id
                                       onClick(item)
@@ -238,7 +242,7 @@ private func CardRow(_ title: String, _ items: [ShelfCard], kind: ShelfKind, onC
                     }
                 } else {
                     list.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "card" }) { index, item in
-                        ShelfItem(item, kind: kind, size: size, spot: spot, index: index, isReturn: index == returnCard,
+                        ShelfItem(item, kind: kind, size: size, ink: ink, spot: spot, index: index, isReturn: index == returnCard,
                                   changesBackdrop: changesBackdrop, onClick: {
                                       spot.openedId = item.id
                                       onClick(item)
@@ -257,13 +261,12 @@ private func rememberShelfState(_ loopedCount: Int, _ startIndex: Int) -> LazyLi
 
 /// One card of a shelf, with its caption under it where there is no remote.
 @Composable
-private func ShelfItem(_ item: ShelfCard, kind: ShelfKind, size: CardSize, spot: ShelfSpot, index: Int, isReturn: Bool,
+private func ShelfItem(_ item: ShelfCard, kind: ShelfKind, size: CardSize, ink: MutableState<Color>, spot: ShelfSpot, index: Int, isReturn: Bool,
                        changesBackdrop: Bool, onClick: @escaping () -> Void) {
     let source = remember { MutableInteractionSource() }
     let spare = remember { FocusRequester() }
     let lit = isLit(source)
     let television = LocalDeviceKind.current == .tv
-    let ink = rememberOnBackgroundColor()
     // In the TV style a focused poster widens to 16:9 at the row's height, its title on glass, as a small spotlight.
     let widens = LocalLayoutStyle.current == .tv && kind == .poster
     let expanded = widens && lit
@@ -272,7 +275,7 @@ private func ShelfItem(_ item: ShelfCard, kind: ShelfKind, size: CardSize, spot:
     // Its own glass, like a spotlight card's: it blurs this card's picture.
     let cardHaze = remember { HazeState() }
     let cardFrame = rememberGlassFrame()
-    let cardPicture = rememberRemoteBitmap(expanded && !liveGlassSupported ? item.widePicture : nil, width: 320, height: 180)
+    let cardPicture = rememberRemoteBitmap(expanded && !liveGlassSupported ? item.widePicture : nil, width: 320, height: 180, forGlass: true)
     if changesBackdrop {
         FollowsInBackdrop(id: item.id, imageUrl: item.posterUrl ?? item.widePicture, source: source)
     }

@@ -30,6 +30,7 @@ private let showsGallery = false
 @Composable
 public func App(_ component: AppComponent, startingAt first: AnyNavKey = AnyNavKey(Start())) {
     HourGlassTheme {
+        TrimsPicturesWhenShort()
         if showsGallery {
             Gallery()
         } else {

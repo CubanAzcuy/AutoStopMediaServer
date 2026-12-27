@@ -94,10 +94,10 @@ public struct LibraryPresenter: Presenter, Instantiable {
         guard !Task.isCancelled else { return }
         switch answer {
         case .content(let items):
-            var seen = Set<String>()
-            let once = items.filter { seen.insert($0.id).inserted }
-            let sortNames = once.map(\.sortName)
-            collection.value = .loaded(cards: once.map(shelfCardOf), sortNames: sortNames, letters: letterIndexOf(sortNames),
+            // A whole library's cards: not on the main thread.
+            let made = await Task.detached { LibraryCards(items) }.value
+            guard !Task.isCancelled else { return }
+            collection.value = .loaded(cards: made.cards, sortNames: made.sortNames, letters: made.letters,
                                        number: loadNumber(collection.value) + 1)
             playedAtLoad.value = played
         // A failure never replaces a list already on screen.
@@ -117,6 +117,21 @@ public struct LibraryPresenter: Presenter, Instantiable {
         if find.allSatisfy(\.isWhitespace) { return Shown(cards: cards, sortNames: sortNames, letters: letters) }
         let matches = titlesMatching(find, titles: cards.map(\.title), sortNames: sortNames)
         return Shown(cards: matches.map { cards[$0] }, sortNames: matches.map { sortNames[$0] }, letters: [:])
+    }
+}
+
+/// A loaded list, ready to show: each title once.
+private struct LibraryCards: Sendable {
+    let cards: [ShelfCard]
+    let sortNames: [String]
+    let letters: LetterIndex
+
+    init(_ items: [MediaItem]) {
+        var seen = Set<String>()
+        let once = items.filter { seen.insert($0.id).inserted }
+        sortNames = once.map(\.sortName)
+        cards = once.map(shelfCardOf)
+        letters = letterIndexOf(sortNames)
     }
 }
 

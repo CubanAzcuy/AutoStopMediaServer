@@ -13,6 +13,12 @@ import SwiftMultiplatformRuntime
 /// How long typing has to pause before it searches.
 private let typingPause: Duration = .milliseconds(400)
 
+/// The cards last made and the titles they show. Used on the main thread.
+private final class MadeResults {
+    var items: [MediaItem] = []
+    var cards: [ShelfCard] = []
+}
+
 /// Searches the server as the user types (after a short pause), or when they press search. What they say (or ask) is a description, not a
 /// title: the `LanguageModel` (Gemini) names its likeliest titles first, and the server is searched for each. Without a model to ask (no key in
 /// this build), the words are searched as they are.
@@ -45,6 +51,8 @@ public struct SearchPresenter: Presenter, Instantiable {
         let notice = remember(session) { mutableStateOf(String?.none) }
         // The player's been asked for and the tab hasn't been back since: another OK doesn't open a second one.
         let playerAsked = remember { mutableStateOf(false) }
+        // The result cards as last made: a letter typed doesn't make them again.
+        let made = remember(session) { MadeResults() }
         StartedEffect(0) { playerAsked.value = false }
 
         StartedEffect(1) {
@@ -124,7 +132,7 @@ public struct SearchPresenter: Presenter, Instantiable {
         }
 
         return Screen(SearchState(query: words.value, working: workingText(phase.value), error: errorText(phase.value),
-                                  results: resultsOf(phase.value), modelNote: modelNote(modelStatus.value), notice: notice.value,
+                                  results: resultsOf(phase.value, made: made), modelNote: modelNote(modelStatus.value), notice: notice.value,
                                   timeUp: watchTime.timeUp?.timeUpMessage, askModel: askLabel(words.value, phase: phase.value)),
                       eventSink)
     }
@@ -133,15 +141,19 @@ public struct SearchPresenter: Presenter, Instantiable {
         if case .failed(let message, _, _) = phase { message } else { nil }
     }
 
-    private func resultsOf(_ phase: SearchPhase) -> SearchResults? {
+    private func resultsOf(_ phase: SearchPhase, made: MadeResults) -> SearchResults? {
         guard case .found(let words, let heard, let guesses, let items, _) = phase else { return nil }
-        var seen = Set<String>()
+        if made.items != items {
+            var seen = Set<String>()
+            made.items = items
+            made.cards = items.filter { seen.insert($0.id).inserted }.map(shelfCardOf)
+        }
         return SearchResults(
             heading: words.map { "Results for \($0)" } ?? "Best matches",
             heard: heard.map { "You asked: “\($0)”" },
             guesses: guesses.isEmpty ? nil : "Looked for: " + guesses.map(\.description).joined(separator: " · "),
             nothingFound: "Nothing found for \(heard ?? words ?? "")",
-            cards: items.filter { seen.insert($0.id).inserted }.map(shelfCardOf))
+            cards: made.cards)
     }
 
     /// What the working view says: thinking about what was asked, or searching for a title.
