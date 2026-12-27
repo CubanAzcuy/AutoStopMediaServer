@@ -30,6 +30,23 @@ private struct PeekOnFocus: BringIntoViewSpec {
     func calculateScrollDistance(offset: CGFloat, size: CGFloat, containerSize: CGFloat) -> CGFloat { offset - lead }
 }
 
+/// A TV's own rule: what takes focus moves to 30% from the leading edge, or ends at the far edge where it is too big for that.
+private struct Pivot: BringIntoViewSpec {
+    func calculateScrollDistance(offset: CGFloat, size: CGFloat, containerSize: CGFloat) -> CGFloat {
+        var target = containerSize * 0.3
+        if size <= containerSize && containerSize - target < size { target = containerSize - size }
+        return offset - target
+    }
+}
+
+/// The rule for a page that scrolls up and down (a grid, Home's rows). A TV already has its own; a window in the TV layout walked with
+/// arrow keys would stop the focused row against its edge, so it gets the TV's.
+@Composable
+public func pageBringIntoView() -> any BringIntoViewSpec {
+    let window = LocalLayoutStyle.current == .tv && LocalDeviceKind.current != .tv
+    return window ? Pivot() : LocalBringIntoViewSpec.current
+}
+
 /// The focused card stops in the middle of the row.
 public var centerOnFocus: any BringIntoViewSpec { CenterOnFocus() }
 

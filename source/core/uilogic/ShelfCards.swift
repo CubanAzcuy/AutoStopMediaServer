@@ -34,7 +34,9 @@ public struct ShelfCard: Hashable, Sendable, Identifiable {
     public var backdropUrl: String?
     /// An episode's still: a grid draws it across the middle of its show's faded poster (`posterUrl`).
     public var stillUrl: String?
-    /// A spotlight card's facts as one line: "1992 · R · 2h 10m".
+    /// A spotlight card's badges: age rating, resolution, HDR. A focused poster shows them in its corner.
+    public var badges: [MediaBadge]
+    /// What a spotlight card says beside the badges: "1992 · 2h 10m · Western".
     public var facts: String?
     public var overview: String?
     /// "22 min", on a pill in the corner of a grid's poster.
@@ -49,7 +51,7 @@ public struct ShelfCard: Hashable, Sendable, Identifiable {
     public init(id: String, title: String, subtitle: String? = nil, posterUrl: String? = nil, wideUrl: String? = nil,
                 backdropUrl: String? = nil, stillUrl: String? = nil, facts: String? = nil, overview: String? = nil, length: String? = nil,
                 progress: Double? = nil, watched: Bool = false, available: Bool = true,
-                spine: SpineLook = SpineLook()) {
+                spine: SpineLook = SpineLook(), badges: [MediaBadge] = []) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
@@ -57,6 +59,7 @@ public struct ShelfCard: Hashable, Sendable, Identifiable {
         self.wideUrl = wideUrl
         self.backdropUrl = backdropUrl
         self.stillUrl = stillUrl
+        self.badges = badges
         self.facts = facts
         self.overview = overview
         self.length = length

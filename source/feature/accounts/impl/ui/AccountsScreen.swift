@@ -145,7 +145,7 @@ private func UserPicture(userId: String, name: String, imageUrl: String?, size: 
     Box(Modifier.empty.size(size).clip(.circle).background(avatarColorFor(userId)), contentAlignment: .center) {
         BasicText(String(name.prefix(1)).uppercased(), style: LocalAppTypography.current.labelLarge.copy(color: Color(0xFFFFFFFF)))
         if let imageUrl {
-            RemoteImage(imageUrl, contentDescription: nil, modifier: Modifier.empty.fillMaxSize())
+            RemoteImage(imageUrl, contentDescription: nil, modifier: Modifier.empty.fillMaxSize(), fill: nil)
         }
     }
 }

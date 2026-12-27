@@ -4,7 +4,10 @@ import SwiftMultiplatformRuntime
 
 // What the cards of the shelves and grids share: the picture that takes focus and clicks, and what is drawn on it.
 
-let posterShape = Shape.rounded(10)
+let posterShape = Shape.rounded(8)
+
+/// A grid's poster is rounder than a shelf's.
+let gridPosterShape = Shape.rounded(10)
 
 /// How faint a card that can't play now is (it still opens, to say why).
 private let unavailableAlpha: CGFloat = 0.3
@@ -15,7 +18,7 @@ func FollowsInBackdrop(id: String, imageUrl: String?, source: MutableInteraction
     _ = Modifier.empty.showsInBackdrop(id: id, imageUrl: imageUrl, source: source)
 }
 
-/// A picture in `shape` that is a button: it grows a little and gets a white edge on focus and hover, and shows a press.
+/// A picture in `shape` that is a button: it grows a little and gets a solid white edge on focus and hover (none at rest), and shows a press.
 @Composable
 func CardSurface(source: MutableInteractionSource, modifier: Modifier, shape: Shape, label: String, onClick: @escaping () -> Void,
                  liftedScale: Float = 1.05, available: Bool = true, content: @escaping () -> Void) {
@@ -29,7 +32,7 @@ func CardSurface(source: MutableInteractionSource, modifier: Modifier, shape: Sh
         }
         .clip(shape)
         .clickable(interactionSource: source, indication: pressIndication(), onClickLabel: label, role: .button, onClick: onClick)
-        .border(lit ? 3 : 1, Color(1, 1, 1, lit ? 0.9 : 0.14), shape: shape)) {
+        .border(3, Color(1, 1, 1, lit ? 1 : 0), shape: shape)) {
         content()
     }
 }
@@ -60,11 +63,12 @@ func WatchedMark() {
 }
 
 /// The title in the buttons font, the subtitle in the metadata font.
+/// `shown` false: it keeps its room and is not seen.
 @Composable
-func Caption(_ title: String, _ subtitle: String?, ink: MutableState<Color>) {
+func Caption(_ title: String, _ subtitle: String?, ink: MutableState<Color>, shown: Bool = true) {
     let typography = LocalAppTypography.current
-    OnBackgroundText(title, ink: ink, style: typography.labelLarge, maxLines: 1)
+    OnBackgroundText(title, ink: ink, style: typography.labelLarge, alpha: shown ? 1 : 0, maxLines: 1)
     if let subtitle {
-        OnBackgroundText(subtitle, ink: ink, style: typography.bodySmall, alpha: 0.75, maxLines: 1)
+        OnBackgroundText(subtitle, ink: ink, style: typography.bodySmall, alpha: shown ? 0.75 : 0, maxLines: 1)
     }
 }

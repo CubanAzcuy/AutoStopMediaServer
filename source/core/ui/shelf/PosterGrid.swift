@@ -32,6 +32,7 @@ public func PosterGrid(_ items: [ShelfCard], onClick: @escaping (ShelfCard) -> V
     let returnId = rememberReturnTile(gridState, spot, ids: ids, focusFirst: focusFirst ?? (device == .tv), headers: header == nil ? 0 : 1)
     // Once for the grid, not in every card.
     let ink = rememberOnBackgroundColor()
+    CompositionLocalProvider(LocalBringIntoViewSpec.provides(pageBringIntoView())) {
     LazyVerticalGrid(columns: .fixed(columns), modifier.fillMaxSize().shelfFocus(spot), state: gridState, contentPadding: padding,
                      verticalArrangement: .spacedBy(gap), horizontalArrangement: .spacedBy(gap)) { grid in
         if let header {
@@ -43,6 +44,7 @@ public func PosterGrid(_ items: [ShelfCard], onClick: @escaping (ShelfCard) -> V
                 onClick(item)
             })
         }
+    }
     }
 }
 
@@ -87,7 +89,7 @@ private func PosterCard(_ item: ShelfCard, ink: MutableState<Color>, spot: Shelf
         CardSurface(source: source,
                     modifier: Modifier.empty.fillMaxWidth().aspectRatio(2.0 / 3.0)
                         .cardFocus(spot, id: item.id, index: index, requester: isReturn ? spot.requester : spare),
-                    shape: posterShape, label: item.title, onClick: onClick, liftedScale: 1.06, available: item.available) {
+                    shape: gridPosterShape, label: item.title, onClick: onClick, liftedScale: 1.06, available: item.available) {
             CardPicture(item)
             if let length = item.length { LengthBadge(length) }
             if let progress = item.shownProgress { ProgressStrip(progress) }
@@ -105,12 +107,14 @@ private func PosterCard(_ item: ShelfCard, ink: MutableState<Color>, spot: Shelf
 @Composable
 private func CardPicture(_ item: ShelfCard) {
     if let still = item.stillUrl {
-        RemoteImage(item.posterUrl, contentDescription: nil, modifier: Modifier.empty.fillMaxSize().alpha(showPosterAlpha))
+        // Black behind it all, which frames the faded poster.
+        Box(Modifier.empty.fillMaxSize().background(Color(0, 0, 0))) {}
+        RemoteImage(item.posterUrl, contentDescription: nil, modifier: Modifier.empty.fillMaxSize().alpha(showPosterAlpha), fill: nil)
         Box(Modifier.empty.fillMaxSize(), contentAlignment: .center) {
             RemoteImage(still, contentDescription: item.title, modifier: Modifier.empty.fillMaxWidth().aspectRatio(16.0 / 9.0))
         }
     } else {
-        RemoteImage(item.posterUrl, contentDescription: item.title, modifier: Modifier.empty.fillMaxSize())
+        RemoteImage(item.posterUrl, contentDescription: item.title, modifier: Modifier.empty.fillMaxSize().background(Color(0, 0, 0)))
     }
 }
 

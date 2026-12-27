@@ -21,17 +21,6 @@ extension MediaItem {
         return number.isEmpty ? nil : number
     }
 
-    /// The facts as one line: "1992 · R · 2h 10m · 4K · Dolby Vision 7 · Western".
-    var factsLine: String? {
-        let video = bestVideo
-        let genreNames = genres.prefix(2).joined(separator: ", ")
-        let line = [year.map(String.init), officialRating, runtime.flatMap(hoursAndMinutes), video.flatMap { resolutionLabel($0.resolution) },
-                    video.flatMap { $0.isHdr ? hdrLabel($0.range, profile: $0.dolbyVision?.profile) : nil },
-                    genreNames.isEmpty ? nil : genreNames]
-            .compactMap { $0 }.joined(separator: " · ")
-        return line.isEmpty ? nil : line
-    }
-
     /// How much of it has been watched, 0 to 1; nil: not started, or the length isn't known.
     var watchedPart: Double? {
         guard let position = userData.resumePosition, let runtime, position > .zero, runtime > .zero else { return nil }
@@ -39,19 +28,22 @@ extension MediaItem {
     }
 }
 
-/// `item` as a card on a shelf, or in the spotlight.
+/// `item` as a card on a shelf, or in the spotlight. Its pictures are asked for no larger than they are shown.
 public func shelfCardOf(_ item: MediaItem) -> ShelfCard {
-    ShelfCard(id: item.id, title: item.name, subtitle: item.type == .episode ? item.episodeNumbers : item.year.map(String.init),
-              posterUrl: item.artwork.tall, wideUrl: item.artwork.wide, backdropUrl: item.artwork.backdrop,
-              stillUrl: item.type == .episode ? item.artwork.thumb : nil, facts: item.factsLine, overview: item.overview,
-              progress: item.watchedPart, watched: item.userData.played, spine: spineLookOf(item))
+    let facts = factsBesideBadgesOf(item)
+    return ShelfCard(id: item.id, title: item.name, subtitle: item.type == .episode ? item.episodeNumbers : item.year.map(String.init),
+                     posterUrl: sizedPictureUrl(item.artwork.tall, .poster), wideUrl: sizedPictureUrl(item.artwork.wide, .wide),
+                     backdropUrl: sizedPictureUrl(item.artwork.backdrop, .backdrop),
+                     stillUrl: item.type == .episode ? sizedPictureUrl(item.artwork.thumb, .wide) : nil,
+                     facts: facts.isEmpty ? nil : facts, overview: item.overview ?? item.tagline, progress: item.watchedPart,
+                     watched: item.userData.played, spine: spineLookOf(item), badges: badgesOf(item))
 }
 
 /// `item`'s VHS spine.
 private func spineLookOf(_ item: MediaItem) -> SpineLook {
     let category = item.genres.prefix(2).joined(separator: "/")
-    return SpineLook(posterUrl: item.artwork.poster, logoUrl: item.artwork.logo, color: item.artwork.posterColor,
-                     category: category.isEmpty ? nil : category, badges: badgesOf(item))
+    return SpineLook(posterUrl: sizedPictureUrl(item.artwork.poster, .poster), logoUrl: sizedPictureUrl(item.artwork.logo, .logo),
+                     color: item.artwork.posterColor, category: category.isEmpty ? nil : category, badges: badgesOf(item))
 }
 
 /// `item` as a tile of the grid look's Home: its title, what's left of it, whether it can play now.
@@ -61,30 +53,4 @@ public func gridCardOf(_ item: MediaItem, available: Bool) -> ShelfCard {
     card.length = item.lengthLeft.flatMap(hoursAndMinutes)
     card.available = available
     return card
-}
-
-private func hoursAndMinutes(_ length: Duration) -> String? {
-    let minutes = length.components.seconds / 60
-    if minutes <= 0 { return nil }
-    return minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes)m"
-}
-
-private func resolutionLabel(_ resolution: Resolution) -> String? {
-    switch resolution {
-    case .uhd4K: "4K"
-    case .fhd1080p: "1080p"
-    case .hd720p: "720p"
-    case .sd: "SD"
-    case .unknown: nil
-    }
-}
-
-private func hdrLabel(_ range: DynamicRange, profile: Int?) -> String? {
-    switch range {
-    case .sdr: nil
-    case .hdr10: "HDR10"
-    case .hdr10Plus: "HDR10+"
-    case .hlg: "HLG"
-    case .dolbyVision: profile.map { "Dolby Vision \($0)" } ?? "Dolby Vision"
-    }
 }

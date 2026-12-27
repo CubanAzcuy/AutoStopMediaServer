@@ -44,9 +44,7 @@ public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
     if let notice = state.notice {
         NoticeSheet(title: "Can't play this now", message: notice, onOk: { screen.eventSink(.noticeClosed) })
     }
-    if let timeUp = state.timeUp {
-        NoticeSheet(title: "Time's up", message: timeUp, onOk: { screen.eventSink(.timeUpOk) })
-    }
+    TimeUpPopup(state.timeUp, onOk: { screen.eventSink(.timeUpOk) })
 }
 
 /// The loaded tab: the spotlight row, then a row per shelf. It scrolls behind the shell's bars.
@@ -54,6 +52,9 @@ public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
 private func HomeRows(spotlight: [ShelfCard], shelves: [HomeShelf], initialFocus: FocusRequester?, onInitialFocus: @escaping () -> Void,
                       onClick: @escaping (ShelfCard) -> Void) {
     let padding = gridPadding()
+    // In the TV style Continue watching is a row of posters like the others, the focused one widening; a phone keeps 16:9 cards.
+    let wideResume = LocalLayoutStyle.current == .phone
+    CompositionLocalProvider(LocalBringIntoViewSpec.provides(pageBringIntoView())) {
     LazyColumn(Modifier.empty.fillMaxSize(), contentPadding: EdgeInsets(left: 0, top: padding.top, right: 0, bottom: padding.bottom),
                verticalArrangement: .spacedBy(16)) { list in
         if !spotlight.isEmpty {
@@ -62,12 +63,13 @@ private func HomeRows(spotlight: [ShelfCard], shelves: [HomeShelf], initialFocus
             }
         }
         list.itemsIndexed(shelves, key: { _, shelf in shelf.title }, contentType: { _, _ in "shelf" }) { _, shelf in
-            if shelf.key == .continueWatching {
+            if shelf.key == .continueWatching && wideResume {
                 WideShelf(shelf.title, shelf.cards, onClick: onClick)
             } else {
                 PosterShelf(shelf.title, shelf.cards, onClick: onClick)
             }
         }
+    }
     }
 }
 
@@ -83,24 +85,6 @@ private func HomeFailure(reason: String, onRetry: @escaping () -> Void) {
     }
     LaunchedEffect(remote) { _ in
         if remote { _ = await retry.requestWhenReady() }
-    }
-}
-
-/// Something to read and accept, then OK. Back and a tap outside are OK too.
-@Composable
-private func NoticeSheet(title: String, message: String, onOk: @escaping () -> Void) {
-    let hazeState = LocalHazeState.current
-    HourGlassSheet(onDismiss: onOk, size: .medium) {
-        let ink = LocalGlassColors.current.onGlass
-        let typography = LocalAppTypography.current
-        let ok = remember { FocusRequester() }
-        let remote = LocalInputStyle.current == .remote
-        BasicText(title, style: typography.headlineSmall.copy(color: ink))
-        BasicText(message, style: typography.bodyMedium.copy(color: ink.copy(alpha: 0.85)))
-        HourGlassButton("OK", hazeState: hazeState, onClick: onOk, modifier: Modifier.empty.focusRequester(ok))
-        LaunchedEffect(remote) { _ in
-            if remote { _ = await ok.requestWhenReady() }
-        }
     }
 }
 

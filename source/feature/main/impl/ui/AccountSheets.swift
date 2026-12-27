@@ -13,6 +13,7 @@ func AccountSheet(_ account: MainAccount, rows: [AccountMenuRow], onPick: @escap
         let typography = LocalAppTypography.current
         let firstRow = remember { FocusRequester() }
         let remote = LocalInputStyle.current == .remote
+        let television = LocalDeviceKind.current == .tv
         Row(Modifier.empty.fillMaxWidth(), spacing: 14, verticalAlignment: .center) {
             Avatar(userId: account.id, name: account.name, imageUrl: account.pictureUrl, size: 48)
             Column(spacing: 2) {
@@ -23,12 +24,21 @@ func AccountSheet(_ account: MainAccount, rows: [AccountMenuRow], onPick: @escap
         Spacer(Modifier.empty.height(4))
         for (index, row) in rows.enumerated() {
             key(row.label) {
-                SheetRow(row.label, modifier: index == 0 ? Modifier.empty.focusRequester(firstRow) : .empty, onClick: { onPick(row) })
+                SheetRow(row.label, detail: detailOf(row, television: television),
+                         modifier: index == 0 ? Modifier.empty.focusRequester(firstRow) : .empty, onClick: { onPick(row) })
             }
         }
         LaunchedEffect(remote) { _ in
             if remote { _ = await firstRow.requestWhenReady() }
         }
+    }
+}
+
+/// A row's second line; nil: it has none.
+private func detailOf(_ row: AccountMenuRow, television: Bool) -> String? {
+    switch row {
+    case .switchAccount: "Every server and user saved on this \(television ? "TV" : "device")"
+    case .signOut: nil
     }
 }
 
@@ -52,9 +62,14 @@ func LeaveSheet(_ confirm: LeaveConfirm, onAnswer: @escaping (Bool) -> Void) {
 }
 
 @Composable
-private func SheetRow(_ label: String, modifier: Modifier, onClick: @escaping () -> Void) {
-    let style = LocalAppTypography.current.labelLarge
+private func SheetRow(_ label: String, detail: String? = nil, modifier: Modifier, onClick: @escaping () -> Void) {
+    let typography = LocalAppTypography.current
     HourGlassRow(onClick: onClick, modifier: modifier.fillMaxWidth()) { ink in
-        BasicText(label, style: style.copy(color: ink))
+        Column(spacing: 2) {
+            BasicText(label, style: typography.labelLarge.copy(color: ink))
+            if let detail {
+                BasicText(detail, style: typography.bodySmall.copy(color: ink.copy(alpha: 0.75)))
+            }
+        }
     }
 }

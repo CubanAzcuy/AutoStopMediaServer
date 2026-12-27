@@ -2,7 +2,12 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-private let spotlightShape = Shape.rounded(12)
+private let spotlightShape = Shape.rounded(8)
+private let spotlightPanelShape = Shape.rounded(4)
+private let focusedPanelShape = Shape.rounded(4)
+
+/// A shelf of fewer titles than this wraps onto lines; this many or more make a row.
+private let wrapBelow = 14
 
 /// How many times a looping row's cards come round. It starts in the middle, further from either end than anybody scrolls.
 private let loopRounds = 1000
@@ -27,6 +32,7 @@ private func SpotlightCards(_ items: [ShelfCard], onClick: @escaping (ShelfCard)
     let loops = items.count > 1
     let initialIndex = loops ? items.count * (loopRounds / 2) : 0
     let spot = rememberShelfSpot()
+    let gap: CGFloat = LocalDeviceKind.current == .tv ? 16 : LocalLayoutStyle.current == .phone ? 8 : 12
     let ids = remember(items) { items.map(\.id) }
     // A new length moves every card's index: start again, on the card focus was on.
     let listState = rememberSpotlightState(items.count, initialIndex + max(ids.firstIndex(of: spot.focusedId ?? "") ?? 0, 0))
@@ -38,7 +44,7 @@ private func SpotlightCards(_ items: [ShelfCard], onClick: @escaping (ShelfCard)
         LazyRow(modifier.fillMaxWidth().height(CGFloat(size.height) + 8).shelfFocus(spot), state: listState,
                 contentPadding: EdgeInsets(left: side, top: 4, right: side, bottom: 4),
                 // Closer on a phone, where the card is as wide as the content: more of its neighbours shows.
-                horizontalArrangement: .spacedBy(LocalLayoutStyle.current == .phone ? 8 : 12)) { list in
+                horizontalArrangement: .spacedBy(gap)) { list in
             list.items(count: items.count * (loops ? loopRounds : 1), contentType: { _ in "spotlight" }) { virtualIndex in
                 let item = items[virtualIndex % items.count]
                 // Only the starting (centre) card gets the requester; it's the one focused on load.
@@ -59,7 +65,7 @@ private func rememberSpotlightState(_ count: Int, _ startIndex: Int) -> LazyList
     remember(count) { LazyListState(firstVisibleItemIndex: startIndex) }
 }
 
-/// One spotlight card: the backdrop, and its title, facts and overview on a glass panel. It grows no bigger when focused; the white edge
+/// One spotlight card: the backdrop, and its title, badges, facts and overview on a glass panel. It grows no bigger when focused; the white edge
 /// shows it.
 @Composable
 private func SpotlightCard(_ item: ShelfCard, size: CardSize, spot: ShelfSpot, index: Int, isReturn: Bool, initialFocus: FocusRequester?,
@@ -68,6 +74,10 @@ private func SpotlightCard(_ item: ShelfCard, size: CardSize, spot: ShelfSpot, i
     let spare = remember { FocusRequester() }
     // The card's own glass source: the title panel blurs this card's picture, not the screen's background behind the whole row.
     let cardHaze = remember { HazeState() }
+    // Where glass can't blur live (Android 12 and older, Linux) it blurs a copy of a picture: give it this card's own (small: it is only
+    // blurred) and where it is drawn, or the panel would show the screen's background.
+    let cardFrame = rememberGlassFrame()
+    let cardPicture = rememberRemoteBitmap(liveGlassSupported ? nil : item.backdropUrl ?? item.wideUrl, width: 480, height: 270)
     let colors = LocalGlassColors.current
     let typography = LocalAppTypography.current
     let compact = LocalLayoutStyle.current == .phone
@@ -83,19 +93,20 @@ private func SpotlightCard(_ item: ShelfCard, size: CardSize, spot: ShelfSpot, i
                     .size(CGFloat(size.width), CGFloat(size.height))
                     .cardFocus(spot, id: item.id, index: index, requester: isReturn ? spot.requester : FocusRequester.Default),
                 shape: spotlightShape, label: item.title, onClick: onClick, liftedScale: 1) {
-        RemoteImage(picture, contentDescription: item.title, modifier: Modifier.empty.fillMaxSize().glassSource(cardHaze))
-        Box(Modifier.empty.fillMaxSize().padding(8), contentAlignment: .bottomStart) {
-            Column(Modifier.empty.fillMaxWidth(compact ? 0.92 : 0.7)
-                .clip(.rounded(8))
-                .hourGlass(cardHaze, shape: .rounded(8), tint: colors.shade(0.4))
-                .padding(compact ? 10 : 16), spacing: 4) {
-                BasicText(item.title, style: (compact ? typography.headlineSmall : typography.displaySmall).copy(color: ink),
-                          overflow: .ellipsis, maxLines: 1)
-                if let facts = item.facts {
-                    BasicText(facts, style: typography.labelMedium.copy(color: ink), overflow: .ellipsis, maxLines: 1)
-                }
-                if let overview = item.overview {
-                    BasicText(overview, style: typography.bodyMedium.copy(color: ink), overflow: .ellipsis, maxLines: compact ? 2 : 3)
+        RemoteImage(picture, contentDescription: item.title,
+                    modifier: Modifier.empty.fillMaxSize().glassSource(cardHaze).cardGlassFrame(cardFrame))
+        ProvideGlassBackground(cardPicture, frame: cardFrame) {
+            let ink = LocalGlassColors.current.onGlass
+            Box(Modifier.empty.fillMaxSize().padding(8), contentAlignment: .bottomStart) {
+                // A darker shade of the picture's colour, not the default lightening tint: white text stays readable over a bright patch.
+                HourGlassCard(hazeState: cardHaze, modifier: Modifier.empty.fillMaxWidth(compact ? 0.92 : 0.7), spacing: 4,
+                              contentPadding: compact ? 10 : 16, shape: spotlightPanelShape, tint: colors.shade(0.4)) {
+                    BasicText(item.title, style: (compact ? typography.headlineSmall : typography.displaySmall).copy(color: ink),
+                              overflow: .ellipsis, maxLines: 1)
+                    CardFactsRow(item.badges, item.facts, color: ink)
+                    if let overview = item.overview {
+                        BasicText(overview, style: typography.bodyMedium.copy(color: ink), overflow: .ellipsis, maxLines: compact ? 2 : 3)
+                    }
                 }
             }
         }
@@ -103,8 +114,22 @@ private func SpotlightCard(_ item: ShelfCard, size: CardSize, spot: ShelfSpot, i
     }
 }
 
-/// A titled row of poster cards that runs off the side of the screen. On TV it loops round from `shelfLoopFrom` items and the focused card
-/// widens to its wide picture with its title on glass; elsewhere each card has its title under it. Nothing for no `items`.
+/// The badges, then the facts they don't say, on one line.
+@Composable
+private func CardFactsRow(_ badges: [MediaBadge], _ facts: String?, color: Color) {
+    if !badges.isEmpty || facts != nil {
+        Row(horizontalArrangement: .spacedBy(8), verticalAlignment: .center) {
+            MediaBadgeRow(badges, height: 18)
+            if let facts {
+                BasicText(facts, style: LocalAppTypography.current.labelMedium.copy(color: color), overflow: .ellipsis, maxLines: 1)
+            }
+        }
+    }
+}
+
+/// A titled row of poster cards that runs off the side of the screen. In the TV style the focused card widens to its wide picture with its
+/// title on glass and its badges in the corner; on TV the row also loops round from `shelfLoopFrom` items. Elsewhere than on TV each card
+/// has its title under it. Nothing for no `items`.
 /// `changesBackdrop`: focusing a card shows its picture as the screen's background (Home); off where the background is already the page's own.
 @Composable
 public func PosterShelf(_ title: String, _ items: [ShelfCard], onClick: @escaping (ShelfCard) -> Void, modifier: Modifier = .empty,
@@ -120,6 +145,60 @@ public func WideShelf(_ title: String, _ items: [ShelfCard], onClick: @escaping 
                       changesBackdrop: Bool = true) {
     if !items.isEmpty {
         CardRow(title, items, kind: .wide, onClick: onClick, modifier: modifier, changesBackdrop: changesBackdrop)
+    }
+}
+
+/// A shelf of titles sized to how many there are: fewer than `wrapBelow` wrap onto as many lines as they need (`WrappedShelf`); more are
+/// one row (`PosterShelf`, which on TV repeats its cards round and round: right for a full shelf, odd for three).
+@Composable
+public func MediaShelf(_ title: String, _ items: [ShelfCard], onClick: @escaping (ShelfCard) -> Void, modifier: Modifier = .empty,
+                       changesBackdrop: Bool = true) {
+    if items.count < wrapBelow {
+        WrappedShelf(title, items, onClick: onClick, modifier: modifier, changesBackdrop: changesBackdrop)
+    } else {
+        PosterShelf(title, items, onClick: onClick, modifier: modifier, changesBackdrop: changesBackdrop)
+    }
+}
+
+/// A titled shelf whose cards wrap onto new lines, each once. For a few titles (see `MediaShelf`).
+@Composable
+public func WrappedShelf(_ title: String, _ items: [ShelfCard], onClick: @escaping (ShelfCard) -> Void, modifier: Modifier = .empty,
+                         changesBackdrop: Bool = true) {
+    if !items.isEmpty {
+        WrappedCards(title, items, onClick: onClick, modifier: modifier, changesBackdrop: changesBackdrop)
+    }
+}
+
+@Composable
+private func WrappedCards(_ title: String, _ items: [ShelfCard], onClick: @escaping (ShelfCard) -> Void, modifier: Modifier,
+                          changesBackdrop: Bool) {
+    let size = posterCardSize(device: LocalDeviceKind.current, window: LocalWindowClass.current)
+    let side = screenSidePadding()
+    let spot = rememberShelfSpot()
+    let shown = remember(items) { items.oncePerTitle() }
+    // The card to go back to, read once, as the shelf comes on screen.
+    let returnId = remember { spot.openedId }
+    LaunchedEffect(true) { _ in
+        guard shown.contains(where: { $0.id == returnId }) else { return }
+        if await spot.requester.requestWhenReady() {
+            _ = spot.requester.requestFocus()      // past focusRestorer, see rememberReturnCard
+            spot.openedId = nil
+        }
+    }
+    Column(modifier.fillMaxWidth()) {
+        ShelfTitle(title, sideGap: side)
+        FlowRow(Modifier.empty.fillMaxWidth().padding(horizontal: side).shelfFocus(spot), horizontalArrangement: .spacedBy(8),
+                verticalArrangement: .spacedBy(16)) {
+            for (index, item) in shown.enumerated() {
+                key(item.id) {
+                    ShelfItem(item, kind: .poster, size: size, spot: spot, index: index, isReturn: item.id == returnId,
+                              changesBackdrop: changesBackdrop, onClick: {
+                                  spot.openedId = item.id
+                                  onClick(item)
+                              })
+                }
+            }
+        }
     }
 }
 
@@ -182,14 +261,18 @@ private func ShelfItem(_ item: ShelfCard, kind: ShelfKind, size: CardSize, spot:
                        changesBackdrop: Bool, onClick: @escaping () -> Void) {
     let source = remember { MutableInteractionSource() }
     let spare = remember { FocusRequester() }
-    let focused = source.collectIsFocusedAsState().value
+    let lit = isLit(source)
     let television = LocalDeviceKind.current == .tv
     let ink = rememberOnBackgroundColor()
-    // On TV a focused poster widens to 16:9 at the row's height, its title on glass, as a small spotlight.
-    let widens = television && kind == .poster
-    let expanded = widens && focused
+    // In the TV style a focused poster widens to 16:9 at the row's height, its title on glass, as a small spotlight.
+    let widens = LocalLayoutStyle.current == .tv && kind == .poster
+    let expanded = widens && lit
     let width = expanded ? size.height * 16 / 9 : size.width
     let picture = kind == .wide || expanded ? item.widePicture : item.posterUrl
+    // Its own glass, like a spotlight card's: it blurs this card's picture.
+    let cardHaze = remember { HazeState() }
+    let cardFrame = rememberGlassFrame()
+    let cardPicture = rememberRemoteBitmap(expanded && !liveGlassSupported ? item.widePicture : nil, width: 320, height: 180)
     if changesBackdrop {
         FollowsInBackdrop(id: item.id, imageUrl: item.posterUrl ?? item.widePicture, source: source)
     }
@@ -198,29 +281,43 @@ private func ShelfItem(_ item: ShelfCard, kind: ShelfKind, size: CardSize, spot:
                     modifier: Modifier.empty.size(CGFloat(width), CGFloat(size.height))
                         .cardFocus(spot, id: item.id, index: index, requester: isReturn ? spot.requester : spare),
                     shape: posterShape, label: item.title, onClick: onClick, available: item.available) {
-            RemoteImage(picture, contentDescription: item.title, modifier: Modifier.empty.fillMaxSize())
+            RemoteImage(picture, contentDescription: item.title,
+                        modifier: Modifier.empty.fillMaxSize().glassSource(cardHaze).cardGlassFrame(cardFrame))
+            if let progress = item.shownProgress { ProgressStrip(progress) }
+            if item.watched { WatchedMark() }
             if expanded {
-                FocusedTitle(item.title, maxWidth: CGFloat(width) * 0.7)
+                ProvideGlassBackground(cardPicture, frame: cardFrame) {
+                    FocusedPanel(item, cardHaze: cardHaze, width: CGFloat(width))
+                }
             } else if picture == nil && television {
                 // No picture and no caption: the title stands in.
                 BasicText(item.title, modifier: Modifier.empty.padding(6),
                           style: LocalAppTypography.current.bodySmall.copy(color: Color(1, 1, 1)), overflow: .ellipsis, maxLines: 3)
             }
-            if let progress = item.shownProgress { ProgressStrip(progress) }
-            if item.watched { WatchedMark() }
         }
         if !television || kind == .wide {
-            Caption(item.title, item.subtitle, ink: ink)
+            // The widened card says its title on the picture.
+            Caption(item.title, item.subtitle, ink: ink, shown: !expanded)
         }
     }
 }
 
-/// The title on a dark panel in the corner of a focused card. Fill the picture with it.
+/// What a widened poster shows over its picture: its badges in the top corner, and its title on a glass panel in the display font, as wide
+/// as the title up to 70% of the card.
 @Composable
-private func FocusedTitle(_ title: String, maxWidth: CGFloat) {
+private func FocusedPanel(_ item: ShelfCard, cardHaze: HazeState, width: CGFloat) {
     let colors = LocalGlassColors.current
-    Box(Modifier.empty.fillMaxSize().padding(6), contentAlignment: .bottomStart) {
-        BasicText(title, modifier: Modifier.empty.widthIn(max: maxWidth).clip(.rounded(4)).background(colors.shade(0.6)).padding(6),
-                  style: LocalAppTypography.current.titleSmall.copy(color: colors.onGlass), overflow: .ellipsis, maxLines: 1)
+    let typography = LocalAppTypography.current
+    let display = typography.displaySmall.copy(color: colors.onGlass, fontSize: .sp(typography.bodySmall.fontSize.value + 3),
+                                               lineHeight: .sp(typography.bodySmall.lineHeight.value + 3))
+    // Left of the watched mark, and above the progress strip.
+    Box(Modifier.empty.fillMaxSize().padding(top: 6, end: item.watched ? 32 : 6), contentAlignment: .topEnd) {
+        MediaBadgeRow(item.badges, height: 14)
+    }
+    Box(Modifier.empty.fillMaxSize().padding(start: 6, bottom: item.shownProgress == nil ? 6 : 14), contentAlignment: .bottomStart) {
+        HourGlassCard(hazeState: cardHaze, modifier: Modifier.empty.widthIn(max: width * 0.7), contentPadding: 6, blurRadius: 8,
+                      shape: focusedPanelShape, tint: colors.shade(0.4)) {
+            BasicText(item.title, style: display, overflow: .ellipsis, maxLines: 1)
+        }
     }
 }

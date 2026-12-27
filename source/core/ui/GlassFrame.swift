@@ -26,5 +26,13 @@ extension Modifier {
     }
 }
 
+extension Modifier {
+    /// `glassFrame` on a card's picture, only where the frame is used (glass that can't blur live): elsewhere no card reports where it is
+    /// as it scrolls. The same for the whole run, so a modifier chain keeps its shape.
+    __consuming func cardGlassFrame(_ frame: GlassFrame) -> Modifier {
+        liveGlassSupported ? self : glassFrame(frame)
+    }
+}
+
 /// The frame of the `LocalGlassBackground` picture; nil: the picture fills the window.
 let LocalGlassFrame = staticCompositionLocalOf { nil as GlassFrame? }

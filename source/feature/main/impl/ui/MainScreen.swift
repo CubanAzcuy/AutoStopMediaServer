@@ -9,13 +9,13 @@ import SwiftMultiplatformRuntime
 private let avatarSize: CGFloat = 36
 
 /// Presentational only: the screens in `content`, with the one bar over them (the tabs, the account) and the account's sheets. Its own
-/// background, in the signed-in server's colours.
+/// background, in the app's own colours whatever the server (the server's colours are for signing in).
 ///
 /// In the phone style a bar at the top names the section, with the avatar at its end, and the tabs float in a bar at the bottom; in the TV
 /// style the glass tray is at the top with the avatar at its end. The screens fill the window and keep their content clear of the bars themselves, so it scrolls behind the glass.
 @Composable
 public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping () -> Void) {
-    BackdropBackground(palette: screen.state.serverKind == .plex ? .plex : .purple) { hazeState in
+    BackdropBackground(palette: .purple) { hazeState in
         CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
             Shell(screen: screen, hazeState: hazeState, content: content)
         }

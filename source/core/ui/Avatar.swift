@@ -4,7 +4,7 @@ import SwiftMultiplatformRuntime
 /// The colour behind a user's initial when they have no picture: the same user always gets the same one.
 public func avatarColorFor(_ userId: String) -> Color { Color(avatarColorARGB(for: userId)) }
 
-/// A user in a circle: their picture, or their initial on their colour. With `onClick` it is a button that lifts and gets a white ring on
+/// A user in a circle: their initial on their colour, and their picture over it (a picture that is missing or fails leaves the initial). With `onClick` it is a button that lifts and gets a white ring on
 /// focus, hover and press.
 @Composable
 public func Avatar(userId: String, name: String, modifier: Modifier = .empty, imageUrl: String? = nil, size: CGFloat = 96,
@@ -24,11 +24,9 @@ public func Avatar(userId: String, name: String, modifier: Modifier = .empty, im
     } ?? resting
     Box(clickable.background(avatarColorFor(userId), in: .circle).border(lit ? 3 : 1, Color(1, 1, 1, lit ? 0.9 : 0.25), shape: .circle),
         contentAlignment: .center) {
+        BasicText(String(name.prefix(1)).uppercased(), style: LocalAppTypography.current.headlineMedium.copy(color: Color(1, 1, 1)))
         if let imageUrl {
-            RemoteImage(imageUrl, contentDescription: name, modifier: Modifier.empty.fillMaxSize().clip(.circle))
-        } else {
-            BasicText(String(name.prefix(1)).uppercased(),
-                      style: LocalAppTypography.current.headlineMedium.copy(color: Color(1, 1, 1)))
+            RemoteImage(imageUrl, contentDescription: name, modifier: Modifier.empty.fillMaxSize().clip(.circle), fill: nil)
         }
     }
 }

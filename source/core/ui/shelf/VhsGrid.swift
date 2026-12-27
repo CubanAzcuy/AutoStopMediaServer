@@ -30,6 +30,7 @@ public func VhsGrid(_ items: [ShelfCard], onClick: @escaping (ShelfCard) -> Void
         }
     }
     // No restorer: after a letter jump, moving back in goes to what's showing, not the last tape.
+    CompositionLocalProvider(LocalBringIntoViewSpec.provides(pageBringIntoView())) {
     LazyVerticalGrid(columns: .adaptive(minSize: spineWidth), modifier.shelfFocus(spot, restores: false), state: gridState,
                      contentPadding: padding, verticalArrangement: .spacedBy(CGFloat(vhsShelfGap)),
                      horizontalArrangement: .spacedBy(CGFloat(vhsSpineGap))) { grid in
@@ -39,6 +40,7 @@ public func VhsGrid(_ items: [ShelfCard], onClick: @escaping (ShelfCard) -> Void
                 onClick(item)
             })
         }
+    }
     }
 }
 
