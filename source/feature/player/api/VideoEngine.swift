@@ -19,6 +19,8 @@ public protocol VideoEngine: AnyObject {
     /// 1 is normal.
     func setSpeed(_ speed: Float)
     func setMuted(_ muted: Bool)
+    /// Whether the system's keys and "now playing" may go back in the video, from now on.
+    func setSessionGoesBack(_ on: Bool)
     func selectAudio(_ trackId: String)
     /// Nil: no subtitles.
     func selectSubtitle(_ trackId: String?)

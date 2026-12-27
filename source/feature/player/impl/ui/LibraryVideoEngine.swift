@@ -78,6 +78,7 @@ final class LibraryVideoEngine: VideoEngine {
 
     func setSpeed(_ speed: Float) { player.setSpeed(speed) }
     func setMuted(_ muted: Bool) { player.setMuted(muted) }
+    func setSessionGoesBack(_ on: Bool) { player.setSessionGoesBack(on) }
     func selectAudio(_ trackId: String) { player.selectTrack(.audio, id: trackId) }
     func selectSubtitle(_ trackId: String?) { player.selectTrack(.subtitle, id: trackId) }
     func release() { player.release() }

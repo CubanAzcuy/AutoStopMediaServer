@@ -190,9 +190,9 @@ public struct PlayerPresenter: Presenter, Instantiable {
             await load(opened, loader: loader, held: held, tracks: tracks, kind: active.kind)
         }
         // The video player holds a decoder: made while the screen shows, closed when it goes, after the server has been told where it
-        // stopped. A timed account's media session can't go back: its keys would go past the app's rule (`TimeGrace.canRewind`).
+        // stopped. The system's keys go back only while the app's own rule lets a timed account rewind (`TimeGrace.canRewind`).
         LifecycleStartEffect(2) {
-            let options = VideoEngineOptions(sessionGoesBack: active.timeAllowance == nil)
+            let options = VideoEngineOptions(sessionGoesBack: TimeGrace.canRewind(session.watchClock.session))
             let made = PlaybackController(engine: launch.engines.makeEngine(options: options))
             controller.value = made
             return {
@@ -222,6 +222,10 @@ public struct PlayerPresenter: Presenter, Instantiable {
                 made.play(playing, startMs: held.startMs.value, title: title.name, startPaused: held.paused.value,
                           subtitle: sidecarOf(title, kept.streams))
             }
+        }
+        // Low on time: the system's keys stop going back too; with more time they may again.
+        LaunchedEffect(AnyHashable([AnyHashable(rewindAllowed), AnyHashable(controller.value.map { ObjectIdentifier($0) })])) { _ in
+            controller.value?.engine.setSessionGoesBack(rewindAllowed)
         }
         // A tape still rewinding when the time gets low stops, and it plays on.
         LaunchedEffect(AnyHashable([AnyHashable(rewindAllowed), AnyHashable(scan)])) { _ in

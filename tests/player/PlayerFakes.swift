@@ -20,6 +20,8 @@ final class FakeEngine: VideoEngine {
     var exact: [Bool] = []
     var speeds: [Float] = []
     var muted = false
+    /// Each change to what the system's keys may do.
+    var sessionGoesBack: [Bool] = []
     var released = false
 
     func open(_ source: VideoSource) {
@@ -42,6 +44,7 @@ final class FakeEngine: VideoEngine {
     }
     func setSpeed(_ speed: Float) { speeds.append(speed) }
     func setMuted(_ muted: Bool) { self.muted = muted }
+    func setSessionGoesBack(_ on: Bool) { sessionGoesBack.append(on) }
     func selectAudio(_ trackId: String) {}
     func selectSubtitle(_ trackId: String?) {}
     func release() { released = true }

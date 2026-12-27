@@ -305,9 +305,22 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(screen.navigator.calls, [.back])
     }
 
-    func testAChildWithATimeLimitGetsAMediaSessionThatCannotGoBack() async throws {
+    func testTheSystemsKeysGoBackUntilAChildIsLowOnTime() async throws {
         signInManager.graph.value = childGraph(timed: true)
-        let screen = open(repository(), clock: FakeWatchClock(left: .seconds(1800)))
+        let clock = FakeWatchClock(left: .seconds(1800))
+        let screen = open(repository(), clock: clock)
+        try await playing(screen)
+        XCTAssertEqual(engines.options, [VideoEngineOptions(mediaSession: true, sessionGoesBack: true)])
+        XCTAssertEqual(engine.sessionGoesBack.last, true)
+
+        clock.state.value = FakeWatchClock(left: .seconds(120)).state.value
+        try await screen.settle()
+        XCTAssertEqual(engine.sessionGoesBack.last, false)
+    }
+
+    func testAChildLowOnTimeStartsWithKeysThatCannotGoBack() async throws {
+        signInManager.graph.value = childGraph(timed: true)
+        let screen = open(repository(), clock: FakeWatchClock(left: .seconds(120)))
         try await playing(screen)
         XCTAssertEqual(engines.options, [VideoEngineOptions(mediaSession: true, sessionGoesBack: false)])
     }
