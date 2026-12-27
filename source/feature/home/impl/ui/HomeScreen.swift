@@ -37,7 +37,9 @@ public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
             if cards.isEmpty {
                 ScreenError("Nothing to watch right now.")
             } else {
-                PosterGrid(cards, onClick: { screen.eventSink(.itemClicked($0.id)) }, contentPadding: gridPadding())
+                PosterGrid(cards, onClick: { screen.eventSink(.itemClicked($0.id)) }, contentPadding: gridPadding(), header: {
+                    HourGlassButton("Search", hazeState: hazeState, onClick: { screen.eventSink(.searchClicked) })
+                })
             }
         }
     }

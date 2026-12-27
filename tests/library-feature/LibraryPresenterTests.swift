@@ -12,6 +12,11 @@ import XCTest
 private let first = MediaItem(id: "1", name: "Arrival", year: 2016, type: .movie, libraryId: nil)
 private let second = MediaItem(id: "2", name: "Dune", year: 2021, type: .movie, libraryId: nil)
 
+/// The time type-ahead reads, as the test sets it.
+private final class TestUptime: @unchecked Sendable {
+    var now: Duration = .zero
+}
+
 @MainActor
 final class LibraryPresenterTests: XCTestCase {
     private let repository = FakeLibraryRepository()
@@ -150,5 +155,52 @@ final class LibraryPresenterTests: XCTestCase {
         providers.others[ObjectIdentifier(child)] = others
         signInManager.graph.value = child
         try await screen.state { ids($0) == ["2"] }
+    }
+
+    private func films(_ names: [(String, String)]) -> [MediaItem] {
+        names.enumerated().map { index, name in
+            MediaItem(id: "\(index)", name: name.0, year: 2000, type: .movie, libraryId: nil, sortName: name.1)
+        }
+    }
+
+    func testFindingShowsWhatMatchesBestFirstAndHidesTheRail() async throws {
+        repository.all[.movies] = .content(films([("Amélie", "Amélie"), ("The Batman", "Batman"), ("Sully the Bat", "Sully the Bat"),
+                                                  ("Combat", "Combat")]))
+        let screen = open()
+        try await screen.state { loaded($0) != nil }
+        screen.send(.findChanged("bat"))
+        let found = try await screen.state { ids($0) == ["1", "2", "3"] }
+        XCTAssertEqual(found.find, "bat")
+        XCTAssertEqual(loaded(found)?.letters, [:])
+        screen.send(.findChanged("amelie"))
+        try await screen.state { ids($0) == ["0"] }
+        screen.send(.findChanged("zz"))
+        try await screen.state { ids($0) == [] }
+        screen.send(.findChanged(""))
+        let all = try await screen.state { ids($0)?.count == 4 }
+        XCTAssertEqual(loaded(all)?.letters.count, 27)
+    }
+
+    func testTypedLettersJumpAndStartOverAfterAPause() async throws {
+        repository.all[.movies] = .content(films([("Alien", "Alien"), ("The Batman", "Batman"), ("Brazil", "Brazil"), ("Dune", "Dune")]))
+        let time = TestUptime()
+        let providers = FakeLibraryProviders(repository: repository)
+        let signInManager = FakeSignInManager(ownerGraph())
+        let screen = PresenterTester {
+            LibraryPresenter(type: .movies, signInManager: signInManager, libraryProviders: providers, uptime: { time.now })
+        }
+        try await screen.state { loaded($0) != nil }
+        screen.send(.typed("b"))
+        try await screen.state { $0.jump == LibraryJump(index: 1, number: 1) }
+        time.now = .milliseconds(500)
+        screen.send(.typed("r"))
+        try await screen.state { $0.jump == LibraryJump(index: 2, number: 2) }
+        time.now = .seconds(3)
+        screen.send(.typed("d"))
+        try await screen.state { $0.jump == LibraryJump(index: 3, number: 3) }
+        // Nothing starts with "dx": the list stays where it is.
+        screen.send(.typed("x"))
+        try await screen.settle()
+        XCTAssertEqual(screen.current.jump, LibraryJump(index: 3, number: 3))
     }
 }

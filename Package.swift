@@ -20,11 +20,12 @@ func library(_ repo: String) -> Package.Dependency {
     Context.environment["SWIFT_MULTIPLATFORM_LOCAL"].map { .package(path: "\($0)/\(repo)") } ?? .package(url: "https://github.com/CubanAzcuy/\(repo).git", branch: "main")
 }
 /// `sql`: the folder has .sq and .sqm files, which GRDBSq's plugin turns into Swift. A module's folder `ui` holds its screens and is left out of the logic tests.
-func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] = [], sql: Bool = false) -> Target {
+func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] = [], sql: Bool = false,
+            plugins: [Target.PluginUsage] = []) -> Target {
     let others = ["android", "apple", "linux", "windows"].filter { $0 != platform }.flatMap { [$0, "ui/\($0)"] }
     return .target(name: name, dependencies: dependencies, path: path,
                    exclude: (isTestingLogic ? ["ui"] + others : others).filter { FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(path)/\($0)") },
-                   plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")] + (sql ? [.plugin(name: "SQLCodegenPlugin", package: "grdb-sq")] : []))
+                   plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")] + (sql ? [.plugin(name: "SQLCodegenPlugin", package: "grdb-sq")] : []) + plugins)
 }
 /// A feature is two modules. `api` is the key that opens it, for other features; `impl` is its presenter, state and events, and its screen in
 /// the folder ui. Only the app depends on an `impl`.
@@ -72,16 +73,22 @@ let package = Package(
         module("DataAccountImpl", "source/data/account/impl", ["DataAccountApi", "CoreStorageApi", "SdkApi", "SdkSession", di]),
         module("DataLibraryApi", "source/data/library/api", ["SdkApi", "CoreStorageApi", "SdkSession"]),
         module("DataLibraryImpl", "source/data/library/impl", ["DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", di]),
-    ] + feature("Details", "source/feature/details",
+        module("CoreAiApi", "source/core/ai/api"),
+        module("CoreAiImpl", "source/core/ai/impl", ["CoreAiApi", "SdkApi", http, di], plugins: [.plugin(name: "GeminiKeyPlugin")]),
+        // Writes the Gemini key from local.properties or GEMINI_API_KEY into the build folder.
+        .plugin(name: "GeminiKeyPlugin", capability: .buildTool(), path: "tools/swift/GeminiKeyPlugin", exclude: ["write-key.sh"]),
+    ] + feature("Search", "source/feature/search",
+                impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "CoreAiApi", "FeatureMainApi"])
+      + feature("Details", "source/feature/details",
                 impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "CoreStorageApi", "FeatureMainApi"])
       + feature("Start", "source/feature/start", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureServerAddApi", "FeatureMainApi"])
       + feature("Accounts", "source/feature/accounts", impl: ["CoreUILogic", "DataAccountApi", "CoreStorageApi", "SdkSession", "FeatureServerAddApi", "FeatureMainApi"])
       + feature("ServerAdd", "source/feature/serveradd", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureMainApi", "FeatureAccountsApi"])
-      + feature("Home", "source/feature/home", impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureMainApi"])
+      + feature("Home", "source/feature/home", impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureMainApi", "FeatureSearchApi"])
       + feature("Library", "source/feature/library", impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureMainApi"])
       + feature("Main", "source/feature/main",
                 api: ["CoreUILogic", "CorePresenter", "SdkApi", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", runtime],
-                impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", "FeatureHomeApi", "FeatureLibraryApi"]
+                impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureSearchApi"]
                     + (isTestingLogic ? [] : [navigationUI])) + [
         // swift-multiplatform module: new ones come above this line
         module("SharedApp", "source/app", ["CoreNavigation", "CorePresenter", "CoreUI", "CoreUILogic", "SdkApi", "SdkPlex", "SdkJellyfin", "SdkSession",
@@ -90,6 +97,7 @@ let package = Package(
                                              "FeatureServerAddApi", "FeatureServerAddImpl", "FeatureHomeApi", "FeatureHomeImpl",
                                              "FeatureLibraryApi", "FeatureLibraryImpl", "FeatureMainApi", "FeatureMainImpl",
                                              "FeatureDetailsApi", "FeatureDetailsImpl",
+                                             "FeatureSearchApi", "FeatureSearchImpl", "CoreAiApi", "CoreAiImpl",
                                              ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI, images, imageLoading]),
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
@@ -107,10 +115,12 @@ let package = Package(
         tests("FeatureStartTests", "start", ["CoreUILogic", "FeatureStartImpl", "FeatureAccountsApi", "FeatureServerAddApi", "FeatureMainApi", "FeatureStartApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", "CoreStorageApi", runtime, headless, navigation]),
         tests("FeatureAccountsTests", "accounts", ["CoreUILogic", "FeatureAccountsImpl", "FeatureMainApi", "FeatureServerAddApi", "FeatureAccountsApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "CoreStorageApi", "SdkSession", runtime, headless, navigation]),
         tests("FeatureServerAddTests", "serveradd", ["CoreUILogic", "FeatureMainApi", "FeatureServerAddImpl", "FeatureServerAddApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", "CoreStorageApi", runtime, headless, navigation]),
-        tests("FeatureHomeTests", "home", ["FeatureShellFakes", "FeatureHomeImpl", "FeatureHomeApi", "FeatureMainApi", "FeatureAccountsApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
+        tests("FeatureHomeTests", "home", ["FeatureShellFakes", "FeatureSearchApi", "FeatureHomeImpl", "FeatureHomeApi", "FeatureMainApi", "FeatureAccountsApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
         tests("FeatureLibraryTests", "library-feature", ["FeatureShellFakes", "FeatureLibraryImpl", "FeatureLibraryApi", "FeatureMainApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
         tests("FeatureDetailsTests", "details", ["FeatureShellFakes", "FeatureDetailsImpl", "FeatureDetailsApi", "FeatureMainApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CoreStorageImpl", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
-        tests("FeatureMainTests", "main", ["FeatureShellFakes", "FeatureMainImpl", "FeatureMainApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureAccountsApi", "DataLibraryApi", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
+        tests("CoreAiTests", "ai", ["CoreAiImpl", "CoreAiApi", "SdkApi", http]),
+        tests("FeatureSearchTests", "search", ["FeatureShellFakes", "FeatureSearchImpl", "FeatureSearchApi", "FeatureMainApi", "CoreAiApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
+        tests("FeatureMainTests", "main", ["FeatureShellFakes", "FeatureSearchApi", "FeatureMainImpl", "FeatureMainApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureAccountsApi", "DataLibraryApi", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
     ],
     swiftLanguageModes: [.v5]
 )
@@ -131,7 +141,7 @@ default: break
 if isTestingLogic {
     let only = Context.environment["HG_TESTS"].map { Set($0.split(separator: ",").map(String.init)) }
     package.targets.removeAll { $0.type == .test && only != nil && !only!.contains($0.name) }
-    var needed = Set<String>(), next = package.targets.filter { $0.type == .test }.map(\.name)
+    var needed: Set<String> = ["GeminiKeyPlugin"], next = package.targets.filter { $0.type == .test }.map(\.name)
     while let name = next.popLast() {
         guard needed.insert(name).inserted, let target = package.targets.first(where: { $0.name == name }) else { continue }
         for case .byNameItem(let dependency, _) in target.dependencies { next.append(dependency) }

@@ -4,6 +4,7 @@ import CoreUI
 import FeatureHomeApi
 import FeatureLibraryApi
 import FeatureMainApi
+import FeatureSearchApi
 import SafeDI
 import SwiftMultiplatform
 import SwiftMultiplatformNavigation
@@ -24,6 +25,7 @@ public func MainRoute(_ presenters: Instantiator<MainPresenter>, key mainKey: Ma
         keys.register(Home.self)
         keys.register(Movies.self)
         keys.register(Shows.self)
+        keys.register(Search.self)
         return keys
     }
     let stack = rememberNavBackStack(keys: [AnyNavKey(mainKey.tab.key)], registry: keys)

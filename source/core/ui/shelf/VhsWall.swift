@@ -7,14 +7,15 @@ import SwiftMultiplatformRuntime
 /// rail is left out of a window too low to hold all its letters.
 @Composable
 public func VhsWall(_ items: [ShelfCard], letters: LetterIndex, onClick: @escaping (ShelfCard) -> Void, modifier: Modifier = .empty,
-                    topInset: CGFloat = 0, bottomInset: CGFloat = 0) {
+                    topInset: CGFloat = 0, bottomInset: CGFloat = 0, jumpIndex: Int? = nil, jumpNumber: Int = 0) {
     let side = screenSidePadding()
     let gridState = rememberLazyGridState()
-    let rail = vhsRailFits(windowHeight: Double(LocalWindowInfo.current.containerSize.height), top: Double(topInset),
+    let rail = !letters.isEmpty && vhsRailFits(windowHeight: Double(LocalWindowInfo.current.containerSize.height), top: Double(topInset),
                            bottomInset: Double(bottomInset))
     let padding = EdgeInsets(left: side, top: topInset + 16, right: rail ? CGFloat(vhsRailGap) : side, bottom: bottomInset + 48)
     Row(modifier) {
-        VhsGrid(items, onClick: onClick, modifier: Modifier.empty.weight(1).fillMaxHeight(), contentPadding: padding, state: gridState)
+        VhsGrid(items, onClick: onClick, modifier: Modifier.empty.weight(1).fillMaxHeight(), contentPadding: padding, state: gridState,
+                jumpIndex: jumpIndex, jumpNumber: jumpNumber)
         if rail {
             // `letters` counts every item; the grid shows each title once, as the presenter already sends them.
             LetterRail(letters, onJump: { index in gridState.scrollToItem(items.prefix(index).map { $0 }.oncePerTitle().count) },

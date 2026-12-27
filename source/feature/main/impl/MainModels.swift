@@ -2,6 +2,7 @@ import CorePresenter
 import FeatureHomeApi
 import FeatureLibraryApi
 import FeatureMainApi
+import FeatureSearchApi
 import SdkApi
 import SwiftMultiplatformNavigation
 
@@ -12,6 +13,7 @@ extension MainTab {
         case .home: Home()
         case .movies: Movies()
         case .shows: Shows()
+        case .search: Search()
         }
     }
 
@@ -20,6 +22,7 @@ extension MainTab {
         case .home: "Home"
         case .movies: "Movies"
         case .shows: "Shows"
+        case .search: "Search"
         }
     }
 
@@ -117,4 +120,8 @@ public enum MainEvent: UiEvent {
     case left
     /// The answer to "are you sure?": `leave`, or stay.
     case leaveAnswered(leave: Bool)
+    /// The TV style's search field opened (Search picked) or closed.
+    case searchActiveChanged(Bool)
+    /// What's in that field; `submitted` when search was pressed.
+    case searchChanged(String, submitted: Bool)
 }

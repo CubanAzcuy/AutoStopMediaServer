@@ -12,17 +12,26 @@ private let spineShape = Shape.rounded(4)
 /// the screen's side at the start, 16 above and 48 below.
 @Composable
 public func VhsGrid(_ items: [ShelfCard], onClick: @escaping (ShelfCard) -> Void, modifier: Modifier = .empty,
-                    contentPadding: EdgeInsets? = nil, state: LazyGridState? = nil) {
+                    contentPadding: EdgeInsets? = nil, state: LazyGridState? = nil, jumpIndex: Int? = nil, jumpNumber: Int = 0) {
     let side = screenSidePadding()
     let padding = contentPadding ?? EdgeInsets(left: side, top: 16, right: CGFloat(vhsRailGap), bottom: 48)
     let ownState = rememberLazyGridState()
     let gridState = state ?? ownState
     let shown = remember(items) { items.oncePerTitle() }
     let spot = rememberShelfSpot()
-    // The tape to go back to, read once, as the wall comes on screen.
-    let returnId = remember { spot.openedId }
+    // The tape to go back to, read once as the wall comes on screen; after that, the one type-ahead named.
+    let returnId = remember { mutableStateOf(spot.openedId) }
+    // The last type-ahead jump made, so coming back doesn't make it again.
+    let jumped = rememberSaveable { mutableStateOf(jumpNumber) }
+    LaunchedEffect(jumpNumber) { _ in
+        guard jumpNumber != jumped.value, let jumpIndex, jumpIndex < shown.count else { return }
+        jumped.value = jumpNumber
+        returnId.value = shown[jumpIndex].id
+        await gridState.showItem(jumpIndex)
+        if await spot.requester.requestWhenReady() { _ = spot.requester.requestFocus() }
+    }
     LaunchedEffect(true) { _ in
-        guard let index = shown.firstIndex(where: { $0.id == returnId }) else { return }
+        guard let index = shown.firstIndex(where: { $0.id == returnId.value }) else { return }
         await gridState.showItem(index)
         if await spot.requester.requestWhenReady() {
             _ = spot.requester.requestFocus()      // past focusRestorer, see rememberReturnCard
@@ -35,7 +44,7 @@ public func VhsGrid(_ items: [ShelfCard], onClick: @escaping (ShelfCard) -> Void
                      contentPadding: padding, verticalArrangement: .spacedBy(CGFloat(vhsShelfGap)),
                      horizontalArrangement: .spacedBy(CGFloat(vhsSpineGap))) { grid in
         grid.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "spine" }) { index, item in
-            VhsCard(item, spot: spot, index: index, isReturn: item.id == returnId, onClick: {
+            VhsCard(item, spot: spot, index: index, isReturn: item.id == returnId.value, onClick: {
                 spot.openedId = item.id
                 onClick(item)
             })

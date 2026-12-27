@@ -29,11 +29,18 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
     let state = screen.state
     let phone = LocalLayoutStyle.current == .phone
     let remote = LocalInputStyle.current == .remote
-    let tray = remember { FocusRequester() }
-    let trayHasFocus = remember { mutableStateOf(false) }
+    // The TV style's tray: the tabs, and the Search tab whose field takes their place.
+    let tray = rememberTabTrayState()
+    // The keyboard's letters, for the list in front.
+    let listKeys = remember { ListKeys() }
+    // Where Down from the top bar goes. The content reaches up under the bar, so the focus search alone never finds it.
+    let contentFocus = remember { FocusRequester() }
+    SearchFieldFollowsTab(state.selected, tray: tray)
     let tabs = state.tabs.enumerated().map { index, tab in
         TabItem(key: index, label: tab.label, icon: iconOf(tab), selected: tab == state.selected)
     }
+    // The tray adds its own Search, which opens the field.
+    let trayToggles: [Toggle] = toggles(for: state.tabs, selected: state.selected)
     let onTab = { (item: TabItem) in
         if item.key < state.tabs.count { screen.eventSink(.tabSelected(state.tabs[item.key])) }
     }
@@ -41,14 +48,24 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
     // Back from the content goes up to the tray first (with a remote); from the tray, or where there is none, to the accounts. Composed before
     // the content, so a screen's own BackHandler wins.
     BackHandler {
-        if remote && !phone && !state.homeOnly && !trayHasFocus.value { _ = tray.requestFocus() } else { screen.eventSink(.left) }
+        if !phone && tray.isSearchActive {
+            // Closes the field (and goes back to the tab before) instead of leaving Main.
+            tray.closeSearch()
+            screen.eventSink(.searchActiveChanged(false))
+        } else if remote && !phone && !state.homeOnly && !tray.hasFocus {
+            tray.requestFocus()
+        } else {
+            screen.eventSink(.left)
+        }
     }
 
-    Box(Modifier.empty.fillMaxSize()) {
+    Box(Modifier.empty.fillMaxSize().onPreviewKeyEvent { event in heard(event, by: listKeys) }) {
         Box(Modifier.empty.fillMaxSize()
             .glassSource(hazeState, zIndex: 1)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
-            content()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
+            .focusRequester(contentFocus)
+            .focusGroup()) {
+            CompositionLocalProvider(LocalListKeys.provides(listKeys)) { content() }
         }
         if phone {
             GlassTopBar(state.homeOnly ? MainTab.home.label : state.selected.label, hazeState: hazeState,
@@ -69,13 +86,24 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
                     }
                 }
             } else {
-                TabBar(tabs, hazeState: hazeState, onClick: onTab,
-                       modifier: Modifier.empty.focusRequester(tray).onFocusChanged { trayHasFocus.value = $0.hasFocus }.focusGroup(),
-                       requestInitialFocus: remote, end: {
-                    if let account = state.account {
-                        AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
-                    }
-                })
+                Box(Modifier.empty.onKeyEvent { event in down(event, to: contentFocus) }) {
+                    CenterAlignedTopAppBar(center: {
+                        // Picking Search wipes the field across the tray, which keeps its size.
+                        TabTray(trayToggles,
+                                onTabSelected: { toggle in
+                                    if toggle.key < state.tabs.count { screen.eventSink(.tabSelected(state.tabs[toggle.key])) }
+                                },
+                                hazeState: hazeState, state: tray, searchPosition: .end,
+                                onSearchActiveChange: { screen.eventSink(.searchActiveChanged($0)) },
+                                onQueryChange: { screen.eventSink(.searchChanged($0, submitted: false)) },
+                                onSearch: { screen.eventSink(.searchChanged($0, submitted: true)) },
+                                showsMic: false, requestInitialFocus: remote, solidBlur: true)
+                    }, actions: {
+                        if let account = state.account {
+                            AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
+                        }
+                    })
+                }
             }
         }
         if state.signingOut {
@@ -93,11 +121,41 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
     }
 }
 
+/// The search field follows the tab showing: open on Search (however it was reached), closed otherwise.
+@Composable
+private func SearchFieldFollowsTab(_ selected: MainTab, tray: TabTrayState) {
+    LaunchedEffect(selected) { _ in
+        if selected == .search { tray.openSearch() } else if tray.isSearchActive { tray.closeSearch() }
+    }
+}
+
+/// Down, unused by the top bar, goes into the content.
+private func down(_ event: KeyEvent, to content: FocusRequester) -> Bool {
+    event.type == .keyDown && event.key == Key.DirectionDown && content.requestFocus()
+}
+
+/// A key press on its way in: offered to the list in front.
+private func heard(_ event: KeyEvent, by listKeys: ListKeys) -> Bool {
+    // With Ctrl held, Android names no character: F is known by its key.
+    guard event.type == .keyDown, let character = event.characters.first ?? (event.key == Key.F ? "f" : nil) else { return false }
+    return listKeys.pressed(character, command: event.isCtrlPressed || event.isMetaPressed, otherModifier: event.isAltPressed)
+}
+
+/// A toggle per tab except Search; its key is the tab's place in `tabs`.
+private func toggles(for tabs: [MainTab], selected: MainTab) -> [Toggle] {
+    var made: [Toggle] = []
+    for (index, tab) in tabs.enumerated() where tab != .search {
+        made.append(Toggle(label: tab.label, key: index, selected: tab == selected))
+    }
+    return made
+}
+
 private func iconOf(_ tab: MainTab) -> CircleIcon {
     switch tab {
     case .home: .home
     case .movies: .movies
     case .shows: .shows
+    case .search: .search
     }
 }
 
