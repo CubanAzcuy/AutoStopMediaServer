@@ -115,9 +115,7 @@ func PlayerSheets(_ sheet: PlayerSheet?, nowPlaying: NowPlaying, eventSink: Even
                               },
                               onDismiss: { onShow(nil) })
     case .choose(let setting):
-        if let choice = nowPlaying.settings[setting] {
-            PlaybackOptionsSheet(setting, choice, onSelect: { eventSink(.optionPicked(setting, $0)) }, onDismiss: { onShow(nil) })
-        }
+        PlaybackOptionsSheet(setting, nowPlaying.settings, onSelect: { eventSink(.optionPicked(setting, $0)) }, onDismiss: { onShow(nil) })
     case .stream:
         StreamPickerSheet(nowPlaying.streamOptions, onPick: { eventSink(.streamSelected($0)) }, onDismiss: { onShow(nil) })
     }
@@ -138,49 +136,13 @@ private func PlaybackSettingsSheet(_ nowPlaying: NowPlaying, onOpen: @escaping (
                                    onOpenStream: @escaping () -> Void, onReportBadEnding: @escaping () -> Void,
                                    onDismiss: @escaping () -> Void) {
     HourGlassSheet(onDismiss: onDismiss, spacing: 4) {
-        let first = remember { FocusRequester() }
-        let settings = PlaybackSetting.allCases.filter { nowPlaying.settings[$0] != nil }
-        let firstOpens = settings.first { nowPlaying.settings[$0]?.changeable == true }
         SheetTitle("Playback")
-        for setting in settings {
-            key(setting) {
-                let choice = nowPlaying.settings[setting]
-                ChoiceLine(name: setting.title, value: choice?.selected?.short ?? "—", detail: choice?.selected?.detail,
-                           onClick: choice?.changeable == true ? { onOpen(setting) } : nil,
-                           modifier: setting == firstOpens ? Modifier.empty.focusRequester(first) : .empty)
-            }
-        }
+        PlaybackSummary(nowPlaying.settings, onOpen: onOpen)
         if let playing = nowPlaying.streamOptions.first(where: { $0.selected }) {
-            ChoiceLine(name: nil, value: "Stream: \(playing.label)", detail: playing.detail, onClick: onOpenStream,
-                       modifier: firstOpens == nil ? Modifier.empty.focusRequester(first) : .empty)
+            ChoiceLine(name: nil, value: "Stream: \(playing.label)", detail: playing.detail, onClick: onOpenStream)
         }
         ChoiceLine(name: nil, value: "Report a bad ending", detail: "It stops too early, or runs on past the end",
                    onClick: onReportBadEnding)
-        LaunchedEffect(true) { _ in _ = await first.requestWhenReady() }
-    }
-}
-
-/// The options for `setting`, the picked one ticked and focused first. OK picks one and closes; BACK closes.
-@Composable
-private func PlaybackOptionsSheet(_ setting: PlaybackSetting, _ choice: PlaybackChoice, onSelect: @escaping (String?) -> Void,
-                                  onDismiss: @escaping () -> Void) {
-    HourGlassSheet(onDismiss: onDismiss, spacing: 4) {
-        let picked = remember { FocusRequester() }
-        let pickedIndex = max(choice.options.firstIndex { $0.id == choice.selectedId } ?? 0, 0)
-        SheetTitle(setting.title)
-        for (index, option) in choice.options.enumerated() {
-            key(option.id ?? "off") {
-                // The chip's wording ("4K Dolby Vision P7 (HEVC)"), so the options match what's shown.
-                ChoiceLine(name: nil, value: option.short, detail: option.detail,
-                           onClick: {
-                               onSelect(option.id)
-                               onDismiss()
-                           },
-                           modifier: index == pickedIndex ? Modifier.empty.focusRequester(picked) : .empty,
-                           picked: option.id == choice.selectedId)
-            }
-        }
-        LaunchedEffect(choice.selectedId ?? "off") { _ in _ = await picked.requestWhenReady() }
     }
 }
 

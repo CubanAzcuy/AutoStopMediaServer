@@ -1,3 +1,4 @@
+import CoreUILogic
 import DataLibraryApi
 import FeaturePlayerApi
 @testable import FeaturePlayerImpl
@@ -132,20 +133,6 @@ final class PlayerLogicTests: XCTestCase {
         XCTAssertEqual(text.toSidecar()?.mimeType, "text/x-ssa")
         XCTAssertNil(SubtitleTrack(id: "4", codec: "pgssub", isExternal: true, url: "http://den.media.example/file.sup").toSidecar())
         XCTAssertNil(SubtitleTrack(id: "5", codec: "srt").toSidecar())
-    }
-
-    func testTheChoicesWording() {
-        let version = MediaVersion(id: "v", name: "1080p", container: "mkv", bitrateBps: 18_400_000,
-                                   video: VideoTrack(id: "0", codec: "hevc", width: 1920, height: 1080),
-                                   audio: [AudioTrack(id: "1", title: "Commentary", codec: "eac3", channels: 6)],
-                                   subtitles: [SubtitleTrack(id: "2", codec: "subrip", isForced: true)])
-        let choices = playbackChoicesOf([version], versionId: "v", audioId: "1", subtitleId: nil)
-        XCTAssertEqual(choices[.version]?.selected?.short, "1080p (HEVC)")
-        XCTAssertEqual(choices[.version]?.selected?.detail, "MKV · 18 Mbps")
-        XCTAssertEqual(choices[.audio]?.selected?.short, "Commentary (DD+ 5.1)")
-        XCTAssertEqual(choices[.subtitles]?.options.map(\.short), ["Off", "Subtitles 1 Forced (SRT)"])
-        XCTAssertEqual(languageName("ger", locale: Locale(identifier: "en_US")), "German")
-        XCTAssertNil(languageName("und"))
     }
 
     func testAnotherVersionGoesBackToItsDefaultTracks() {

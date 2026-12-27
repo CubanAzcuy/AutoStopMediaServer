@@ -88,7 +88,7 @@ final class PlayerPresenterTests: XCTestCase {
         let screen = open(library, key: TitlePlayer(itemId: "m1", startMs: 0))
         try await playing(screen)
         XCTAssertEqual(library.asked.map(\.audioId), ["2"])
-        XCTAssertEqual(now(screen).settings[.audio]?.selectedId, "2")
+        XCTAssertEqual(now(screen).settings.audio?.selectedId, "2")
     }
 
     func testAnotherTrackStaysOnTheSameKindOfStreamAndIsRemembered() async throws {
@@ -98,7 +98,7 @@ final class PlayerPresenterTests: XCTestCase {
         try await send(screen, .streamSelected(1))
         try await send(screen, .optionPicked(.audio, "2"))
         XCTAssertEqual(now(screen).stream, transcode)
-        XCTAssertEqual(now(screen).settings[.audio]?.selectedId, "2")
+        XCTAssertEqual(now(screen).settings.audio?.selectedId, "2")
         XCTAssertEqual(library.choices["m1"]?.audioId, "2")
     }
 
@@ -212,7 +212,7 @@ final class PlayerPresenterTests: XCTestCase {
         try await send(screen, .optionPicked(.audio, "2"))
         XCTAssertNil(screen.current.error)
         XCTAssertEqual(now(screen).stream, transcode)
-        XCTAssertEqual(now(screen).settings[.audio]?.selectedId, "1")
+        XCTAssertEqual(now(screen).settings.audio?.selectedId, "1")
         XCTAssertEqual(library.choices["m1"]?.audioId, "1")
         XCTAssertEqual(now(screen).notice?.hasPrefix("Couldn't switch audio: "), true)
 

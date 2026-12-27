@@ -152,16 +152,18 @@ public struct PlayerPresenter: Presenter, Instantiable {
         let opened = launch.key
         let session = libraryProviders.library(for: graph)
         let active = graph.active
-        let held = PlayerKept(
-            kept: rememberRetained { mutableStateOf(Kept()) },
-            asking: rememberRetained { mutableStateOf(Asking?.none) },
-            ended: rememberRetained { mutableStateOf(false) },
-            optionsOpen: rememberRetained { mutableStateOf(false) },
-            notice: rememberRetained { mutableStateOf(String?.none) },
-            failure: rememberRetained { mutableStateOf(String?.none) },
-            controls: rememberRetained { mutableStateOf(Controls()) },
-            startMs: rememberRetained { mutableStateOf(opened.startMs) },
-            paused: rememberRetained { mutableStateOf(false) })
+        // Each in a statement of its own: what is kept is found by the statement that asks for it.
+        let kept = rememberRetained { mutableStateOf(Kept()) }
+        let asking = rememberRetained { mutableStateOf(Asking?.none) }
+        let ended = rememberRetained { mutableStateOf(false) }
+        let optionsOpen = rememberRetained { mutableStateOf(false) }
+        let notice = rememberRetained { mutableStateOf(String?.none) }
+        let failure = rememberRetained { mutableStateOf(String?.none) }
+        let controls = rememberRetained { mutableStateOf(Controls()) }
+        let startMs = rememberRetained { mutableStateOf(opened.startMs) }
+        let paused = rememberRetained { mutableStateOf(false) }
+        let held = PlayerKept(kept: kept, asking: asking, ended: ended, optionsOpen: optionsOpen, notice: notice, failure: failure,
+                              controls: controls, startMs: startMs, paused: paused)
         let controller = remember { mutableStateOf(PlaybackController?.none) }
         let scan = controller.value?.scan
         let watching = remember { mutableStateOf(session.watchClock.session) }
@@ -189,9 +191,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
         }
         // The video player holds a decoder: made while the screen shows, closed when it goes, after the server has been told where it
         // stopped. A timed account gets no media session: its keys would go back past the app's rule.
-        print("DBG compose item=\(held.kept.value.item != nil) controller=\(controller.value != nil)")
         LifecycleStartEffect(2) {
-            print("DBG start effect")
             let made = PlaybackController(engine: launch.engines.makeEngine(mediaSession: active.timeAllowance == nil))
             controller.value = made
             return {
@@ -232,10 +232,13 @@ public struct PlayerPresenter: Presenter, Instantiable {
         }
         // Where it is, for the server's resume point and the watch clock: once the stream is ready, then every `reportEvery`. Not after
         // the end or an error.
-        let reportKey = AnyHashable([AnyHashable(controller.value.map { ObjectIdentifier($0) }), AnyHashable(shownStream),
+        // Taken as composed, as the key is: the task runs a little later, when a value may already belong to the next key.
+        let shownController = controller.value
+        let reportable = shownStream != nil && held.failure.value == nil && !held.ended.value
+        let reportKey = AnyHashable([AnyHashable(shownController.map { ObjectIdentifier($0) }), AnyHashable(shownStream),
                                      AnyHashable(held.failure.value), AnyHashable(held.ended.value)])
         StartedEffect(reportKey) {
-            guard let made = controller.value, held.kept.value.streams.playing != nil, held.failure.value == nil, !held.ended.value else { return }
+            guard let made = shownController, reportable else { return }
             while made.engine.status != .playing && made.engine.status != .paused {
                 do { try await Task.sleep(for: timings.readyPoll) } catch { return }
             }
@@ -350,15 +353,15 @@ public struct PlayerPresenter: Presenter, Instantiable {
             }
         }
 
-        let kept = held.kept.value
-        let error = held.failure.value ?? kept.error
+        let shownKept = held.kept.value
+        let error = held.failure.value ?? shownKept.error
         var nowPlaying: NowPlaying?
         // Ready once there's something to play: the item, and at least one stream.
-        if let item = kept.item, let playing = kept.streams.playing, let player = controller.value, held.failure.value == nil {
-            var shown = nowPlayingOf(item, kept.streams, playing, tracks.picks, player, held.startMs.value, kind: active.kind)
-            shown.hasNextEpisode = kept.neighbours.next.map { mayPlay($0, clock: session.watchClock, session: watchSession) } == true
+        if let item = shownKept.item, let playing = shownKept.streams.playing, let player = controller.value, held.failure.value == nil {
+            var shown = nowPlayingOf(item, shownKept.streams, playing, tracks.picks, player, held.startMs.value, kind: active.kind)
+            shown.hasNextEpisode = shownKept.neighbours.next.map { mayPlay($0, clock: session.watchClock, session: watchSession) } == true
             shown.hasPreviousEpisode = rewindAllowed
-                && kept.neighbours.previous.map { mayPlay($0, clock: session.watchClock, session: watchSession) } == true
+                && shownKept.neighbours.previous.map { mayPlay($0, clock: session.watchClock, session: watchSession) } == true
             shown.rewindAllowed = rewindAllowed
             shown.scan = scan
             shown.ended = held.ended.value
@@ -366,7 +369,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
             shown.controls = held.controls.value.shown
             nowPlaying = shown
         }
-        let loading = kept.item == nil && error == nil
+        let loading = shownKept.item == nil && error == nil
         return Screen(PlayerState(loadingMessage: loading ? phrases.message(.playback, accent: active.kind == .plex ? .plex : .jellyfin) : nil,
                                   error: error, nowPlaying: nowPlaying, canRetry: held.failure.value != nil),
                       eventSink)
@@ -374,9 +377,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
 
     @MainActor
     private func load(_ opened: TitlePlayer, loader: LoadPlayback, held: PlayerKept, tracks: TrackPicks, kind: ServerKind) async {
-        print("DBG load start")
         let loaded = await loader(opened)
-        print("DBG loaded cancelled=\(Task.isCancelled)")
         guard !Task.isCancelled else { return }
         switch loaded {
         case .error(let error): held.kept.value.error = error.message
@@ -387,7 +388,6 @@ public struct PlayerPresenter: Presenter, Instantiable {
             kept.error = problemOf(playback.streams)
             kept.streams = streamsOf(playback.streams, playback.item, playback.picks, kind: kind)
             held.kept.value = kept
-            print("DBG kept \(kept.streams.offered.count) \(held.kept.value.item != nil)")
             let neighbours = await loader.neighbours(playback.item)
             guard !Task.isCancelled else { return }
             held.kept.value.neighbours = neighbours
@@ -417,7 +417,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
                 // Carries on as it was.
                 tracks.start(held.kept.value.streams.picks)
                 tracks.remember(title)
-                held.notice.value = "Couldn't switch \(request.setting.title.lowercased()): \(problem)"
+                held.notice.value = "Couldn't switch \(settingName(request.setting)): \(problem)"
                 held.controls.value = Controls(shown: .all, presses: held.controls.value.presses + 1)
             }
         }
@@ -545,6 +545,14 @@ public struct PlayerPresenter: Presenter, Instantiable {
         return "Playback stopped unexpectedly"
     }
 
+    private func settingName(_ setting: PlaybackSetting) -> String {
+        switch setting {
+        case .version: "version"
+        case .audio: "audio"
+        case .subtitles: "subtitles"
+        }
+    }
+
     /// Why nothing can play, or nil.
     private func problemOf(_ answer: ApiResult<[PlaybackStream]>) -> String? {
         switch answer {
@@ -556,7 +564,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
     /// The title, the picks as the details page's chips word them, the settings, and where the tracks are.
     private func nowPlayingOf(_ item: MediaItem, _ streams: Streams, _ playing: PlaybackStream, _ picks: Picks, _ player: PlaybackController,
                               _ startMs: Int64, kind: ServerKind) -> NowPlaying {
-        let choices = playbackChoicesOf(item.versions, versionId: picks.versionId, audioId: picks.audioId, subtitleId: picks.subtitleId)
+        let choices = playbackChoicesOf(versions: item.versions, versionId: picks.versionId, audioId: picks.audioId, subtitleId: picks.subtitleId)
         // Said, not left to be wondered about: a separate subtitle file that can't go over a directly played one.
         let notShown = playing.method == .directPlay && hasUnloadableSubtitles(item, picks)
         var subtitles = choices[.subtitles]?.selected?.short
