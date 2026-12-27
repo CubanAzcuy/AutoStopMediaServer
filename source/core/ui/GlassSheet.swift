@@ -16,19 +16,22 @@ public func HourGlassSheet(onDismiss: @escaping () -> Void, side: PanelSide = .e
                            content: @escaping () -> Void) {
     // Read here, so the sheet's colour is that of the screen it opens over.
     let placement = sheetPlacement(device: LocalDeviceKind.current, window: LocalWindowClass.current)
-    // A bottom or centred sheet lies over the page's text, and not every device blurs behind a window: those are nearly solid.
-    let shade = LocalGlassColors.current.shade(placement == .side ? 0.75 : 0.92)
+    // A bottom or centred sheet lies over the page's text: glass over that page, blurred, and darker than a side panel.
+    let shade = LocalGlassColors.current.shade(placement == .side ? 0.75 : 0.8)
+    // The page's own glass source. The sheet's window is another, and not every device blurs behind a window.
+    let hazeState = LocalHazeState.current
     var properties = DialogProperties(usePlatformDefaultWidth: false, decorFitsSystemWindows: false, scrimAlpha: 0.35)
     properties.blurBehindRadius = 24      // Android 12 and up blur the screen behind
     Dialog(onDismissRequest: onDismiss, properties: properties) {
-        SheetWindow(placement: placement, fromStart: side == .start, size: size, shade: shade, onDismiss: onDismiss, content: content)
+        SheetWindow(placement: placement, fromStart: side == .start, size: size, shade: shade, hazeState: hazeState, onDismiss: onDismiss,
+                    content: content)
     }
 }
 
 /// The dialog's window: a tap outside the sheet closes it, and the sheet slides in once.
 @Composable
-private func SheetWindow(placement: SheetPlacement, fromStart: Bool, size: PanelSize, shade: Color, onDismiss: @escaping () -> Void,
-                         content: @escaping () -> Void) {
+private func SheetWindow(placement: SheetPlacement, fromStart: Bool, size: PanelSize, shade: Color, hazeState: HazeState,
+                         onDismiss: @escaping () -> Void, content: @escaping () -> Void) {
     let outside = remember { MutableInteractionSource() }
     let shown = remember { MutableTransitionState(false) }
     let windowHeight = LocalWindowInfo.current.containerSize.height
@@ -40,7 +43,7 @@ private func SheetWindow(placement: SheetPlacement, fromStart: Bool, size: Panel
     Box(placement == .center ? Modifier.empty.fillMaxSize().safeDrawingPadding() : Modifier.empty.fillMaxSize(),
         contentAlignment: placement == .bottom ? .bottomCenter : placement == .center ? .center : fromStart ? .centerStart : .centerEnd) {
         AnimatedVisibility(visibleState: shown, enter: sheetEnter(placement, fromStart: fromStart)) { _ in
-            SheetColumn(placement: placement, fromStart: fromStart, size: size, shade: shade,
+            SheetColumn(placement: placement, fromStart: fromStart, size: size, shade: shade, hazeState: hazeState,
                         maxHeight: windowHeight * sheetHeightShare, content: content)
         }
     }
@@ -65,7 +68,7 @@ private func sheetShape(_ placement: SheetPlacement, fromStart: Bool) -> Shape {
 
 /// The sheet itself: dark glass, rounded on the edges that don't touch the window's.
 @Composable
-private func SheetColumn(placement: SheetPlacement, fromStart: Bool, size: PanelSize, shade: Color, maxHeight: CGFloat,
+private func SheetColumn(placement: SheetPlacement, fromStart: Bool, size: PanelSize, shade: Color, hazeState: HazeState, maxHeight: CGFloat,
                          content: @escaping () -> Void) {
     let shape = sheetShape(placement, fromStart: fromStart)
     let absorbing = remember { MutableInteractionSource() }
@@ -82,7 +85,7 @@ private func SheetColumn(placement: SheetPlacement, fromStart: Bool, size: Panel
     }
     Column(sized
         .clip(shape)
-        .background(shade, in: shape)
+        .hourGlass(hazeState, shape: shape, tint: shade, blurRadius: 32, solidBlur: true)
         .border(1, Color(1, 1, 1, 0.2), shape: shape)
         // Taps on the sheet stop here.
         .focusProperties { $0.canFocus = false }

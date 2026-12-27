@@ -5,8 +5,6 @@ import SdkApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The phone style's room at the top for the shell's avatar, under the status bar.
-private let phoneTopRoom: CGFloat = 52
 /// The A–Z rail: its 27 spots' height, and the room it takes at the end of the grid.
 private let railHeight: CGFloat = 27 * 16
 private let railRoom: CGFloat = 44
@@ -47,8 +45,8 @@ private func nameOf(_ type: LibraryType) -> String {
 private func LibraryGrid(cards: [ShelfCard], letters: LetterIndex, onClick: @escaping (ShelfCard) -> Void) {
     let phone = LocalLayoutStyle.current == .phone
     let side = screenSidePadding()
-    let top: CGFloat = phone ? WindowInsets.statusBars.asPaddingValues().top + phoneTopRoom : tabBarHeight() + 8
-    let bottom: CGFloat = phone ? glassTabBarHeight() + 16 : navigationBarHeight() + 48
+    let top: CGFloat = phone ? glassTopBarHeight() : tabBarHeight() + 8
+    let bottom: CGFloat = phone ? glassTabBarHeight() : navigationBarHeight() + 48
     let windowHeight = LocalWindowInfo.current.containerSize.height
     let rail = !phone && windowHeight - top - navigationBarHeight() >= railHeight
     let gridState = rememberLazyGridState()

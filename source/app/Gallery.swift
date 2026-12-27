@@ -47,7 +47,7 @@ private func GalleryShell(hazeState: HazeState) {
     let section = remember { mutableStateOf(0) }
     let phone = LocalLayoutStyle.current == .phone
     let tabs = gallerySections.enumerated().map { TabItem(key: $0.offset, label: $0.element.0, icon: $0.element.1, selected: section.value == $0.offset) }
-    let top: CGFloat = phone ? WindowInsets.statusBars.asPaddingValues().top : tabBarHeight()
+    let top: CGFloat = phone ? glassTopBarHeight() : tabBarHeight()
     let bottom: CGFloat = phone ? glassTabBarHeight() : 0
     Box(Modifier.empty.fillMaxSize()) {
         Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) {
@@ -61,6 +61,9 @@ private func GalleryShell(hazeState: HazeState) {
             }
         }
         if phone {
+            GlassTopBar(gallerySections[section.value].0, hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), end: {
+                Avatar(userId: "Alex", name: "Alex", size: 36, onClick: {})
+            })
             GlassTabBar(tabs, hazeState: hazeState, onClick: { section.value = $0.key }, modifier: Modifier.empty.align(.bottomCenter))
         } else {
             TabBar(tabs, hazeState: hazeState, onClick: { section.value = $0.key }, end: {

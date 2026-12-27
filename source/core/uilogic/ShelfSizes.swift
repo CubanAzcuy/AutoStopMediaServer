@@ -35,11 +35,11 @@ public func wideCardSize(device: DeviceKind, window: WindowClass) -> CardSize {
 /// A face on a cast and crew row.
 public func personCardSize(device: DeviceKind) -> Double { device == .tv ? 100 : 76 }
 
-/// A spotlight card: 685 by 400 on TV, 0.6 of it in a window in the TV style, and in the phone style narrow enough that the next one peeks in.
+/// A spotlight card: 685 by 400 on TV, 0.6 of it in a window in the TV style, and in the phone style as wide as the content between the sides.
 public func spotlightCardSize(device: DeviceKind, window: WindowClass, windowWidth: Double) -> CardSize {
     if device == .tv { return CardSize(width: 685, height: 400) }
     if layoutStyle(device: device, window: window) == .phone {
-        let width = max(windowWidth - 48, 0)
+        let width = max(windowWidth - 2 * sidePadding(device: device, window: window), 0)
         return CardSize(width: width, height: (width * 0.68).rounded())
     }
     return CardSize(width: 411, height: 240)

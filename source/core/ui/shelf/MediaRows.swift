@@ -36,7 +36,9 @@ private func SpotlightCards(_ items: [ShelfCard], onClick: @escaping (ShelfCard)
     // Each card focus moves to scrolls to the centre. Only this row.
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(centerOnFocus)) {
         LazyRow(modifier.fillMaxWidth().height(CGFloat(size.height) + 8).shelfFocus(spot), state: listState,
-                contentPadding: EdgeInsets(left: side, top: 4, right: side, bottom: 4), horizontalArrangement: .spacedBy(12)) { list in
+                contentPadding: EdgeInsets(left: side, top: 4, right: side, bottom: 4),
+                // Closer on a phone, where the card is as wide as the content: more of its neighbours shows.
+                horizontalArrangement: .spacedBy(LocalLayoutStyle.current == .phone ? 8 : 12)) { list in
             list.items(count: items.count * (loops ? loopRounds : 1), contentType: { _ in "spotlight" }) { virtualIndex in
                 let item = items[virtualIndex % items.count]
                 // Only the starting (centre) card gets the requester; it's the one focused on load.

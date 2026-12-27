@@ -11,8 +11,8 @@ private let avatarSize: CGFloat = 36
 /// Presentational only: the screens in `content`, with the one bar over them (the tabs, the account) and the account's sheets. Its own
 /// background, in the signed-in server's colours.
 ///
-/// In the phone style the bar is at the bottom and the avatar at the top right; in the TV style the glass tray is at the top with the avatar
-/// at its end. The screens fill the window and keep their content clear of the bars themselves, so it scrolls behind the glass.
+/// In the phone style a bar at the top names the section, with the avatar at its end, and the tabs float in a bar at the bottom; in the TV
+/// style the glass tray is at the top with the avatar at its end. The screens fill the window and keep their content clear of the bars themselves, so it scrolls behind the glass.
 @Composable
 public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping () -> Void) {
     BackdropBackground(palette: screen.state.serverKind == .plex ? .plex : .purple) { hazeState in
@@ -49,11 +49,12 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
             content()
         }
         if phone {
-            if let account = state.account {
-                Box(Modifier.empty.align(.topEnd).windowInsetsPadding(.statusBars).padding(top: 8, end: screenSidePadding())) {
+            GlassTopBar(state.homeOnly ? MainTab.home.label : state.selected.label, hazeState: hazeState,
+                        modifier: Modifier.empty.align(.topCenter), end: {
+                if let account = state.account {
                     AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
                 }
-            }
+            })
             if !state.homeOnly {
                 GlassTabBar(tabs, hazeState: hazeState, onClick: onTab, modifier: Modifier.empty.align(.bottomCenter))
             }

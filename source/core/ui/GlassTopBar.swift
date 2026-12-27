@@ -1,0 +1,43 @@
+import SwiftMultiplatform
+import SwiftMultiplatformRuntime
+
+/// The bar's height, without the status bar over it.
+private let topBarHeight: CGFloat = 52
+/// Between the bar and the first of the content.
+private let topBarAir: CGFloat = 8
+
+/// The room content has to leave at its top for a `GlassTopBar` drawn over it: the status bar, the bar and a little air.
+@Composable
+public func glassTopBarHeight() -> CGFloat {
+    topBarHeight + WindowInsets.statusBars.asPaddingValues().top + topBarAir
+}
+
+/// The phone style's bar at the top: a strip of glass over the status bar and the content that scrolls under it, the section's `title` at the
+/// start (cross-fading when it changes) and `end` (an avatar) at the end. Put it at the top of a `Box`, over the content, with the same
+/// `HazeState` as a `GlassTabBar`.
+@Composable
+public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifier = .empty, end: (() -> Void)? = nil) {
+    let colors = LocalGlassColors.current
+    let side = screenSidePadding()
+    let style = LocalAppTypography.current.titleLarge
+    let absorbing = remember { MutableInteractionSource() }
+    Column(modifier
+        .fillMaxWidth()
+        .hourGlass(hazeState, shape: .rectangle, tint: colors.tint(colors.isDark ? 0.14 : 0.46), blurRadius: 24, solidBlur: true)
+        // Taps on the bar don't reach what is under it.
+        .focusProperties { $0.canFocus = false }
+        .clickable(interactionSource: absorbing, indication: nil, onClick: {})
+        .windowInsetsPadding(.statusBars)
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
+        Box(Modifier.empty.fillMaxWidth().height(topBarHeight).padding(start: side, end: side), contentAlignment: .centerStart) {
+            Crossfade(title, animationSpec: .tween(durationMillis: 220)) { shown in
+                BasicText(shown, style: style.copy(color: colors.onGlass), overflow: .ellipsis, maxLines: 1)
+            }
+            if let end {
+                Box(Modifier.empty.align(.centerEnd)) { end() }
+            }
+        }
+        // A faint edge.
+        Box(Modifier.empty.fillMaxWidth().height(0.5).background(Color(1, 1, 1, 0.14))) {}
+    }
+}

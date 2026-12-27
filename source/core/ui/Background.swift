@@ -34,6 +34,7 @@ private let fieldHeight = 108
 public func BackgroundImage(_ image: ImageBitmap, modifier: Modifier = .empty, content: @escaping (HazeState) -> Void) {
     let hazeState = rememberHazeState()
     ProvideGlassBackground(image) {
+        SystemBarInk()
         Box(modifier.fillMaxSize()) {
             // Only the picture is the source; glass is drawn beside it, not inside it. A new picture fades in over the old one.
             Crossfade(image, animationSpec: .tween(durationMillis: 450)) { shown in
@@ -43,6 +44,16 @@ public func BackgroundImage(_ image: ImageBitmap, modifier: Modifier = .empty, c
             content(hazeState)
         }
     }
+}
+
+/// Light clock and icons in the status bar over a dark background, dark ones over a light one: they would follow the phone's own theme.
+@Composable
+private func SystemBarInk() {
+    #if os(Android)
+    let view = LocalView.current
+    let dark = LocalGlassColors.current.isDark
+    SideEffect { view?.setDarkSystemBarIcons(!dark) }
+    #endif
 }
 
 /// A soft colour field made from a picture's colours.

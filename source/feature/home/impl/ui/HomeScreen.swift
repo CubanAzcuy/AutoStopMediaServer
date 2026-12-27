@@ -5,9 +5,6 @@ import DataLibraryApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The phone style's room at the top for the shell's avatar, under the status bar.
-private let phoneTopRoom: CGFloat = 52
-
 /// Presentational only: the Home tab's content, under the shell's bar. The spotlight row, then a row per shelf; or the grid look's one grid.
 @Composable
 public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
@@ -112,8 +109,7 @@ private func NoticeSheet(title: String, message: String, onOk: @escaping () -> V
 private func gridPadding() -> EdgeInsets {
     let side = screenSidePadding()
     if LocalLayoutStyle.current == .phone {
-        return EdgeInsets(left: side, top: WindowInsets.statusBars.asPaddingValues().top + phoneTopRoom, right: side,
-                          bottom: glassTabBarHeight() + 16)
+        return EdgeInsets(left: side, top: glassTopBarHeight(), right: side, bottom: glassTabBarHeight())
     }
     return EdgeInsets(left: side, top: tabBarHeight() + 8, right: side, bottom: navigationBarHeight() + 48)
 }

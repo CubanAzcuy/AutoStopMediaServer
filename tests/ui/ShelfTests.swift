@@ -17,7 +17,7 @@ final class ShelfTests: XCTestCase {
 
     func testSpotlightSizes() {
         XCTAssertEqual(spotlightCardSize(device: .tv, window: .expanded, windowWidth: 960), CardSize(width: 685, height: 400))
-        XCTAssertEqual(spotlightCardSize(device: .phone, window: .compact, windowWidth: 360), CardSize(width: 312, height: 212))
+        XCTAssertEqual(spotlightCardSize(device: .phone, window: .compact, windowWidth: 360), CardSize(width: 328, height: 223))
         XCTAssertEqual(spotlightCardSize(device: .desk, window: .expanded, windowWidth: 1200), CardSize(width: 411, height: 240))
     }
 
