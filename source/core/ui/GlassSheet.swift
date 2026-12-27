@@ -6,8 +6,8 @@ private let sheetCorner: CGFloat = 28
 private let sheetHeightShare: CGFloat = 0.85
 
 /// A sheet in its own window: options to pick from, the full text of something, details. Show it with `if open { … }`; it's gone when
-/// `onDismiss` runs, which Back and a tap outside call. It is a panel at the `side` on TV, a sheet from the bottom in a compact window, and
-/// a panel in the middle otherwise.
+/// `onDismiss` runs, which Back and a tap outside call. It is a panel at the `side` in the TV style, a sheet from the bottom in the phone style
+/// (`LayoutStyle`).
 ///
 /// Its own window keeps the focus inside and gives it back when it closes. Focus starts nowhere in a new window: give the first item a
 /// `FocusRequester` and call `requestWhenReady` in a `LaunchedEffect`.

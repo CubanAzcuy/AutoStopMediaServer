@@ -27,7 +27,18 @@ final class CoreUILogicTests: XCTestCase {
         XCTAssertEqual(sidePadding(device: .desk, window: .expanded), 32)
         XCTAssertEqual(sheetPlacement(device: .tv, window: .expanded), .side)
         XCTAssertEqual(sheetPlacement(device: .phone, window: .compact), .bottom)
-        XCTAssertEqual(sheetPlacement(device: .desk, window: .medium), .center)
+        XCTAssertEqual(sheetPlacement(device: .desk, window: .medium), .side)
+        XCTAssertEqual(sheetPlacement(device: .desk, window: .compact), .bottom)
+    }
+
+    func testTwoLayoutStylesBySize() {
+        XCTAssertEqual(layoutStyle(device: .phone, window: .compact), .phone)
+        XCTAssertEqual(layoutStyle(device: .desk, window: .compact), .phone)
+        XCTAssertEqual(layoutStyle(device: .tv, window: .compact), .tv)
+        for device in [DeviceKind.tv, .phone, .desk] {
+            XCTAssertEqual(layoutStyle(device: device, window: .medium), .tv)
+            XCTAssertEqual(layoutStyle(device: device, window: .expanded), .tv)
+        }
     }
 
     func testTelevisionTypeIsMaterialLessOne() {
