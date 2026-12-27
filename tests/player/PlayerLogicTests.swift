@@ -1,6 +1,6 @@
 import CoreUILogic
 import DataLibraryApi
-import FeaturePlayerApi
+@testable import FeaturePlayerApi
 @testable import FeaturePlayerImpl
 import Foundation
 import SdkApi
@@ -122,8 +122,70 @@ final class PlayerLogicTests: XCTestCase {
     }
 
     private func track(_ id: String, _ kind: VideoEngineTrack.Kind, selected: Bool = false, label: String = "",
-                       language: String = "") -> VideoEngineTrack {
-        VideoEngineTrack(id: id, kind: kind, label: label, isSelected: selected, language: language)
+                       language: String = "", codec: String = "", channels: Int = 0, fileID: String = "",
+                       isExternal: Bool = false, isForced: Bool = false) -> VideoEngineTrack {
+        VideoEngineTrack(id: id, kind: kind, label: label, isSelected: selected, language: language, codec: codec, channels: channels,
+                         isForced: isForced, fileID: fileID, isExternal: isExternal)
+    }
+
+    func testAnUnsupportedTrackMissingFromTheMiddleIsToldByCodecAndChannels() {
+        let file = [FileTrack(language: "eng", codec: "eac3", channels: 6), FileTrack(language: "eng", codec: "truehd", channels: 8),
+                    FileTrack(language: "eng", codec: "aac", channels: 2)]
+        let tracks = [track("1", .audio, language: "en", codec: "eac3", channels: 6),
+                      track("3", .audio, language: "en", codec: "aac", channels: 2)]
+        XCTAssertEqual(matchTracks(file, tracks).mapValues(\.id), [0: "1", 2: "3"])
+    }
+
+    func testTwoEnglishTracksAreToldByCodecOrChannelsAlone() {
+        let codecs = [FileTrack(language: "eng", codec: "dca", channels: 6), FileTrack(language: "eng", codec: "ac3", channels: 6)]
+        // Listed the other way round.
+        let byCodec = [track("2", .audio, language: "en", codec: "ac3", channels: 6),
+                       track("1", .audio, language: "en", codec: "dts", channels: 6)]
+        XCTAssertEqual(matchTracks(codecs, byCodec).mapValues(\.id), [0: "1", 1: "2"])
+        let channels = [FileTrack(language: "eng", codec: "aac", channels: 2), FileTrack(language: "eng", codec: "aac", channels: 6)]
+        let onlySurround = [track("2", .audio, language: "en", codec: "aac", channels: 6)]
+        XCTAssertEqual(matchTracks(channels, onlySurround).mapValues(\.id), [1: "2"])
+    }
+
+    func testAPictureSubtitleNamedAsThePlayerNamesItIsMatched() {
+        let file = [FileTrack(language: "eng", isPicture: true, codec: "PGSSUB"), FileTrack(language: "eng", codec: "srt")]
+        let tracks = [track("1", .subtitle, language: "en", codec: "subrip"),
+                      track("2", .subtitle, language: "en", codec: "hdmv_pgs_subtitle")]
+        XCTAssertEqual(matchTracks(file, tracks).mapValues(\.id), [0: "2", 1: "1"])
+    }
+
+    func testTheNumberInTheFileTellsAlikeTracksApart() {
+        let file = [FileTrack(language: "eng", codec: "ac3", index: 1), FileTrack(language: "eng", codec: "ac3", index: 2)]
+        // Only the second is listed.
+        let apple = [track("a", .audio, language: "en", codec: "ac3", fileID: "2")]
+        XCTAssertEqual(matchTracks(file, apple, fileIdOffset: 0).mapValues(\.id), [1: "a"])
+        let android = [track("b", .audio, language: "en", codec: "ac3", fileID: "3")]
+        XCTAssertEqual(matchTracks(file, android, fileIdOffset: 1).mapValues(\.id), [1: "b"])
+        // With every track listed, Android goes by order, whatever the file numbers them.
+        let both = [track("c", .audio, language: "en", codec: "ac3", fileID: "1"),
+                    track("d", .audio, language: "en", codec: "ac3", fileID: "2")]
+        XCTAssertEqual(matchTracks(file, both, fileIdOffset: 1).mapValues(\.id), [0: "c", 1: "d"])
+    }
+
+    func testAnExternalSubtitleFileNeverAnswersForOneInTheFile() {
+        let file = [FileTrack(language: "eng", codec: "subrip")]
+        let tracks = [track("1:0", .subtitle, label: "sidecar-7", language: "en", codec: "subrip", isExternal: true),
+                      track("0:3", .subtitle, language: "en", codec: "subrip")]
+        XCTAssertEqual(selection(tracks, subtitles: file, subtitlePosition: 0)?.subtitle, .track("0:3"))
+        XCTAssertEqual(selection(tracks, sidecarId: "sidecar-7")?.subtitle, .track("1:0"))
+        XCTAssertEqual(matchTracks([FileTrack(language: "eng", isExternal: true)], tracks).mapValues(\.id), [0: "1:0"])
+    }
+
+    func testTheFilesForcedMarkIsGoneByOnlyWhereItIsRead() {
+        let file = [FileTrack(language: "eng", isForced: true), FileTrack(language: "eng")]
+        let tracks = [track("3", .subtitle, language: "en"), track("4", .subtitle, language: "en", isForced: true)]
+        XCTAssertEqual(matchTracks(file, tracks, trustsFlags: true).mapValues(\.id), [0: "4", 1: "3"])
+        XCTAssertEqual(matchTracks(file, tracks, trustsFlags: false).mapValues(\.id), [0: "3", 1: "4"])
+    }
+
+    func testTheBufferIsItsPartOfTheAppsMemory() {
+        XCTAssertEqual(videoBufferBytes(appMemoryMB: 192), 76 * 1024 * 1024)
+        XCTAssertNil(videoBufferBytes(appMemoryMB: 0))
     }
 
     private func selection(_ tracks: [VideoEngineTrack], audio: [FileTrack] = [], subtitles: [FileTrack] = [], audioPosition: Int? = nil,

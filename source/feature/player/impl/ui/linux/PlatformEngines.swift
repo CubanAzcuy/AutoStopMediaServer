@@ -5,8 +5,8 @@ import SwiftMultiplatformVideo
 
 /// libmpv.
 final class PlatformEngines: VideoEngineFactory, @unchecked Sendable {
-    func makeEngine(mediaSession: Bool) -> any VideoEngine {
-        LibraryVideoEngine(MpvEngine(options: PlayerOptions(mediaSession: mediaSession)))
+    func makeEngine(options: VideoEngineOptions) -> any VideoEngine {
+        LibraryVideoEngine(MpvEngine(options: PlayerOptions(mediaSession: options.mediaSession, sessionGoesBack: options.sessionGoesBack)))
     }
 }
 

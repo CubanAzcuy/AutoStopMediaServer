@@ -6,14 +6,14 @@ import SwiftMultiplatformHttp
 public final class JellyfinClient: Sendable {
     let http: any HttpClient
     /// What this box plays; asked for each time (see `JellyfinCapabilities`).
-    let capabilities: @Sendable () -> JellyfinCapabilities
+    let capabilities: @Sendable () async -> JellyfinCapabilities
     private let authorization: AuthorizationHeader
 
     /// - `clientVersion`: the app's version as Jellyfin's dashboard shows it.
     /// - `deviceId`: this box's own id (one per install): Jellyfin keeps one sign-in per device id.
     /// - `deviceName`: this box as Jellyfin's dashboard shows it ("Google TV Streamer").
     public init(http: any HttpClient, clientName: String = "Hour Glass TV", clientVersion: String = "1.0", deviceId: String,
-                deviceName: String = "Android TV", capabilities: @escaping @Sendable () -> JellyfinCapabilities = { .basic }) {
+                deviceName: String = "Android TV", capabilities: @escaping @Sendable () async -> JellyfinCapabilities = { .basic }) {
         self.http = http
         self.capabilities = capabilities
         authorization = AuthorizationHeader(clientName: clientName, clientVersion: clientVersion, deviceId: deviceId, deviceName: deviceName)

@@ -169,7 +169,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
         let watching = remember { mutableStateOf(session.watchClock.session) }
         let watchSession = watching.value
         let rewindAllowed = TimeGrace.canRewind(watchSession)
-        let tracks = rememberTrackPicks(session.repository)
+        let tracks = rememberTrackPicks()
         let reporter = rememberRetained { PlaybackReporter(library: session.repository) }
         let loader = LoadPlayback(library: session.repository)
 
@@ -190,9 +190,10 @@ public struct PlayerPresenter: Presenter, Instantiable {
             await load(opened, loader: loader, held: held, tracks: tracks, kind: active.kind)
         }
         // The video player holds a decoder: made while the screen shows, closed when it goes, after the server has been told where it
-        // stopped. A timed account gets no media session: its keys would go back past the app's rule.
+        // stopped. A timed account's media session can't go back: its keys would go past the app's rule (`TimeGrace.canRewind`).
         LifecycleStartEffect(2) {
-            let made = PlaybackController(engine: launch.engines.makeEngine(mediaSession: active.timeAllowance == nil))
+            let options = VideoEngineOptions(sessionGoesBack: active.timeAllowance == nil)
+            let made = PlaybackController(engine: launch.engines.makeEngine(options: options))
             controller.value = made
             return {
                 let position = made.positionMs
@@ -288,7 +289,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
                 }
             case .optionPicked(let setting, let id):
                 if let title = kept.item {
-                    tracks.pick(title, setting, id)
+                    tracks.pick(title, setting, id, library: session.repository)
                     let picks = tracks.picks
                     if picks != kept.streams.picks {
                         // A directly played file has every track: another one needs no new stream.
@@ -316,6 +317,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
                 }
             case .tapePressed(let direction): player?.tapePressed(direction)
             case .skip(let forward): player?.skip(forward: forward)
+            case .skipEnded: player?.endSkipping()
             case .seekTo(let positionMs): player?.seek(toMs: positionMs)
             case .previousChapter: player?.seekToPreviousChapter(chapterStartsOf(kept.item))
             case .nextChapter: player?.seekToNextChapter(chapterStartsOf(kept.item))
@@ -416,7 +418,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
             } else if let problem {
                 // Carries on as it was.
                 tracks.start(held.kept.value.streams.picks)
-                tracks.remember(title)
+                tracks.remember(title, library: loader.library)
                 held.notice.value = "Couldn't switch \(settingName(request.setting)): \(problem)"
                 held.controls.value = Controls(shown: .all, presses: held.controls.value.presses + 1)
             }
@@ -511,9 +513,11 @@ public struct PlayerPresenter: Presenter, Instantiable {
     }
 
     /// A separate subtitle file the player can't load (an image one) isn't part of a directly played file. Plex's own stream carries the
-    /// picked one, so it goes first there.
+    /// picked one, so it goes first there. Picture subtitles the player can't draw need the server's stream too.
     private func needsServerStream(_ title: MediaItem, _ picks: Picks, kind: ServerKind) -> Bool {
-        kind == .plex && hasUnloadableSubtitles(title, picks)
+        if kind == .plex && hasUnloadableSubtitles(title, picks) { return true }
+        // Nothing here draws a picture subtitle: the server puts it in the video.
+        return !launch.engines.drawsPictureSubtitles && subtitlesOf(title, picks)?.isPicture == true
     }
 
     private func hasUnloadableSubtitles(_ title: MediaItem, _ picks: Picks) -> Bool {

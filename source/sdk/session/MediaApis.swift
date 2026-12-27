@@ -27,11 +27,13 @@ public final class DefaultMediaApis: MediaApis, Instantiable {
     /// This device's own id and name, so two devices don't sign each other out.
     @Received let deviceIdentity: DeviceIdentity
     @Received let appIdentity: AppIdentity
+    @Received let devicePlayback: DevicePlayback
 
-    public init(http: any HttpClient, deviceIdentity: DeviceIdentity, appIdentity: AppIdentity) {
+    public init(http: any HttpClient, deviceIdentity: DeviceIdentity, appIdentity: AppIdentity, devicePlayback: DevicePlayback = DevicePlayback()) {
         self.http = http
         self.deviceIdentity = deviceIdentity
         self.appIdentity = appIdentity
+        self.devicePlayback = devicePlayback
     }
 
     public func server(kind: ServerKind) -> any ServerApi {
@@ -52,7 +54,7 @@ public final class DefaultMediaApis: MediaApis, Instantiable {
     // The clients hold no state of their own, so each API gets its own.
     private func jellyfin() -> JellyfinClient {
         JellyfinClient(http: http, clientName: appIdentity.name, clientVersion: appIdentity.version, deviceId: deviceIdentity.id,
-                       deviceName: deviceIdentity.name)
+                       deviceName: deviceIdentity.name, capabilities: devicePlayback.capabilities)
     }
 
     private func plex() -> PlexClient {

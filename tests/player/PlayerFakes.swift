@@ -16,6 +16,8 @@ final class FakeEngine: VideoEngine {
     var opened: [VideoSource] = []
     var pausedAtOpen: [Bool] = []
     var seeks: [Int64] = []
+    /// For each of `seeks`, whether it was to the place itself or to a keyframe nearby.
+    var exact: [Bool] = []
     var speeds: [Float] = []
     var muted = false
     var released = false
@@ -33,7 +35,11 @@ final class FakeEngine: VideoEngine {
         status = .paused
         if !pausedAtOpen.isEmpty { pausedAtOpen[pausedAtOpen.count - 1] = true }
     }
-    func seek(toMs: Int64) { seeks.append(toMs); positionMs = toMs }
+    func seek(toMs: Int64, exact: Bool) {
+        seeks.append(toMs)
+        self.exact.append(exact)
+        positionMs = toMs
+    }
     func setSpeed(_ speed: Float) { speeds.append(speed) }
     func setMuted(_ muted: Bool) { self.muted = muted }
     func selectAudio(_ trackId: String) {}
@@ -43,12 +49,13 @@ final class FakeEngine: VideoEngine {
 
 final class FakeEngines: VideoEngineFactory, @unchecked Sendable {
     var made: [FakeEngine] = []
-    var mediaSessions: [Bool] = []
+    var options: [VideoEngineOptions] = []
+    var drawsPictureSubtitles = true
 
-    func makeEngine(mediaSession: Bool) -> any VideoEngine {
+    func makeEngine(options: VideoEngineOptions) -> any VideoEngine {
         let engine = FakeEngine()
         made.append(engine)
-        mediaSessions.append(mediaSession)
+        self.options.append(options)
         return engine
     }
 }

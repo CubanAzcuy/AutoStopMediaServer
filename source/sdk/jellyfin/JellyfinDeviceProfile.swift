@@ -1,6 +1,3 @@
-/// What the player reads as a file.
-private let directPlayContainers = ["mkv", "webm", "mp4", "m4v", "mov", "ts", "mpegts", "m2ts"]
-
 /// 120 Mbps: enough for 4K remuxes on the local network.
 private let maxBitrate = 120_000_000
 
@@ -23,27 +20,27 @@ private let imageSubtitleFormats = ["pgssub", "dvdsub", "dvbsub"]
 ///   decoder) isn't sent as it is. `maxBitrate` caps the whole stream.
 /// - Transcoding: HLS in MPEG-TS, to HEVC if this box decodes it (keeps HDR), else H.264. Not fragmented MP4: Jellyfin's fMP4 segments can start
 ///   at a negative time (the AAC encoder's lead-in), which ExoPlayer refuses ("Top bit not zero").
-/// - Subtitles: text as separate files or in the HLS manifest, image ones (PGS) in the video.
+/// - Subtitles: text as separate files or in the HLS manifest, image ones (PGS, DVD, DVB) left in the file where the player draws them.
 func deviceProfile(_ capabilities: JellyfinCapabilities) -> DeviceProfile {
     let video = capabilities.videoDecoders.map(\.codec)
     let audio = distinct(capabilities.audioCodecs + pcmCodecs + capabilities.passthroughCodecs)
     let dolbyVision = capabilities.dolbyVisionDecoder && capabilities.hdrTypes.contains(.dolbyVision)
     let ranges = videoRanges(capabilities.hdrTypes, dolbyVision: dolbyVision)
-    let transcodeVideo = (video.contains("hevc") ? ["hevc"] : []) + ["h264"]
+    let transcodeVideo = (video.contains("hevc") && capabilities.takesHevcStreams ? ["hevc"] : []) + ["h264"]
     let transcodeAudio = ["eac3", "ac3", "aac"].filter { audio.contains($0) || $0 == "aac" }
     let textSubtitles = textSubtitleFormats.flatMap { [SubtitleProfile(format: $0, method: "External"), SubtitleProfile(format: $0, method: "Embed")] }
     return DeviceProfile(
         name: "Hour Glass TV",
         maxStreamingBitrate: maxBitrate,
         maxStaticBitrate: maxBitrate,
-        directPlayProfiles: [DirectPlayProfile(type: "Video", container: directPlayContainers.joined(separator: ","),
+        directPlayProfiles: [DirectPlayProfile(type: "Video", container: capabilities.containers.joined(separator: ","),
                                                videoCodec: video.joined(separator: ","), audioCodec: audio.joined(separator: ","))],
         transcodingProfiles: [TranscodingProfile(type: "Video", context: "Streaming", streamingProtocol: "hls", container: "ts",
                                                  videoCodec: transcodeVideo.joined(separator: ","),
                                                  audioCodec: transcodeAudio.joined(separator: ","), maxAudioChannels: "6")],
         codecProfiles: capabilities.videoDecoders.map { codecProfile($0, ranges: ranges) },
         subtitleProfiles: textSubtitles + [SubtitleProfile(format: "vtt", method: "Hls")]
-            + imageSubtitleFormats.map { SubtitleProfile(format: $0, method: "Embed") })
+            + (capabilities.drawsPictureSubtitles ? imageSubtitleFormats.map { SubtitleProfile(format: $0, method: "Embed") } : []))
 }
 
 /// The video ranges to direct play on a screen showing `hdrTypes`, as Jellyfin names them. `dolbyVision`: the screen and a decoder both do it;

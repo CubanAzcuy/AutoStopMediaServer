@@ -105,6 +105,8 @@ public enum PlayerEvent: UiEvent {
     case previousEpisode
     /// LEFT or RIGHT with the buttons hidden: a skip back or `forward`.
     case skip(forward: Bool)
+    /// That arrow let go: the picture goes to exactly where the skips got to.
+    case skipEnded
     /// The bar dragged or tapped (touch and mouse).
     case seekTo(Int64)
     /// A movie's previous / next chapter button.

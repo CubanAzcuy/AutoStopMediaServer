@@ -10,14 +10,27 @@ public struct JellyfinCapabilities: Equatable, Sendable {
     /// The HDR kinds the screen shows now: none on an SDR one.
     public var hdrTypes: Set<JellyfinHdrType>
     public var dolbyVisionDecoder: Bool
+    /// The containers the player reads.
+    public var containers: [String]
+    /// False: the player shows no picture subtitles, so the server puts them in the video.
+    public var drawsPictureSubtitles: Bool
+    /// False: the player takes no HEVC in the server's HLS stream (AVPlayer wants it in fragmented MP4, ours is MPEG-TS).
+    public var takesHevcStreams: Bool
+
+    /// What ExoPlayer and FFmpeg read as a file.
+    public static let allContainers = ["mkv", "webm", "mp4", "m4v", "mov", "ts", "mpegts", "m2ts"]
 
     public init(videoDecoders: [JellyfinVideoDecoder], audioCodecs: [String], passthroughCodecs: [String] = [],
-                hdrTypes: Set<JellyfinHdrType> = [], dolbyVisionDecoder: Bool = false) {
+                hdrTypes: Set<JellyfinHdrType> = [], dolbyVisionDecoder: Bool = false, containers: [String] = JellyfinCapabilities.allContainers,
+                drawsPictureSubtitles: Bool = true, takesHevcStreams: Bool = true) {
         self.videoDecoders = videoDecoders
         self.audioCodecs = audioCodecs
         self.passthroughCodecs = passthroughCodecs
         self.hdrTypes = hdrTypes
         self.dolbyVisionDecoder = dolbyVisionDecoder
+        self.containers = containers
+        self.drawsPictureSubtitles = drawsPictureSubtitles
+        self.takesHevcStreams = takesHevcStreams
     }
 
     /// For a platform that hasn't said: H.264 up to 4K and the common sound formats, on an SDR screen.

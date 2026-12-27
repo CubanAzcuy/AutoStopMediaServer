@@ -22,6 +22,12 @@ extension AppIdentity: Instantiable {
 }
 
 @Instantiable
+extension DevicePlayback: Instantiable {
+    /// Read from the platform's folder: android, apple or linux.
+    public static func instantiate() -> DevicePlayback { platformDevicePlayback() }
+}
+
+@Instantiable
 extension DatabaseFile: Instantiable {
     public static func instantiate() -> DatabaseFile {
         do { return try DatabaseFile.standard() } catch { fatalError("No place for the database: \(error)") }

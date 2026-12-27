@@ -46,7 +46,8 @@ final class LibraryVideoEngine: VideoEngine {
             case .subtitle: .subtitle
             }
             return VideoEngineTrack(id: track.id, kind: kind, label: track.label, isSelected: track.isSelected,
-                                    language: track.language)
+                                    language: track.language, codec: track.codec, channels: track.channels, isDefault: track.isDefault,
+                                    isForced: track.isForced, fileID: track.fileID, isExternal: track.isExternal)
         }
     }
 
@@ -70,9 +71,9 @@ final class LibraryVideoEngine: VideoEngine {
         player.pause()
     }
 
-    func seek(toMs: Int64) {
+    func seek(toMs: Int64, exact: Bool) {
         requestedMs = toMs
-        player.seek(toMs: toMs)
+        player.seek(toMs: toMs, exact: exact)
     }
 
     func setSpeed(_ speed: Float) { player.setSpeed(speed) }

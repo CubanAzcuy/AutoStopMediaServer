@@ -57,7 +57,7 @@ final class VideoPlayer: Tape {
     }
 
     /// Shows `toMs` while rewinding.
-    func rewind(toMs: Int64) { engine.seek(toMs: max(toMs, 0)) }
+    func rewind(toMs: Int64) { engine.seek(toMs: max(toMs, 0), exact: false) }
 
     /// Back to normal: 1×, sound on; playing unless `paused`.
     func playNormally(paused: Bool) {

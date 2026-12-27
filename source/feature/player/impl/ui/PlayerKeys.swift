@@ -11,6 +11,7 @@ struct PlayerKeyActions {
     var show: (ControlsShown) -> Void
     var hide: () -> Void
     var seek: (_ forward: Bool) -> Void
+    var seekEnded: () -> Void
     var playPause: () -> Void
     var play: () -> Void
     var pause: () -> Void
@@ -40,6 +41,10 @@ func playbackKeys(_ controls: ControlsShown, actions: PlayerKeyActions) -> Modif
             if event.type != .keyDown {
                 if pressed != used.key { return false }
                 used.key = nil
+                if pressed == Key.DirectionLeft || pressed == Key.DirectionRight || pressed == Key.MediaRewind
+                    || pressed == Key.MediaFastForward {
+                    actions.seekEnded()
+                }
                 return true
             }
             if pressed == Key.MediaPlayPause || pressed == Key.MediaPlay || pressed == Key.MediaPause

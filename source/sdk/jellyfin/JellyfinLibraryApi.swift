@@ -272,7 +272,7 @@ public struct JellyfinLibraryApi: LibraryApi {
     /// Jellyfin's plan for playing an item on this box: the version's media source and the play session. Without `directPlay`, it plans a stream
     /// from the server even for a file the box could play as it is.
     private func playbackInfo(_ session: Session, _ asked: StreamRequest, directPlay: Bool) async throws -> (MediaSourceInfo, String?) {
-        let profile = deviceProfile(client.capabilities())
+        let profile = deviceProfile(await client.capabilities())
         let info = try await client.operations(session).getPostedPlaybackInfo(
             itemId: asked.itemId,
             data: PlaybackInfoDto(userId: userUuid(session), mediaSourceId: asked.versionId,

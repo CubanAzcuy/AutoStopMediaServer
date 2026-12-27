@@ -4,34 +4,36 @@ import DataLibraryApi
 import SdkApi
 import SwiftMultiplatformRuntime
 
+// In Kotlin this is in feature/main/api; here it is with the player, which the title page opens with the picks.
+
 /// Which version, audio and subtitles a title plays with, for a presenter: `picks`, `start` once the title is loaded, then `pick` for each
 /// change. A change is remembered for the title, for next time.
-final class TrackPicks {
-    let state: MutableState<Picks> = mutableStateOf(Picks(versionId: nil, audioId: nil, subtitleId: nil))
-    private let library: any LibraryRepository
+public final class TrackPicks {
+    private let state: MutableState<Picks> = mutableStateOf(Picks(versionId: nil, audioId: nil, subtitleId: nil))
 
-    init(library: any LibraryRepository) { self.library = library }
+    public init() {}
 
-    var picks: Picks { state.value }
+    public var picks: Picks { state.value }
 
-    func start(_ picks: Picks) { state.value = picks }
+    public func start(_ picks: Picks) { state.value = picks }
 
     /// Picks `id` for `setting` on `item`.
-    func pick(_ item: MediaItem, _ setting: PlaybackSetting, _ id: String?) {
+    public func pick(_ item: MediaItem, _ setting: PlaybackSetting, _ id: String?, library: any LibraryRepository) {
         state.value = picks.with(setting, id, item.versions)
-        remember(item)
+        remember(item, library: library)
     }
 
     /// Writes the picks down for the title. In a task of its own: it must not stop with the screen.
-    func remember(_ item: MediaItem) {
+    public func remember(_ item: MediaItem, library: any LibraryRepository) {
         let choice = choiceOf(item.versions, versionId: picks.versionId, audioId: picks.audioId, subtitleId: picks.subtitleId)
-        Task { [library] in try? await library.saveChoice(itemId: item.id, choice: choice) }
+        // The repository finishes its own saves; one that fails only means the defaults next time.
+        Task { try? await library.saveChoice(itemId: item.id, choice: choice) }
     }
 }
 
 /// This screen's `TrackPicks`, kept until it's popped.
-func rememberTrackPicks(_ library: any LibraryRepository) -> TrackPicks {
-    rememberRetained { TrackPicks(library: library) }
+public func rememberTrackPicks() -> TrackPicks {
+    rememberRetained { TrackPicks() }
 }
 
 extension Picks {

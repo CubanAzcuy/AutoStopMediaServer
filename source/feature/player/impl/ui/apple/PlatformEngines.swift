@@ -5,8 +5,11 @@ import SwiftMultiplatformVideo
 
 /// AetherEngine on iPhone, iPad and Apple TV; AVPlayer on the Mac.
 final class PlatformEngines: VideoEngineFactory, @unchecked Sendable {
-    func makeEngine(mediaSession: Bool) -> any VideoEngine {
-        let options = PlayerOptions(mediaSession: mediaSession)
+    /// The library draws no subtitle pictures here.
+    var drawsPictureSubtitles: Bool { false }
+
+    func makeEngine(options asked: VideoEngineOptions) -> any VideoEngine {
+        let options = PlayerOptions(mediaSession: asked.mediaSession, sessionGoesBack: asked.sessionGoesBack)
         #if targetEnvironment(macCatalyst)
         return LibraryVideoEngine(AVPlayerEngine(options: options))
         #else

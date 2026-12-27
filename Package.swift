@@ -82,7 +82,7 @@ let package = Package(
     ] + feature("Search", "source/feature/search",
                 impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "CoreAiApi", "FeatureMainApi"])
       + feature("Details", "source/feature/details",
-                impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "CoreStorageApi", "FeatureMainApi"])
+                impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "CoreStorageApi", "FeatureMainApi", "FeaturePlayerApi"])
       + feature("Start", "source/feature/start", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureServerAddApi", "FeatureMainApi"])
       + feature("Accounts", "source/feature/accounts", impl: ["CoreUILogic", "DataAccountApi", "CoreStorageApi", "SdkSession", "FeatureServerAddApi", "FeatureMainApi"])
       + feature("ServerAdd", "source/feature/serveradd", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureMainApi", "FeatureAccountsApi"])
@@ -93,7 +93,7 @@ let package = Package(
                 impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureSearchApi"]
                     + (isTestingLogic ? [] : [navigationUI])) + [
         // The player: the video library only where its screen is built.
-      ] + feature("Player", "source/feature/player",
+      ] + feature("Player", "source/feature/player", api: ["CoreUILogic", "CorePresenter", "DataLibraryApi", "SdkApi", runtime],
                   impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureMainApi"] + (isTestingLogic ? [] : [video])) + [
         tests("FeaturePlayerTests", "player", ["FeatureShellFakes", "FeaturePlayerImpl", "FeaturePlayerApi", "FeatureMainApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
         // swift-multiplatform module: new ones come above this line
@@ -105,7 +105,9 @@ let package = Package(
                                              "FeatureDetailsApi", "FeatureDetailsImpl",
                                              "FeatureSearchApi", "FeatureSearchImpl", "CoreAiApi", "CoreAiImpl",
                                              "FeaturePlayerApi", "FeaturePlayerImpl",
-                                             ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI, images, imageLoading]),
+                                             ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI, images, imageLoading]
+                                           // For what the device plays (`DeviceMedia`).
+                                           + (isTestingLogic ? [] : [video])),
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
         tests("CoreUILogicTests", "ui", ["CoreUILogic", "SdkApi"]),

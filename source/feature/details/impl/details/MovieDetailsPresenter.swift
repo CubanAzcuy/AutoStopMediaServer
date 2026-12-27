@@ -5,6 +5,7 @@ import CoreUILogic
 import DataLibraryApi
 import FeatureDetailsApi
 import FeatureMainApi
+import FeaturePlayerApi
 import SafeDI
 import SdkApi
 import SdkSession
@@ -146,7 +147,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
                 }
             case .optionPicked(let setting, let id):
                 guard let page = kept.value.page else { return }
-                tracks.pick(page.item, setting: setting, id: id, library: library.repository)
+                tracks.pick(page.item, setting, id, library: library.repository)
             case .cardClicked(let shelf, let index, let id):
                 guard let page = kept.value.page, let start = startOf(shelf, index: index, id: id, page, tracks.picks) else { return }
                 kept.value.notice = startIfItFits(start, navigator, library.watchClock, minutesLeft: time.minutesLeft)

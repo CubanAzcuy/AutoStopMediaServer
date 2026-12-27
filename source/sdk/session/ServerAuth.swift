@@ -4,6 +4,17 @@ import SwiftMultiplatformHttp
 
 /// Headers that mean a request already says who it's from.
 private let authHeaders = ["Authorization", "X-Plex-Token"]
+/// The names a server's login goes by that the HTTP client doesn't know as one (`Authorization` it does).
+private let ownLoginHeaders = ["X-Plex-Token", "X-Emby-Token", "X-Emby-Authorization"]
+
+public extension HttpRequest {
+    /// The request with its login staying at home: where it follows a redirect to another server, that one doesn't get it.
+    func keepingLoginAtHome() -> HttpRequest {
+        var kept = self
+        kept.privateHeaders += ownLoginHeaders
+        return kept
+    }
+}
 
 /// The signed-in server's sign-in headers, for requests whose sender doesn't add them itself (pictures: their URLs never carry a token). Sign-in
 /// sets them, sign-out clears them. Ask again for every address a request goes to (a redirect's too): the token never goes to another host.

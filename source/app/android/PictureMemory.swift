@@ -1,6 +1,7 @@
 import Android
 import CoreUI
 import Foundation
+import SdkSession
 import SwiftMultiplatform
 import SwiftMultiplatformHttp
 import SwiftMultiplatformRuntime
@@ -43,7 +44,8 @@ private struct AppHttpNetworkClient: NetworkClient {
         for (name, value) in request.headers { sent.headers.add(name, value) }
         // Some servers refuse a request without one.
         if sent.headers["User-Agent"] == nil { sent.headers["User-Agent"] = "Tile/1.0" }
-        let received = try await http.send(sent)
+        // The login doesn't go along where the server sends the picture's request elsewhere.
+        let received = try await http.send(sent.keepingLoginAtHome())
         // Repeated names joined with ", ", as URLSession gives them.
         var headers: [String: String] = [:]
         for (name, value) in received.headers.fields {

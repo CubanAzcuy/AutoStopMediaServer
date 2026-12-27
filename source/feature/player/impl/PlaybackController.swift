@@ -14,6 +14,8 @@ public final class PlaybackController: @unchecked Sendable {
 
     private let video: VideoPlayer
     private let deck: TapeDeck
+    /// Where skips in a row have got to: each lands on a keyframe nearby, so the next one counts from here. Nil: not skipping.
+    private var skippingTo: Int64?
 
     public init(engine: any VideoEngine) {
         video = VideoPlayer(engine: engine)
@@ -34,7 +36,10 @@ public final class PlaybackController: @unchecked Sendable {
 
     public func retry() { video.retry() }
 
-    public func tapePressed(_ direction: TapeDirection) { deck.press(direction) }
+    public func tapePressed(_ direction: TapeDirection) {
+        skippingTo = nil
+        deck.press(direction)
+    }
 
     public func playNormally() { deck.playNormally() }
 
@@ -42,22 +47,37 @@ public final class PlaybackController: @unchecked Sendable {
         if engine.playWhenReady && engine.status != .ended { engine.pause() } else { engine.play() }
     }
 
+    /// One step of a held or pressed arrow: quickly, to a keyframe nearby. `endSkipping` then goes to the place itself.
     public func skip(forward: Bool) {
-        engine.seek(toMs: max(positionMs + (forward ? Self.skipMs : -Self.skipMs), 0))
+        let target = max((skippingTo ?? positionMs) + (forward ? Self.skipMs : -Self.skipMs), 0)
+        skippingTo = target
+        engine.seek(toMs: target, exact: false)
     }
 
-    public func seek(toMs: Int64) { engine.seek(toMs: max(toMs, 0)) }
+    /// The arrow is let go.
+    public func endSkipping() {
+        guard let target = skippingTo else { return }
+        skippingTo = nil
+        engine.seek(toMs: target, exact: true)
+    }
+
+    public func seek(toMs: Int64) { jump(toMs: max(toMs, 0)) }
+
+    private func jump(toMs: Int64) {
+        skippingTo = nil
+        engine.seek(toMs: toMs, exact: true)
+    }
 
     /// From the start again, after the end.
     public func playAgain() {
-        engine.seek(toMs: 0)
+        jump(toMs: 0)
         engine.play()
     }
 
     /// To the next chapter's start, if there's one after where it's playing.
     public func seekToNextChapter(_ chapterStartsMs: [Int64]) {
         let now = positionMs
-        if let next = chapterStartsMs.first(where: { $0 > now + Self.chapterGraceMs }) { engine.seek(toMs: next) }
+        if let next = chapterStartsMs.first(where: { $0 > now + Self.chapterGraceMs }) { jump(toMs: next) }
     }
 
     /// To this chapter's start; or, if it's only just started (under 3 s in), to the one before, like a CD player's back button.
@@ -65,7 +85,7 @@ public final class PlaybackController: @unchecked Sendable {
         let now = positionMs
         let current = chapterStartsMs.last { $0 <= now } ?? 0
         let target = now - current > Self.restartChapterMs ? current : chapterStartsMs.last { $0 < current } ?? 0
-        engine.seek(toMs: target)
+        jump(toMs: target)
     }
 
     public func close() {

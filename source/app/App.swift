@@ -31,6 +31,7 @@ private let showsGallery = false
 public func App(_ component: AppComponent, startingAt first: AnyNavKey = AnyNavKey(Start())) {
     HourGlassTheme {
         TrimsPicturesWhenShort()
+        KnowsWhatThisDevicePlays()
         if showsGallery {
             Gallery()
         } else {

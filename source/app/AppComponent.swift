@@ -26,6 +26,7 @@ import SwiftMultiplatformRuntime
 @Instantiable(isRoot: true)
 public final class AppComponent: Instantiable {
     @Instantiated let appIdentity: AppIdentity
+    @Instantiated let devicePlayback: DevicePlayback
     @Instantiated(fulfilledByType: "PlatformHttp") let http: any HttpClient
     @Instantiated let databaseFile: DatabaseFile
     @Instantiated let storageDatabase: StorageDatabase
@@ -69,7 +70,7 @@ public final class AppComponent: Instantiable {
     /// Holds what the screens on the back stack keep (`rememberRetained`). It is here because the app lives longer than an Android activity.
     let retained = SimpleViewModelStoreOwner()
 
-    public init(appIdentity: AppIdentity, http: any HttpClient, databaseFile: DatabaseFile, storageDatabase: StorageDatabase,
+    public init(appIdentity: AppIdentity, devicePlayback: DevicePlayback, http: any HttpClient, databaseFile: DatabaseFile, storageDatabase: StorageDatabase,
                 serverStore: any ServerStore, accountLockStore: any AccountLockStore, deviceStore: any DeviceStore, serverAuth: ServerAuth,
                 deviceIdentity: DeviceIdentity, mediaApis: any MediaApis, signInManager: any SignInManager, completeSignIn: CompleteSignIn,
                 accountClock: any AccountClock, pinAttempts: PinAttempts, accountRepository: any AccountRepository,
@@ -82,6 +83,7 @@ public final class AppComponent: Instantiable {
                 searchPresenter: Instantiator<SearchPresenter>, gridSearchPresenter: Instantiator<GridSearchPresenter>,
                 playerPresenter: Instantiator<PlayerPresenter>) {
         self.appIdentity = appIdentity
+        self.devicePlayback = devicePlayback
         self.http = http
         self.databaseFile = databaseFile
         self.storageDatabase = storageDatabase

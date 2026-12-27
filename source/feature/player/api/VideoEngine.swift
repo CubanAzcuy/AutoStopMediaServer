@@ -14,7 +14,8 @@ public protocol VideoEngine: AnyObject {
     func open(_ source: VideoSource)
     func play()
     func pause()
-    func seek(toMs: Int64)
+    /// `exact` false: to a keyframe nearby, which shows sooner, for winding.
+    func seek(toMs: Int64, exact: Bool)
     /// 1 is normal.
     func setSpeed(_ speed: Float)
     func setMuted(_ muted: Bool)
@@ -27,8 +28,26 @@ public protocol VideoEngine: AnyObject {
 
 /// Makes one engine for each showing of the player: it holds a video decoder.
 public protocol VideoEngineFactory: AnyObject, Sendable {
-    /// `mediaSession`: the system's media keys, voice and "now playing" drive the player directly, past the app's own rules.
-    func makeEngine(mediaSession: Bool) -> any VideoEngine
+    func makeEngine(options: VideoEngineOptions) -> any VideoEngine
+    /// Whether picture subtitles (PGS, DVD, DVB) in a file played as it is are seen; false: the server has to put them in the video.
+    var drawsPictureSubtitles: Bool { get }
+}
+
+public extension VideoEngineFactory {
+    var drawsPictureSubtitles: Bool { true }
+}
+
+/// What the player asks of an engine when one is made.
+public struct VideoEngineOptions: Hashable, Sendable {
+    /// The system's media keys, voice and "now playing" drive the player directly, past the app's own rules.
+    public var mediaSession: Bool
+    /// False: nothing outside the app goes back in the video.
+    public var sessionGoesBack: Bool
+
+    public init(mediaSession: Bool = true, sessionGoesBack: Bool = true) {
+        self.mediaSession = mediaSession
+        self.sessionGoesBack = sessionGoesBack
+    }
 }
 
 /// What to play: `url` with the `headers` to send on every request (they carry the token, so it is in no address).
@@ -86,12 +105,30 @@ public struct VideoEngineTrack: Hashable, Sendable {
     /// As the player says it ("en", "eng"); empty when it doesn't.
     public var language: String
     public var isSelected: Bool
+    /// FFmpeg's name for the format ("eac3", "hdmv_pgs_subtitle"); empty when the player doesn't say.
+    public var codec: String
+    /// 0 when it isn't known.
+    public var channels: Int
+    /// What the file says of it. On Android only Matroska files are asked.
+    public var isDefault: Bool
+    public var isForced: Bool
+    /// The track's number in its file; empty when it isn't known.
+    public var fileID: String
+    /// From a subtitle file of its own.
+    public var isExternal: Bool
 
-    public init(id: String, kind: Kind, label: String, isSelected: Bool, language: String = "") {
+    public init(id: String, kind: Kind, label: String, isSelected: Bool, language: String = "", codec: String = "", channels: Int = 0,
+                isDefault: Bool = false, isForced: Bool = false, fileID: String = "", isExternal: Bool = false) {
         self.id = id
         self.kind = kind
         self.label = label
         self.isSelected = isSelected
         self.language = language
+        self.codec = codec
+        self.channels = channels
+        self.isDefault = isDefault
+        self.isForced = isForced
+        self.fileID = fileID
+        self.isExternal = isExternal
     }
 }

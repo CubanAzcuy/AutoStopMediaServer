@@ -74,7 +74,7 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(engine.opened.map(\.url), [direct.url])
         XCTAssertEqual(engine.opened.first?.startPositionMs, 5_000)
         XCTAssertEqual(engine.opened.first?.headers, direct.headers)
-        XCTAssertEqual(engines.mediaSessions, [true])
+        XCTAssertEqual(engines.options, [VideoEngineOptions(mediaSession: true, sessionGoesBack: true)])
 
         try await send(screen, .streamSelected(1))
         XCTAssertEqual(engine.opened.last?.url, transcode.url)
@@ -286,7 +286,7 @@ final class PlayerPresenterTests: XCTestCase {
         let screen = open(library, clock: FakeWatchClock(left: .seconds(1800)), key: TitlePlayer(itemId: "e1", startMs: 0))
         try await playing(screen)
         XCTAssertFalse(now(screen).hasNextEpisode)
-        XCTAssertEqual(engines.mediaSessions, [true])
+        XCTAssertEqual(engines.options, [VideoEngineOptions(mediaSession: true, sessionGoesBack: true)])
         try await send(screen, .nextEpisode)
         XCTAssertEqual(screen.navigator.calls, [.back])
     }
@@ -305,11 +305,11 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(screen.navigator.calls, [.back])
     }
 
-    func testAChildWithATimeLimitGetsNoMediaSession() async throws {
+    func testAChildWithATimeLimitGetsAMediaSessionThatCannotGoBack() async throws {
         signInManager.graph.value = childGraph(timed: true)
         let screen = open(repository(), clock: FakeWatchClock(left: .seconds(1800)))
         try await playing(screen)
-        XCTAssertEqual(engines.mediaSessions, [false])
+        XCTAssertEqual(engines.options, [VideoEngineOptions(mediaSession: true, sessionGoesBack: false)])
     }
 
     func testASubtitleFileIsLoadedWithADirectlyPlayedStream() async throws {
@@ -330,6 +330,50 @@ final class PlayerPresenterTests: XCTestCase {
         // The server's stream brings its own.
         try await send(screen, .streamSelected(1))
         XCTAssertNil(engine.opened.last?.subtitle)
+    }
+
+    func testSkipsInARowGoQuicklyAndLettingGoGoesToThePlaceItself() async throws {
+        let screen = open(repository())
+        try await playing(screen)
+        engine.positionMs = 60_000
+        try await send(screen, .skip(forward: true))
+        // A keyframe short of where it was asked: the next step still counts from the place asked for.
+        engine.positionMs = 62_000
+        try await send(screen, .skip(forward: true))
+        try await send(screen, .skipEnded)
+        try await send(screen, .skipEnded)
+        XCTAssertEqual(engine.seeks, [70_000, 80_000, 80_000])
+        XCTAssertEqual(engine.exact, [false, false, true])
+    }
+
+    func testADragOfTheBarAndAChapterGoToThePlaceItself() async throws {
+        let screen = open(repository())
+        try await playing(screen)
+        try await send(screen, .seekTo(300_000))
+        XCTAssertEqual(engine.seeks, [300_000])
+        XCTAssertEqual(engine.exact, [true])
+    }
+
+    func testAPictureSubtitleNothingHereDrawsTakesTheServersStream() async throws {
+        engines.drawsPictureSubtitles = false
+        var withPictures = mainVersion
+        withPictures.subtitles = [SubtitleTrack(id: "3", language: "eng", codec: "pgssub")]
+        let screen = open(repository(film { $0.versions = [withPictures] }))
+        try await playing(screen)
+        XCTAssertEqual(now(screen).stream, direct)
+
+        try await send(screen, .optionPicked(.subtitles, "3"))
+        XCTAssertEqual(now(screen).stream, transcode)
+    }
+
+    func testAPictureSubtitleThePlayerDrawsStaysInTheFile() async throws {
+        var withPictures = mainVersion
+        withPictures.subtitles = [SubtitleTrack(id: "3", language: "eng", codec: "pgssub")]
+        let screen = open(repository(film { $0.versions = [withPictures] }))
+        try await playing(screen)
+        try await send(screen, .optionPicked(.subtitles, "3"))
+        XCTAssertEqual(now(screen).stream, direct)
+        XCTAssertEqual(engine.opened.count, 1)
     }
 
     func testABadEndingIsSaved() async throws {

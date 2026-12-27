@@ -16,7 +16,7 @@ struct TrackSelection: Equatable {
         let audio = tracks.filter { $0.kind == .audio }
         // Subtitle files loaded next to the video aren't among the file's own tracks. A file's track is labelled with its id.
         let text = tracks.filter { $0.kind == .subtitle }
-        let ownText = text.filter { !$0.label.contains(SidecarSubtitle.idPrefix) }
+        let ownText = text.filter { !$0.isExternal && !$0.label.contains(SidecarSubtitle.idPrefix) }
         let wantedAudio = audioPosition.flatMap { matchTracks(fileAudio, audio)[$0] }
         let wantedText: VideoEngineTrack? = if let sidecarId {
             text.first { $0.label.hasSuffix(sidecarId) }

@@ -70,6 +70,7 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
         show: { send.value(.showControls($0)) },
         hide: { send.value(.hideControls) },
         seek: { send.value(.skip(forward: $0)) },
+        seekEnded: { send.value(.skipEnded) },
         playPause: { send.value(.playPause) },
         // While the tape runs, either stops it.
         play: { if scanning || !engine.playWhenReady { send.value(.playPause) } },
