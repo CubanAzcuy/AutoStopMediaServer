@@ -64,7 +64,7 @@ let package = Package(
         module("SdkPlex", "source/sdk/plex", ["SdkApi", http, di]),
         module("SdkJellyfin", "source/sdk/jellyfin", ["SdkApi", http, di]),
         module("CoreStorageApi", "source/core/storage/api", ["SdkApi"]),
-        module("CoreStorageImpl", "source/core/storage/impl", ["CoreStorageApi", "SdkApi", database, storage, runtime, di]),      // sql: true once it has .sq files
+        module("CoreStorageImpl", "source/core/storage/impl", ["CoreStorageApi", "SdkApi", database, storage, runtime, di], sql: true),
         module("SdkSession", "source/sdk/session", ["SdkApi", "SdkPlex", "SdkJellyfin", "CoreStorageApi", http, di]),
         module("DataAccountApi", "source/data/account/api", ["SdkApi", "CoreStorageApi"]),
         module("DataAccountImpl", "source/data/account/impl", ["DataAccountApi", "CoreStorageApi", "SdkApi", "SdkSession", di]),
