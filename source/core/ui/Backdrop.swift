@@ -66,7 +66,7 @@ extension Modifier {
     public __consuming func showsInBackdrop(id: String, imageUrl: String?, source: MutableInteractionSource,
                                             file: StaticString = #fileID, line: UInt = #line, column: UInt = #column) -> Modifier {
         let backdrop = LocalBackdrop.current
-        let lit = isLit(source)
+        let lit = isLitOrPressed(source)
         LaunchedEffect(lit, id, file: file, line: line, column: column) { _ in
             if lit { backdrop?.focus(id: id, imageUrl: imageUrl) }
         }

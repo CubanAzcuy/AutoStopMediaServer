@@ -16,7 +16,8 @@ public struct Toggle: Equatable {
 
 private let trayShape = Shape.rounded(32)
 
-/// A glass tray of tabs; one is selected. Focus moves along them without selecting. In a window too narrow for them they scroll.
+/// A glass tray of tabs; one is selected. Focus moves along them without selecting. In a compact window the tray fills the width and the tabs
+/// share it; in a wider one too narrow for them they scroll.
 /// `requestInitialFocus`: focus the selected tab as the group appears, for a group that's the first thing to focus.
 @Composable
 public func ToggleGroup(_ toggles: [Toggle], hazeState: HazeState, onClick: @escaping (Toggle) -> Void, modifier: Modifier = .empty,
@@ -30,12 +31,14 @@ public func ToggleGroup(_ toggles: [Toggle], hazeState: HazeState, onClick: @esc
     let scale = animateFloatState(resting ? 0.94 : 1, animationSpec: .tween(durationMillis: 220))
     let colors = LocalGlassColors.current
     let scroll = rememberScrollState()
+    let compact = LocalWindowClass.current == .compact
+    let tray = compact ? modifier.fillMaxWidth() : modifier
 
     LaunchedEffect(requestInitialFocus) { _ in
         if requestInitialFocus && !requesters.isEmpty { _ = await requesters[selectedIndex].requestWhenReady() }
     }
 
-    Row(modifier
+    let framed = tray
         .graphicsLayer {
             $0.scaleX = CGFloat(scale.value)
             $0.scaleY = CGFloat(scale.value)
@@ -50,12 +53,14 @@ public func ToggleGroup(_ toggles: [Toggle], hazeState: HazeState, onClick: @esc
         }
         .focusGroup()
         .onFocusChanged { groupFocused.value = $0.hasFocus }
-        .horizontalScroll(scroll)
-        .padding(horizontal: 5, vertical: 4), horizontalArrangement: .spacedBy(12), verticalAlignment: .center) {
+    // Tabs that share the width need a width to share, which a scrolling row doesn't give.
+    Row((compact ? framed : framed.horizontalScroll(scroll))
+        .padding(horizontal: 5, vertical: 4), horizontalArrangement: .spacedBy(compact ? 2 : 12), verticalAlignment: .center) {
         for (index, toggle) in toggles.enumerated() {
             key(toggle.key) {
                 if index < requesters.count {
-                    ToggleItem(toggle, hazeState: hazeState, focusRequester: requesters[index], onClick: { onClick(toggle) })
+                    ToggleItem(toggle, hazeState: hazeState, focusRequester: requesters[index], modifier: compact ? Modifier.empty.weight(1) : .empty,
+                               sidePadding: compact ? 8 : 22, onClick: { onClick(toggle) })
                 }
             }
         }
@@ -63,13 +68,14 @@ public func ToggleGroup(_ toggles: [Toggle], hazeState: HazeState, onClick: @esc
 }
 
 @Composable
-private func ToggleItem(_ toggle: Toggle, hazeState: HazeState, focusRequester: FocusRequester, onClick: @escaping () -> Void) {
+private func ToggleItem(_ toggle: Toggle, hazeState: HazeState, focusRequester: FocusRequester, modifier: Modifier, sidePadding: CGFloat,
+                        onClick: @escaping () -> Void) {
     let colors = LocalGlassColors.current
     let source = remember { MutableInteractionSource() }
     let lit = isLit(source)
     let lift = animateFloatState(lit ? 1.03 : 1)
     let style = LocalAppTypography.current.labelLarge
-    Box(Modifier.empty
+    Box(modifier
         .padding(horizontal: 4)
         .graphicsLayer {
             $0.scaleX = CGFloat(lift.value)
@@ -79,12 +85,12 @@ private func ToggleItem(_ toggle: Toggle, hazeState: HazeState, focusRequester: 
         .clip(GlassPillShape)
         .focusRequester(focusRequester)
         // The tab's only focus target.
-        .selectable(selected: toggle.selected, interactionSource: source, indication: nil, role: .tab, onClick: onClick)
+        .selectable(selected: toggle.selected, interactionSource: source, indication: pressIndication(), role: .tab, onClick: onClick)
         .glassPill(hazeState, selected: toggle.selected, focused: lit)
-        .padding(horizontal: 22, vertical: 8), contentAlignment: .center) {
+        .padding(horizontal: sidePadding, vertical: 8), contentAlignment: .center) {
         BasicText(toggle.label,
                   style: style.copy(fontWeight: toggle.selected ? .Bold : style.fontWeight,
                                     color: toggle.selected || lit ? colors.onGlass : colors.onGlass.copy(alpha: 0.6)),
-                  maxLines: 1)
+                  overflow: .ellipsis, maxLines: 1)
     }
 }

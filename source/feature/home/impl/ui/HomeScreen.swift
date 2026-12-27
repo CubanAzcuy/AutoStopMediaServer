@@ -86,6 +86,8 @@ private func LibraryCard(library: Library, hazeState: HazeState) {
     let onClick: (() -> Void)? = LocalInputStyle.current == .remote ? {} : nil
     HourGlassCard(hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth(), spacing: 2, contentPadding: 16, onClick: onClick) {
         BasicText(library.name, style: typography.titleMedium.copy(color: ink), overflow: .ellipsis, maxLines: 1)
-        BasicText(library.type == .movies ? "Movies" : "Shows", style: typography.bodySmall.copy(color: ink.copy(alpha: 0.7)))
+        // A library named after its kind says it once.
+        let kind = library.type == .movies ? "Movies" : "Shows"
+        if library.name != kind { BasicText(kind, style: typography.bodySmall.copy(color: ink.copy(alpha: 0.7))) }
     }
 }

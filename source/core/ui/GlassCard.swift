@@ -24,7 +24,7 @@ public func HourGlassCard(hazeState: HazeState, modifier: Modifier = .empty, hor
             $0.scaleY = CGFloat(lift.value)
         }
         .clip(shape)
-    let clickable = onClick.map { resting.clickable(interactionSource: source, indication: nil, role: .button, onClick: $0) } ?? resting
+    let clickable = onClick.map { resting.clickable(interactionSource: source, indication: pressIndication(), role: .button, onClick: $0) } ?? resting
     Column(clickable
         .hourGlass(hazeState, shape: shape, tint: tint ?? colors.tint(tintAlpha ?? (colors.isDark ? 0.16 : 0.3)), blurRadius: blurRadius,
                    borderAlpha: lit ? 0.5 : borderAlpha)

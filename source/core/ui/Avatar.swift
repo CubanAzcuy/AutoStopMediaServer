@@ -20,7 +20,7 @@ public func Avatar(userId: String, name: String, modifier: Modifier = .empty, im
         }
         .clip(.circle)
     let clickable = onClick.map {
-        resting.clickable(interactionSource: source, indication: nil, onClickLabel: name, role: .button, onClick: $0)
+        resting.clickable(interactionSource: source, indication: pressIndication(), onClickLabel: name, role: .button, onClick: $0)
     } ?? resting
     Box(clickable.background(avatarColorFor(userId), in: .circle).border(lit ? 3 : 1, Color(1, 1, 1, lit ? 0.9 : 0.25), shape: .circle),
         contentAlignment: .center) {

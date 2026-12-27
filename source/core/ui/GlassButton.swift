@@ -23,10 +23,15 @@ public func HourGlassButton(_ label: String, hazeState: HazeState, onClick: @esc
             $0.scaleX = CGFloat(lift.value)
             $0.scaleY = CGFloat(lift.value)
             $0.alpha = enabled ? 1 : 0.5
+            // The shadow is part of this layer, lit or not: a modifier that comes and goes would rebuild the click under a finger.
+            $0.shadowElevation = lit ? 6 : 0
+            $0.shape = buttonShape
+            $0.clip = false
+            $0.ambientShadowColor = shadow
+            $0.spotShadowColor = shadow
         }
-        .shadow(lit ? 6 : 0, shape: buttonShape, clip: false, ambientColor: shadow, spotColor: shadow)
         .clip(buttonShape)
-        .clickable(interactionSource: source, indication: nil, enabled: enabled, role: .button, onClick: onClick)
+        .clickable(interactionSource: source, indication: pressIndication(), enabled: enabled, role: .button, onClick: onClick)
         .hourGlass(hazeState, shape: buttonShape, tint: lit ? litTint : restingTint, blurRadius: lit ? 16 : 6,
                    borderAlpha: lit ? 0.5 : 0.35)
         .padding(horizontal: 28, vertical: 12), contentAlignment: contentAlignment) {

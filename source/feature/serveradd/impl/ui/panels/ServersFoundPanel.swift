@@ -19,7 +19,7 @@ func ServersFoundPanel(kind: ServerKind, servers: [DiscoveredServer], hazeState:
                           modifier: index == 0 ? Modifier.empty.focusRequester(first) : .empty)
             }
         }
-        HourGlassButton("Enter an address", hazeState: hazeState, onClick: onEnterAddress)
+        HourGlassButton("Enter an address", hazeState: hazeState, onClick: onEnterAddress, modifier: panelButton())
     }
 }
 

@@ -6,7 +6,7 @@ import SwiftMultiplatformRuntime
 
 /// The widest the panel gets in a tablet's or desktop's window.
 private let panelWidth: CGFloat = 560
-private let toggleLabels: [(method: SignInMethod, label: String)] = [(.password, "Name and password"), (.quickConnect, "Quick Connect")]
+private let toggleLabels: [(method: SignInMethod, label: String)] = [(.password, "Password"), (.quickConnect, "Quick Connect")]
 
 /// The background and title stay; only the panel for `ServerAddState.panel` changes (each lives in `panels/`). One drawing that adapts: two
 /// halves on TV, one scrolling column in a narrow window, a centred panel in a wide one.
@@ -141,7 +141,7 @@ private func BackButton(hazeState: HazeState, takesFocus: Bool, onClick: @escapi
     LaunchedEffect(takesFocus) { _ in
         if takesFocus { _ = await focus.requestWhenReady() }
     }
-    HourGlassButton("Back", hazeState: hazeState, onClick: onClick, modifier: Modifier.empty.focusRequester(focus))
+    HourGlassButton("Back", hazeState: hazeState, onClick: onClick, modifier: panelButton().focusRequester(focus))
 }
 
 private func serverAddDevice(_ device: DeviceKind) -> ServerAddDevice {

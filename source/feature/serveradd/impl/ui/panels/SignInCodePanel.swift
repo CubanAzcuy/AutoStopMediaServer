@@ -32,7 +32,7 @@ func SignInCodePanel(panel: SignInCodePanelState, hazeState: HazeState, onNewCod
 private func NewCodeButton(hazeState: HazeState, onClick: @escaping () -> Void) {
     let focus = remember { FocusRequester() }
     InitialFocus(focus)
-    HourGlassButton("Get a new code", hazeState: hazeState, onClick: onClick, modifier: Modifier.empty.focusRequester(focus))
+    HourGlassButton("Get a new code", hazeState: hazeState, onClick: onClick, modifier: panelButton().focusRequester(focus))
 }
 
 /// The code in large letters, one character per box.

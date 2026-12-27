@@ -26,3 +26,9 @@ func InitialFocus(_ requester: FocusRequester) {
         if style != .touch { _ = await requester.requestWhenReady() }
     }
 }
+
+/// A panel's button: as wide as the panel in a compact window and at least a finger high, its own width otherwise.
+@Composable
+func panelButton() -> Modifier {
+    LocalWindowClass.current == .compact ? Modifier.empty.fillMaxWidth().heightIn(min: 48) : Modifier.empty
+}

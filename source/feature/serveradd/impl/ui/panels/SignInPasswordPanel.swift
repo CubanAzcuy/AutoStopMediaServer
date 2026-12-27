@@ -23,6 +23,7 @@ func SignInPasswordPanel(panel: SignInPasswordPanelState, hazeState: HazeState, 
                                errorText: panel.error, enabled: !panel.busy, visualTransformation: PasswordVisualTransformation(),
                                keyboardOptions: KeyboardOptions(keyboardType: .password, imeAction: .go), onImeAction: onSignIn)
         }
-        HourGlassButton(panel.busy ? "Signing in…" : "Sign in", hazeState: hazeState, onClick: onSignIn, enabled: !panel.busy)
+        HourGlassButton(panel.busy ? "Signing in…" : "Sign in", hazeState: hazeState, onClick: onSignIn, modifier: panelButton(),
+                        enabled: !panel.busy)
     }
 }

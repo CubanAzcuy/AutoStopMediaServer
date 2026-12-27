@@ -23,7 +23,7 @@ public func HourGlassRow(onClick: @escaping () -> Void, modifier: Modifier = .em
         .heightIn(min: minHeight)
         .clip(rowShape)
         .background(lit ? white : ink.copy(alpha: 0.08))
-        .clickable(interactionSource: source, indication: nil, enabled: enabled, role: .button, onClick: onClick)
+        .clickable(interactionSource: source, indication: pressIndication(), enabled: enabled, role: .button, onClick: onClick)
         .padding(horizontal: 18, vertical: 12), contentAlignment: contentAlignment) {
         content(lit ? black : ink)
     }

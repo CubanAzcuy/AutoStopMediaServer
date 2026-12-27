@@ -14,6 +14,6 @@ func EnterAddressPanel(address: String, error: String?, hazeState: HazeState, on
                                label: "Server address", placeholder: "http://192.168.1.20:8096", supportingText: "Include the port",
                                errorText: error, keyboardOptions: KeyboardOptions(keyboardType: .uri, imeAction: .go), onImeAction: onConnect)
         }
-        HourGlassButton("Confirm", hazeState: hazeState, onClick: onConnect)
+        HourGlassButton("Confirm", hazeState: hazeState, onClick: onConnect, modifier: panelButton())
     }
 }
