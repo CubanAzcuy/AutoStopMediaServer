@@ -5,6 +5,7 @@ import FeatureAccountsImpl
 import FeatureHomeApi
 import FeatureHomeImpl
 import FeatureServerAddApi
+import FeatureServerAddImpl
 import FeatureStartApi
 import FeatureStartImpl
 import SwiftMultiplatform
@@ -53,8 +54,7 @@ private func AppScreens(component: AppComponent) {
                            entryProvider: entryProvider {
                     $0.entry(Start.self) { StartRoute(component.startPresenter, navigator: navigator(backStack, for: $0)) }
                     $0.entry(Accounts.self) { AccountsRoute(component.accountsPresenter, navigator: navigator(backStack, for: $0)) }
-                    // Until the add-server screen is there.
-                    $0.entry(ServerAdd.self) { ServerAddStandIn(key: $0, navigator: navigator(backStack, for: $0)) }
+                    $0.entry(ServerAdd.self) { ServerAddRoute(key: $0, navigator: navigator(backStack, for: $0), presenters: component.serverAddPresenter) }
                     $0.entry(Home.self) { HomeRoute(component.homePresenter, navigator: navigator(backStack, for: $0)) }
                 })
             }

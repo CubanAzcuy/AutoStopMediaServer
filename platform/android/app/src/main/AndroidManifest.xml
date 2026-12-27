@@ -4,7 +4,8 @@
     <!-- For Android TV: no touchscreen needed, and LEANBACK_LAUNCHER with the banner below puts the app on a television's home screen. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
-    <application android:label="Hour Glass" android:banner="@drawable/banner" android:icon="@drawable/icon" android:theme="@style/App" android:enableOnBackInvokedCallback="true">
+    <!-- Media servers at home are mostly plain http. -->
+    <application android:usesCleartextTraffic="true" android:label="Hour Glass" android:banner="@drawable/banner" android:icon="@drawable/icon" android:theme="@style/App" android:enableOnBackInvokedCallback="true">
         <activity android:name="dev.swiftmultiplatform.ComposeActivity" android:exported="true" android:windowSoftInputMode="stateHidden|adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

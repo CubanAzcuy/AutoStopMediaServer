@@ -5,6 +5,7 @@ import DataAccountApi
 import DataAccountImpl
 import FeatureAccountsImpl
 import FeatureHomeImpl
+import FeatureServerAddImpl
 import FeatureStartImpl
 import SafeDI
 import SdkSession
@@ -36,6 +37,7 @@ public final class AppComponent: Instantiable {
     // Each screen gets a new one when it opens.
     @Instantiated let startPresenter: Instantiator<StartPresenter>
     @Instantiated let accountsPresenter: Instantiator<AccountsPresenter>
+    @Instantiated let serverAddPresenter: Instantiator<ServerAddPresenter>
     @Instantiated let homePresenter: Instantiator<HomePresenter>
 
     /// Holds what the screens on the back stack keep (`rememberRetained`). It is here because the app lives longer than an Android activity.
@@ -46,7 +48,7 @@ public final class AppComponent: Instantiable {
                 deviceIdentity: DeviceIdentity, mediaApis: any MediaApis, signInManager: any SignInManager, completeSignIn: CompleteSignIn,
                 accountClock: any AccountClock, pinAttempts: PinAttempts, accountRepository: any AccountRepository,
                 subAccountRepository: any SubAccountRepository, startupCheck: any StartupCheck, startPresenter: Instantiator<StartPresenter>,
-                accountsPresenter: Instantiator<AccountsPresenter>, homePresenter: Instantiator<HomePresenter>) {
+                accountsPresenter: Instantiator<AccountsPresenter>, serverAddPresenter: Instantiator<ServerAddPresenter>, homePresenter: Instantiator<HomePresenter>) {
         self.appIdentity = appIdentity
         self.http = http
         self.databaseFile = databaseFile
@@ -66,6 +68,7 @@ public final class AppComponent: Instantiable {
         self.startupCheck = startupCheck
         self.startPresenter = startPresenter
         self.accountsPresenter = accountsPresenter
+        self.serverAddPresenter = serverAddPresenter
         self.homePresenter = homePresenter
     }
 }
