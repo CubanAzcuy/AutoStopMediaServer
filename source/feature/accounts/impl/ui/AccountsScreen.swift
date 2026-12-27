@@ -8,26 +8,34 @@ import SwiftMultiplatformRuntime
 private let televisionRowWidth: CGFloat = 460
 /// The widest the column gets in a tablet's or computer's window.
 private let columnWidth: CGFloat = 560
+private let televisionAvatarSize: CGFloat = 28
 private let avatarSize: CGFloat = 32
 private let iconGap: CGFloat = 10
-private let serverIconSize: CGFloat = 12
+private let serverIconSize: CGFloat = 20
+private let lockSize: CGFloat = 16
+private let addServerIconSize: CGFloat = 24
 
 /// Presentational only: every saved account as a row, the one in use first focused (else the first), then Add server.
 @Composable
 public func AccountsScreen(screen: Screen<AccountsState, AccountsEvent>) {
     let state = screen.state
-    let hazeState = LocalHazeState.current
-    if let loading = state.loadingMessage {
-        ScreenLoading(loading, hazeState: hazeState)
-    } else {
-        AccountList(state: state, eventSink: screen.eventSink, hazeState: hazeState)
-    }
-    if let prompt = state.pinPrompt {
-        PinSheet(prompt.title, message: prompt.message, onEntered: { screen.eventSink(.pinEntered($0)) },
-                 onDismiss: { screen.eventSink(.pinCancelled) })
-    }
-    if let picker = state.timePicker {
-        TimeSheet(picker: picker, eventSink: screen.eventSink)
+    // Its own drawn background: accounts are about servers, so the colours of the last title looked at do not stay. The sheets are inside
+    // it, so their glass blurs what is on screen.
+    GeometricBackground { hazeState in
+        CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
+            if let loading = state.loadingMessage {
+                ScreenLoading(loading, hazeState: hazeState)
+            } else {
+                AccountList(state: state, eventSink: screen.eventSink, hazeState: hazeState)
+            }
+            if let prompt = state.pinPrompt {
+                PinSheet(prompt.title, message: prompt.message, onEntered: { screen.eventSink(.pinEntered($0)) },
+                         onDismiss: { screen.eventSink(.pinCancelled) })
+            }
+            if let picker = state.timePicker {
+                TimeSheet(picker: picker, eventSink: screen.eventSink)
+            }
+        }
     }
 }
 
@@ -85,32 +93,33 @@ private func AccountList(state: AccountsState, eventSink: EventSink<AccountsEven
     }
 }
 
-/// Line one: the server's colour and name. Line two: the user's picture and name (or "Sign in").
+/// Line one: the server's mark and name. Line two: the user's picture and name (or "Sign in").
 @Composable
 private func AccountRowItem(row: AccountRow, modifier: Modifier, onClick: @escaping () -> Void) {
     let typography = LocalAppTypography.current
+    let pictureSize = LocalDeviceKind.current == .tv ? televisionAvatarSize : avatarSize
     HourGlassRow(onClick: onClick, modifier: modifier.fillMaxWidth()) { ink in
         Column(Modifier.empty.fillMaxWidth(), spacing: 8) {
             Row(Modifier.empty.fillMaxWidth(), spacing: iconGap, verticalAlignment: .center) {
-                Box(Modifier.empty.size(serverIconSize).background(serverColor(row.kind), in: .circle))
+                ServerMark(kind: row.kind)
                 BasicText(row.serverName, modifier: Modifier.empty.weight(1),
                           style: typography.titleMedium.copy(color: ink), overflow: .ellipsis, maxLines: 1)
-                BasicText(kindName(row.kind), style: typography.labelMedium.copy(color: ink.copy(alpha: 0.6)), maxLines: 1)
                 if row.signedIn { BasicText("Signed in", style: typography.labelMedium.copy(color: ink.copy(alpha: 0.7)), maxLines: 1) }
-                if row.locked { BasicText("PIN", style: typography.labelMedium.copy(color: ink.copy(alpha: 0.7)), maxLines: 1) }
+                if row.locked { LockIcon(size: lockSize, color: ink.copy(alpha: 0.7), contentDescription: "PIN") }
             }
             // Under the server's name: the picture starts where the name does.
             Row(Modifier.empty.fillMaxWidth().padding(start: serverIconSize + iconGap), spacing: iconGap, verticalAlignment: .center) {
                 if let user = row.user, let subAccount = row.subAccount {
-                    Avatar(userId: subAccount.id, name: subAccount.name, size: avatarSize)
+                    UserPicture(userId: user.userId, name: subAccount.name, imageUrl: nil, size: pictureSize)
                     BasicText(subAccount.name, style: typography.bodyLarge.copy(color: ink), maxLines: 1)
                     BasicText(subAccount.ageLabel, modifier: Modifier.empty.weight(1), style: typography.labelMedium.copy(color: ink.copy(alpha: 0.7)),
                               overflow: .ellipsis, maxLines: 1)
                 } else if let user = row.user {
-                    Avatar(userId: user.userId, name: user.name, imageUrl: user.imageUrl, size: avatarSize)
+                    UserPicture(userId: user.userId, name: user.name, imageUrl: user.imageUrl, size: pictureSize)
                     BasicText(user.name, style: typography.bodyLarge.copy(color: ink), overflow: .ellipsis, maxLines: 1)
                 } else {
-                    BasicText("+", style: typography.titleLarge.copy(color: ink))
+                    // As large as a picture, so "Sign in" lines up with the names.
+                    PlusIcon(size: pictureSize, color: ink)
                     BasicText("Sign in", style: typography.bodyLarge.copy(color: ink))
                 }
             }
@@ -124,22 +133,27 @@ private func AddServerRow(modifier: Modifier, onClick: @escaping () -> Void) {
     let typography = LocalAppTypography.current
     HourGlassRow(onClick: onClick, modifier: modifier.fillMaxWidth()) { ink in
         Row(spacing: iconGap, verticalAlignment: .center) {
-            BasicText("+", style: typography.titleLarge.copy(color: ink))
+            PlusIcon(size: addServerIconSize, color: ink)
             BasicText("Add server", style: typography.titleMedium.copy(color: ink))
         }
     }
 }
 
-private func serverColor(_ kind: ServerKind) -> Color {
-    switch kind {
-    case .jellyfin: Color(0xFFAA5CC3)
-    case .plex: Color(0xFFE5A00D)
+/// The user's initial on their colour, and their picture over it: a picture that is missing or does not load leaves the initial.
+@Composable
+private func UserPicture(userId: String, name: String, imageUrl: String?, size: CGFloat) {
+    Box(Modifier.empty.size(size).clip(.circle).background(avatarColorFor(userId)), contentAlignment: .center) {
+        BasicText(String(name.prefix(1)).uppercased(), style: LocalAppTypography.current.labelLarge.copy(color: Color(0xFFFFFFFF)))
+        if let imageUrl {
+            RemoteImage(imageUrl, contentDescription: nil, modifier: Modifier.empty.fillMaxSize())
+        }
     }
 }
 
-private func kindName(_ kind: ServerKind) -> String {
+@Composable
+private func ServerMark(kind: ServerKind) {
     switch kind {
-    case .jellyfin: "Jellyfin"
-    case .plex: "Plex"
+    case .jellyfin: JellyfinLogo(size: serverIconSize, contentDescription: "Jellyfin")
+    case .plex: PlexLogo(size: serverIconSize, contentDescription: "Plex")
     }
 }

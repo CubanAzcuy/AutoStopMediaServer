@@ -7,20 +7,22 @@ private let tickSize: CGFloat = 24
 private let black = Color(0xFF000000)
 private let white = Color(0xFFFFFFFF)
 
-/// The servers to pick one from: those that answered. `onEnterAddress` to type one instead.
+/// The servers to pick one from: those that answered, on one glass card. `onEnterAddress` to type one instead.
 @Composable
 func ServersFoundPanel(kind: ServerKind, servers: [DiscoveredServer], hazeState: HazeState,
                        onServerPicked: @escaping (DiscoveredServer) -> Void, onEnterAddress: @escaping () -> Void) {
     let first = remember { FocusRequester() }
-    let color = onBackgroundColor()
+    let ink = LocalGlassColors.current.onGlass
     // Once, as the panel appears: servers arriving later must not take focus back.
     InitialFocus(first)
-    Column(Modifier.empty.fillMaxWidth(), spacing: 12, horizontalAlignment: .center) {
-        BasicText("\(serverLabel(kind)) servers found", style: LocalAppTypography.current.titleLarge.copy(color: color))
-        for (index, server) in servers.enumerated() {
-            key(server.id) {
-                ServerRow(server: server, hazeState: hazeState, onClick: { onServerPicked(server) },
-                          modifier: index == 0 ? Modifier.empty.focusRequester(first) : .empty)
+    HourGlassCard(hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth(), horizontalAlignment: .center, spacing: 16) {
+        BasicText("\(serverLabel(kind)) servers found", style: LocalAppTypography.current.titleLarge.copy(color: ink))
+        Column(Modifier.empty.fillMaxWidth(), spacing: 8) {
+            for (index, server) in servers.enumerated() {
+                key(server.id) {
+                    ServerRow(server: server, onClick: { onServerPicked(server) },
+                              modifier: index == 0 ? Modifier.empty.focusRequester(first) : .empty)
+                }
             }
         }
         HourGlassButton("Enter an address", hazeState: hazeState, onClick: onEnterAddress, modifier: panelButton())
@@ -33,17 +35,18 @@ func AccountServersPanel(kind: ServerKind, servers: [DiscoveredServer], ticked: 
                          onServerToggled: @escaping (DiscoveredServer) -> Void, onConnect: @escaping () -> Void,
                          onEnterAddress: @escaping () -> Void) {
     let first = remember { FocusRequester() }
-    let color = onBackgroundColor()
+    let ink = LocalGlassColors.current.onGlass
     let count = ticked.count
     InitialFocus(first)
-    Column(Modifier.empty.fillMaxWidth(), spacing: 12, horizontalAlignment: .center) {
-        BasicText("\(serverLabel(kind)) servers found", style: LocalAppTypography.current.titleLarge.copy(color: color))
-        if let error { PanelMessage(error, color: color) }
-        for (index, server) in servers.enumerated() {
-            key(server.id) {
-                TickedServerRow(server: server, ticked: ticked.contains(server.id), hazeState: hazeState,
-                                onClick: { onServerToggled(server) },
-                                modifier: index == 0 ? Modifier.empty.focusRequester(first) : .empty)
+    HourGlassCard(hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth(), horizontalAlignment: .center, spacing: 16) {
+        BasicText("\(serverLabel(kind)) servers found", style: LocalAppTypography.current.titleLarge.copy(color: ink))
+        if let error { PanelMessage(error) }
+        Column(Modifier.empty.fillMaxWidth(), spacing: 8) {
+            for (index, server) in servers.enumerated() {
+                key(server.id) {
+                    TickedServerRow(server: server, ticked: ticked.contains(server.id), onClick: { onServerToggled(server) },
+                                    modifier: index == 0 ? Modifier.empty.focusRequester(first) : .empty)
+                }
             }
         }
         HourGlassButton(count == 1 ? "Connect 1 server" : "Connect \(count) servers", hazeState: hazeState, onClick: onConnect,
@@ -52,15 +55,14 @@ func AccountServersPanel(kind: ServerKind, servers: [DiscoveredServer], ticked: 
     }
 }
 
-/// One of the account's servers: its tick, then its name and address.
+/// One of the account's servers: its tick, then its name and address. White with black ink when focused.
 @Composable
-private func TickedServerRow(server: DiscoveredServer, ticked: Bool, hazeState: HazeState, onClick: @escaping () -> Void,
-                             modifier: Modifier) {
-    HourGlassCard(hazeState: hazeState, modifier: modifier.fillMaxWidth(), contentPadding: 16, shape: .rounded(12), onClick: onClick) {
+private func TickedServerRow(server: DiscoveredServer, ticked: Bool, onClick: @escaping () -> Void, modifier: Modifier) {
+    HourGlassRow(onClick: onClick, modifier: modifier.fillMaxWidth()) { ink in
         Row(Modifier.empty.fillMaxWidth(), spacing: 14, verticalAlignment: .center) {
-            Tick(ticked: ticked)
+            Tick(ticked: ticked, ink: ink)
             Column(Modifier.empty.weight(1), spacing: 4) {
-                ServerWords(server: server)
+                ServerWords(server: server, ink: ink)
             }
         }
     }
@@ -68,10 +70,9 @@ private func TickedServerRow(server: DiscoveredServer, ticked: Bool, hazeState: 
 
 /// An empty ring when off; a filled one with a check when on.
 @Composable
-private func Tick(ticked: Bool) {
-    let colors = LocalGlassColors.current
-    let ink = colors.onGlass
-    let mark = colors.isDark ? black : white
+private func Tick(ticked: Bool, ink: Color) {
+    // The check is in the colour the ink is not: white on a lit row's black.
+    let mark = ink == black || !LocalGlassColors.current.isDark ? white : black
     Canvas(Modifier.empty.size(tickSize)) { scope in
         let width = scope.size.width
         let height = scope.size.height
@@ -89,8 +90,7 @@ private func Tick(ticked: Bool) {
 
 /// A server's name, and its address under it.
 @Composable
-private func ServerWords(server: DiscoveredServer) {
-    let ink = LocalGlassColors.current.onGlass
+private func ServerWords(server: DiscoveredServer, ink: Color) {
     let typography = LocalAppTypography.current
     BasicText(server.name, style: typography.titleMedium.copy(color: ink), overflow: .ellipsis, maxLines: 1)
     if !server.address.isEmpty {
@@ -98,11 +98,12 @@ private func ServerWords(server: DiscoveredServer) {
     }
 }
 
-/// A found server: its name, and its address under it.
+/// A found server: its name, and its address under it. White with black ink when focused.
 @Composable
-private func ServerRow(server: DiscoveredServer, hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier) {
-    HourGlassCard(hazeState: hazeState, modifier: modifier.fillMaxWidth(), spacing: 4, contentPadding: 16, shape: .rounded(12),
-                  onClick: onClick) {
-        ServerWords(server: server)
+private func ServerRow(server: DiscoveredServer, onClick: @escaping () -> Void, modifier: Modifier) {
+    HourGlassRow(onClick: onClick, modifier: modifier.fillMaxWidth()) { ink in
+        Column(Modifier.empty.fillMaxWidth(), spacing: 4) {
+            ServerWords(server: server, ink: ink)
+        }
     }
 }

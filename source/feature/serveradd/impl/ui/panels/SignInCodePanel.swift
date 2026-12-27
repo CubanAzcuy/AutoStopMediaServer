@@ -18,7 +18,7 @@ func SignInCodePanel(panel: SignInCodePanelState, hazeState: HazeState, onNewCod
                 PanelMessage(error, color: HourGlassTextFieldDefaults.errorColor)
             } else if let code = panel.code {
                 PanelMessage(instruction(panel.kind))
-                if let url = panel.url { QrCode(url, size: television ? 140 : 180) }
+                if let url = panel.url { QrCode(url, size: television ? 160 : 180) }
                 CodeBoxes(code: code)
             } else {
                 PanelMessage("Getting a code…")
