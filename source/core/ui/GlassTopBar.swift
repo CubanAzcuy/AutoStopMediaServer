@@ -14,7 +14,8 @@ public func glassTopBarHeight() -> CGFloat {
 
 /// The phone style's bar at the top: a strip of glass over the status bar and the content that scrolls under it, the section's `title` at the
 /// start (cross-fading when it changes), after `start` (a back button) if any, and `end` (an avatar) at the end. Put it at the top of a `Box`, over the content, with the same
-/// `HazeState` as a `GlassTabBar`.
+/// `HazeState` as a `GlassTabBar`. Under a `LocalTopBarScroll` it is clear while the list is at its top, and the glass fades in as content
+/// scrolls under it.
 @Composable
 public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifier = .empty, start: (() -> Void)? = nil,
                         end: (() -> Void)? = nil) {
@@ -22,9 +23,13 @@ public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifie
     let side = screenSidePadding()
     let style = LocalAppTypography.current.titleLarge
     let absorbing = remember { MutableInteractionSource() }
+    let scroll = LocalTopBarScroll.current
+    let ink = rememberOnBackgroundColor()
+    // Read only while drawing.
+    let amount: () -> Float = { scroll?.amount ?? 1 }
     Column(modifier
         .fillMaxWidth()
-        .hourGlass(hazeState, shape: .rectangle, tint: colors.tint(colors.isDark ? 0.14 : 0.46), blurRadius: 24, solidBlur: true)
+        .fadingGlass(hazeState, tint: colors.tint(colors.isDark ? 0.14 : 0.46), blurRadius: 24, amount: amount)
         // Taps on the bar don't reach what is under it.
         .focusProperties { $0.canFocus = false }
         .clickable(interactionSource: absorbing, indication: nil, onClick: {})
@@ -34,7 +39,9 @@ public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifie
             Row(horizontalArrangement: .spacedBy(10), verticalAlignment: .center) {
                 start?()
                 Crossfade(title, animationSpec: .tween(durationMillis: 220)) { shown in
-                    BasicText(shown, style: style.copy(color: colors.onGlass), overflow: .ellipsis, maxLines: 1)
+                    // The background's own ink while the bar is clear.
+                    BasicText(shown, style: style, overflow: .ellipsis, maxLines: 1,
+                              color: { amount() < 0.5 ? ink.value : colors.onGlass })
                 }
             }
             if let end {
@@ -42,6 +49,6 @@ public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifie
             }
         }
         // A faint edge.
-        Box(Modifier.empty.fillMaxWidth().height(0.5).background(Color(1, 1, 1, 0.14))) {}
+        Box(Modifier.empty.fillMaxWidth().height(0.5).drawBehind { scope in scope.drawRect(Color(1, 1, 1, 0.14 * amount())) }) {}
     }
 }

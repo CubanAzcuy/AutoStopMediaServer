@@ -25,6 +25,25 @@ final class VhsTests: XCTestCase {
         XCTAssertEqual(barcodeBars(seed: "Batman", height: 0), [])
     }
 
+    func testTapesAreLargerOnlyInAComputerOrTabletWindow() {
+        XCTAssertEqual(vhsSpineWidth(device: .tv, windowWidth: 960, windowHeight: 600), 40)
+        XCTAssertEqual(vhsSpineWidth(device: .desk, windowWidth: 1280, windowHeight: 800), 60)
+        XCTAssertEqual(vhsSpineWidth(device: .phone, windowWidth: 1143, windowHeight: 914), 60)
+        XCTAssertEqual(vhsSpineWidth(device: .desk, windowWidth: 600, windowHeight: 600), 60)
+        // A phone on its side, or a small window: the shorter side decides.
+        XCTAssertEqual(vhsSpineWidth(device: .phone, windowWidth: 780, windowHeight: 360), 40)
+        XCTAssertEqual(vhsSpineWidth(device: .desk, windowWidth: 900, windowHeight: 599), 40)
+    }
+
+    func testTheTopBarGlassFadesInAsTheListScrolls() {
+        XCTAssertEqual(topBarGlass(firstItem: 0, offset: 0), 0)
+        XCTAssertEqual(topBarGlass(firstItem: 0, offset: -4), 0)
+        XCTAssertEqual(topBarGlass(firstItem: 0, offset: 12), 0.5)
+        XCTAssertEqual(topBarGlass(firstItem: 0, offset: 24), 1)
+        XCTAssertEqual(topBarGlass(firstItem: 0, offset: 500), 1)
+        XCTAssertEqual(topBarGlass(firstItem: 3, offset: 0), 1)
+    }
+
     func testTheRailNeedsRoomForAllItsLetters() {
         XCTAssertEqual(railHeight, 432)
         XCTAssertTrue(vhsRailFits(windowHeight: 540, top: 72, bottomInset: 0))

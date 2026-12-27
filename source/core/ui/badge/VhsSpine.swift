@@ -16,7 +16,7 @@ private let rentalInk = rgb(0x141414)
 /// A little shading: lighter at the top, scuffed darker at the bottom, like card stock. One for all spines: they are the same size.
 private let cardStock = Brush.verticalGradient([Color(1, 1, 1, 0.08), Color(0, 0, 0, 0), Color(0, 0, 0, 0.22)])
 
-/// The size the title art is loaded at.
+/// The size the title art is loaded at, on a spine of the couch width.
 private let logoMaxWidth = 320
 private let logoMaxHeight = 120
 
@@ -31,7 +31,7 @@ private let logoMaxHeight = 120
 ///   title and `look.category` printed down it and a barcode. Text turns black on light colours.
 /// - `look.badges`: stacked at the foot.
 @Composable
-public func VhsSpine(_ title: String, look: SpineLook, modifier: Modifier = .empty, width: CGFloat = CGFloat(vhsSpineWidth)) {
+public func VhsSpine(_ title: String, look: SpineLook, modifier: Modifier = .empty, width: CGFloat = CGFloat(vhsCouchSpineWidth)) {
     let ink = spineTakesBlackInk(color: look.color) ? Color(0, 0, 0) : Color(1, 1, 1)
     let pad = width * 0.1
     let shape = Shape.rounded(width * 0.04)
@@ -77,8 +77,9 @@ public func VhsSpine(_ title: String, look: SpineLook, modifier: Modifier = .emp
 @Composable
 private func TitleDownSpine(_ title: String, logoUrl: String?, ink: Color, width: CGFloat) {
     if let logoUrl {
+        let scale = Double(width) / vhsCouchSpineWidth
         let logo = rememberAsyncImagePainter(request: ImageRequest(urlString: logoUrl)
-            .resized(ImageSize(width: .pixels(logoMaxWidth), height: .pixels(logoMaxHeight))))
+            .resized(ImageSize(width: .pixels(Int(Double(logoMaxWidth) * scale)), height: .pixels(Int(Double(logoMaxHeight) * scale)))))
         // Not until the picture can be drawn: it loads a moment before that.
         if logo.currentPainter.value != nil {
             Image(painter: logo, contentDescription: title, modifier: Modifier.empty.sideways().fillMaxSize(), contentScale: .fit)

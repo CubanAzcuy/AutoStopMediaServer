@@ -17,24 +17,27 @@ public func TitleOverviewScreen(screen: Screen<TitleOverviewState, TitleOverview
     let state = screen.state
     let phone = LocalLayoutStyle.current == .phone
     FollowsTitle(state.info?.title, info: state.info)
-    Box(Modifier.empty.fillMaxSize()) {
-        Box(Modifier.empty.fillMaxSize()
-            .glassSource(hazeState, zIndex: 1)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
-            if let info = state.info {
-                if phone {
-                    PhoneOverview(info, state: state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
-                } else {
-                    OverviewContent(info, state: state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
+    let topBarScroll = remember { TopBarScroll() }
+    CompositionLocalProvider(LocalTopBarScroll.provides(topBarScroll)) {
+        Box(Modifier.empty.fillMaxSize()) {
+            Box(Modifier.empty.fillMaxSize()
+                .glassSource(hazeState, zIndex: 1)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
+                if let info = state.info {
+                    if phone {
+                        PhoneOverview(info, state: state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
+                    } else {
+                        OverviewContent(info, state: state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
+                    }
+                } else if let error = state.error {
+                    TitleFailure("Couldn't load: \(error)", hazeState: hazeState, onRetry: { screen.eventSink(.retryClicked) })
+                } else if let loading = state.loadingMessage {
+                    ScreenLoading(loading, hazeState: hazeState)
                 }
-            } else if let error = state.error {
-                TitleFailure("Couldn't load: \(error)", hazeState: hazeState, onRetry: { screen.eventSink(.retryClicked) })
-            } else if let loading = state.loadingMessage {
-                ScreenLoading(loading, hazeState: hazeState)
             }
-        }
-        if phone {
-            PhoneBackBar(hazeState: hazeState, onBack: { screen.eventSink(.backClicked) }, modifier: Modifier.empty.align(.topCenter))
+            if phone {
+                PhoneBackBar(hazeState: hazeState, onBack: { screen.eventSink(.backClicked) }, modifier: Modifier.empty.align(.topCenter))
+            }
         }
     }
     if state.overviewOpen, let info = state.info {
@@ -74,6 +77,7 @@ private func PhoneOverview(_ info: MovieItemInfo, state: TitleOverviewState, haz
                            onEvent: @escaping (TitleOverviewEvent) -> Void) {
     let side = screenSidePadding()
     let scroll = rememberScrollState()
+    TopBarFollowsColumn(scroll)
     Column(Modifier.empty.fillMaxSize().verticalScroll(scroll), spacing: 14) {
         PhoneTitle(info)
         Box(Modifier.empty.padding(horizontal: side)) { FactsRow(info, review: state.review, ownAge: state.ownAge) }

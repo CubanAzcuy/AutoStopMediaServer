@@ -27,6 +27,7 @@ public func PosterGrid(_ items: [ShelfCard], onClick: @escaping (ShelfCard) -> V
     let spot = rememberShelfSpot()
     let ownState = rememberLazyGridState()
     let gridState = state ?? ownState
+    TopBarFollowsGrid(gridState)
     let shown = remember(items) { items.oncePerTitle() }
     let ids = remember(items) { shown.map(\.id) }
     let returnId = rememberReturnTile(gridState, spot, ids: ids, focusFirst: focusFirst ?? (device == .tv), headers: header == nil ? 0 : 1)

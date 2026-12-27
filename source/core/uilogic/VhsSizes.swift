@@ -1,7 +1,9 @@
 // A wall of VHS tapes, spine out: its sizes, and the sums behind a spine's colours and its rental case.
 
-/// Spine width; a spine is about 5.6× as tall.
-public let vhsSpineWidth = 40.0
+/// A spine's width on a TV and on a phone; a spine is about 5.6× as tall. The other sizes of a spine and of the wall go with its width.
+public let vhsCouchSpineWidth = 40.0
+/// How much larger the tapes are in a computer or tablet window, which is looked at from closer.
+public let vhsDeskScale = 1.5
 public let vhsSpineAspect = 5.6
 public let vhsSpineGap = 6.0
 public let vhsShelfGap = 24.0
@@ -13,6 +15,13 @@ public let vhsRailEndGap = 24.0
 public let railSpotWidth = 24.0
 public let railSpotHeight = 16.0
 public let railHeight = Double(railLetters.count) * railSpotHeight
+
+/// How wide the wall's spines are: larger in a window on a computer or tablet (not a TV, its shorter side at least as wide as a medium
+/// window).
+public func vhsSpineWidth(device: DeviceKind, windowWidth: Double, windowHeight: Double) -> Double {
+    let roomy = device != .tv && min(windowWidth, windowHeight) >= WindowClass.mediumLowerBound
+    return roomy ? vhsCouchSpineWidth * vhsDeskScale : vhsCouchSpineWidth
+}
 
 /// The rail is left out of a window too low to hold all its letters.
 public func vhsRailFits(windowHeight: Double, top: Double, bottomInset: Double) -> Bool {

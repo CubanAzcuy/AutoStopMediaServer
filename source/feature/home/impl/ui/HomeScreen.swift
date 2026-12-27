@@ -54,8 +54,10 @@ private func HomeRows(spotlight: [ShelfCard], shelves: [HomeShelf], initialFocus
     let padding = gridPadding()
     // In the TV style Continue watching is a row of posters like the others, the focused one widening; a phone keeps 16:9 cards.
     let wideResume = LocalLayoutStyle.current == .phone
+    let listState = rememberLazyListState()
+    TopBarFollowsList(listState)
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(pageBringIntoView())) {
-    LazyColumn(Modifier.empty.fillMaxSize(), contentPadding: EdgeInsets(left: 0, top: padding.top, right: 0, bottom: padding.bottom),
+    LazyColumn(Modifier.empty.fillMaxSize(), state: listState, contentPadding: EdgeInsets(left: 0, top: padding.top, right: 0, bottom: padding.bottom),
                verticalArrangement: .spacedBy(16)) { list in
         if !spotlight.isEmpty {
             list.item(key: "spotlight", contentType: "spotlight") {

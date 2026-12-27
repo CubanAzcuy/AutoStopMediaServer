@@ -19,20 +19,23 @@ public func MovieDetailsScreen(screen: Screen<MovieDetailsState, MovieDetailsEve
     let state = screen.state
     let phone = LocalLayoutStyle.current == .phone
     FollowsTitle(state.itemInfo?.title, info: state.itemInfo)
-    Box(Modifier.empty.fillMaxSize()) {
-        Box(Modifier.empty.fillMaxSize()
-            .glassSource(hazeState, zIndex: 1)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
-            if let info = state.itemInfo {
-                DetailsContent(info, state: state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
-            } else if let error = state.error {
-                TitleFailure("Couldn't load: \(error)", hazeState: hazeState, onRetry: { screen.eventSink(.retryClicked) })
-            } else if let loading = state.loadingMessage {
-                ScreenLoading(loading, hazeState: hazeState)
+    let topBarScroll = remember { TopBarScroll() }
+    CompositionLocalProvider(LocalTopBarScroll.provides(topBarScroll)) {
+        Box(Modifier.empty.fillMaxSize()) {
+            Box(Modifier.empty.fillMaxSize()
+                .glassSource(hazeState, zIndex: 1)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
+                if let info = state.itemInfo {
+                    DetailsContent(info, state: state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
+                } else if let error = state.error {
+                    TitleFailure("Couldn't load: \(error)", hazeState: hazeState, onRetry: { screen.eventSink(.retryClicked) })
+                } else if let loading = state.loadingMessage {
+                    ScreenLoading(loading, hazeState: hazeState)
+                }
             }
-        }
-        if phone {
-            PhoneBackBar(hazeState: hazeState, onBack: { screen.eventSink(.backClicked) }, modifier: Modifier.empty.align(.topCenter))
+            if phone {
+                PhoneBackBar(hazeState: hazeState, onBack: { screen.eventSink(.backClicked) }, modifier: Modifier.empty.align(.topCenter))
+            }
         }
     }
     TimeUpPopup(state.timeUp?.timeUpMessage, onOk: { screen.eventSink(.timeUpOk) })
@@ -107,7 +110,9 @@ private func PhoneDetailsList(_ info: MovieItemInfo, state: MovieDetailsState, h
                               onEvent: @escaping (MovieDetailsEvent) -> Void, onOpenPlayback: @escaping (PlaybackSetting) -> Void) {
     let side = screenSidePadding()
     let bottom = WindowInsets.navigationBars.asPaddingValues().bottom + 24
-    LazyColumn(Modifier.empty.fillMaxSize(), contentPadding: EdgeInsets(left: 0, top: 0, right: 0, bottom: bottom),
+    let listState = rememberLazyListState()
+    TopBarFollowsList(listState)
+    LazyColumn(Modifier.empty.fillMaxSize(), state: listState, contentPadding: EdgeInsets(left: 0, top: 0, right: 0, bottom: bottom),
                verticalArrangement: .spacedBy(14)) { list in
         list.item(key: "title", contentType: "title") { PhoneTitle(info) }
         list.item(key: "facts", contentType: "facts") {
