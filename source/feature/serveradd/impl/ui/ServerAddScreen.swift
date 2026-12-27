@@ -17,7 +17,22 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>) {
     let device = LocalDeviceKind.current
     // At the first step the system's back is left alone: it pops the screen, or leaves the app where this is the first one.
     let canStepBack = state.panel != .chooseType
-    SideEffect { events(.shownOn(serverAddDevice(device))) }
+    // While it looks for servers the step before stays up, and the loading board only comes if the search takes a moment: a search that
+    // ends at once would otherwise flash two changes in a row.
+    let searching = isSearching(state.panel)
+    let lastShown = remember { mutableStateOf(state.panel) }
+    let slowSearch = remember { mutableStateOf(false) }
+    let panel = searching ? lastShown.value : state.panel
+    SideEffect {
+        events(.shownOn(serverAddDevice(device)))
+        if !searching && lastShown.value != state.panel { lastShown.value = state.panel }
+    }
+    LaunchedEffect(searching) { _ in
+        slowSearch.value = false
+        guard searching else { return }
+        try? await Task.sleep(nanoseconds: 350_000_000)
+        if !Task.isCancelled { slowSearch.value = true }
+    }
     #if os(Android) || os(Linux) || os(iOS) || os(tvOS)
     BackHandler(enabled: canStepBack) { events(.backPressed) }
     #endif
@@ -28,13 +43,13 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>) {
             return true
         }) {
             if device == .tv {
-                TwoHalves(panel: state.panel, hazeState: hazeState, events: events)
+                TwoHalves(panel: panel, hazeState: hazeState, events: events)
             } else if LocalWindowClass.current == .compact {
-                OneColumn(panel: state.panel, hazeState: hazeState, events: events)
+                OneColumn(panel: panel, hazeState: hazeState, events: events)
             } else {
-                CentredPanel(panel: state.panel, hazeState: hazeState, events: events)
+                CentredPanel(panel: panel, hazeState: hazeState, events: events)
             }
-            if case .searching(_, let message) = state.panel { ScreenLoading(message, hazeState: hazeState) }
+            if slowSearch.value, case .searching(_, let message) = state.panel { ScreenLoading(message, hazeState: hazeState) }
         }
     }
 }
@@ -47,7 +62,9 @@ private func TwoHalves(panel: ServerAddPanel, hazeState: HazeState, events: Even
     Row(Modifier.empty.fillMaxSize().padding(horizontal: side, vertical: 27), horizontalArrangement: .spacedBy(48),
         verticalAlignment: .center) {
         Box(Modifier.empty.weight(1), contentAlignment: .center) {
-            BasicText(panelTitle(panel), style: LocalAppTypography.current.displaySmall.copy(color: color, textAlign: .center))
+            PanelTitle(panel) { title in
+                BasicText(title, style: LocalAppTypography.current.displaySmall.copy(color: color, textAlign: .center))
+            }
         }
         Box(Modifier.empty.weight(1).fillMaxHeight(), contentAlignment: .center) {
             Column(Modifier.empty.fillMaxWidth().verticalScroll(rememberScrollState()).padding(8), horizontalAlignment: .center) {
@@ -63,7 +80,7 @@ private func OneColumn(panel: ServerAddPanel, hazeState: HazeState, events: Even
     let side = screenSidePadding()
     Column(Modifier.empty.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()), spacing: 24,
            horizontalAlignment: .center) {
-        ScreenHeader(panelTitle(panel), modifier: Modifier.empty.fillMaxWidth())
+        PanelTitle(panel, contentAlignment: .topStart) { title in ScreenHeader(title, modifier: Modifier.empty.fillMaxWidth()) }
         Column(Modifier.empty.fillMaxWidth().padding(start: side, end: side, bottom: 24), horizontalAlignment: .center) {
             PanelArea(panel: panel, hazeState: hazeState, events: events)
         }
@@ -77,7 +94,9 @@ private func CentredPanel(panel: ServerAddPanel, hazeState: HazeState, events: E
     Box(Modifier.empty.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment: .center) {
         Column(Modifier.empty.widthIn(max: panelWidth).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24), spacing: 24,
                horizontalAlignment: .center) {
-            BasicText(panelTitle(panel), style: LocalAppTypography.current.headlineMedium.copy(color: color, textAlign: .center))
+            PanelTitle(panel) { title in
+                BasicText(title, style: LocalAppTypography.current.headlineMedium.copy(color: color, textAlign: .center))
+            }
             PanelArea(panel: panel, hazeState: hazeState, events: events)
         }
     }
@@ -96,8 +115,7 @@ private func PanelArea(panel: ServerAddPanel, hazeState: HazeState, events: Even
                         requestInitialFocus: television && method == .quickConnect)
         }
         AnimatedContent(panel, modifier: Modifier.empty.fillMaxWidth(),
-                        transitionSpec: { _ in fadeIn(animationSpec: .tween(durationMillis: 220))
-                            .togetherWith(fadeOut(animationSpec: .tween(durationMillis: 120))) },
+                        transitionSpec: { scope in panelTransition(from: scope.initialState, to: scope.targetState) },
                         contentAlignment: .topCenter,
                         // Typing or a new server found updates the panel in place; only a new step animates.
                         contentKey: { panelName($0) }) { _, shown in
@@ -122,11 +140,17 @@ private func PanelFor(panel: ServerAddPanel, hazeState: HazeState, events: Event
     case .serversFound(let kind, let servers):
         ServersFoundPanel(kind: kind, servers: servers, hazeState: hazeState, onServerPicked: { events(.serverPicked($0)) },
                           onEnterAddress: { events(.enterAddressClicked) })
+    case .accountServers(let kind, let servers, let ticked, let error):
+        AccountServersPanel(kind: kind, servers: servers, ticked: ticked, error: error, hazeState: hazeState,
+                            onServerToggled: { events(.serverToggled($0)) }, onConnect: { events(.connectSelectedClicked) },
+                            onEnterAddress: { events(.enterAddressClicked) })
     case .enterAddress(_, let address, let error):
         EnterAddressPanel(address: address, error: error, hazeState: hazeState, onAddressChanged: { events(.addressChanged($0)) },
                           onConnect: { events(.connectClicked) })
     case .connecting(_, let name):
         ConnectingPanel(name: name, hazeState: hazeState)
+    case .connectedPartly(_, let name, let notice):
+        ConnectingPanel(name: name, hazeState: hazeState, notice: notice)
     case .signInCode(let code):
         SignInCodePanel(panel: code, hazeState: hazeState, onNewCode: { events(.newCodeClicked) })
     case .signInPassword(let form):
@@ -155,10 +179,10 @@ private func serverAddDevice(_ device: DeviceKind) -> ServerAddDevice {
 /// On TV the remote's Back does it, so a button is only for the panels with nothing else to focus.
 private func showsBack(_ panel: ServerAddPanel, television: Bool) -> Bool {
     switch panel {
-    case .chooseType: false
+    case .chooseType, .connectedPartly: false
     case .searching, .connecting: true
     case .signInCode(let code): !television || (!code.offersPassword && code.error == nil)
-    case .serversFound, .enterAddress, .signInPassword: !television
+    case .serversFound, .accountServers, .enterAddress, .signInPassword: !television
     }
 }
 
@@ -176,17 +200,59 @@ private func panelName(_ panel: ServerAddPanel) -> String {
     case .chooseType: "chooseType"
     case .searching: "searching"
     case .serversFound: "serversFound"
+    case .accountServers: "accountServers"
     case .enterAddress: "enterAddress"
     case .connecting: "connecting"
+    case .connectedPartly: "connectedPartly"
     case .signInCode: "signInCode"
     case .signInPassword: "signInPassword"
+    }
+}
+
+private func isSearching(_ panel: ServerAddPanel) -> Bool {
+    if case .searching = panel { return true }
+    return false
+}
+
+/// How far along the steps a panel is: a later one comes in from the right, an earlier one from the left.
+private func panelDepth(_ panel: ServerAddPanel) -> Int {
+    switch panel {
+    case .chooseType: 0
+    case .searching, .serversFound, .accountServers: 1
+    case .enterAddress: 2
+    case .connecting, .connectedPartly: 3
+    case .signInCode, .signInPassword: 4
+    }
+}
+
+/// One step to the next: the old panel slides a little aside and fades while the new one slides in from the side it comes from, and the
+/// space they take changes smoothly, so what is under them (Back) glides, not jumps.
+private func panelTransition(from initial: ServerAddPanel, to target: ServerAddPanel) -> ContentTransform {
+    let forward: CGFloat = panelDepth(target) >= panelDepth(initial) ? 1 : -1
+    let move = AnimationSpec.tween(durationMillis: 320)
+    let enter = slideInHorizontally(animationSpec: move, initialOffsetX: { width in forward * width / 5 })
+        + fadeIn(animationSpec: .tween(durationMillis: 240, delayMillis: 80))
+    let exit = slideOutHorizontally(animationSpec: move, targetOffsetX: { width in -forward * width / 5 })
+        + fadeOut(animationSpec: .tween(durationMillis: 160))
+    return enter.togetherWith(exit).using(SizeTransform(clip: false) { _, _ in .tween(durationMillis: 320) })
+}
+
+/// The screen's title, cross-fading when the step changes it.
+@Composable
+private func PanelTitle(_ panel: ServerAddPanel, contentAlignment: Alignment = .center, content: @escaping (String) -> Void) {
+    AnimatedContent(panelTitle(panel),
+                    transitionSpec: { _ in fadeIn(animationSpec: .tween(durationMillis: 240, delayMillis: 80))
+                        .togetherWith(fadeOut(animationSpec: .tween(durationMillis: 160))).using(SizeTransform(clip: false)) },
+                    contentAlignment: contentAlignment) { _, title in
+        content(title)
     }
 }
 
 private func panelTitle(_ panel: ServerAddPanel) -> String {
     switch panel {
     case .chooseType: "Setup Server"
-    case .searching(let kind, _), .serversFound(let kind, _), .enterAddress(let kind, _, _): "Setup \(serverLabel(kind)) Server"
+    case .searching(let kind, _), .serversFound(let kind, _), .accountServers(let kind, _, _, _), .enterAddress(let kind, _, _),
+         .connectedPartly(let kind, _, _): "Setup \(serverLabel(kind)) Server"
     case .connecting(let kind, _): kind.map { "Setup \(serverLabel($0)) Server" } ?? "Setup Server"
     case .signInCode(let code): "Sign in to \(serverLabel(code.kind))"
     case .signInPassword: "Sign in to Jellyfin"

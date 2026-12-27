@@ -23,6 +23,10 @@ class FakeServer: ServerApi, @unchecked Sendable {
     var approved = false
     var accountServerList: [AccountServer] = []
     var holdsChecks = false
+    /// Ids of account servers that don't answer.
+    var unreachableServers: Set<String> = []
+    /// Account connects wait for `release`.
+    var holdsConnects = false
     private(set) var connected: [String] = []
     private(set) var startedCodes = 0
     private(set) var checks = 0
@@ -58,12 +62,15 @@ class FakeServer: ServerApi, @unchecked Sendable {
 
     func connect(account: Session, server: AccountServer) async -> ApiResult<ServerSignIn> {
         connectedServers.append(server.id)
+        if holdsConnects { await withCheckedContinuation { held.append($0) } }
+        if unreachableServers.contains(server.id) { return .error(.unreachable(address: server.addresses.first ?? "")) }
         let info = ServerInfo(name: server.name, version: nil, baseUrl: server.addresses.first ?? "")
         return .content(ServerSignIn(server: info, session: Session(baseUrl: info.baseUrl, accessToken: "token-\(server.id)", user: ana)))
     }
 
     func release() {
         holdsChecks = false
+        holdsConnects = false
         held.forEach { $0.resume() }
         held = []
     }
@@ -111,8 +118,15 @@ final class FakeStore: ServerStore, @unchecked Sendable {
     var known: [SavedServer] = []
     private(set) var savedServers: [String] = []
     private(set) var savedTokens: [String] = []
+    /// Addresses whose saving fails.
+    var unsavable: Set<String> = []
 
-    func saveServer(baseUrl: String, kind: ServerKind, name: String) async throws { savedServers.append(baseUrl) }
+    struct SaveFailed: Error {}
+
+    func saveServer(baseUrl: String, kind: ServerKind, name: String) async throws {
+        if unsavable.contains(baseUrl) { throw SaveFailed() }
+        savedServers.append(baseUrl)
+    }
     func saveUser(baseUrl: String, userId: String, userName: String, imageUrl: String?, accessToken: String) async throws {
         savedTokens.append(accessToken)
     }
@@ -155,7 +169,7 @@ final class Setup {
         let store = store
         return PresenterTester {
             ServerAddPresenter(key: ServerAdd(baseUrl: baseUrl), mediaApis: apis, serverStore: store, completeSignIn: completeSignIn,
-                               pollInterval: .milliseconds(10))
+                               pollInterval: .milliseconds(10), noticeTime: .milliseconds(900))
         }
     }
 }
@@ -211,5 +225,8 @@ extension ServerAddPanel {
     var codeState: SignInCodePanelState? { if case .signInCode(let state) = self { state } else { nil } }
     var passwordState: SignInPasswordPanelState? { if case .signInPassword(let state) = self { state } else { nil } }
     var addressError: String? { if case .enterAddress(_, _, let error) = self { error } else { nil } }
+    var ticked: Set<String>? { if case .accountServers(_, _, let ticked, _) = self { ticked } else { nil } }
+    var accountServers: [DiscoveredServer]? { if case .accountServers(_, let servers, _, _) = self { servers } else { nil } }
+    var listError: String? { if case .accountServers(_, _, _, let error) = self { error } else { nil } }
     var isEnterAddress: Bool { if case .enterAddress = self { true } else { false } }
 }

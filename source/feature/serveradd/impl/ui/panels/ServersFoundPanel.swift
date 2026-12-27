@@ -3,7 +3,11 @@ import SdkApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The servers to pick from: those that answered, or the Plex account's. `onEnterAddress` to type one instead.
+private let tickSize: CGFloat = 24
+private let black = Color(0xFF000000)
+private let white = Color(0xFFFFFFFF)
+
+/// The servers to pick one from: those that answered. `onEnterAddress` to type one instead.
 @Composable
 func ServersFoundPanel(kind: ServerKind, servers: [DiscoveredServer], hazeState: HazeState,
                        onServerPicked: @escaping (DiscoveredServer) -> Void, onEnterAddress: @escaping () -> Void) {
@@ -23,16 +27,82 @@ func ServersFoundPanel(kind: ServerKind, servers: [DiscoveredServer], hazeState:
     }
 }
 
+/// The Plex account's servers, any number of them to connect: each row ticks on and off, and the button under them connects the ticked ones.
+@Composable
+func AccountServersPanel(kind: ServerKind, servers: [DiscoveredServer], ticked: Set<String>, error: String?, hazeState: HazeState,
+                         onServerToggled: @escaping (DiscoveredServer) -> Void, onConnect: @escaping () -> Void,
+                         onEnterAddress: @escaping () -> Void) {
+    let first = remember { FocusRequester() }
+    let color = onBackgroundColor()
+    let count = ticked.count
+    InitialFocus(first)
+    Column(Modifier.empty.fillMaxWidth(), spacing: 12, horizontalAlignment: .center) {
+        BasicText("\(serverLabel(kind)) servers found", style: LocalAppTypography.current.titleLarge.copy(color: color))
+        if let error { PanelMessage(error, color: color) }
+        for (index, server) in servers.enumerated() {
+            key(server.id) {
+                TickedServerRow(server: server, ticked: ticked.contains(server.id), hazeState: hazeState,
+                                onClick: { onServerToggled(server) },
+                                modifier: index == 0 ? Modifier.empty.focusRequester(first) : .empty)
+            }
+        }
+        HourGlassButton(count == 1 ? "Connect 1 server" : "Connect \(count) servers", hazeState: hazeState, onClick: onConnect,
+                        modifier: panelButton(), enabled: count > 0)
+        HourGlassButton("Enter an address", hazeState: hazeState, onClick: onEnterAddress, modifier: panelButton())
+    }
+}
+
+/// One of the account's servers: its tick, then its name and address.
+@Composable
+private func TickedServerRow(server: DiscoveredServer, ticked: Bool, hazeState: HazeState, onClick: @escaping () -> Void,
+                             modifier: Modifier) {
+    HourGlassCard(hazeState: hazeState, modifier: modifier.fillMaxWidth(), contentPadding: 16, shape: .rounded(12), onClick: onClick) {
+        Row(Modifier.empty.fillMaxWidth(), spacing: 14, verticalAlignment: .center) {
+            Tick(ticked: ticked)
+            Column(Modifier.empty.weight(1), spacing: 4) {
+                ServerWords(server: server)
+            }
+        }
+    }
+}
+
+/// An empty ring when off; a filled one with a check when on.
+@Composable
+private func Tick(ticked: Bool) {
+    let colors = LocalGlassColors.current
+    let ink = colors.onGlass
+    let mark = colors.isDark ? black : white
+    Canvas(Modifier.empty.size(tickSize)) { scope in
+        let width = scope.size.width
+        let height = scope.size.height
+        if ticked {
+            scope.drawCircle(ink, radius: width / 2, center: scope.center)
+            scope.drawLine(mark, start: CGPoint(x: width * 0.28, y: height * 0.52), end: CGPoint(x: width * 0.44, y: height * 0.68),
+                           strokeWidth: width * 0.1, cap: .round)
+            scope.drawLine(mark, start: CGPoint(x: width * 0.44, y: height * 0.68), end: CGPoint(x: width * 0.74, y: height * 0.34),
+                           strokeWidth: width * 0.1, cap: .round)
+        } else {
+            scope.drawCircle(ink.copy(alpha: 0.6), radius: width / 2 - 1, center: scope.center, style: .stroke(width: 2))
+        }
+    }
+}
+
+/// A server's name, and its address under it.
+@Composable
+private func ServerWords(server: DiscoveredServer) {
+    let ink = LocalGlassColors.current.onGlass
+    let typography = LocalAppTypography.current
+    BasicText(server.name, style: typography.titleMedium.copy(color: ink), overflow: .ellipsis, maxLines: 1)
+    if !server.address.isEmpty {
+        BasicText(server.address, style: typography.bodySmall.copy(color: ink), overflow: .ellipsis, maxLines: 1)
+    }
+}
+
 /// A found server: its name, and its address under it.
 @Composable
 private func ServerRow(server: DiscoveredServer, hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier) {
-    let ink = LocalGlassColors.current.onGlass
-    let typography = LocalAppTypography.current
     HourGlassCard(hazeState: hazeState, modifier: modifier.fillMaxWidth(), spacing: 4, contentPadding: 16, shape: .rounded(12),
                   onClick: onClick) {
-        BasicText(server.name, style: typography.titleMedium.copy(color: ink), overflow: .ellipsis, maxLines: 1)
-        if !server.address.isEmpty {
-            BasicText(server.address, style: typography.bodySmall.copy(color: ink), overflow: .ellipsis, maxLines: 1)
-        }
+        ServerWords(server: server)
     }
 }

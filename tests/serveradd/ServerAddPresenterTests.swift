@@ -186,19 +186,184 @@ final class ServerAddPresenterTests: XCTestCase {
         XCTAssertEqual(screen.navigator.calls, [home])
     }
 
-    func testPlex_severalServersShowTheList() async throws {
-        let setup = Setup()
-        setup.plex.accountServerList = [accountServer("den", denAddress), accountServer("office", "http://office.media.example")]
+    private let allThree = ["den", "office", "attic"]
+
+    /// Signed in to a Plex account with three servers, on their list.
+    private func toList(_ setup: Setup, ids: [String]? = nil) async throws -> PresenterTester {
+        setup.plex.accountServerList = (ids ?? allThree).map { accountServer($0, "http://\($0).media.example") }
         setup.plex.approved = true
         let screen = setup.open()
         screen.send(.typePicked(.plex))
+        try await screen.state { $0.panel.ticked != nil }
+        return screen
+    }
+
+    private func toggle(_ screen: PresenterTester, _ id: String) {
+        screen.send(.serverToggled(DiscoveredServer(id: id, name: id, address: "http://\(id).media.example")))
+    }
+
+    func testPlex_severalServersShowTheList_allTicked() async throws {
+        let setup = Setup()
+        let screen = try await toList(setup)
+        XCTAssertEqual(screen.panel.accountServers?.map(\.id), allThree)
+        XCTAssertEqual(screen.panel.ticked, Set(allThree))
+        XCTAssertEqual(screen.panel.listError, nil)
+        XCTAssertEqual(setup.plex.connectedServers, [])
+    }
+
+    func testPlex_aTickGoesOffAndOnAgain() async throws {
+        let screen = try await toList(Setup())
+        toggle(screen, "office")
+        try await screen.state { $0.panel.ticked == ["den", "attic"] }
+        toggle(screen, "office")
+        try await screen.state { $0.panel.ticked == Set(allThree) }
+    }
+
+    func testPlex_withNothingTicked_connectDoesNothing() async throws {
+        let setup = Setup()
+        let screen = try await toList(setup)
+        allThree.forEach { toggle(screen, $0) }
+        try await screen.state { $0.panel.ticked == [] }
+        screen.send(.connectSelectedClicked)
+        try await screen.settle()
+        XCTAssertEqual(screen.panel.ticked, [])
+        XCTAssertEqual(setup.plex.connectedServers, [])
+    }
+
+    func testPlex_connectSavesEveryTickedServer_andTheFirstIsActive() async throws {
+        let setup = Setup()
+        let screen = try await toList(setup)
+        screen.send(.connectSelectedClicked)
+        try await Task.sleep(for: .milliseconds(800))
+        XCTAssertEqual(setup.plex.connectedServers, allThree)
+        // Saved from last to first: the first is the one left active.
+        XCTAssertEqual(setup.store.savedTokens, ["token-attic", "token-office", "token-den"])
+        XCTAssertEqual(setup.signIns.started.map(\.session.accessToken), ["token-attic", "token-office", "token-den"])
+        XCTAssertEqual(setup.signIns.started.last?.session.baseUrl, "http://den.media.example")
+        XCTAssertEqual(screen.navigator.calls, [home])
+    }
+
+    func testPlex_onlyTheTickedServersAreConnected() async throws {
+        let setup = Setup()
+        let screen = try await toList(setup)
+        toggle(screen, "den")
+        screen.send(.connectSelectedClicked)
+        try await Task.sleep(for: .milliseconds(800))
+        XCTAssertEqual(setup.plex.connectedServers, ["office", "attic"])
+        XCTAssertEqual(setup.signIns.started.last?.session.accessToken, "token-office")
+    }
+
+    func testPlex_progressNamesEachServer_andBackReturnsToTheList() async throws {
+        let setup = Setup()
+        let screen = try await toList(setup)
+        toggle(screen, "office")
+        setup.plex.holdsConnects = true
+        screen.send(.connectSelectedClicked)
+        try await screen.state { $0.panel == .connecting(.plex, name: "den (1 of 2)") }
+        screen.send(.backPressed)
+        try await screen.state { $0.panel.ticked == ["den", "attic"] }
+        setup.plex.release()
+        try await screen.settle()
+        XCTAssertEqual(screen.panel.ticked, ["den", "attic"])
+        XCTAssertEqual(setup.plex.connectedServers, ["den"])
+        XCTAssertEqual(setup.store.savedServers, [])
+        screen.send(.backPressed)
+        try await screen.state { $0.panel == .chooseType }
+    }
+
+    func testPlex_oneFailsAndTheRestGoOn_andItIsSaid() async throws {
+        let setup = Setup()
+        setup.plex.unreachableServers = ["den"]
+        let screen = try await toList(setup)
+        screen.send(.connectSelectedClicked)
+        let done = try await screen.state { if case .connectedPartly = $0.panel { true } else { false } }
+        XCTAssertEqual(done.panel, .connectedPartly(.plex, name: "office", notice: "Couldn't reach den"))
+        XCTAssertEqual(setup.plex.connectedServers, allThree)
+        XCTAssertEqual(setup.store.savedTokens, ["token-attic", "token-office"])
+        // The notice stays up longer than the usual beat.
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(screen.navigator.calls, [])
+        try await Task.sleep(for: .milliseconds(800))
+        XCTAssertEqual(screen.navigator.calls, [home])
+    }
+
+    func testPlex_allFail_returnsToTheListWithTheTicksKept() async throws {
+        let setup = Setup()
+        setup.plex.unreachableServers = Set(allThree)
+        let screen = try await toList(setup)
+        toggle(screen, "attic")
+        screen.send(.connectSelectedClicked)
+        let failed = try await screen.state { $0.panel.listError != nil }
+        XCTAssertEqual(failed.panel.listError, "Couldn't reach den and office")
+        XCTAssertEqual(failed.panel.ticked, ["den", "office"])
+        XCTAssertEqual(setup.store.savedServers, [])
+        XCTAssertEqual(screen.navigator.calls, [])
+        toggle(screen, "attic")
+        try await screen.state { $0.panel.ticked == Set(allThree) && $0.panel.listError == nil }
+    }
+
+    func testPlex_aSaveThatFails_leavesTheNextOneActive_andIsSaid() async throws {
+        let setup = Setup()
+        setup.store.unsavable = ["http://den.media.example"]
+        let screen = try await toList(setup)
+        screen.send(.connectSelectedClicked)
+        let done = try await screen.state { if case .connectedPartly = $0.panel { true } else { false } }
+        XCTAssertEqual(done.panel, .connectedPartly(.plex, name: "office", notice: "Couldn't save den"))
+        XCTAssertEqual(setup.signIns.started.last?.session.accessToken, "token-office")
+    }
+
+    func testPlex_nothingCanBeSaved_returnsToTheList() async throws {
+        let setup = Setup()
+        setup.store.unsavable = Set(allThree.map { "http://\($0).media.example" })
+        let screen = try await toList(setup)
+        screen.send(.connectSelectedClicked)
+        let failed = try await screen.state { $0.panel.listError != nil }
+        XCTAssertEqual(failed.panel.listError, "Couldn't save the sign-in")
+        XCTAssertEqual(failed.panel.ticked, Set(allThree))
+        XCTAssertEqual(setup.signIns.started.count, 0)
+    }
+
+    func testPlex_enterAnAddressFromTheList_usesTheAccount() async throws {
+        let setup = Setup()
+        let screen = try await toList(setup)
+        screen.send(.enterAddressClicked)
+        try await screen.state { $0.panel.isEnterAddress }
+        screen.send(.addressChanged("media.example"))
+        screen.send(.connectClicked)
+        try await Task.sleep(for: .milliseconds(600))
+        XCTAssertEqual(setup.plex.startedCodes, 1)
+        XCTAssertEqual(setup.store.savedTokens, ["token-code"])
+    }
+
+    func testAddingAPlexUser_toAServerTheAccountDoesNotList_picksJustOne() async throws {
+        let setup = Setup()
+        setup.store.known = [saved(.plex, "http://gone.media.example")]
+        setup.plex.accountServerList = [accountServer("den", denAddress), accountServer("office", "http://office.media.example")]
+        setup.plex.approved = true
+        let screen = setup.open(baseUrl: "http://gone.media.example")
         let list = try await screen.state { if case .serversFound = $0.panel { true } else { false } }
         guard case .serversFound(_, let servers) = list.panel else { return XCTFail() }
-        XCTAssertEqual(servers.map(\.id), ["den", "office"])
         screen.send(.serverPicked(servers[1]))
         try await Task.sleep(for: .milliseconds(600))
         XCTAssertEqual(setup.plex.connectedServers, ["office"])
         XCTAssertEqual(screen.navigator.calls, [home])
+    }
+
+    func testDiscoveredServersAreStillPickedOneAtATime() async throws {
+        let setup = Setup()
+        let found = [DiscoveredServer(id: "den", name: "Den", address: denAddress),
+                     DiscoveredServer(id: "office", name: "Office", address: "http://office.media.example")]
+        setup.jellyfin.found = found
+        let screen = setup.open()
+        screen.send(.typePicked(.jellyfin))
+        try await screen.state { $0.panel == .serversFound(.jellyfin, servers: found) }
+        screen.send(.serverToggled(found[0]))
+        screen.send(.connectSelectedClicked)
+        try await screen.settle()
+        XCTAssertEqual(screen.panel, .serversFound(.jellyfin, servers: found))
+        screen.send(.serverPicked(found[1]))
+        try await screen.state { $0.panel.passwordState != nil }
+        XCTAssertEqual(setup.jellyfin.connected, ["http://office.media.example"])
     }
 
     func testPlex_anAddressTypedAfterTheList_usesTheAccountWithoutASecondCode() async throws {

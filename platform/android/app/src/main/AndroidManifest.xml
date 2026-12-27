@@ -5,7 +5,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <!-- Media servers at home are mostly plain http. -->
-    <application android:usesCleartextTraffic="true" android:label="Hour Glass" android:banner="@drawable/banner" android:icon="@drawable/icon" android:theme="@style/App" android:enableOnBackInvokedCallback="true">
+    <application android:usesCleartextTraffic="true" android:label="Hour Glass" android:banner="@mipmap/banner" android:icon="@mipmap/ic_launcher" android:theme="@style/App" android:enableOnBackInvokedCallback="true">
         <activity android:name="dev.swiftmultiplatform.ComposeActivity" android:exported="true" android:windowSoftInputMode="stateHidden|adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
