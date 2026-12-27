@@ -1,0 +1,65 @@
+import CoreUILogic
+import SwiftMultiplatform
+import SwiftMultiplatformRuntime
+
+// A wall of VHS tapes, spine out: every item the same size, row after row, A–Z as given.
+
+private let spineWidth = CGFloat(vhsSpineWidth)
+private let spineShape = Shape.rounded(4)
+
+/// `items` as VHS spines on shelves, filling the width (as many to a row as fit). OK or a tap on a spine calls `onClick` with it;
+/// focusing it recolours the background like other cards. `state` scrolls it (the letter rail jumps with it). `contentPadding` nil:
+/// the screen's side at the start, 16 above and 48 below.
+@Composable
+public func VhsGrid(_ items: [ShelfCard], onClick: @escaping (ShelfCard) -> Void, modifier: Modifier = .empty,
+                    contentPadding: EdgeInsets? = nil, state: LazyGridState? = nil) {
+    let side = screenSidePadding()
+    let padding = contentPadding ?? EdgeInsets(left: side, top: 16, right: CGFloat(vhsRailGap), bottom: 48)
+    let ownState = rememberLazyGridState()
+    let gridState = state ?? ownState
+    let shown = remember(items) { items.oncePerTitle() }
+    let spot = rememberShelfSpot()
+    // The tape to go back to, read once, as the wall comes on screen.
+    let returnId = remember { spot.openedId }
+    LaunchedEffect(true) { _ in
+        guard let index = shown.firstIndex(where: { $0.id == returnId }) else { return }
+        await gridState.showItem(index)
+        if await spot.requester.requestWhenReady() {
+            _ = spot.requester.requestFocus()      // past focusRestorer, see rememberReturnCard
+            spot.openedId = nil
+        }
+    }
+    // No restorer: after a letter jump, moving back in goes to what's showing, not the last tape.
+    LazyVerticalGrid(columns: .adaptive(minSize: spineWidth), modifier.shelfFocus(spot, restores: false), state: gridState,
+                     contentPadding: padding, verticalArrangement: .spacedBy(CGFloat(vhsShelfGap)),
+                     horizontalArrangement: .spacedBy(CGFloat(vhsSpineGap))) { grid in
+        grid.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "spine" }) { index, item in
+            VhsCard(item, spot: spot, index: index, isReturn: item.id == returnId, onClick: {
+                spot.openedId = item.id
+                onClick(item)
+            })
+        }
+    }
+}
+
+/// One tape: its spine (title art, poster window, badges), focusable like a card. Focused or under the pointer it grows a little and
+/// gets a white edge.
+@Composable
+private func VhsCard(_ item: ShelfCard, spot: ShelfSpot, index: Int, isReturn: Bool, onClick: @escaping () -> Void) {
+    let source = remember { MutableInteractionSource() }
+    let spare = remember { FocusRequester() }
+    let lit = isLit(source)
+    let lift = animateFloatState(lit ? 1.05 : 1)
+    FollowsInBackdrop(id: item.id, imageUrl: item.wideUrl, source: source)
+    Box(Modifier.empty
+        .cardFocus(spot, id: item.id, index: index, requester: isReturn ? spot.requester : spare)
+        .graphicsLayer {
+            $0.scaleX = CGFloat(lift.value)
+            $0.scaleY = CGFloat(lift.value)
+        }
+        .clip(spineShape)
+        .clickable(interactionSource: source, indication: pressIndication(), onClickLabel: item.title, role: .button, onClick: onClick)
+        .border(lit ? 3 : 1, Color(1, 1, 1, lit ? 1 : 0), shape: spineShape)) {
+        VhsSpine(item.title, look: item.spine, width: spineWidth)
+    }
+}

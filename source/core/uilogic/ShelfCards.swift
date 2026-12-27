@@ -1,3 +1,24 @@
+/// What a title's VHS spine shows besides its name.
+public struct SpineLook: Hashable, Sendable {
+    /// The window's picture: the title's own poster, with no fall back to another kind.
+    public var posterUrl: String?
+    /// The title art, turned on its side down the spine.
+    public var logoUrl: String?
+    /// The server's colour for the poster (0xRRGGBB). Nil: a rental case.
+    public var color: Int?
+    /// The rental label's second line: "Drama/Crime".
+    public var category: String?
+    public var badges: [MediaBadge]
+
+    public init(posterUrl: String? = nil, logoUrl: String? = nil, color: Int? = nil, category: String? = nil, badges: [MediaBadge] = []) {
+        self.posterUrl = posterUrl
+        self.logoUrl = logoUrl
+        self.color = color
+        self.category = category
+        self.badges = badges
+    }
+}
+
 /// What a shelf or grid card shows. The presenter makes it ready to draw: the card only draws what it is given. Picture addresses carry no
 /// token.
 public struct ShelfCard: Hashable, Sendable, Identifiable {
@@ -23,10 +44,12 @@ public struct ShelfCard: Hashable, Sendable, Identifiable {
     public var watched: Bool
     /// False: it can't play now, so it is faded (it still opens, to say why).
     public var available: Bool
+    public var spine: SpineLook
 
     public init(id: String, title: String, subtitle: String? = nil, posterUrl: String? = nil, wideUrl: String? = nil,
                 backdropUrl: String? = nil, stillUrl: String? = nil, facts: String? = nil, overview: String? = nil, length: String? = nil,
-                progress: Double? = nil, watched: Bool = false, available: Bool = true) {
+                progress: Double? = nil, watched: Bool = false, available: Bool = true,
+                spine: SpineLook = SpineLook()) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
@@ -40,6 +63,7 @@ public struct ShelfCard: Hashable, Sendable, Identifiable {
         self.progress = progress
         self.watched = watched
         self.available = available
+        self.spine = spine
     }
 
     /// The picture of a 16:9 card: the wide one, else the backdrop, else the poster.

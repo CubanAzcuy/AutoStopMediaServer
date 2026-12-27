@@ -48,6 +48,22 @@ final class LibraryPresenterTests: XCTestCase {
         XCTAssertEqual(loaded(state)?.cards.map(\.subtitle), ["2016", "2021"])
     }
 
+    func testACardCarriesItsVhsSpine() async throws {
+        var painted = first
+        painted.genres = ["Drama", "Crime", "Mystery"]
+        painted.officialRating = "R"
+        painted.artwork = Artwork(poster: "poster", logo: "logo", posterColor: 0x1E3A8A)
+        var bare = second
+        bare.artwork = Artwork(thumb: "thumb")
+        repository.all[.movies] = .content([painted, bare])
+        let screen = open()
+        let state = try await screen.state { loaded($0) != nil }
+        XCTAssertEqual(loaded(state)?.cards.map(\.spine), [
+            SpineLook(posterUrl: "poster", logoUrl: "logo", color: 0x1E3A8A, category: "Drama/Crime", badges: [.ageRating("R")]),
+            SpineLook(),
+        ])
+    }
+
     func testTheShowsTabAsksForShows() async throws {
         repository.all[.shows] = .content([second])
         let screen = open(.shows)

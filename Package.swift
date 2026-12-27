@@ -60,8 +60,8 @@ let package = Package(
     targets: [
         module("CoreNavigation", "source/core/navigation", [navigation]),
         module("CorePresenter", "source/core/presenter", ["CoreNavigation", navigation, runtime, di]),
-        module("CoreUILogic", "source/core/uilogic"),
-        module("CoreUI", "source/core/ui", ["CoreUILogic", "CorePresenter", ui, tvMaterial, runtime, images]),
+        module("CoreUILogic", "source/core/uilogic", ["SdkApi"]),
+        module("CoreUI", "source/core/ui", ["CoreUILogic", "CorePresenter", "SdkApi", ui, tvMaterial, runtime, images]),
         module("SdkApi", "source/sdk/api"),
         module("SdkPlex", "source/sdk/plex", ["SdkApi", http, di]),
         module("SdkJellyfin", "source/sdk/jellyfin", ["SdkApi", http, di]),
@@ -90,7 +90,7 @@ let package = Package(
                                              ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI, images, imageLoading]),
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
-        tests("CoreUILogicTests", "ui", ["CoreUILogic"]),
+        tests("CoreUILogicTests", "ui", ["CoreUILogic", "SdkApi"]),
         tests("SdkApiTests", "sdkapi", ["SdkApi"]),
         tests("CoreStorageApiTests", "storageapi", ["CoreStorageApi", "SdkApi"]),
         tests("DataAccountApiTests", "accountapi", ["DataAccountApi", "CoreStorageApi", "SdkApi"]),

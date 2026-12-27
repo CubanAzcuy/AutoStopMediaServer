@@ -5,11 +5,7 @@ import SdkApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The A–Z rail: its 27 spots' height, and the room it takes at the end of the grid.
-private let railHeight: CGFloat = 27 * 16
-private let railRoom: CGFloat = 44
-
-/// Presentational only: the Movies or the Shows tab's content, under the shell's bar. A poster grid, with the A–Z rail in the TV style.
+/// Presentational only: the Movies or the Shows tab's content, under the shell's bar. A VHS shelf wall in the TV style, posters in the phone style.
 @Composable
 public func LibraryScreen(screen: Screen<LibraryState, LibraryEvent>, type: LibraryType) {
     let hazeState = LocalHazeState.current
@@ -26,7 +22,7 @@ public func LibraryScreen(screen: Screen<LibraryState, LibraryEvent>, type: Libr
             if cards.isEmpty {
                 ScreenError("No \(nameOf(type).lowercased()) here yet.")
             } else {
-                LibraryGrid(cards: cards, letters: letters, onClick: { screen.eventSink(.itemClicked($0.id)) })
+                LibraryGrid(cards: cards, onClick: { screen.eventSink(.itemClicked($0.id)) }, letters: letters)
             }
         }
     }
@@ -39,26 +35,19 @@ private func nameOf(_ type: LibraryType) -> String {
     }
 }
 
-/// The titles, scrolling behind the shell's bars. The rail is left out in the phone style (no width to spare beside 3 columns) and in a
-/// window too low to hold all its letters.
+/// The titles, scrolling behind the shell's bars: a wall of VHS tapes with the A–Z rail in the TV style, posters three across in the
+/// phone style.
 @Composable
-private func LibraryGrid(cards: [ShelfCard], letters: LetterIndex, onClick: @escaping (ShelfCard) -> Void) {
-    let phone = LocalLayoutStyle.current == .phone
-    let side = screenSidePadding()
-    let top: CGFloat = phone ? glassTopBarHeight() : tabBarHeight() + 8
-    let bottom: CGFloat = phone ? glassTabBarHeight() : navigationBarHeight() + 48
-    let windowHeight = LocalWindowInfo.current.containerSize.height
-    let rail = !phone && windowHeight - top - navigationBarHeight() >= railHeight
-    let gridState = rememberLazyGridState()
-    Box(Modifier.empty.fillMaxSize()) {
+private func LibraryGrid(cards: [ShelfCard], onClick: @escaping (ShelfCard) -> Void, letters: LetterIndex) {
+    if LocalLayoutStyle.current == .phone {
+        let side = screenSidePadding()
         // Focus stays on the tray when the tab is picked there, so the grid doesn't take it.
         PosterGrid(cards, onClick: onClick,
-                   contentPadding: EdgeInsets(left: side, top: top, right: rail ? max(side, railRoom) : side, bottom: bottom),
-                   focusFirst: false, state: gridState)
-        if rail {
-            LetterRail(letters, onJump: { index in gridState.scrollToItem(index) },
-                       modifier: Modifier.empty.align(.centerEnd).padding(top: top, end: 10))
-        }
+                   contentPadding: EdgeInsets(left: side, top: glassTopBarHeight(), right: side, bottom: glassTabBarHeight()),
+                   focusFirst: false)
+    } else {
+        VhsWall(cards, letters: letters, onClick: onClick, modifier: Modifier.empty.fillMaxSize(),
+                topInset: tabBarHeight(), bottomInset: navigationBarHeight())
     }
 }
 

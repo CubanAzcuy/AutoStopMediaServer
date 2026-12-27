@@ -44,7 +44,14 @@ public func shelfCardOf(_ item: MediaItem) -> ShelfCard {
     ShelfCard(id: item.id, title: item.name, subtitle: item.type == .episode ? item.episodeNumbers : item.year.map(String.init),
               posterUrl: item.artwork.tall, wideUrl: item.artwork.wide, backdropUrl: item.artwork.backdrop,
               stillUrl: item.type == .episode ? item.artwork.thumb : nil, facts: item.factsLine, overview: item.overview,
-              progress: item.watchedPart, watched: item.userData.played)
+              progress: item.watchedPart, watched: item.userData.played, spine: spineLookOf(item))
+}
+
+/// `item`'s VHS spine.
+private func spineLookOf(_ item: MediaItem) -> SpineLook {
+    let category = item.genres.prefix(2).joined(separator: "/")
+    return SpineLook(posterUrl: item.artwork.poster, logoUrl: item.artwork.logo, color: item.artwork.posterColor,
+                     category: category.isEmpty ? nil : category, badges: badgesOf(item))
 }
 
 /// `item` as a tile of the grid look's Home: its title, what's left of it, whether it can play now.

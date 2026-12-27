@@ -5,8 +5,8 @@ import SwiftMultiplatformRuntime
 // The A–Z rail at the end of a long A–Z list: '#' then A to Z, always all of them. OK on one
 // jumps the list to where that letter starts.
 
-private let spotWidth: CGFloat = 24
-private let spotHeight: CGFloat = 16
+private let spotWidth = CGFloat(railSpotWidth)
+private let spotHeight = CGFloat(railSpotHeight)
 private let spotShape = Shape.rounded(4)
 
 /// How faint a letter no title starts with is (it still jumps, to the next letter that has some).
@@ -31,7 +31,6 @@ private func RailSpot(_ letter: Character, _ start: LetterStart, ink: MutableSta
     let source = remember { MutableInteractionSource() }
     let lit = isLit(source)
     let lift = animateFloatState(lit ? 1.3 : 1)
-    let color = lit ? Color(0, 0, 0) : ink.value.copy(alpha: start.hasItems ? 1 : emptyLetterAlpha)
     Box(Modifier.empty
         .size(spotWidth, spotHeight)
         .graphicsLayer {
@@ -41,6 +40,8 @@ private func RailSpot(_ letter: Character, _ start: LetterStart, ink: MutableSta
         .clip(spotShape)
         .clickable(interactionSource: source, indication: pressIndication(), role: .button, onClick: { onJump(start.index) })
         .background(lit ? Color(1, 1, 1) : Color(1, 1, 1, 0), in: spotShape), contentAlignment: .center) {
-        BasicText(String(letter), style: LocalAppTypography.current.labelSmall.copy(color: color), maxLines: 1)
+        // Read while drawing: focus moving over the grid fades it, which would otherwise recompose all 27 letters every frame.
+        BasicText(String(letter), style: LocalAppTypography.current.labelSmall, maxLines: 1,
+                  color: { lit ? Color(0, 0, 0) : ink.value.copy(alpha: start.hasItems ? 1 : emptyLetterAlpha) })
     }
 }
