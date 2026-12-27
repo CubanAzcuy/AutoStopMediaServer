@@ -1,0 +1,105 @@
+{
+  "originHash" : "9b8c83a3b4dc24c770429e521c5ac8833f08a71e566a2bac29c391a68998cc64",
+  "pins" : [
+    {
+      "identity" : "grdb-sq",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/grdb-sq.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "b2cbef2ac358c09843a2391682510df30b98e7a7"
+      }
+    },
+    {
+      "identity" : "grdb.swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/groue/GRDB.swift.git",
+      "state" : {
+        "revision" : "ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d",
+        "version" : "7.12.1"
+      }
+    },
+    {
+      "identity" : "safedi",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/dfed/SafeDI.git",
+      "state" : {
+        "revision" : "785b6ef8846e8ba10e45d837a22495b5bbc9a7cb",
+        "version" : "2.4.6"
+      }
+    },
+    {
+      "identity" : "swift-argument-parser",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-argument-parser.git",
+      "state" : {
+        "revision" : "6a52f3251125d74daf04fcbd5e6f08a75d074382",
+        "version" : "1.8.2"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "b75874d53a7ba000d7a8e3e1ef9b545b81110a59"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform-android",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-android.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "468d36066eaf4093ace14584ed02f83d22668ba8"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform-http",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-http.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "153b3b817a07c7f2a7dd0460e8dee0566848a8d8"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform-navigation",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-navigation.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "9792637a0ed34b7109cb2e6e1e15cd03c400d83a"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform-storage",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-storage.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "b5e29c2588ceb420415fb40d2eb7100a5a6ade2b"
+      }
+    },
+    {
+      "identity" : "swift-syntax",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-syntax.git",
+      "state" : {
+        "revision" : "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf",
+        "version" : "604.0.0"
+      }
+    },
+    {
+      "identity" : "tile",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/tile.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "414c2c4171b97b267c90f61024d7a66a6611f1a5"
+      }
+    }
+  ],
+  "version" : 3
+}

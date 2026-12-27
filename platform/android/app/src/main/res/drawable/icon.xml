@@ -1,0 +1,7 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background><color android:color="#6650A4" /></background>
+    <foreground>
+        <!-- The size matters: without one the icon has none, and Android's Settings crashes on this app's page. -->
+        <inset android:inset="30%"><shape android:shape="oval"><size android:width="44dp" android:height="44dp" /><solid android:color="#EFB8C8" /></shape></inset>
+    </foreground>
+</adaptive-icon>

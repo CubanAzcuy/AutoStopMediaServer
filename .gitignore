@@ -20,3 +20,7 @@ local.properties
 
 # Native (CMake) build files
 .cxx/
+
+# Swift Multiplatform app
+.build/
+platform/android/app/src/main/jniLibs/

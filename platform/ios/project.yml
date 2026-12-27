@@ -1,0 +1,41 @@
+# Makes the Xcode project again after a change here: xcodegen generate
+name: HourGlass
+options:
+  deploymentTarget:
+    iOS: "17.0"
+    tvOS: "17.0"
+packages:
+  App:
+    path: ../..
+targets:
+  HourGlass:
+    type: application
+    platform: auto
+    supportedDestinations: [iOS, macCatalyst, tvOS]
+    sources:
+      - App
+      - path: ../../assets
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: App
+        product: SharedApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: gives.robert.hourglass
+        INFOPLIST_KEY_CFBundleDisplayName: "Hour Glass"
+        GENERATE_INFOPLIST_FILE: YES
+        # What the app says when it asks (SwiftMultiplatformPlatformBridge). Say why in your own words, and delete what you never ask for:
+        # the App Store wants a text for everything the code can ask.
+        INFOPLIST_KEY_NSCameraUsageDescription: "Hour Glass uses the camera to take pictures and films you ask for."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Hour Glass uses the microphone to record sound you ask for."
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Hour Glass reads the photos you allow."
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Hour Glass uses your location while you use it."
+        INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: "Hour Glass uses your location also in the background."
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Hour Glass connects to your Bluetooth devices."
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        TARGETED_DEVICE_FAMILY: "1,2,3"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic

@@ -1,0 +1,119 @@
+// swift-tools-version:6.0
+import Foundation
+import PackageDescription
+
+// Hour Glass in Swift, for phones, TVs, Mac and Linux, with Swift Multiplatform. source/ is the app: every module is a folder, and what only one
+// platform needs is in the module's folder android, apple or linux. platform/ has each platform's own project and start.
+// The Kotlin app (androidTvApp, core, data, feature, integrations, sdk) stays beside it until this one can replace it.
+let platform = Context.environment["COMPOSE_PLATFORM"] ?? {
+    #if os(Linux)
+    "linux"
+    #else
+    "apple"
+    #endif
+}()
+/// `swift-multiplatform test` builds the tests and the modules they need on this computer, without the screens.
+let isTestingLogic = Context.environment["COMPOSE_TESTS"] != nil || platform == "none"
+// The libraries come from GitHub; Package.resolved keeps which version, `swift package update` brings the newest. To work on them too, put their
+// repos side by side and set SWIFT_MULTIPLATFORM_LOCAL to that folder.
+func library(_ repo: String) -> Package.Dependency {
+    Context.environment["SWIFT_MULTIPLATFORM_LOCAL"].map { .package(path: "\($0)/\(repo)") } ?? .package(url: "https://github.com/CubanAzcuy/\(repo).git", branch: "main")
+}
+/// `sql`: the folder has .sq and .sqm files, which GRDBSq's plugin turns into Swift. A module's folder `ui` holds its screens and is left out of the logic tests.
+func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] = [], sql: Bool = false) -> Target {
+    let others = ["android", "apple", "linux", "windows"].filter { $0 != platform }.flatMap { [$0, "ui/\($0)"] }
+    return .target(name: name, dependencies: dependencies, path: path,
+                   exclude: (isTestingLogic ? ["ui"] + others : others).filter { FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(path)/\($0)") },
+                   plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")] + (sql ? [.plugin(name: "SQLCodegenPlugin", package: "grdb-sq")] : []))
+}
+/// A feature is two modules. `api` is the key that opens it, for other features; `impl` is its presenter, state and events, and its screen in
+/// the folder ui. Only the app depends on an `impl`.
+func feature(_ name: String, _ path: String, api: [Target.Dependency] = [], impl: [Target.Dependency] = []) -> [Target] {
+    [module("Feature\(name)Api", "\(path)/api", [navigation] + api),
+     module("Feature\(name)Impl", "\(path)/impl", [.init(stringLiteral: "Feature\(name)Api"), "CorePresenter", "CoreNavigation", "SdkApi", runtime, di]
+        + impl + (isTestingLogic ? [] : ["CoreUI", ui]))]
+}
+func tests(_ name: String, _ folder: String, _ dependencies: [Target.Dependency]) -> Target {
+    .testTarget(name: name, dependencies: dependencies, path: "tests/\(folder)")
+}
+
+let ui = Target.Dependency.product(name: "SwiftMultiplatform", package: "swift-multiplatform")
+let tvMaterial = Target.Dependency.product(name: "SwiftMultiplatformTvMaterial", package: "swift-multiplatform")
+let runtime = Target.Dependency.product(name: "SwiftMultiplatformRuntime", package: "swift-multiplatform")
+let headless = Target.Dependency.product(name: "SwiftMultiplatformMolecule", package: "swift-multiplatform")       // a presenter without a screen, for tests
+let http = Target.Dependency.product(name: "SwiftMultiplatformHttp", package: "swift-multiplatform-http")
+let storage = Target.Dependency.product(name: "SwiftMultiplatformStorage", package: "swift-multiplatform-storage")
+let database = Target.Dependency.product(name: "GRDBSq", package: "grdb-sq")
+let di = Target.Dependency.product(name: "SafeDI", package: "SafeDI")       // it checks the tree of dependencies and writes the code that makes it
+let navigation = Target.Dependency.product(name: "SwiftMultiplatformNavigation", package: "swift-multiplatform-navigation")
+let navigationUI = Target.Dependency.product(name: "SwiftMultiplatformNavigationUI", package: "swift-multiplatform-navigation")
+let images = Target.Dependency.product(name: "TileUI", package: "tile")
+
+let package = Package(
+    name: "HourGlass",
+    platforms: [.iOS(.v17), .tvOS(.v17), .macOS(.v14)],
+    products: [.library(name: "SharedApp", targets: ["SharedApp"])],        // for the Xcode project in platform/ios
+    dependencies: [library("swift-multiplatform"), library("swift-multiplatform-navigation"), library("swift-multiplatform-http"),
+                   library("swift-multiplatform-storage"), library("grdb-sq"), library("tile"),
+                   .package(url: "https://github.com/dfed/SafeDI.git", from: "2.4.6")],
+    targets: [
+        module("CoreNavigation", "source/core/navigation", [navigation]),
+        module("CorePresenter", "source/core/presenter", ["CoreNavigation", navigation, runtime, di]),
+        module("CoreUI", "source/core/ui", ["CorePresenter", ui, tvMaterial, runtime, images]),
+        module("SdkApi", "source/sdk/api"),
+        module("SdkPlex", "source/sdk/plex", ["SdkApi", http, di]),
+        module("SdkJellyfin", "source/sdk/jellyfin", ["SdkApi", http, di]),
+        module("CoreStorageApi", "source/core/storage/api", ["SdkApi"]),
+        module("CoreStorageImpl", "source/core/storage/impl", ["CoreStorageApi", "SdkApi", database, storage, runtime, di]),      // sql: true once it has .sq files
+        module("SdkSession", "source/sdk/session", ["SdkApi", "SdkPlex", "SdkJellyfin", "CoreStorageApi", http, di]),
+        module("DataAccountApi", "source/data/account/api", ["SdkApi", "CoreStorageApi"]),
+        module("DataAccountImpl", "source/data/account/impl", ["DataAccountApi", "CoreStorageApi", "SdkApi", "SdkSession", di]),
+    ] + feature("Start", "source/feature/start", impl: ["DataAccountApi", "SdkSession", "FeatureAccountsApi", "FeatureHomeApi"])
+      + feature("Accounts", "source/feature/accounts", impl: ["DataAccountApi", "CoreStorageApi", "FeatureServerAddApi", "FeatureHomeApi"])
+      + feature("ServerAdd", "source/feature/serveradd", impl: ["DataAccountApi", "SdkSession", "FeatureHomeApi"])
+      + feature("Home", "source/feature/home", impl: ["SdkSession", "DataAccountApi", "FeatureAccountsApi"]) + [
+        // swift-multiplatform module: new ones come above this line
+        module("SharedApp", "source/app", ["CoreNavigation", "CorePresenter", "CoreUI", "SdkApi", "SdkPlex", "SdkJellyfin", "SdkSession",
+                                             "CoreStorageApi", "CoreStorageImpl", "DataAccountApi", "DataAccountImpl",
+                                             "FeatureStartApi", "FeatureStartImpl", "FeatureAccountsApi", "FeatureAccountsImpl",
+                                             "FeatureServerAddApi", "FeatureServerAddImpl", "FeatureHomeApi", "FeatureHomeImpl",
+                                             ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI]),
+        tests("SdkApiTests", "sdkapi", ["SdkApi"]),
+        tests("SdkPlexTests", "plex", ["SdkPlex", "SdkApi", http]),
+        tests("SdkJellyfinTests", "jellyfin", ["SdkJellyfin", "SdkApi", http]),
+        tests("SdkSessionTests", "session", ["SdkSession", "SdkApi", "CoreStorageApi", http]),
+        tests("CoreStorageTests", "storage", ["CoreStorageImpl", "CoreStorageApi", "SdkApi", database, storage]),
+        tests("DataAccountTests", "account", ["DataAccountImpl", "DataAccountApi", "CoreStorageApi", "SdkApi", "SdkSession"]),
+        tests("CorePresenterTests", "presenter", ["CorePresenter", "CoreNavigation", runtime, headless, navigation]),
+        tests("FeatureStartTests", "start", ["FeatureStartImpl", "FeatureStartApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", runtime, headless, navigation]),
+        tests("FeatureAccountsTests", "accounts", ["FeatureAccountsImpl", "FeatureAccountsApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "CoreStorageApi", runtime, headless, navigation]),
+        tests("FeatureServerAddTests", "serveradd", ["FeatureServerAddImpl", "FeatureServerAddApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", runtime, headless, navigation]),
+        tests("FeatureHomeTests", "home", ["FeatureHomeImpl", "FeatureHomeApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", runtime, headless, navigation]),
+    ],
+    swiftLanguageModes: [.v5]
+)
+
+// The starts. On Apple platforms that is the Xcode project.
+switch platform {
+case "android":
+    package.products = [.library(name: "HourGlass", type: .dynamic, targets: ["AndroidApp"])]
+    package.targets.append(.target(name: "AndroidApp", dependencies: ["SharedApp", ui], path: "platform/android/swift"))
+case "linux":
+    package.products = [.executable(name: "HourGlass-linux", targets: ["LinuxApp"])]
+    package.targets.append(.executableTarget(name: "LinuxApp", dependencies: ["SharedApp", ui], path: "platform/linux"))
+default: break
+}
+
+// Tests run on this computer without a phone: only they and the modules they need are built, not the screens.
+// HG_TESTS=SdkPlexTests,CoreStorageTests builds and runs only those, so one module's unfinished work can't stop another's tests.
+if isTestingLogic {
+    let only = Context.environment["HG_TESTS"].map { Set($0.split(separator: ",").map(String.init)) }
+    package.targets.removeAll { $0.type == .test && only != nil && !only!.contains($0.name) }
+    var needed = Set<String>(), next = package.targets.filter { $0.type == .test }.map(\.name)
+    while let name = next.popLast() {
+        guard needed.insert(name).inserted, let target = package.targets.first(where: { $0.name == name }) else { continue }
+        for case .byNameItem(let dependency, _) in target.dependencies { next.append(dependency) }
+    }
+    package.targets.removeAll { !needed.contains($0.name) }
+    package.products = []
+}
