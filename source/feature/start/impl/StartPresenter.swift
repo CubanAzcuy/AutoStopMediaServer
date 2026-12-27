@@ -2,7 +2,7 @@ import CoreNavigation
 import CorePresenter
 import CoreUILogic
 import FeatureAccountsApi
-import FeatureHomeApi
+import FeatureMainApi
 import FeatureServerAddApi
 import FeatureStartApi
 import SafeDI
@@ -58,7 +58,7 @@ public struct StartPresenter: Presenter, Instantiable {
             switch decided {
             case .addServer: navigator.goTo(ServerAdd())
             case .accounts: navigator.goTo(Accounts())
-            case .home: navigator.goTo(Home())
+            case .home: navigator.goTo(Main())
             }
         }
 

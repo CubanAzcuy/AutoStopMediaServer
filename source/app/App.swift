@@ -1,9 +1,14 @@
 import CoreNavigation
+import SdkApi
 import CoreUI
 import FeatureAccountsApi
 import FeatureAccountsImpl
 import FeatureHomeApi
 import FeatureHomeImpl
+import FeatureLibraryApi
+import FeatureLibraryImpl
+import FeatureMainApi
+import FeatureMainImpl
 import FeatureServerAddApi
 import FeatureServerAddImpl
 import FeatureStartApi
@@ -37,7 +42,7 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
         keys.register(Start.self)
         keys.register(Accounts.self)
         keys.register(ServerAdd.self)
-        keys.register(Home.self)
+        keys.register(Main.self)
         return keys
     }
     let backStack = rememberNavBackStack(keys: [first], registry: keys)
@@ -56,10 +61,23 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
                     $0.entry(Start.self) { StartRoute(component.startPresenter, navigator: navigator(backStack, for: $0)) }
                     $0.entry(Accounts.self) { AccountsRoute(component.accountsPresenter, navigator: navigator(backStack, for: $0)) }
                     $0.entry(ServerAdd.self) { ServerAddRoute(key: $0, navigator: navigator(backStack, for: $0), presenters: component.serverAddPresenter) }
-                    $0.entry(Home.self) { HomeRoute(component.homePresenter, navigator: navigator(backStack, for: $0)) }
+                    $0.entry(Main.self) { mainKey in
+                        MainRoute(component.mainPresenter, key: mainKey, navigator: navigator(backStack, for: mainKey)) { shell in
+                            shellEntries(component: component, shell: shell)
+                        }
+                    }
                 })
             }
         }
+    }
+}
+
+/// The screens under the shell's bar.
+private func shellEntries(component: AppComponent, shell: any Navigator) -> (AnyNavKey) -> NavEntry {
+    entryProvider {
+        $0.entry(Home.self) { _ in HomeRoute(component.homePresenter, navigator: shell) }
+        $0.entry(Movies.self) { _ in LibraryRoute(component.libraryPresenter, type: .movies, navigator: shell) }
+        $0.entry(Shows.self) { _ in LibraryRoute(component.libraryPresenter, type: .shows, navigator: shell) }
     }
 }
 

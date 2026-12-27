@@ -3,7 +3,7 @@ import CoreStorageApi
 import DataAccountApi
 import FeatureAccountsApi
 @testable import FeatureAccountsImpl
-import FeatureHomeApi
+import FeatureMainApi
 import FeatureServerAddApi
 import SdkApi
 import SdkSession
@@ -36,7 +36,7 @@ final class AccountsPresenterTests: XCTestCase {
         screen.send(.accountClicked(baseUrl: row.baseUrl, userId: row.user?.userId, subAccountId: row.subAccount?.id))
     }
 
-    private let home = RecordingNavigator.Call.goTo([AnyNavKey(Home())])
+    private let home = RecordingNavigator.Call.goTo([AnyNavKey(Main())])
 
     func testARowPerUser_theirSubAccounts_andAServerWithNoOne() async throws {
         let screen = try await open()

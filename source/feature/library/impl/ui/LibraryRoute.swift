@@ -1,0 +1,12 @@
+import CoreNavigation
+import CorePresenter
+import SafeDI
+import SdkApi
+import SwiftMultiplatformRuntime
+
+/// The Movies or the Shows tab.
+@Composable
+public func LibraryRoute(_ presenters: Instantiator<LibraryPresenter>, type: LibraryType, navigator: any Navigator) {
+    let screen = rememberPresenter { presenters.instantiate(type) }.present(navigator: navigator)
+    LibraryScreen(screen: screen)
+}

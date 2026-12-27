@@ -2,7 +2,7 @@ import CoreNavigation
 import CorePresenter
 import CoreStorageApi
 import CoreUILogic
-import FeatureHomeApi
+import FeatureMainApi
 import FeatureServerAddApi
 import SafeDI
 import SdkApi
@@ -61,7 +61,7 @@ public struct ServerAddPresenter: Presenter, Instantiable {
             if isLeaving { return }
             if case .signedIn = now {
                 try? await Task.sleep(for: beforeLeaving)
-                if !Task.isCancelled { navigator.goTo(Home()) }
+                if !Task.isCancelled { navigator.goTo(Main()) }
                 return
             }
             let next = await steps.next(now, addingTo: addingTo.value, device: device.value) { server in

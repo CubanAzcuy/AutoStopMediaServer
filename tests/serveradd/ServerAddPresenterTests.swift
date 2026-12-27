@@ -1,6 +1,6 @@
 import CoreNavigation
 import CoreStorageApi
-import FeatureHomeApi
+import FeatureMainApi
 @testable import FeatureServerAddImpl
 import SdkApi
 import SwiftMultiplatformNavigation
@@ -8,7 +8,7 @@ import XCTest
 
 @MainActor
 final class ServerAddPresenterTests: XCTestCase {
-    private let home = RecordingNavigator.Call.goTo([AnyNavKey(Home())])
+    private let home = RecordingNavigator.Call.goTo([AnyNavKey(Main())])
 
     /// Choose Jellyfin and type the address.
     private func toAddress(_ screen: PresenterTester, _ kind: ServerKind = .jellyfin, address: String = "media.example") async throws {

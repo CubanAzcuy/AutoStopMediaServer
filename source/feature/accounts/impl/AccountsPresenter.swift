@@ -4,7 +4,7 @@ import CoreStorageApi
 import CoreUILogic
 import DataAccountApi
 import FeatureAccountsApi
-import FeatureHomeApi
+import FeatureMainApi
 import FeatureServerAddApi
 import SafeDI
 import SdkApi
@@ -124,7 +124,7 @@ public struct AccountsPresenter: Presenter, Instantiable {
                 asking.value = next
             case .signedIn:
                 asking.value = nil
-                navigator.goTo(Home())
+                navigator.goTo(Main())
             case .openAddServer(let baseUrl):
                 asking.value = nil
                 navigator.push(ServerAdd(baseUrl: baseUrl))

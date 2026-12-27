@@ -1,81 +1,144 @@
 import CoreNavigation
 import CorePresenter
-import FeatureAccountsApi
+import CoreUILogic
+import DataLibraryApi
+import FeatureMainApi
 import SafeDI
+import SdkApi
 import SdkSession
+import SwiftMultiplatformNavigation
 import SwiftMultiplatformRuntime
 
-/// The libraries that were read, and for which session and which try.
-private struct Read: Equatable {
-    var load: Load
-    var libraries: HomeLibraries
-}
-
-/// One reading of the libraries: of whose session, and the how-many-th try.
+/// One load of the feed: of whose session, and the how-many-th try.
 private struct Load: Hashable {
-    var account: String
     var session: ObjectIdentifier
     var attempt: Int
 }
 
-/// Shows who is signed in and the server's libraries. When the session ends (signed out, or the server rejected it) it goes to Accounts.
+/// The Home tab: the spotlight and the shelves, or the grid look's one grid.
 @Instantiable
 public struct HomePresenter: Presenter, Instantiable {
     @Received private let signInManager: any SignInManager
+    @Received private let libraryProviders: any LibraryProviders
+    private let phrases: any LoadingPhrases
 
-    public init(signInManager: any SignInManager) {
+    public init(signInManager: any SignInManager, libraryProviders: any LibraryProviders, phrases: any LoadingPhrases = DefaultLoadingPhrases()) {
         self.signInManager = signInManager
+        self.libraryProviders = libraryProviders
+        self.phrases = phrases
     }
 
     @Composable
     public func present(navigator: any Navigator) -> Screen<HomeState, HomeEvent> {
-        let graph = remember { mutableStateOf(signInManager.signedIn) }
-        let read = rememberRetained { mutableStateOf(Read?.none) }
+        let graph = rememberSignedIn(signInManager)
+        let session = graph.map { ObjectIdentifier($0) }
+        let library = graph.map { libraryProviders.library(for: $0) }
+        let feed = rememberRetained(key: session) { mutableStateOf(HomeFeed?.none) }
+        let error = rememberRetained(key: session) { mutableStateOf(String?.none) }
         let attempt = rememberRetained { mutableStateOf(0) }
-        let signingOut = rememberRetained { mutableStateOf(false) }
+        // Why OK on a title didn't play it.
+        let notice = remember(session) { mutableStateOf(String?.none) }
+        // The player's been asked for and Home hasn't been back since: another OK doesn't open a second one.
+        let playerAsked = remember { mutableStateOf(false) }
+        StartedEffect(0) { playerAsked.value = false }
+        let watchTime = rememberWatchTime(library?.watchClock, session: session, navigator: navigator)
 
-        StartedEffect(0) {
-            // A screen restored after the app was stopped comes back without a session.
-            if signInManager.signedIn == nil { _ = await signInManager.resumeLastSession() }
-            for await now in signInManager.observeSignedIn() {
-                guard !Task.isCancelled else { return }
-                graph.value = now
-                if now == nil {
-                    signingOut.value = false
-                    navigator.goTo(Accounts())
-                }
+        if let graph, let library {
+            let load = Load(session: ObjectIdentifier(graph), attempt: attempt.value)
+            let timed = watchTime.timed
+            // The grid (what was watched is swapped) and a timed account (what fits has changed) load every time Home is shown; everyone else
+            // once, so coming back keeps what it loaded.
+            if graph.active.isGrid || timed {
+                StartedEffect(load) { await reload(graph.active, library, timed: timed, feed: feed, error: error) }
+            } else {
+                StartedOnceEffect(load) { await reload(graph.active, library, timed: timed, feed: feed, error: error) }
             }
-        }
-
-        let session = graph.value
-        let load = session.map { Load(account: "\($0.active.baseUrl) \($0.active.accountId)", session: ObjectIdentifier($0), attempt: attempt.value) }
-        if let session, let load {
-            StartedOnceEffect(load) {
-                let result = await session.library.libraries()
-                guard !Task.isCancelled else { return }
-                let libraries: HomeLibraries = switch result {
-                case .content(let found): .loaded(found)
-                case .error(let error): .failed(error.message)
-                }
-                read.value = Read(load: load, libraries: libraries)
-            }
-        }
-
-        // Ends the session; the effect above then goes to Accounts.
-        if signingOut.value {
-            StartedEffect(1) { await signInManager.signOut() }
         }
 
         let eventSink = rememberEventSink { (event: HomeEvent) in
             switch event {
-            case .retryClicked: attempt.value += 1
-            case .switchAccountClicked: navigator.push(Accounts())
-            case .signOutClicked: signingOut.value = true
+            case .itemClicked(let itemId):
+                guard let graph, let library, let item = feed.value?.item(itemId) else { return }
+                let destination = destinationOf(item, active: graph.active)
+                if !(destination is TitlePlayer) {
+                    navigator.push(destination)
+                } else if !library.watchClock.fitsNow(item) {
+                    // A faded poster says why instead of playing.
+                    notice.value = cantPlayNote(item)
+                } else if !playerAsked.value {
+                    playerAsked.value = true
+                    navigator.push(destination)
+                }
+            case .retryClicked:
+                if error.value != nil {
+                    error.value = nil
+                    attempt.value += 1
+                }
+            case .noticeClosed: notice.value = nil
+            case .timeUpOk: watchTime.confirmTimeUp()
             }
         }
 
-        let account = session.map { HomeAccount(id: $0.active.accountId, name: $0.active.displayName, serverName: $0.active.serverName, kind: $0.active.kind) }
-        let libraries = read.value.flatMap { $0.load == load ? $0.libraries : nil } ?? .loading
-        return Screen(HomeState(account: account, libraries: libraries, signingOut: signingOut.value), eventSink)
+        return Screen(HomeState(stage: stageOf(feed.value, error: error.value, kind: graph?.active.kind, clock: library?.watchClock),
+                                notice: notice.value, timeUp: watchTime.timeUp?.timeUpMessage),
+                      eventSink)
+    }
+
+    @MainActor
+    private func reload(_ active: AccountSession, _ library: SessionLibrary, timed: Bool, feed: MutableState<HomeFeed?>,
+                        error: MutableState<String?>) async {
+        let loadHomeFeed = LoadHomeFeed(active: active, library: library.repository, clock: library.watchClock)
+        let loaded = await loadHomeFeed(shown: feed.value)
+        guard !Task.isCancelled else { return }
+        switch loaded {
+        // A failed reload leaves what's on screen.
+        case .error(let failure):
+            if feed.value == nil { error.value = failure.message }
+        case .content(let found):
+            feed.value = found
+            error.value = nil
+            // Nothing can play in the time left: it's as good as up.
+            if timed && found.isEmpty { library.watchClock.nothingFits() }
+        }
+    }
+
+    private func stageOf(_ feed: HomeFeed?, error: String?, kind: ServerKind?, clock: (any WatchClock)?) -> HomeStage {
+        switch feed {
+        case .rows(let spotlight, let shelves):
+            .rows(spotlight: spotlight.map(shelfCardOf).oncePerTitle(),
+                  shelves: shelves.map { HomeShelf(key: $0.key, title: titleOf($0.key), cards: $0.items.map(shelfCardOf).oncePerTitle()) })
+        case .grid(let items):
+            .grid(items.map { gridCardOf($0, available: clock?.fitsNow($0) ?? true) }.oncePerTitle())
+        case nil:
+            if let error { .failed(error) } else { .loading(phrases.message(.home, accent: kind == .plex ? .plex : .jellyfin)) }
+        }
+    }
+
+    private func titleOf(_ key: ShelfKey) -> String {
+        switch key {
+        case .continueWatching: "Continue watching"
+        case .latest: "Recently added"
+        case .tv: "TV"
+        case .movies: "Movies"
+        }
+    }
+
+    /// Where OK on `item` goes: a movie or show to its details page; an episode (or another video) plays from where it stopped. The grid plays
+    /// everything; the simple look opens everything's overview (episodes too).
+    private func destinationOf(_ item: MediaItem, active: AccountSession) -> any NavKey {
+        if active.isGrid { return playerFor(item) }
+        if active.isSimpleApp || item.type == .movie || item.type == .series { return TitleDetails(itemId: item.id) }
+        return playerFor(item)
+    }
+
+    /// Why `item` can't play in the time left.
+    private func cantPlayNote(_ item: MediaItem) -> String {
+        item.lengthLeft == nil ? "Length unknown: can't play on a timed account" : "Not enough time left for this one"
+    }
+
+    /// `item` in the player, from where it stopped.
+    private func playerFor(_ item: MediaItem) -> TitlePlayer {
+        let position = item.userData.resumePosition ?? .zero
+        return TitlePlayer(itemId: item.id, startMs: position.components.seconds * 1000 + position.components.attoseconds / 1_000_000_000_000_000)
     }
 }

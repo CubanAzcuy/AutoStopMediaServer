@@ -3,8 +3,12 @@ import CoreStorageApi
 import CoreStorageImpl
 import DataAccountApi
 import DataAccountImpl
+import DataLibraryApi
+import DataLibraryImpl
 import FeatureAccountsImpl
 import FeatureHomeImpl
+import FeatureLibraryImpl
+import FeatureMainImpl
 import FeatureServerAddImpl
 import FeatureStartImpl
 import SafeDI
@@ -33,12 +37,20 @@ public final class AppComponent: Instantiable {
     @Instantiated(fulfilledByType: "DefaultAccountRepository") let accountRepository: any AccountRepository
     @Instantiated(fulfilledByType: "DefaultSubAccountRepository") let subAccountRepository: any SubAccountRepository
     @Instantiated(fulfilledByType: "SavedSessionCheck") let startupCheck: any StartupCheck
+    @Instantiated(fulfilledByType: "SqlCatalogStore") let catalogStore: any CatalogStore
+    @Instantiated(fulfilledByType: "SqlAccountItemStore") let accountItemStore: any AccountItemStore
+    @Instantiated(fulfilledByType: "SqlEndingReportStore") let endingReportStore: any EndingReportStore
+    @Instantiated(fulfilledByType: "NoTraktSync") let traktSync: any TraktSync
+    @Instantiated(fulfilledByType: "SystemLibraryClock") let libraryClock: any LibraryClock
+    @Instantiated(fulfilledByType: "DefaultLibraryProviders") let libraryProviders: any LibraryProviders
 
     // Each screen gets a new one when it opens.
     @Instantiated let startPresenter: Instantiator<StartPresenter>
     @Instantiated let accountsPresenter: Instantiator<AccountsPresenter>
     @Instantiated let serverAddPresenter: Instantiator<ServerAddPresenter>
+    @Instantiated let mainPresenter: Instantiator<MainPresenter>
     @Instantiated let homePresenter: Instantiator<HomePresenter>
+    @Instantiated let libraryPresenter: Instantiator<LibraryPresenter>
 
     /// Holds what the screens on the back stack keep (`rememberRetained`). It is here because the app lives longer than an Android activity.
     let retained = SimpleViewModelStoreOwner()
@@ -48,7 +60,10 @@ public final class AppComponent: Instantiable {
                 deviceIdentity: DeviceIdentity, mediaApis: any MediaApis, signInManager: any SignInManager, completeSignIn: CompleteSignIn,
                 accountClock: any AccountClock, pinAttempts: PinAttempts, accountRepository: any AccountRepository,
                 subAccountRepository: any SubAccountRepository, startupCheck: any StartupCheck, startPresenter: Instantiator<StartPresenter>,
-                accountsPresenter: Instantiator<AccountsPresenter>, serverAddPresenter: Instantiator<ServerAddPresenter>, homePresenter: Instantiator<HomePresenter>) {
+                accountsPresenter: Instantiator<AccountsPresenter>, serverAddPresenter: Instantiator<ServerAddPresenter>, catalogStore: any CatalogStore, accountItemStore: any AccountItemStore,
+                endingReportStore: any EndingReportStore, traktSync: any TraktSync, libraryClock: any LibraryClock,
+                libraryProviders: any LibraryProviders, mainPresenter: Instantiator<MainPresenter>, homePresenter: Instantiator<HomePresenter>,
+                libraryPresenter: Instantiator<LibraryPresenter>) {
         self.appIdentity = appIdentity
         self.http = http
         self.databaseFile = databaseFile
@@ -69,6 +84,14 @@ public final class AppComponent: Instantiable {
         self.startPresenter = startPresenter
         self.accountsPresenter = accountsPresenter
         self.serverAddPresenter = serverAddPresenter
+        self.catalogStore = catalogStore
+        self.accountItemStore = accountItemStore
+        self.endingReportStore = endingReportStore
+        self.traktSync = traktSync
+        self.libraryClock = libraryClock
+        self.libraryProviders = libraryProviders
+        self.mainPresenter = mainPresenter
         self.homePresenter = homePresenter
+        self.libraryPresenter = libraryPresenter
     }
 }

@@ -1,6 +1,6 @@
 import CoreNavigation
 import FeatureAccountsApi
-import FeatureHomeApi
+import FeatureMainApi
 import FeatureServerAddApi
 import FeatureStartApi
 @testable import FeatureStartImpl
@@ -47,7 +47,7 @@ final class StartPresenterTests: XCTestCase {
     }
 
     func testEachDestination_replacesTheStack() async throws {
-        for (destination, root) in [(StartDestination.home, AnyNavKey(Home())), (.accounts, AnyNavKey(Accounts())), (.addServer, AnyNavKey(ServerAdd()))] {
+        for (destination, root) in [(StartDestination.home, AnyNavKey(Main())), (.accounts, AnyNavKey(Accounts())), (.addServer, AnyNavKey(ServerAdd()))] {
             let screen = open(HeldCheck(destination))
             try await screen.state { $0.destination == destination }
             try await screen.settle()
