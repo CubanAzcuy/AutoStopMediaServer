@@ -1,0 +1,33 @@
+import SwiftMultiplatform
+import SwiftMultiplatformRuntime
+
+// Linux: the app's own design everywhere. The signatures of `apple/PlatformBars.swift`.
+
+@Composable
+func PlatformTheme(content: @escaping () -> Void) {
+    content()
+}
+
+@Composable
+func PlatformTabBar(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, modifier: Modifier, own: () -> Void) {
+    own()
+}
+
+@Composable
+func platformTabBarHeight() -> CGFloat? { nil }
+
+@Composable
+public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, end: (() -> Void)? = nil, own: () -> Void) {
+    own()
+}
+
+@Composable
+func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, own: () -> Void) {
+    own()
+}
+
+@Composable
+func platformTopBarHeight() -> CGFloat? { nil }
+
+@Composable
+public func underPlatformTopBar() -> Modifier { .empty }

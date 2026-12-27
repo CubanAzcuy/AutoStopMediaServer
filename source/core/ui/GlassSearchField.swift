@@ -30,6 +30,18 @@ public func HourGlassSearchField(hazeState: HazeState, query: String, onQueryCha
                                  onVoiceClick: @escaping () -> Void = {}, onSubmit: @escaping (String) -> Void = { _ in },
                                  startExpanded: Bool = false, onClose: @escaping () -> Void = {}, listening: Bool = false,
                                  expandedWidth: CGFloat? = searchDefaultWidth, height: CGFloat? = searchDefaultHeight, showsMic: Bool = true) {
+    PlatformSearchField(query: query, onQueryChange: onQueryChange, onSubmit: onSubmit, modifier: modifier) {
+        OwnSearchField(hazeState: hazeState, query: query, onQueryChange: onQueryChange, modifier: modifier, onVoiceClick: onVoiceClick,
+                       onSubmit: onSubmit, startExpanded: startExpanded, onClose: onClose, listening: listening,
+                       expandedWidth: expandedWidth, height: height, showsMic: showsMic)
+    }
+}
+
+/// The app's own field.
+@Composable
+private func OwnSearchField(hazeState: HazeState, query: String, onQueryChange: @escaping (String) -> Void, modifier: Modifier,
+                            onVoiceClick: @escaping () -> Void, onSubmit: @escaping (String) -> Void, startExpanded: Bool,
+                            onClose: @escaping () -> Void, listening: Bool, expandedWidth: CGFloat?, height: CGFloat?, showsMic: Bool) {
     let expanded = remember { mutableStateOf(startExpanded) }
     // Collapse only after the control has had focus and then lost it, not on the swap-in.
     let hadFocus = remember { mutableStateOf(false) }

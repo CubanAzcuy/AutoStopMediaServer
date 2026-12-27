@@ -18,6 +18,11 @@ private let pillInset: CGFloat = 4
 /// a little air.
 @Composable
 public func glassTabBarHeight() -> CGFloat {
+    platformTabBarHeight() ?? ownTabBarHeight()
+}
+
+@Composable
+private func ownTabBarHeight() -> CGFloat {
     barHeight + barBottom() + barAir
 }
 
@@ -27,12 +32,20 @@ private func barBottom() -> CGFloat {
     max(WindowInsets.navigationBars.asPaddingValues().bottom + barInsetGap, barBottomGap)
 }
 
-/// The phone style's bottom bar (`LocalLayoutStyle`): a glass capsule floating over the content, its tabs spread evenly, each an icon over a
+/// The phone style's bottom bar (`LocalLayoutStyle`): the platform's own (`PlatformTabBar`), else `OwnTabBar`.
+@Composable
+public func GlassTabBar(_ tabs: [TabItem], hazeState: HazeState, onClick: @escaping (TabItem) -> Void, modifier: Modifier = .empty) {
+    PlatformTabBar(tabs, onClick: onClick, modifier: modifier) {
+        OwnTabBar(tabs, hazeState: hazeState, onClick: onClick, modifier: modifier)
+    }
+}
+
+/// The app's bar: a glass capsule floating over the content, its tabs spread evenly, each an icon over a
 /// short label, and one pill behind the selected one. The pill slides to the tab picked, and a finger can take hold of it and drag it to
 /// another, as iOS 26's tab bar. Put it at the bottom of a `Box`, over the content. Give it the background's `HazeState` and mark the content
 /// with `glassSource(hazeState, zIndex: 1)`: both then show blurred through the bar.
 @Composable
-public func GlassTabBar(_ tabs: [TabItem], hazeState: HazeState, onClick: @escaping (TabItem) -> Void, modifier: Modifier = .empty) {
+private func OwnTabBar(_ tabs: [TabItem], hazeState: HazeState, onClick: @escaping (TabItem) -> Void, modifier: Modifier) {
     let colors = LocalGlassColors.current
     let absorbing = remember { MutableInteractionSource() }
     let shadow = Color(0, 0, 0, 0.6)

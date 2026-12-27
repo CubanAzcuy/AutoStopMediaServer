@@ -9,16 +9,30 @@ private let topBarAir: CGFloat = 8
 /// The room content has to leave at its top for a `GlassTopBar` drawn over it: the status bar, the bar and a little air.
 @Composable
 public func glassTopBarHeight() -> CGFloat {
+    platformTopBarHeight() ?? ownTopBarHeight()
+}
+
+@Composable
+private func ownTopBarHeight() -> CGFloat {
     topBarHeight + WindowInsets.statusBars.asPaddingValues().top + topBarAir
 }
 
-/// The phone style's bar at the top: a strip of glass over the status bar and the content that scrolls under it, the section's `title` at the
+/// The phone style's bar at the top: the platform's own (`PlatformTopBar`), else `OwnTopBar`. The screen's outermost part takes
+/// `underPlatformTopBar()`.
+@Composable
+public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifier = .empty, start: (() -> Void)? = nil,
+                        end: (() -> Void)? = nil) {
+    PlatformTopBar(title, start: start, end: end) {
+        OwnTopBar(title, hazeState: hazeState, modifier: modifier, start: start, end: end)
+    }
+}
+
+/// The app's bar: a strip of glass over the status bar and the content that scrolls under it, the section's `title` at the
 /// start (cross-fading when it changes), after `start` (a back button) if any, and `end` (an avatar) at the end. Put it at the top of a `Box`, over the content, with the same
 /// `HazeState` as a `GlassTabBar`. Under a `LocalTopBarScroll` it is clear while the list is at its top, and the glass fades in as content
 /// scrolls under it.
 @Composable
-public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifier = .empty, start: (() -> Void)? = nil,
-                        end: (() -> Void)? = nil) {
+private func OwnTopBar(_ title: String, hazeState: HazeState, modifier: Modifier, start: (() -> Void)?, end: (() -> Void)?) {
     let colors = LocalGlassColors.current
     let side = screenSidePadding()
     let style = LocalAppTypography.current.titleLarge

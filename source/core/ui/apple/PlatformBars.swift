@@ -1,0 +1,185 @@
+import SwiftMultiplatform
+import SwiftMultiplatformRuntime
+#if os(iOS)
+import UIKit
+#endif
+
+// The app's bars on Apple platforms. On an iPhone, an iPad and a Mac they are the library's Cupertino ones; an Apple TV (and a Mac's tray) keeps
+// the app's own, which each function here gets as `own`. `android/PlatformBars.swift` and `linux/PlatformBars.swift` have the same signatures.
+
+#if os(iOS)
+
+/// Under the scroll edges of the Cupertino bars, which fade the content into one colour: the dark of the app's drawn background.
+private let barGround = Color(0xFF14102B)
+/// The room between the Cupertino bars and the content at rest.
+private let barAir: CGFloat = 8
+/// The floating tab bar of iOS 26, as the library lays it out: its height, the air over it and how far it stands in the home indicator's room.
+private let floatingBarHeight: CGFloat = 62
+private let floatingBarAir: CGFloat = 8
+private let floatingBarSink: CGFloat = 13
+/// The bar before iOS 26, without the home indicator's room.
+private let classicBarHeight: CGFloat = 49
+/// From the status bar to the avatar beside the top tabs: in line with the 44 high pill.
+private let padAvatarTop: CGFloat = 4
+
+/// The content under the bar over which its scroll edge is fully there, as the library has it.
+private let edgeRange: CGFloat = 20
+/// Longer than the cross-fade of a tab change, after which the new tab's list is the one `TopBarScroll` reads.
+private let tabSettleNanos: UInt64 = 300_000_000
+
+private var navigationBarHeight: CGFloat { CupertinoMetrics.isGlass ? 54 : 44 }
+
+/// The Cupertino components' colours, for the whole app: the system's dark ones, over the app's ground.
+@Composable
+func PlatformTheme(content: @escaping () -> Void) {
+    var colors = LocalColorScheme.current
+    colors.background = barGround
+    ComposeTheme(colorScheme: colors, content: content)
+}
+
+/// The phone style's bottom bar: the library's `TabView`, over the content. Its pages are empty: the app's own stack keeps the screens.
+@Composable
+func PlatformTabBar(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, modifier: Modifier, own: () -> Void) {
+    TabView(selection: tabSelection(tabs, onClick: onClick), modifier: modifier.fillMaxSize()) {
+        for tab in tabs {
+            Tab(tab.label, systemImage: symbolOf(tab.icon)) {}
+        }
+    }
+}
+
+/// The room the content leaves at its bottom for the phone's tab bar; nil: the app's own bar's.
+@Composable
+func platformTabBarHeight() -> CGFloat? {
+    let safeBottom = WindowInsets.navigationBars.bottom
+    if !CupertinoMetrics.isGlass { return classicBarHeight + safeBottom }
+    return floatingBarHeight + max(floatingBarAir, safeBottom - floatingBarSink) + floatingBarAir
+}
+
+/// The tabs at the top in the TV style: in a full-size iPad window the library's floating pill, with `end` in line with it. A narrower
+/// window, a phone turned on its side and a Mac keep `own`, the app's tray.
+@Composable
+public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, end: (() -> Void)? = nil, own: () -> Void) {
+    let configuration = LocalConfiguration.current
+    #if targetEnvironment(macCatalyst)
+    let pill = false
+    #else
+    let pill = CupertinoMetrics.isGlass && configuration.horizontalSizeClass == .regular && configuration.verticalSizeClass == .regular
+    #endif
+    if pill {
+        // The pill's frame paints its ground over the whole window: clear, for the app's content under it.
+        var colors = LocalColorScheme.current
+        colors.background = Color(0, 0, 0, 0)
+        ComposeTheme(colorScheme: colors) {
+            TabView(selection: tabSelection(tabs, onClick: onClick)) {
+                for tab in tabs {
+                    Tab(tab.label, systemImage: symbolOf(tab.icon)) {}
+                }
+            }
+        }
+        let side = screenSidePadding()
+        Box(Modifier.empty.fillMaxSize(), contentAlignment: .topEnd) {
+            Box(Modifier.empty.windowInsetsPadding(.statusBars).padding(top: padAvatarTop, end: side)) { end?() }
+        }
+    } else {
+        own()
+    }
+}
+
+/// The phone style's top bar: the library's navigation bar, clear at rest, its scroll edge coming as content goes under it. It draws nothing
+/// here: it declares the title and `end` to the page's bar. A pushed page gets the Cupertino back button where the screen has a `start`.
+@Composable
+func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, own: () -> Void) {
+    ToolbarItem(placement: .principal, sharedBackgroundVisibility: .hidden) {
+        Text(title, style: LocalTypography.current.headline, maxLines: 1)
+    }
+    if let end {
+        ToolbarItem(placement: .topBarTrailing, sharedBackgroundVisibility: .hidden) { end() }
+    }
+    NavigationBarBackButtonHidden(start == nil)
+    ScrollEdgeFollowsTab(title)
+}
+
+/// The page keeps one count of what is under its bar, whichever tab is showing. After a tab change this tells it, as a scroll would, what is
+/// under the bar in the tab now showing: else the edge of the tab left behind stays.
+@Composable
+private func ScrollEdgeFollowsTab(_ title: String) {
+    let dispatcher = remember { NestedScrollDispatcher() }
+    let connection = remember { NoScrollConnection() }
+    let scroll = LocalTopBarScroll.current
+    LaunchedEffect(title) { _ in
+        try? await Task.sleep(nanoseconds: tabSettleNanos)
+        if Task.isCancelled { return }
+        let under = CGFloat(scroll?.amount ?? 0) * edgeRange
+        _ = dispatcher.dispatchPostScroll(consumed: CGPoint(x: 0, y: 1_000_000), available: .zero, source: .userInput)
+        _ = dispatcher.dispatchPostScroll(consumed: CGPoint(x: 0, y: -under), available: .zero, source: .userInput)
+    }
+    Spacer(Modifier.empty.nestedScroll(connection, dispatcher: dispatcher))
+}
+
+private final class NoScrollConnection: NestedScrollConnection {}
+
+/// The room the content leaves at its top for the phone's bar; nil: the app's own bar's.
+@Composable
+func platformTopBarHeight() -> CGFloat? {
+    WindowInsets.systemBars.top + navigationBarHeight + barAir
+}
+
+/// On the outermost part of a screen with a top bar: the library's page starts its content under the bar, and this takes it back up to the
+/// top of the window, so it scrolls under the bar.
+@Composable
+public func underPlatformTopBar() -> Modifier {
+    let bar = LocalLayoutStyle.current == .phone ? WindowInsets.systemBars.top + navigationBarHeight : 0
+    return Modifier.empty.layout { measurable, constraints in
+        let placeable = measurable.measure(.fixed(width: constraints.maxW, height: constraints.maxH + bar))
+        return layout(constraints.maxW, constraints.maxH) { _ in placeable.place(x: 0, y: -bar) }
+    }
+}
+
+private func tabSelection(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void) -> Binding<Int> {
+    Binding(get: { tabs.firstIndex { $0.selected } ?? 0 }, set: { index in if index < tabs.count { onClick(tabs[index]) } })
+}
+
+/// The SF Symbol for a tab's icon.
+private func symbolOf(_ icon: CircleIcon) -> String {
+    switch icon {
+    case .home: "house"
+    case .movies: "film"
+    case .shows: "tv"
+    case .search: "magnifyingglass"
+    case .settings: "gearshape"
+    default: "person"
+    }
+}
+
+#else
+
+@Composable
+func PlatformTheme(content: @escaping () -> Void) {
+    content()
+}
+
+@Composable
+func PlatformTabBar(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, modifier: Modifier, own: () -> Void) {
+    own()
+}
+
+@Composable
+func platformTabBarHeight() -> CGFloat? { nil }
+
+@Composable
+public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, end: (() -> Void)? = nil, own: () -> Void) {
+    own()
+}
+
+@Composable
+func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, own: () -> Void) {
+    own()
+}
+
+@Composable
+func platformTopBarHeight() -> CGFloat? { nil }
+
+@Composable
+public func underPlatformTopBar() -> Modifier { .empty }
+
+#endif

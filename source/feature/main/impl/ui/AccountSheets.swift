@@ -8,6 +8,20 @@ import SwiftMultiplatformRuntime
 @Composable
 func AccountSheet(_ account: MainAccount, rows: [AccountMenuRow], onPick: @escaping (AccountMenuRow) -> Void,
                   onDismiss: @escaping () -> Void) {
+    let television = LocalDeviceKind.current == .tv
+    let choices = rows.map { row in
+        PlatformChoice(row.label, destructive: row == .signOut, action: { onPick(row) })
+    }
+    // The system's dialog has one message for all the rows: where the account is, and what a row says about itself.
+    let message = ([account.serverName] + rows.compactMap { detailOf($0, television: television) }).joined(separator: "\n")
+    PlatformChoiceDialog(title: account.name, message: message, choices: choices, onDismiss: onDismiss) {
+        OwnAccountSheet(account, rows: rows, onPick: onPick, onDismiss: onDismiss)
+    }
+}
+
+@Composable
+private func OwnAccountSheet(_ account: MainAccount, rows: [AccountMenuRow], onPick: @escaping (AccountMenuRow) -> Void,
+                             onDismiss: @escaping () -> Void) {
     HourGlassSheet(onDismiss: onDismiss, size: .medium, spacing: 12) {
         let ink = LocalGlassColors.current.onGlass
         let typography = LocalAppTypography.current

@@ -19,7 +19,7 @@ private let avatarTop = TopAppBarDefaults.topPadding + (TopAppBarDefaults.height
 public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping () -> Void) {
     // What the showing tab's list has scrolled under the phone's top bar.
     let topBarScroll = remember { TopBarScroll() }
-    BackdropBackground(palette: screen.state.serverKind == .plex ? .plex : .purple) { hazeState in
+    BackdropBackground(palette: screen.state.serverKind == .plex ? .plex : .purple, modifier: underPlatformTopBar()) { hazeState in
         CompositionLocalProvider(LocalHazeState.provides(hazeState), LocalTopBarScroll.provides(topBarScroll)) {
             Shell(screen: screen, hazeState: hazeState, content: content)
         }
@@ -48,8 +48,9 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
     }
 
     // Back from the content goes up to the tray first (with a remote); from the tray, or where there is none, to the accounts. Composed before
-    // the content, so a screen's own BackHandler wins.
-    BackHandler {
+    // the content, so a screen's own BackHandler wins. Only while the shell is the screen on top: Apple's back swipe draws it again under the
+    // page being swiped away, and the swipe is that page's.
+    BackHandler(enabled: LocalLifecycle.current.currentState == .resumed) {
         if !phone && tray.isSearchActive {
             // Closes the field (and goes back to the tab before) instead of leaving Main.
             tray.closeSearch()
@@ -88,23 +89,29 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
                     }
                 }
             } else {
-                Box(Modifier.empty.onKeyEvent { event in down(event, to: contentFocus) }) {
-                    CenterAlignedTopAppBar(center: {
-                        // Picking Search wipes the field across the tray, which keeps its size.
-                        TabTray(trayToggles,
-                                onTabSelected: { toggle in
-                                    if toggle.key < state.tabs.count { screen.eventSink(.tabSelected(state.tabs[toggle.key])) }
-                                },
-                                hazeState: hazeState, state: tray, searchPosition: .end,
-                                onSearchActiveChange: { screen.eventSink(.searchActiveChanged($0)) },
-                                onQueryChange: { screen.eventSink(.searchChanged($0, submitted: false)) },
-                                onSearch: { screen.eventSink(.searchChanged($0, submitted: true)) },
-                                showsMic: false, requestInitialFocus: remote, solidBlur: true)
-                    }, actions: {
-                        if let account = state.account {
-                            AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
-                        }
-                    })
+                PlatformTopTabs(tabs, onClick: onTab, end: {
+                    if let account = state.account {
+                        AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
+                    }
+                }) {
+                    Box(Modifier.empty.onKeyEvent { event in down(event, to: contentFocus) }) {
+                        CenterAlignedTopAppBar(center: {
+                            // Picking Search wipes the field across the tray, which keeps its size.
+                            TabTray(trayToggles,
+                                    onTabSelected: { toggle in
+                                        if toggle.key < state.tabs.count { screen.eventSink(.tabSelected(state.tabs[toggle.key])) }
+                                    },
+                                    hazeState: hazeState, state: tray, searchPosition: .end,
+                                    onSearchActiveChange: { screen.eventSink(.searchActiveChanged($0)) },
+                                    onQueryChange: { screen.eventSink(.searchChanged($0, submitted: false)) },
+                                    onSearch: { screen.eventSink(.searchChanged($0, submitted: true)) },
+                                    showsMic: false, requestInitialFocus: remote, solidBlur: true)
+                        }, actions: {
+                            if let account = state.account {
+                                AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
+                            }
+                        })
+                    }
                 }
             }
         }

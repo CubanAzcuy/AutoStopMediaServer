@@ -22,7 +22,9 @@ public func LinkCodeSheet(title: String, message: String, code: String?, url: St
             }
         }
         Spacer(Modifier.empty.height(16))
-        ChoiceLine(name: nil, value: actionLabel, detail: nil, onClick: onAction, modifier: Modifier.empty.focusRequester(action))
+        PlatformButton(actionLabel, onClick: onAction, modifier: Modifier.empty.fillMaxWidth()) {
+            ChoiceLine(name: nil, value: actionLabel, detail: nil, onClick: onAction, modifier: Modifier.empty.focusRequester(action))
+        }
         LaunchedEffect(true) { _ in _ = await action.requestWhenReady() }
     }
 }

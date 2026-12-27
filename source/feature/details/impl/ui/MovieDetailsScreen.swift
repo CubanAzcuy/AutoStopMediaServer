@@ -21,7 +21,7 @@ public func MovieDetailsScreen(screen: Screen<MovieDetailsState, MovieDetailsEve
     FollowsTitle(state.itemInfo?.title, info: state.itemInfo)
     let topBarScroll = remember { TopBarScroll() }
     CompositionLocalProvider(LocalTopBarScroll.provides(topBarScroll)) {
-        Box(Modifier.empty.fillMaxSize()) {
+        Box(underPlatformTopBar().fillMaxSize()) {
             Box(Modifier.empty.fillMaxSize()
                 .glassSource(hazeState, zIndex: 1)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {

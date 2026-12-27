@@ -1,0 +1,152 @@
+import SwiftMultiplatform
+import SwiftMultiplatformRuntime
+
+// The controls with a native counterpart. On an iPhone, an iPad and a Mac they are the library's Cupertino ones; an Apple TV keeps the app's
+// own, which each function here gets as `own`. `android/PlatformControls.swift` and `linux/PlatformControls.swift` have the same signatures.
+
+#if os(iOS)
+
+/// The widest a segmented control gets.
+private let segmentsWidth: CGFloat = 320
+/// Around a sheet's content.
+private let sheetPadding: CGFloat = 24
+
+/// A sheet: the library's, holding the app's content, as high as that content.
+@Composable
+func PlatformSheet(onDismiss: @escaping () -> Void, spacing: CGFloat, content: @escaping () -> Void, own: () -> Void) {
+    let shown = remember { mutableStateOf(true) }
+    let height = remember { mutableStateOf(CGFloat(0)) }
+    let detent: SheetDetent = height.value > 0 ? .height(height.value) : .medium
+    Sheet(isPresented: shown, detents: [detent], showsGrabber: true, onDismiss: onDismiss) {
+        let scroll = rememberScrollState()
+        Box(Modifier.empty.fillMaxSize().verticalScroll(scroll)) {
+            Column(Modifier.empty.fillMaxWidth()
+                .onSizeChanged { height.value = $0.height }
+                .imePadding()
+                .padding(sheetPadding), spacing: spacing) {
+                content()
+            }
+        }
+    }
+}
+
+/// A question or a notice: the library's alert. `cancel` alone is a notice's OK.
+@Composable
+func PlatformAlert(title: String, message: String, cancel: PlatformChoice, confirm: PlatformChoice?, own: () -> Void) {
+    let shown = remember { mutableStateOf(true) }
+    var actions = [AlertAction.cancel(cancel.label, action: cancel.action)]
+    if let confirm {
+        actions.append(AlertAction(confirm.label, role: confirm.destructive ? .destructive : nil, action: confirm.action))
+    }
+    Alert(title, isPresented: shown, message: message, actions: actions)
+}
+
+/// A few things to do about something: the library's confirmation dialog. A tap outside and Cancel are `onDismiss`.
+@Composable
+public func PlatformChoiceDialog(title: String, message: String, choices: [PlatformChoice], onDismiss: @escaping () -> Void,
+                                 own: () -> Void) {
+    let shown = remember { mutableStateOf(true) }
+    var actions: [AlertAction] = []
+    for choice in choices {
+        actions.append(AlertAction(choice.label, role: choice.destructive ? .destructive : nil, action: choice.action))
+    }
+    actions.append(AlertAction.cancel(action: onDismiss))
+    ConfirmationDialog(title, isPresented: shown, message: message, actions: actions)
+}
+
+/// A labelled text field: the library's `TextField`, or its `SecureField` for a password.
+@Composable
+func PlatformTextField(value: String, onValueChange: @escaping (String) -> Void, modifier: Modifier, label: String?, placeholder: String?,
+                       supportingText: String?, errorText: String?, enabled: Bool, secure: Bool, keyboardOptions: KeyboardOptions,
+                       onImeAction: (() -> Void)?, own: () -> Void) {
+    let text = Binding(get: { value }, set: onValueChange)
+    let typography = LocalTypography.current
+    let colors = LocalColorScheme.current
+    let actions = KeyboardActions(onDone: { onImeAction?() }, onGo: { onImeAction?() }, onNext: { onImeAction?() },
+                                  onSearch: { onImeAction?() }, onSend: { onImeAction?() })
+    Column(modifier, spacing: 6) {
+        if let label {
+            Text(label, style: typography.footnote, color: errorText == nil ? colors.secondaryLabel : colors.red)
+        }
+        if secure {
+            SecureField(placeholder ?? label ?? "", text: text, style: .roundedBorder, enabled: enabled, keyboardActions: actions)
+        } else {
+            TextField(placeholder ?? label ?? "", text: text, style: .roundedBorder, enabled: enabled, keyboardOptions: keyboardOptions,
+                      keyboardActions: actions)
+        }
+        if let below = errorText ?? supportingText {
+            Text(below, style: typography.footnote, color: errorText == nil ? colors.secondaryLabel : colors.red)
+        }
+    }
+}
+
+/// The search field: the library's, in the phone style. In the TV style `own` stays, the field that fills the tray.
+@Composable
+func PlatformSearchField(query: String, onQueryChange: @escaping (String) -> Void, onSubmit: @escaping (String) -> Void, modifier: Modifier,
+                         own: () -> Void) {
+    if LocalLayoutStyle.current == .phone {
+        SearchField(text: Binding(get: { query }, set: onQueryChange), modifier: modifier, onSubmit: { onSubmit(query) })
+    } else {
+        own()
+    }
+}
+
+/// One of a few, all shown: the library's segmented control.
+@Composable
+public func PlatformSegmented(_ labels: [String], selected: Int, onSelect: @escaping (Int) -> Void, own: () -> Void) {
+    Box(Modifier.empty.widthIn(max: segmentsWidth).fillMaxWidth()) {
+        SegmentedControl(selection: Binding(get: { selected }, set: onSelect), segments: labels)
+    }
+}
+
+/// A form's button: the library's glass button, tinted where it's the main one. `busy` shows its spinner.
+@Composable
+public func PlatformButton(_ label: String, onClick: @escaping () -> Void, modifier: Modifier, enabled: Bool = true, busy: Bool = false,
+                           prominent: Bool = true, own: () -> Void) {
+    Button(label, modifier: modifier, style: prominent ? .glassProminent : .glass, controlSize: .large, enabled: enabled, isLoading: busy,
+           onClick: onClick)
+}
+
+#else
+
+@Composable
+func PlatformSheet(onDismiss: @escaping () -> Void, spacing: CGFloat, content: @escaping () -> Void, own: () -> Void) {
+    own()
+}
+
+@Composable
+func PlatformAlert(title: String, message: String, cancel: PlatformChoice, confirm: PlatformChoice?, own: () -> Void) {
+    own()
+}
+
+@Composable
+public func PlatformChoiceDialog(title: String, message: String, choices: [PlatformChoice], onDismiss: @escaping () -> Void,
+                                 own: () -> Void) {
+    own()
+}
+
+@Composable
+func PlatformTextField(value: String, onValueChange: @escaping (String) -> Void, modifier: Modifier, label: String?, placeholder: String?,
+                       supportingText: String?, errorText: String?, enabled: Bool, secure: Bool, keyboardOptions: KeyboardOptions,
+                       onImeAction: (() -> Void)?, own: () -> Void) {
+    own()
+}
+
+@Composable
+func PlatformSearchField(query: String, onQueryChange: @escaping (String) -> Void, onSubmit: @escaping (String) -> Void, modifier: Modifier,
+                         own: () -> Void) {
+    own()
+}
+
+@Composable
+public func PlatformSegmented(_ labels: [String], selected: Int, onSelect: @escaping (Int) -> Void, own: () -> Void) {
+    own()
+}
+
+@Composable
+public func PlatformButton(_ label: String, onClick: @escaping () -> Void, modifier: Modifier, enabled: Bool = true, busy: Bool = false,
+                           prominent: Bool = true, own: () -> Void) {
+    own()
+}
+
+#endif
