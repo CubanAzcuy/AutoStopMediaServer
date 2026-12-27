@@ -9,10 +9,12 @@ private let sheetHeightShare: CGFloat = 0.85
 /// `onDismiss` runs, which Back and a tap outside call. It is a panel at the `side` in the TV style, a sheet from the bottom in the phone style
 /// (`LayoutStyle`).
 ///
+/// `spacing` is between the items; the Kotlin sheets have none and space with `Spacer`s.
+///
 /// Its own window keeps the focus inside and gives it back when it closes. Focus starts nowhere in a new window: give the first item a
 /// `FocusRequester` and call `requestWhenReady` in a `LaunchedEffect`.
 @Composable
-public func HourGlassSheet(onDismiss: @escaping () -> Void, side: PanelSide = .end, size: PanelSize = .large,
+public func HourGlassSheet(onDismiss: @escaping () -> Void, side: PanelSide = .end, size: PanelSize = .large, spacing: CGFloat = 0,
                            content: @escaping () -> Void) {
     // Read here, so the sheet's colour is that of the screen it opens over.
     let placement = sheetPlacement(device: LocalDeviceKind.current, window: LocalWindowClass.current)
@@ -23,14 +25,14 @@ public func HourGlassSheet(onDismiss: @escaping () -> Void, side: PanelSide = .e
     var properties = DialogProperties(usePlatformDefaultWidth: false, decorFitsSystemWindows: false, scrimAlpha: 0.35)
     properties.blurBehindRadius = 24      // Android 12 and up blur the screen behind
     Dialog(onDismissRequest: onDismiss, properties: properties) {
-        SheetWindow(placement: placement, fromStart: side == .start, size: size, shade: shade, hazeState: hazeState, onDismiss: onDismiss,
-                    content: content)
+        SheetWindow(placement: placement, fromStart: side == .start, size: size, spacing: spacing, shade: shade, hazeState: hazeState,
+                    onDismiss: onDismiss, content: content)
     }
 }
 
 /// The dialog's window: a tap outside the sheet closes it, and the sheet slides in once.
 @Composable
-private func SheetWindow(placement: SheetPlacement, fromStart: Bool, size: PanelSize, shade: Color, hazeState: HazeState,
+private func SheetWindow(placement: SheetPlacement, fromStart: Bool, size: PanelSize, spacing: CGFloat, shade: Color, hazeState: HazeState,
                          onDismiss: @escaping () -> Void, content: @escaping () -> Void) {
     let outside = remember { MutableInteractionSource() }
     let shown = remember { MutableTransitionState(false) }
@@ -43,7 +45,7 @@ private func SheetWindow(placement: SheetPlacement, fromStart: Bool, size: Panel
     Box(placement == .center ? Modifier.empty.fillMaxSize().safeDrawingPadding() : Modifier.empty.fillMaxSize(),
         contentAlignment: placement == .bottom ? .bottomCenter : placement == .center ? .center : fromStart ? .centerStart : .centerEnd) {
         AnimatedVisibility(visibleState: shown, enter: sheetEnter(placement, fromStart: fromStart)) { _ in
-            SheetColumn(placement: placement, fromStart: fromStart, size: size, shade: shade, hazeState: hazeState,
+            SheetColumn(placement: placement, fromStart: fromStart, size: size, spacing: spacing, shade: shade, hazeState: hazeState,
                         maxHeight: windowHeight * sheetHeightShare, content: content)
         }
     }
@@ -68,7 +70,8 @@ private func sheetShape(_ placement: SheetPlacement, fromStart: Bool) -> Shape {
 
 /// The sheet itself: dark glass, rounded on the edges that don't touch the window's.
 @Composable
-private func SheetColumn(placement: SheetPlacement, fromStart: Bool, size: PanelSize, shade: Color, hazeState: HazeState, maxHeight: CGFloat,
+private func SheetColumn(placement: SheetPlacement, fromStart: Bool, size: PanelSize, spacing: CGFloat, shade: Color, hazeState: HazeState,
+                         maxHeight: CGFloat,
                          content: @escaping () -> Void) {
     let shape = sheetShape(placement, fromStart: fromStart)
     let absorbing = remember { MutableInteractionSource() }
@@ -92,7 +95,7 @@ private func SheetColumn(placement: SheetPlacement, fromStart: Bool, size: Panel
         .clickable(interactionSource: absorbing, indication: nil, onClick: {})
         .then(insets)
         .verticalScroll(scroll)
-        .padding(24), spacing: 12) {
+        .padding(24), spacing: spacing) {
         content()
     }
 }

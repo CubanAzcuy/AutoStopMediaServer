@@ -7,6 +7,8 @@ import SwiftMultiplatformRuntime
 
 /// The avatar's size at the top of the shell.
 private let avatarSize: CGFloat = 36
+/// Where the avatar stands without a tray: in the middle of where the bar would be.
+private let avatarTop = TopAppBarDefaults.topPadding + (TopAppBarDefaults.height - avatarSize) / 2
 
 /// Presentational only: the screens in `content`, with the one bar over them (the tabs, the account) and the account's sheets. Its own
 /// background, in the app's own colours whatever the server (the server's colours are for signing in).
@@ -62,7 +64,7 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
             // With only Home the tray has no tabs, so the avatar stands alone where the tray's end is.
             if state.homeOnly {
                 if let account = state.account {
-                    Box(Modifier.empty.align(.topEnd).windowInsetsPadding(.statusBars).padding(top: 18, end: screenSidePadding())) {
+                    Box(Modifier.empty.align(.topEnd).windowInsetsPadding(.statusBars).padding(top: avatarTop, end: screenSidePadding())) {
                         AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
                     }
                 }

@@ -15,6 +15,8 @@ public struct Toggle: Equatable {
 }
 
 private let trayShape = Shape.rounded(32)
+/// The room the tray keeps at each side.
+let traySideRoom: CGFloat = 16
 
 /// A glass tray of tabs; one is selected. Focus moves along them without selecting. In a compact window the tray fills the width and the tabs
 /// share it; in a wider one too narrow for them they scroll.
@@ -44,7 +46,8 @@ public func ToggleGroup(_ toggles: [Toggle], hazeState: HazeState, onClick: @esc
             $0.scaleX = CGFloat(scale.value)
             $0.scaleY = CGFloat(scale.value)
         }
-        .padding(vertical: 4)
+        // Clear at each side in the TV style, so a lifted end tab and the tray's shadow have room; a phone's tray fills its column.
+        .padding(horizontal: compact ? 0 : traySideRoom, vertical: 4)
         .shadow(3, shape: trayShape, clip: false)
         .clip(trayShape)
         .hourGlass(hazeState, shape: trayShape, tint: colors.tint(colors.isDark ? 0.26 : 0.46), blurRadius: solidBlur ? 24 : 4, borderAlpha: 0.15, solidBlur: solidBlur)
@@ -56,7 +59,7 @@ public func ToggleGroup(_ toggles: [Toggle], hazeState: HazeState, onClick: @esc
         .onFocusChanged { groupFocused.value = $0.hasFocus }
     // Tabs that share the width need a width to share, which a scrolling row doesn't give.
     Row((compact ? framed : framed.horizontalScroll(scroll))
-        .padding(horizontal: 5, vertical: 4), horizontalArrangement: .spacedBy(compact ? 2 : 12), verticalAlignment: .center) {
+        .padding(horizontal: 1, vertical: 4), horizontalArrangement: .spacedBy(compact ? 2 : 12), verticalAlignment: .center) {
         for (index, toggle) in toggles.enumerated() {
             key(toggle.key) {
                 if index < requesters.count {

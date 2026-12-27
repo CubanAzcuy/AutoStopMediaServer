@@ -42,7 +42,7 @@ public func AccountsScreen(screen: Screen<AccountsState, AccountsEvent>) {
 /// How long a timed sub account may watch: one line per length, the first focused.
 @Composable
 private func TimeSheet(picker: TimePicker, eventSink: EventSink<AccountsEvent>) {
-    HourGlassSheet(onDismiss: { eventSink(.pinCancelled) }, size: .medium) {
+    HourGlassSheet(onDismiss: { eventSink(.pinCancelled) }, size: .medium, spacing: 12) {
         let first = remember { FocusRequester() }
         let typography = LocalAppTypography.current
         let ink = LocalGlassColors.current.onGlass

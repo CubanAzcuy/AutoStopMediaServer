@@ -9,7 +9,10 @@ func Gallery() {
     let backdrop = remember { Backdrop() }
     CompositionLocalProvider(LocalBackdrop.provides(backdrop)) {
         BackdropBackground { hazeState in
-            GalleryShell(hazeState: hazeState)
+            // The sheets blur the page they open over.
+            CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
+                GalleryShell(hazeState: hazeState)
+            }
         }
     }
 }
@@ -114,6 +117,7 @@ private func GalleryPage(hazeState: HazeState, top: CGFloat, bottom: CGFloat) {
                            onClick: { state.value.clicks += 1 }, onOpenSheet: { state.value.sheetOpen = true })
             GalleryForm(hazeState: hazeState, name: gallery.name, password: gallery.password,
                         onName: { state.value.name = $0 }, onPassword: { state.value.password = $0 })
+            GalleryParts(hazeState: hazeState)
             GalleryAvatars()
             GalleryStatus(hazeState: hazeState)
             QrCode("https://plex.tv/link", size: 160)
@@ -210,7 +214,7 @@ private func GalleryStatus(hazeState: HazeState) {
 @Composable
 private func GallerySheet(hazeState: HazeState, onDismiss: @escaping () -> Void) {
     let close = remember { FocusRequester() }
-    HourGlassSheet(onDismiss: onDismiss) {
+    HourGlassSheet(onDismiss: onDismiss, spacing: 12) {
         let colors = LocalGlassColors.current
         let typography = LocalAppTypography.current
         BasicText("A sheet", style: typography.headlineSmall.copy(color: colors.onGlass))

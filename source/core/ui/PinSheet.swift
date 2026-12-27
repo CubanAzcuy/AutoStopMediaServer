@@ -8,6 +8,9 @@ public let pinLength = 4
 /// The pad's keys, row by row: digits, then delete, 0, and nothing.
 private let padRows = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], [deleteKey, "0", ""]]
 private let deleteKey = "⌫"
+/// A key is 56 square; a phone widens it.
+private let keyHeightAll: CGFloat = 56
+private let keyCorner: CGFloat = 14
 
 /// The number keys of a keyboard or a remote, the top row and the number pad.
 private let digitKeys: [Key: Character] = [
@@ -35,14 +38,17 @@ private func PinPad(_ title: String, message: String?, onEntered: @escaping (Str
     let ink = LocalGlassColors.current.onGlass
     let typography = LocalAppTypography.current
     let compact = LocalWindowClass.current == .compact
-    let keyWidth: CGFloat = compact ? 88 : 64
-    let keyHeight: CGFloat = 56
+    let keyWidth: CGFloat = compact ? 88 : keyHeightAll
+    let keyHeight = keyHeightAll
 
-    // A remote starts on the first key. A finger or a mouse gives no key the focus, so the pad itself takes it: typed digits need something
-    // focused to arrive.
-    LaunchedEffect(remote) { _ in _ = await (remote ? firstKey : pad).requestWhenReady() }
+    // A remote and a keyboard start on the first key. A finger or a mouse gives no key the focus (the request is refused), so the pad itself
+    // takes it: typed digits need something focused to arrive.
+    LaunchedEffect(true) { _ in
+        if await !firstKey.requestWhenReady() { _ = await pad.requestWhenReady() }
+    }
+    let byKeys = remote || LocalInputModeManager.current.inputMode == .keyboard
     // The keys are heard above the focus target, as they must be.
-    let target = remote ? Modifier.empty : Modifier.empty.focusRequester(pad).focusable()
+    let target = Modifier.empty.focusRequester(pad).focusProperties { $0.canFocus = !byKeys }.focusable()
 
     Column(Modifier.empty.fillMaxWidth().onPreviewKeyEvent { event in
         if event.type != .KeyDown { return false }
@@ -55,28 +61,30 @@ private func PinPad(_ title: String, message: String?, onEntered: @escaping (Str
             return true
         }
         return false
-    }.then(target), spacing: 10, horizontalAlignment: .center) {
+    }.then(target), horizontalAlignment: .center) {
         BasicText(title, style: typography.headlineSmall.copy(color: ink, textAlign: .center))
         if let message {
             BasicText(message, style: typography.bodyMedium.copy(color: ink.copy(alpha: 0.85), textAlign: .center))
         }
-        Spacer(Modifier.empty.height(10))
+        Spacer(Modifier.empty.height(20))
         PinDots(filled: digits.value.count, ink: ink)
-        Spacer(Modifier.empty.height(14))
-        for (rowIndex, row) in padRows.enumerated() {
-            key(rowIndex) {
-                Row(spacing: 10) {
-                    for label in row {
-                        key(label) {
-                            if label.isEmpty {
-                                Spacer(Modifier.empty.size(keyWidth, keyHeight))
-                            } else {
-                                PinKey(label, width: keyWidth, height: keyHeight,
-                                       modifier: label == "1" ? Modifier.empty.focusRequester(firstKey) : .empty) {
-                                    if label == deleteKey {
-                                        digits.value = String(digits.value.dropLast())
-                                    } else {
-                                        typeDigit(Character(label), into: digits, onEntered: onEntered)
+        Spacer(Modifier.empty.height(24))
+        Column(spacing: 10) {
+            for (rowIndex, row) in padRows.enumerated() {
+                key(rowIndex) {
+                    Row(spacing: 10) {
+                        for label in row {
+                            key(label) {
+                                if label.isEmpty {
+                                    Spacer(Modifier.empty.size(keyWidth, keyHeight))
+                                } else {
+                                    PinKey(label, width: keyWidth, height: keyHeight,
+                                           modifier: label == "1" ? Modifier.empty.focusRequester(firstKey) : .empty) {
+                                        if label == deleteKey {
+                                            digits.value = String(digits.value.dropLast())
+                                        } else {
+                                            typeDigit(Character(label), into: digits, onEntered: onEntered)
+                                        }
                                     }
                                 }
                             }
@@ -101,10 +109,12 @@ private func PinDots(filled: Int, ink: Color) {
     }
 }
 
+/// One key: white with black ink when focused, faint otherwise.
 @Composable
 private func PinKey(_ label: String, width: CGFloat, height: CGFloat, modifier: Modifier, onClick: @escaping () -> Void) {
     let style = LocalAppTypography.current.titleLarge
-    HourGlassRow(onClick: onClick, modifier: modifier.size(width, height), contentAlignment: .center) { ink in
+    HourGlassRow(onClick: onClick, modifier: modifier.size(width, height), contentAlignment: .center, cornerRadius: keyCorner,
+                 restingAlpha: 0.1, liftedScale: 1.08, horizontalPadding: 0, verticalPadding: 0) { ink in
         BasicText(label, style: style.copy(color: ink))
     }
 }

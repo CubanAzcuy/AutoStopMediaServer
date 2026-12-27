@@ -8,11 +8,10 @@ import SwiftMultiplatformRuntime
 @Composable
 func AccountSheet(_ account: MainAccount, rows: [AccountMenuRow], onPick: @escaping (AccountMenuRow) -> Void,
                   onDismiss: @escaping () -> Void) {
-    HourGlassSheet(onDismiss: onDismiss, size: .medium) {
+    HourGlassSheet(onDismiss: onDismiss, size: .medium, spacing: 12) {
         let ink = LocalGlassColors.current.onGlass
         let typography = LocalAppTypography.current
         let firstRow = remember { FocusRequester() }
-        let remote = LocalInputStyle.current == .remote
         let television = LocalDeviceKind.current == .tv
         Row(Modifier.empty.fillMaxWidth(), spacing: 14, verticalAlignment: .center) {
             Avatar(userId: account.id, name: account.name, imageUrl: account.pictureUrl, size: 48)
@@ -28,9 +27,8 @@ func AccountSheet(_ account: MainAccount, rows: [AccountMenuRow], onPick: @escap
                          modifier: index == 0 ? Modifier.empty.focusRequester(firstRow) : .empty, onClick: { onPick(row) })
             }
         }
-        LaunchedEffect(remote) { _ in
-            if remote { _ = await firstRow.requestWhenReady() }
-        }
+        // Refused in touch mode, so nothing is lit under a finger.
+        LaunchedEffect(true) { _ in _ = await firstRow.requestWhenReady() }
     }
 }
 
@@ -45,20 +43,8 @@ private func detailOf(_ row: AccountMenuRow, television: Bool) -> String? {
 /// "Are you sure?" before a timed account leaves: staying comes first, and is what Back does.
 @Composable
 func LeaveSheet(_ confirm: LeaveConfirm, onAnswer: @escaping (Bool) -> Void) {
-    HourGlassSheet(onDismiss: { onAnswer(false) }, size: .medium) {
-        let ink = LocalGlassColors.current.onGlass
-        let typography = LocalAppTypography.current
-        let stay = remember { FocusRequester() }
-        let remote = LocalInputStyle.current == .remote
-        BasicText(confirm.title, style: typography.headlineSmall.copy(color: ink))
-        BasicText(confirm.message, style: typography.bodyMedium.copy(color: ink.copy(alpha: 0.85)))
-        Spacer(Modifier.empty.height(4))
-        SheetRow("Keep watching", modifier: Modifier.empty.focusRequester(stay), onClick: { onAnswer(false) })
-        SheetRow("Leave", modifier: .empty, onClick: { onAnswer(true) })
-        LaunchedEffect(remote) { _ in
-            if remote { _ = await stay.requestWhenReady() }
-        }
-    }
+    ConfirmSheet(title: confirm.title, message: confirm.message, confirmLabel: "Leave", cancelLabel: "Keep watching",
+                 onConfirm: { onAnswer(true) }, onDismiss: { onAnswer(false) })
 }
 
 @Composable
