@@ -10,6 +10,12 @@ import SwiftMultiplatformNavigation
 import SwiftMultiplatformNavigationUI
 import SwiftMultiplatformRuntime
 
+/// A tab changes in place: a quick cross-fade, no slide and no scale, as it is no new screen.
+private var tabFade: ContentTransform {
+    ContentTransform(targetContentEnter: fadeIn(animationSpec: .tween(durationMillis: 150)),
+                     initialContentExit: fadeOut(animationSpec: .tween(durationMillis: 150)))
+}
+
 /// The signed-in shell: `MainScreen`'s bar over its own back stack, which starts on the key's tab.
 ///
 /// `entries` gives the screens shown inside, like the app's own entries, each made with the shell's navigator. `navigator` is the app's stack,
@@ -44,8 +50,16 @@ public func MainRoute(_ presenters: Instantiator<MainPresenter>, key mainKey: Ma
         if let session = screen.state.session {
             // What is under the bar belongs to this sign-in: another one starts empty.
             RetainedFor(session) {
-                NavDisplay(backStack: stack, modifier: Modifier.empty.fillMaxSize(), onBack: { shell.back() },
-                           entryDecorators: [rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()],
+                // The stack holds one tab at a time, so a tab that is left is popped. Its state (scroll, loaded list) is kept all the
+                // same, until the sign-in changes.
+                let saved = rememberSaveableStateHolderNavEntryDecorator()
+                let retained = rememberViewModelStoreNavEntryDecorator()
+                let decorators = remember(ObjectIdentifier(saved), ObjectIdentifier(retained)) {
+                    [KeptOnPopNavEntryDecorator(saved), KeptOnPopNavEntryDecorator(retained)]
+                }
+                NavDisplay(backStack: stack, modifier: Modifier.empty.fillMaxSize(), onBack: { shell.back() }, entryDecorators: decorators,
+                           transitionSpec: { _ in tabFade }, popTransitionSpec: { _ in tabFade },
+                           predictivePopTransitionSpec: { _, _ in tabFade },
                            entryProvider: entries(shell))
             }
         }

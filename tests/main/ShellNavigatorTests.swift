@@ -53,3 +53,30 @@ final class ShellNavigatorTests: XCTestCase {
         XCTAssertNil(MainTab(key: AnyNavKey(Accounts())))
     }
 }
+
+/// Counts what reaches it.
+private final class CountingDecorator: NavEntryDecorator {
+    var decorated = 0
+    var popped: [String] = []
+
+    func decorate(_ entry: NavEntry, content: @escaping () -> Void) {
+        decorated += 1
+        content()
+    }
+
+    func onPop(contentKey: String) { popped.append(contentKey) }
+}
+
+final class KeptOnPopNavEntryDecoratorTests: XCTestCase {
+    func testAPoppedTabIsStillDecorated_andNeverCleared() {
+        let inner = CountingDecorator()
+        let kept = KeptOnPopNavEntryDecorator(inner)
+        let entry = NavEntry(key: AnyNavKey(Movies())) {}
+        var shown = false
+        kept.decorate(entry) { shown = true }
+        kept.onPop(contentKey: entry.contentKey)
+        XCTAssertTrue(shown)
+        XCTAssertEqual(inner.decorated, 1)
+        XCTAssertEqual(inner.popped, [])
+    }
+}
