@@ -69,9 +69,9 @@ let package = Package(
         module("SdkSession", "source/sdk/session", ["SdkApi", "SdkPlex", "SdkJellyfin", "CoreStorageApi", http, di]),
         module("DataAccountApi", "source/data/account/api", ["SdkApi", "CoreStorageApi"]),
         module("DataAccountImpl", "source/data/account/impl", ["DataAccountApi", "CoreStorageApi", "SdkApi", "SdkSession", di]),
-    ] + feature("Start", "source/feature/start", impl: ["DataAccountApi", "SdkSession", "FeatureAccountsApi", "FeatureHomeApi"])
-      + feature("Accounts", "source/feature/accounts", impl: ["DataAccountApi", "CoreStorageApi", "FeatureServerAddApi", "FeatureHomeApi"])
-      + feature("ServerAdd", "source/feature/serveradd", impl: ["DataAccountApi", "SdkSession", "FeatureHomeApi"])
+    ] + feature("Start", "source/feature/start", impl: ["DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureServerAddApi", "FeatureHomeApi"])
+      + feature("Accounts", "source/feature/accounts", impl: ["DataAccountApi", "CoreStorageApi", "SdkSession", "FeatureServerAddApi", "FeatureHomeApi"])
+      + feature("ServerAdd", "source/feature/serveradd", impl: ["DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureHomeApi", "FeatureAccountsApi"])
       + feature("Home", "source/feature/home", impl: ["SdkSession", "DataAccountApi", "FeatureAccountsApi"]) + [
         // swift-multiplatform module: new ones come above this line
         module("SharedApp", "source/app", ["CoreNavigation", "CorePresenter", "CoreUI", "SdkApi", "SdkPlex", "SdkJellyfin", "SdkSession",
@@ -89,9 +89,9 @@ let package = Package(
         tests("CoreStorageTests", "storage", ["CoreStorageImpl", "CoreStorageApi", "SdkApi", database, storage]),
         tests("DataAccountTests", "account", ["DataAccountImpl", "DataAccountApi", "CoreStorageApi", "CoreStorageImpl", "SdkApi", "SdkSession"]),
         tests("CorePresenterTests", "presenter", ["CorePresenter", "CoreNavigation", runtime, headless, navigation]),
-        tests("FeatureStartTests", "start", ["FeatureStartImpl", "FeatureStartApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", runtime, headless, navigation]),
-        tests("FeatureAccountsTests", "accounts", ["FeatureAccountsImpl", "FeatureAccountsApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "CoreStorageApi", runtime, headless, navigation]),
-        tests("FeatureServerAddTests", "serveradd", ["FeatureServerAddImpl", "FeatureServerAddApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", runtime, headless, navigation]),
+        tests("FeatureStartTests", "start", ["FeatureStartImpl", "FeatureStartApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", "CoreStorageApi", runtime, headless, navigation]),
+        tests("FeatureAccountsTests", "accounts", ["FeatureAccountsImpl", "FeatureAccountsApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "CoreStorageApi", "SdkSession", runtime, headless, navigation]),
+        tests("FeatureServerAddTests", "serveradd", ["FeatureServerAddImpl", "FeatureServerAddApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", "CoreStorageApi", runtime, headless, navigation]),
         tests("FeatureHomeTests", "home", ["FeatureHomeImpl", "FeatureHomeApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", runtime, headless, navigation]),
     ],
     swiftLanguageModes: [.v5]
