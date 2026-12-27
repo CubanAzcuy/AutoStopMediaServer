@@ -71,6 +71,15 @@ final class PlayerLogicTests: XCTestCase {
         XCTAssertFalse(engine.muted)
     }
 
+    func testStoppingTheTapeAtTheEndDoesNotStartItOver() {
+        let engine = FakeEngine()
+        let video = VideoPlayer(engine: engine)
+        engine.pause()
+        engine.status = .ended
+        video.playNormally(paused: false)
+        XCTAssertEqual(engine.status, .ended)
+    }
+
     func testChaptersSkipLikeACdPlayer() {
         let engine = FakeEngine()
         let controller = PlaybackController(engine: engine)

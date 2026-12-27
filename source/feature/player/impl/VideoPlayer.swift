@@ -46,7 +46,7 @@ final class VideoPlayer: Tape {
     func fastForward(speed: Float) {
         engine.setSpeed(speed)
         engine.setMuted(speed >= Self.silentFromSpeed)
-        engine.play()
+        playUnlessEnded()
     }
 
     /// Ready to rewind: paused and silent.
@@ -63,6 +63,11 @@ final class VideoPlayer: Tape {
     func playNormally(paused: Bool) {
         engine.setSpeed(1)
         engine.setMuted(false)
-        if paused { engine.pause() } else { engine.play() }
+        if paused { engine.pause() } else { playUnlessEnded() }
+    }
+
+    /// `play` on an ended video starts it over, which stopping the tape must not (Media3's `playWhenReady` doesn't).
+    private func playUnlessEnded() {
+        if engine.status != .ended { engine.play() }
     }
 }
