@@ -106,9 +106,13 @@ public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> V
 /// The phone style's top bar: the library's navigation bar, clear at rest, its scroll edge coming as content goes under it. It draws nothing
 /// here: it declares the title and `end` to the page's bar. A pushed page gets the Cupertino back button where the screen has a `start`.
 @Composable
-func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, own: () -> Void) {
+func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, titleOnScroll: Bool, own: () -> Void) {
+    let barScroll = LocalTopBarScroll.current
     ToolbarItem(placement: .principal, sharedBackgroundVisibility: .hidden) {
-        Text(title, style: LocalTypography.current.headline, maxLines: 1)
+        // `titleOnScroll`: the name comes as content goes under the bar.
+        Box(Modifier.empty.graphicsLayer { $0.alpha = titleOnScroll ? CGFloat(barScroll?.amount ?? 1) : 1 }) {
+            Text(title, style: LocalTypography.current.headline, maxLines: 1)
+        }
     }
     if let end {
         ToolbarItem(placement: .topBarTrailing, sharedBackgroundVisibility: .hidden) { end() }
@@ -195,7 +199,7 @@ public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> V
 }
 
 @Composable
-func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, own: () -> Void) {
+func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, titleOnScroll: Bool, own: () -> Void) {
     own()
 }
 

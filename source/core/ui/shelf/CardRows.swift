@@ -68,7 +68,9 @@ private func CaptionedRow<Item: Identifiable & Hashable>(
                 // Vertical room for the focused card's border and growth.
                 LazyRow(Modifier.empty.fillMaxWidth().shelfFocus(spot), state: listState,
                         contentPadding: EdgeInsets(left: side, top: 8, right: side, bottom: 8),
-                        horizontalArrangement: .spacedBy(spacing)) { list in
+                        horizontalArrangement: .spacedBy(spacing),
+                        // A swipe ends with a card's leading edge under the title.
+                        flingBehavior: rememberRowSnap(listState)) { list in
                     // One kind of card per row, so one content type: cards are reused as it scrolls.
                     list.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "card" }) { index, item in
                         card(item, ink, spot, index, index == returnCard) {

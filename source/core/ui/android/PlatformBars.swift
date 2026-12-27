@@ -27,7 +27,7 @@ public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> V
 }
 
 @Composable
-func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, own: () -> Void) {
+func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, titleOnScroll: Bool, own: () -> Void) {
     own()
 }
 

@@ -21,9 +21,9 @@ private func ownTopBarHeight() -> CGFloat {
 /// `underPlatformTopBar()`.
 @Composable
 public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifier = .empty, start: (() -> Void)? = nil,
-                        end: (() -> Void)? = nil) {
-    PlatformTopBar(title, start: start, end: end) {
-        OwnTopBar(title, hazeState: hazeState, modifier: modifier, start: start, end: end)
+                        end: (() -> Void)? = nil, titleOnScroll: Bool = false) {
+    PlatformTopBar(title, start: start, end: end, titleOnScroll: titleOnScroll) {
+        OwnTopBar(title, hazeState: hazeState, modifier: modifier, start: start, end: end, titleOnScroll: titleOnScroll)
     }
 }
 
@@ -32,7 +32,8 @@ public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifie
 /// `HazeState` as a `GlassTabBar`. Under a `LocalTopBarScroll` it is clear while the list is at its top, and the glass fades in as content
 /// scrolls under it.
 @Composable
-private func OwnTopBar(_ title: String, hazeState: HazeState, modifier: Modifier, start: (() -> Void)?, end: (() -> Void)?) {
+private func OwnTopBar(_ title: String, hazeState: HazeState, modifier: Modifier, start: (() -> Void)?, end: (() -> Void)?,
+                       titleOnScroll: Bool) {
     let colors = LocalGlassColors.current
     let side = screenSidePadding()
     let style = LocalAppTypography.current.titleLarge
@@ -52,7 +53,9 @@ private func OwnTopBar(_ title: String, hazeState: HazeState, modifier: Modifier
         Box(Modifier.empty.fillMaxWidth().height(topBarHeight).padding(start: side, end: side), contentAlignment: .centerStart) {
             Row(horizontalArrangement: .spacedBy(10), verticalAlignment: .center) {
                 start?()
-                Crossfade(title, animationSpec: .tween(durationMillis: 220)) { shown in
+                // `titleOnScroll`: the name comes with the glass, as content goes under the bar.
+                Crossfade(title, modifier: Modifier.empty.graphicsLayer { $0.alpha = titleOnScroll ? CGFloat(amount()) : 1 },
+                          animationSpec: .tween(durationMillis: 220)) { shown in
                     // The background's own ink while the bar is clear.
                     BasicText(shown, style: style, overflow: .ellipsis, maxLines: 1,
                               color: { amount() < 0.5 ? ink.value : colors.onGlass })

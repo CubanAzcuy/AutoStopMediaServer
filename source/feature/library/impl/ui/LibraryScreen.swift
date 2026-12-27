@@ -7,8 +7,6 @@ import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 /// The find field with the room around it.
-private let findRoom: CGFloat = 56
-private let findWidth: CGFloat = 360
 
 /// Presentational only: the Movies or the Shows tab's content, under the shell's bar. A VHS shelf wall in the TV style, posters in the phone style.
 ///
@@ -77,16 +75,14 @@ private func PhoneGrid(cards: [ShelfCard], letters: LetterIndex, type: LibraryTy
         } else {
             // Focus stays on the tray when the tab is picked there, so the grid doesn't take it.
             PosterGrid(cards, onClick: { onEvent(.itemClicked($0.id)) },
-                       contentPadding: EdgeInsets(left: side, top: top + findRoom, right: letters.isEmpty ? side : thumbRailWidth + 6,
+                       contentPadding: EdgeInsets(left: side, top: top, right: letters.isEmpty ? side : thumbRailWidth + 6,
                                                   bottom: bottom),
                        focusFirst: false, state: gridState)
         }
         if !letters.isEmpty {
             ThumbLetterRail(letters, onJump: { index in gridState.scrollToItem(cards.prefix(index).map { $0 }.oncePerTitle().count) },
-                            modifier: Modifier.empty.align(.centerEnd).padding(top: top + findRoom, bottom: bottom))
+                            modifier: Modifier.empty.align(.centerEnd).padding(top: top, bottom: bottom))
         }
-        FindField(value: find, onValueChange: { onEvent(.findChanged($0)) }, placeholder: "Find in \(nameOf(type))", hazeState: hazeState,
-                  modifier: Modifier.empty.align(.topCenter).padding(start: side, top: top, end: side))
     }
 }
 
@@ -104,7 +100,8 @@ private func WideWall(cards: [ShelfCard], letters: LetterIndex, type: LibraryTyp
     let finding = remember { mutableStateOf(false) }
     let owner = remember { KeyOwner() }
     owner.finding = finding
-    owner.hasField = !remote
+    // The wide wall has no field of its own: the tray's Search is the search, and the rail and a keyboard's letters jump.
+    owner.hasField = false
     owner.findRequester = findRequester
     owner.onEvent = onEvent
     DisposableEffect(ObjectIdentifier(listKeys)) {
@@ -120,14 +117,8 @@ private func WideWall(cards: [ShelfCard], letters: LetterIndex, type: LibraryTyp
             NothingFound(find: find)
         } else {
             VhsWall(cards, letters: letters, onClick: { onEvent(.itemClicked($0.id)) }, modifier: Modifier.empty.fillMaxSize(),
-                    topInset: tabBarHeight() + (remote ? 0 : findRoom), bottomInset: navigationBarHeight(),
+                    topInset: tabBarHeight(), bottomInset: navigationBarHeight(),
                     jumpIndex: jump?.index, jumpNumber: jump?.number ?? 0)
-        }
-        if !remote {
-            FindField(value: find, onValueChange: { onEvent(.findChanged($0)) }, placeholder: "Find in \(nameOf(type))", hazeState: hazeState,
-                      requester: findRequester,
-                      modifier: Modifier.empty.align(.topCenter).padding(top: tabBarHeight()).width(findWidth)
-                          .onFocusChanged { finding.value = $0.hasFocus })
         }
     }
 }

@@ -44,7 +44,9 @@ private func SpotlightCards(_ items: [ShelfCard], onClick: @escaping (ShelfCard)
         LazyRow(modifier.fillMaxWidth().height(CGFloat(size.height) + 8).shelfFocus(spot), state: listState,
                 contentPadding: EdgeInsets(left: side, top: 4, right: side, bottom: 4),
                 // Closer on a phone, where the card is as wide as the content: more of its neighbours shows.
-                horizontalArrangement: .spacedBy(gap)) { list in
+                horizontalArrangement: .spacedBy(gap),
+                // A swipe ends with a card in the centre.
+                flingBehavior: rememberRowSnap(listState, centre: true)) { list in
             list.items(count: items.count * (loops ? loopRounds : 1), contentType: { _ in "spotlight" }) { virtualIndex in
                 let item = items[virtualIndex % items.count]
                 // Only the starting (centre) card gets the requester; it's the one focused on load.
@@ -230,7 +232,9 @@ private func CardRow(_ title: String, _ items: [ShelfCard], kind: ShelfKind, onC
         CompositionLocalProvider(LocalBringIntoViewSpec.provides(peekOnFocus(side))) {
             LazyRow(Modifier.empty.fillMaxWidth().shelfFocus(spot), state: listState,
                     contentPadding: EdgeInsets(left: side, top: 6, right: side, bottom: 6),
-                    horizontalArrangement: .spacedBy(device == .tv ? 8 : 10)) { list in
+                    horizontalArrangement: .spacedBy(device == .tv ? 8 : 10),
+                    // A swipe ends with a card's leading edge under the title.
+                    flingBehavior: rememberRowSnap(listState)) { list in
                 if loops {
                     list.items(count: shown.count * loopRounds, contentType: { _ in "card" }) { virtualIndex in
                         let item = shown[virtualIndex % shown.count]

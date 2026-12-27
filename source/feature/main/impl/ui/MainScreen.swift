@@ -95,7 +95,7 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
                 if let account = state.account {
                     AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
                 }
-            })
+            }, titleOnScroll: !state.homeOnly && (state.selected == .movies || state.selected == .shows))
             if !state.homeOnly {
                 GlassTabBar(tabs, hazeState: hazeState, onClick: onTab, modifier: Modifier.empty.align(.bottomCenter))
             }
