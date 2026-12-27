@@ -1,3 +1,4 @@
+import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
@@ -6,13 +7,9 @@ import SwiftMultiplatformRuntime
 //     if let content { Content(content) }
 //     else if let error { ScreenError(error) }
 //     else if let loading { ScreenLoading(loading, hazeState: hazeState) }
-//
-// The Kotlin app flips these words on its departure board, which is not ported yet: here they stand on a glass panel.
 
-/// How far the loading panel sits in from the screen's bottom and end edges.
+/// How far the loading board sits in from the screen's bottom and end edges.
 private let loadingInset: CGFloat = 12
-/// How long each loading line shows.
-private let phraseTime: UInt64 = 2_500_000_000
 
 extension LoadingAccent {
     /// The server's colour.
@@ -24,26 +21,13 @@ extension LoadingAccent {
     }
 }
 
-/// A screen loading: where it's heading and what it's doing, on glass in the bottom corner.
+/// A screen loading: the departure board, glass, in from the bottom-right corner.
 @Composable
 public func ScreenLoading(_ message: LoadingMessage, hazeState: HazeState, modifier: Modifier = .empty) {
-    let index = remember(message.destination) { mutableStateOf(0) }
-    let colors = LocalGlassColors.current
-    let typography = LocalAppTypography.current
-    let phrase = message.phrases.isEmpty ? "" : message.phrases[index.value % message.phrases.count]
-    LaunchedEffect(message.destination) { _ in
-        while !Task.isCancelled {
-            try? await Task.sleep(nanoseconds: phraseTime)
-            index.value += 1
-        }
-    }
+    let size: BoardSize = LocalDeviceKind.current == .tv ? .medium : .small
     Box(modifier.fillMaxSize().safeDrawingPadding().padding(loadingInset), contentAlignment: .bottomEnd) {
-        HourGlassCard(hazeState: hazeState, modifier: Modifier.empty.widthIn(max: 320).fillMaxWidth(), spacing: 6, contentPadding: 16,
-                      tint: colors.shade(0.55)) {
-            Box(Modifier.empty.width(40).height(4).background(message.accent.color, in: .rounded(2)))
-            BasicText(message.destination, style: typography.titleLarge.copy(color: colors.onGlass), maxLines: 1)
-            BasicText(phrase, style: typography.bodyMedium.copy(color: colors.onGlass.copy(alpha: 0.75)), maxLines: 2)
-        }
+        LoadingBoard(destination: message.destination, phrases: message.phrases, accent: message.accent.color, size: size, frame: .glass,
+                     hazeState: hazeState)
     }
 }
 

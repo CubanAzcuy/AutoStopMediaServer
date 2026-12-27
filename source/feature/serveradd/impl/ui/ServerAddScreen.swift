@@ -6,6 +6,12 @@ import SwiftMultiplatformRuntime
 
 /// The widest the panel gets in a tablet's or desktop's window.
 private let panelWidth: CGFloat = 560
+/// Choose type, find the server, sign in.
+private let serverAddSteps = 3
+/// The widest the man on the sofa gets where the panel is under him.
+private let centredSofaWidth: CGFloat = 300
+/// What Jellyfin's two ways in, or Back, takes of the panel's height with the space beside it.
+private let panelExtraHeight: CGFloat = 68
 private let toggleLabels: [(method: SignInMethod, label: String)] = [(.password, "Password"), (.quickConnect, "Quick Connect")]
 
 /// The background and title stay; only the panel for `ServerAddState.panel` changes (each lives in `panels/`). One drawing that adapts: two
@@ -17,12 +23,12 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>) {
     let device = LocalDeviceKind.current
     // At the first step the system's back is left alone: it pops the screen, or leaves the app where this is the first one.
     let canStepBack = state.panel != .chooseType
-    // While it looks for servers the step before stays up, and the loading board only comes if the search takes a moment: a search that
-    // ends at once would otherwise flash two changes in a row.
+    // While it looks for servers the step before stays up, and the searching step with its loading board only comes if the search takes a
+    // moment: a search that ends at once would otherwise flash two changes in a row.
     let searching = isSearching(state.panel)
     let lastShown = remember { mutableStateOf(state.panel) }
     let slowSearch = remember { mutableStateOf(false) }
-    let panel = searching ? lastShown.value : state.panel
+    let panel = searching && !slowSearch.value ? lastShown.value : state.panel
     SideEffect {
         events(.shownOn(serverAddDevice(device)))
         if !searching && lastShown.value != state.panel { lastShown.value = state.panel }
@@ -36,7 +42,9 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>) {
     #if os(Android) || os(Linux) || os(iOS) || os(tvOS)
     BackHandler(enabled: canStepBack) { events(.backPressed) }
     #endif
-    BackdropBackground(palette: state.background == .plex ? .plex : .purple) { hazeState in
+    PrepareScene(.plex)
+    // The server type's drawn background: it does not follow the titles looked at before.
+    GeometricBackground(palette: state.background == .plex ? .plex : .purple) { hazeState in
         Box(Modifier.empty.fillMaxSize().onKeyEvent { event in
             guard canStepBack && event.type == .KeyDown && event.key == Key.Escape else { return false }
             events(.backPressed)
@@ -49,45 +57,50 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>) {
             } else {
                 CentredPanel(panel: panel, hazeState: hazeState, events: events)
             }
-            if slowSearch.value, case .searching(_, let message) = state.panel { ScreenLoading(message, hazeState: hazeState) }
         }
     }
 }
 
-/// TV: the title on the left, the panel on the right.
+/// TV: the title and the man on the sofa on the left; on the right the panel, with the step dots under it.
 @Composable
 private func TwoHalves(panel: ServerAddPanel, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
     let color = onBackgroundColor()
     let side = screenSidePadding()
     Row(Modifier.empty.fillMaxSize().padding(horizontal: side, vertical: 27), horizontalArrangement: .spacedBy(48),
         verticalAlignment: .center) {
-        Box(Modifier.empty.weight(1), contentAlignment: .center) {
+        Column(Modifier.empty.weight(1), horizontalAlignment: .center) {
             PanelTitle(panel) { title in
-                BasicText(title, style: LocalAppTypography.current.displaySmall.copy(color: color, textAlign: .center))
+                BasicText(title, modifier: Modifier.empty.padding(bottom: 48),
+                          style: LocalAppTypography.current.displaySmall.copy(color: color, textAlign: .center))
             }
+            ManOnSofa(modifier: Modifier.empty.fillMaxWidth())
         }
-        Box(Modifier.empty.weight(1).fillMaxHeight(), contentAlignment: .center) {
-            Column(Modifier.empty.fillMaxWidth().verticalScroll(rememberScrollState()).padding(8), horizontalAlignment: .center) {
-                PanelArea(panel: panel, hazeState: hazeState, events: events)
+        Column(Modifier.empty.weight(1).fillMaxHeight(), spacing: 24, horizontalAlignment: .center) {
+            BoxWithConstraints(Modifier.empty.weight(1).fillMaxWidth(), contentAlignment: .center) { constraints in
+                Column(Modifier.empty.fillMaxWidth().verticalScroll(rememberScrollState()).padding(8), horizontalAlignment: .center) {
+                    PanelArea(panel: panel, height: constraints.maxHeight - 16, hazeState: hazeState, events: events)
+                }
             }
+            StepDots(count: serverAddSteps, current: panelStep(panel))
         }
     }
 }
 
-/// A phone: the title, then the panel, scrolling, above the keyboard.
+/// A phone: the title, then the panel and its step dots, scrolling, above the keyboard.
 @Composable
 private func OneColumn(panel: ServerAddPanel, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
     let side = screenSidePadding()
     Column(Modifier.empty.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()), spacing: 24,
            horizontalAlignment: .center) {
         PanelTitle(panel, contentAlignment: .topStart) { title in ScreenHeader(title, modifier: Modifier.empty.fillMaxWidth()) }
-        Column(Modifier.empty.fillMaxWidth().padding(start: side, end: side, bottom: 24), horizontalAlignment: .center) {
-            PanelArea(panel: panel, hazeState: hazeState, events: events)
+        Column(Modifier.empty.fillMaxWidth().padding(start: side, end: side, bottom: 24), spacing: 24, horizontalAlignment: .center) {
+            PanelArea(panel: panel, height: nil, hazeState: hazeState, events: events)
+            StepDots(count: serverAddSteps, current: panelStep(panel))
         }
     }
 }
 
-/// A tablet or a desktop window: the title and the panel in the middle.
+/// A tablet or a desktop window: the title, the man on the sofa and the panel in the middle.
 @Composable
 private func CentredPanel(panel: ServerAddPanel, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
     let color = onBackgroundColor()
@@ -97,15 +110,20 @@ private func CentredPanel(panel: ServerAddPanel, hazeState: HazeState, events: E
             PanelTitle(panel) { title in
                 BasicText(title, style: LocalAppTypography.current.headlineMedium.copy(color: color, textAlign: .center))
             }
-            PanelArea(panel: panel, hazeState: hazeState, events: events)
+            ManOnSofa(modifier: Modifier.empty.widthIn(max: centredSofaWidth).fillMaxWidth())
+            PanelArea(panel: panel, height: nil, hazeState: hazeState, events: events)
+            StepDots(count: serverAddSteps, current: panelStep(panel))
         }
     }
 }
 
 /// Jellyfin's choice of how to sign in, the panel for this step (cross-fading between steps), and Back.
 @Composable
-private func PanelArea(panel: ServerAddPanel, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
+private func PanelArea(panel: ServerAddPanel, height: CGFloat?, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
     let television = LocalDeviceKind.current == .tv
+    // Where the height is given, every step's panel takes all of it: the searching board sits at the bottom, the others in the middle.
+    let extras = (signInMethod(panel) != nil ? panelExtraHeight : 0) + (showsBack(panel, television: television) ? panelExtraHeight : 0)
+    let panelHeight = max((height ?? 0) - extras, 0)
     Column(Modifier.empty.fillMaxWidth(), spacing: 20, horizontalAlignment: .center) {
         if let method = signInMethod(panel) {
             // Outside the cross-fade, so it keeps the focus while the panel under it changes. With a remote the code panel has nothing
@@ -119,7 +137,8 @@ private func PanelArea(panel: ServerAddPanel, hazeState: HazeState, events: Even
                         contentAlignment: .topCenter,
                         // Typing or a new server found updates the panel in place; only a new step animates.
                         contentKey: { panelName($0) }) { _, shown in
-            Box(Modifier.empty.fillMaxWidth(), contentAlignment: .center) {
+            Box(Modifier.empty.fillMaxWidth().heightIn(min: panelHeight),
+                contentAlignment: isSearching(shown) ? .bottomCenter : .center) {
                 PanelFor(panel: shown, hazeState: hazeState, events: events)
             }
         }
@@ -135,8 +154,8 @@ private func PanelFor(panel: ServerAddPanel, hazeState: HazeState, events: Event
     switch panel {
     case .chooseType:
         ChooseTypePanel(hazeState: hazeState, onPicked: { events(.typePicked($0)) }, onHovered: { events(.typeHovered($0)) })
-    case .searching:
-        Box(Modifier.empty) {}
+    case .searching(_, let message):
+        SearchingPanel(message: message, hazeState: hazeState)
     case .serversFound(let kind, let servers):
         ServersFoundPanel(kind: kind, servers: servers, hazeState: hazeState, onServerPicked: { events(.serverPicked($0)) },
                           onEnterAddress: { events(.enterAddressClicked) })
@@ -206,6 +225,15 @@ private func panelName(_ panel: ServerAddPanel) -> String {
     case .connectedPartly: "connectedPartly"
     case .signInCode: "signInCode"
     case .signInPassword: "signInPassword"
+    }
+}
+
+/// The step dot that is lit for a panel.
+private func panelStep(_ panel: ServerAddPanel) -> Int {
+    switch panel {
+    case .chooseType: 0
+    case .searching, .serversFound, .accountServers, .enterAddress, .connecting, .connectedPartly: 1
+    case .signInCode, .signInPassword: 2
     }
 }
 

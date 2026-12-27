@@ -1,8 +1,8 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The colours of the background a screen has when no picture is in focus. The Kotlin app draws a geometric scene in these; here it is
-/// still a smooth colour field.
+/// Which of the drawn backgrounds a screen has when no picture is in focus (see `ServerPalette.swift`). `colors`: the smooth field shown
+/// if the scene cannot be drawn.
 public enum GeometricPalette: Equatable, Hashable, Sendable {
     case purple, plex
 
@@ -72,5 +72,5 @@ public func BackdropBackground(palette: GeometricPalette = .purple, modifier: Mo
         let focused = backdrop.focused.value
         LaunchedEffect(focused?.id ?? "", focused?.imageUrl ?? "") { _ in await backdrop.watch(focused) }
     }
-    ColorFieldBackground(backdrop?.colors.value ?? palette.colors, modifier: modifier, content: content)
+    FocusableSceneBackground(palette: palette, colors: backdrop?.colors.value, modifier: modifier, content: content)
 }
