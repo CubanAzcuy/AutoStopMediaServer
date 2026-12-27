@@ -10,7 +10,7 @@ public enum Destination: CaseIterable, Sendable {
 public enum LoadingAccent: Equatable, Sendable { case jellyfin, plex }
 
 /// What a screen says while it loads, made by the presenter: where it is heading, the lines it flips through and its accent.
-public struct LoadingMessage: Equatable, Sendable {
+public struct LoadingMessage: Hashable, Sendable {
     public let destination: String
     public let phrases: [String]
     public let accent: LoadingAccent

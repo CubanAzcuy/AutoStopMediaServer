@@ -1,11 +1,73 @@
+import CoreNavigation
 import CoreUI
+import FeatureAccountsApi
+import FeatureAccountsImpl
+import FeatureHomeApi
+import FeatureHomeImpl
+import FeatureServerAddApi
+import FeatureStartApi
+import FeatureStartImpl
 import SwiftMultiplatform
+import SwiftMultiplatformNavigation
+import SwiftMultiplatformNavigationUI
 import SwiftMultiplatformRuntime
 
-/// The whole app, the same on every platform: it puts the features together. For now it shows the gallery of the reusable parts.
+/// Set to look at every reusable part on one page instead of the app. A debugging aid, off in the app as it is shipped.
+private let showsGallery = false
+
+/// The whole app, the same on every platform: it puts the features together in the app's own look, over one background.
 @Composable
-public func App() {
+public func App(_ component: AppComponent) {
     HourGlassTheme {
-        Gallery()
+        if showsGallery {
+            Gallery()
+        } else {
+            AppScreens(component: component)
+        }
     }
+}
+
+/// The back stack over the background. Each screen on it has its own saved and retained state, which go when the screen does.
+@Composable
+private func AppScreens(component: AppComponent) {
+    let keys = remember {
+        let keys = NavKeyRegistry()             // to read a saved back stack
+        keys.register(Start.self)
+        keys.register(Accounts.self)
+        keys.register(ServerAdd.self)
+        keys.register(Home.self)
+        return keys
+    }
+    let backStack = rememberNavBackStack(keys: [AnyNavKey(Start())], registry: keys)
+    let retained = rememberViewModelStoreNavEntryDecorator(viewModelStoreOwner: component.retained)
+    let backdrop = remember { Backdrop() }
+
+    CompositionLocalProvider(LocalBackdrop.provides(backdrop)) {
+        BackdropBackground { hazeState in
+            CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
+                NavDisplay(backStack: backStack, modifier: Modifier.empty.fillMaxSize(),
+                           entryDecorators: [rememberSaveableStateHolderNavEntryDecorator(), retained],
+                           // Short, and only to explain: one screen fades into the next.
+                           transitionSpec: { _ in screenFade }, popTransitionSpec: { _ in screenFade },
+                           predictivePopTransitionSpec: { _, _ in screenFade },
+                           entryProvider: entryProvider {
+                    $0.entry(Start.self) { StartRoute(component.startPresenter, navigator: navigator(backStack, for: $0)) }
+                    $0.entry(Accounts.self) { AccountsRoute(component.accountsPresenter, navigator: navigator(backStack, for: $0)) }
+                    // Until the add-server screen is there.
+                    $0.entry(ServerAdd.self) { ServerAddStandIn(key: $0, navigator: navigator(backStack, for: $0)) }
+                    $0.entry(Home.self) { HomeRoute(component.homePresenter, navigator: navigator(backStack, for: $0)) }
+                })
+            }
+        }
+    }
+}
+
+private var screenFade: ContentTransform {
+    ContentTransform(targetContentEnter: fadeIn(animationSpec: .tween(durationMillis: 220)),
+                     initialContentExit: fadeOut(animationSpec: .tween(durationMillis: 150)))
+}
+
+/// Each route gets a navigator of its own; its presenter decides where to go.
+private func navigator(_ backStack: NavBackStack, for screen: some NavKey) -> BackStackNavigator {
+    BackStackNavigator(backStack, screen: AnyNavKey(screen), hasTwoColumns: false) { _ in false }
 }

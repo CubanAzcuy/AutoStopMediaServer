@@ -11,6 +11,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
+/// Everything the app is made of, once for the process.
+@MainActor private let component = AppComponent()
+
 /// The app's window. Since iOS 27 and macOS 27 an app without a scene doesn't start.
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -19,7 +22,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let scene = scene as? UIWindowScene else { return }
         // The library's controller: status bar, home indicator and first responder follow what the app's screens ask.
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = ComposeUIViewController { App() }
+        window.rootViewController = ComposeUIViewController { App(component) }
         window.makeKeyAndVisible()
         self.window = window
     }
