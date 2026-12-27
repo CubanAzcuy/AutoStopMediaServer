@@ -16,21 +16,22 @@ import SwiftMultiplatformRuntime
 /// Set to look at every reusable part on one page instead of the app. A debugging aid, off in the app as it is shipped.
 private let showsGallery = false
 
-/// The whole app, the same on every platform: it puts the features together in the app's own look, over one background.
+/// The whole app, the same on every platform: it puts the features together in the app's own look, over one background. `startingAt` is the
+/// screen it opens on, which only Linux's screenshots choose.
 @Composable
-public func App(_ component: AppComponent) {
+public func App(_ component: AppComponent, startingAt first: AnyNavKey = AnyNavKey(Start())) {
     HourGlassTheme {
         if showsGallery {
             Gallery()
         } else {
-            AppScreens(component: component)
+            AppScreens(component: component, first: first)
         }
     }
 }
 
 /// The back stack over the background. Each screen on it has its own saved and retained state, which go when the screen does.
 @Composable
-private func AppScreens(component: AppComponent) {
+private func AppScreens(component: AppComponent, first: AnyNavKey) {
     let keys = remember {
         let keys = NavKeyRegistry()             // to read a saved back stack
         keys.register(Start.self)
@@ -39,7 +40,7 @@ private func AppScreens(component: AppComponent) {
         keys.register(Home.self)
         return keys
     }
-    let backStack = rememberNavBackStack(keys: [AnyNavKey(Start())], registry: keys)
+    let backStack = rememberNavBackStack(keys: [first], registry: keys)
     let retained = rememberViewModelStoreNavEntryDecorator(viewModelStoreOwner: component.retained)
     let backdrop = remember { Backdrop() }
 
