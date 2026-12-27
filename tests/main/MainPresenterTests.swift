@@ -3,6 +3,7 @@ import FeatureAccountsApi
 import FeatureHomeApi
 import FeatureLibraryApi
 import FeatureMainApi
+import FeatureSearchApi
 @testable import FeatureMainImpl
 import FeatureShellFakes
 import SdkApi
@@ -27,7 +28,7 @@ final class MainPresenterTests: XCTestCase {
         let screen = open(FakeSignInManager(ownerGraph()))
         try await screen.settle()
         let state = screen.current
-        XCTAssertEqual(state.tabs, [.home, .movies, .shows])
+        XCTAssertEqual(state.tabs, [.home, .movies, .shows, .search])
         XCTAssertEqual(state.selected, .home)
         XCTAssertFalse(state.homeOnly)
         XCTAssertEqual(state.account, MainAccount(id: "u1", name: "First", serverName: "Den", kind: .jellyfin,
@@ -62,6 +63,29 @@ final class MainPresenterTests: XCTestCase {
         XCTAssertEqual(screen.navigator.calls, [.goTo([AnyNavKey(Shows())])])
         screen.send(.tabShown(.shows))
         try await screen.state { $0.selected == .shows }
+    }
+
+    func testOpeningSearchShowsItAndClosingGoesBackToTheTabBefore() async throws {
+        let screen = open(FakeSignInManager(ownerGraph()))
+        try await screen.settle()
+        screen.send(.tabShown(.shows))
+        try await screen.state { $0.selected == .shows }
+        screen.send(.searchActiveChanged(true))
+        XCTAssertEqual(screen.navigator.calls, [.goTo([AnyNavKey(Search())])])
+        screen.send(.tabShown(.search))
+        try await screen.state { $0.selected == .search }
+        screen.send(.searchActiveChanged(false))
+        XCTAssertEqual(screen.navigator.calls.last, .goTo([AnyNavKey(Shows())]))
+    }
+
+    func testWhatIsTypedInTheTrayReachesTheSessionsQuery() async throws {
+        let graph = ownerGraph()
+        let screen = open(FakeSignInManager(graph))
+        try await screen.settle()
+        screen.send(.searchChanged("du", submitted: false))
+        screen.send(.searchChanged("dune", submitted: true))
+        XCTAssertEqual(graph.searchQuery.text.value, "dune")
+        XCTAssertEqual(graph.searchQuery.submitted.value, SearchSubmission(text: "dune", spoken: false, number: 1))
     }
 
     func testTheAccountMenuOpensAndCloses() async throws {
@@ -151,7 +175,7 @@ final class MainPresenterTests: XCTestCase {
         let screen = open(FakeSignInManager(childGraph(look: .full)))
         try await screen.settle()
         XCTAssertFalse(screen.current.homeOnly)
-        XCTAssertEqual(screen.current.tabs.count, 3)
+        XCTAssertEqual(screen.current.tabs.count, 4)
         XCTAssertNil(screen.current.account?.pictureUrl)
     }
 

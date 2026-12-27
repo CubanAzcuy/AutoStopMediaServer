@@ -29,7 +29,7 @@ private let searchTextSize: CGFloat = 14
 public func HourGlassSearchField(hazeState: HazeState, query: String, onQueryChange: @escaping (String) -> Void, modifier: Modifier = .empty,
                                  onVoiceClick: @escaping () -> Void = {}, onSubmit: @escaping (String) -> Void = { _ in },
                                  startExpanded: Bool = false, onClose: @escaping () -> Void = {}, listening: Bool = false,
-                                 expandedWidth: CGFloat? = searchDefaultWidth, height: CGFloat? = searchDefaultHeight) {
+                                 expandedWidth: CGFloat? = searchDefaultWidth, height: CGFloat? = searchDefaultHeight, showsMic: Bool = true) {
     let expanded = remember { mutableStateOf(startExpanded) }
     // Collapse only after the control has had focus and then lost it, not on the swap-in.
     let hadFocus = remember { mutableStateOf(false) }
@@ -149,7 +149,8 @@ public func HourGlassSearchField(hazeState: HazeState, query: String, onQueryCha
                                    + fadeIn(animationSpec: .tween(durationMillis: 200)),
                                exit: shrinkHorizontally(animationSpec: .tween(durationMillis: 200))
                                    + fadeOut(animationSpec: .tween(durationMillis: 120))) { _ in
-                SearchMic(listening: listening, pulse: pulse, requester: micRequester, onClick: onVoiceClick)
+                // Left out where there is no speech recogniser to press it for.
+                if showsMic { SearchMic(listening: listening, pulse: pulse, requester: micRequester, onClick: onVoiceClick) }
             }
             SearchIcon(modifier: Modifier.empty.padding(start: 4))
             AnimatedVisibility(isExpanded, enter: expandHorizontally(animationSpec: .tween(durationMillis: openMillis))
@@ -157,7 +158,7 @@ public func HourGlassSearchField(hazeState: HazeState, query: String, onQueryCha
                                exit: shrinkHorizontally(animationSpec: .tween(durationMillis: 200))
                                    + fadeOut(animationSpec: .tween(durationMillis: 120))) { _ in
                 SearchText(field: field, edited: edited, query: query, editing: editing, typed: typed, textRequester: textRequester,
-                           editRequester: editRequester, micRequester: micRequester, onQueryChange: onQueryChange, onSubmit: onSubmit)
+                           editRequester: editRequester, micRequester: showsMic ? micRequester : nil, onQueryChange: onQueryChange, onSubmit: onSubmit)
             }
         }
     }
@@ -190,7 +191,7 @@ private func SearchMic(listening: Bool, pulse: InfiniteTransitionAnimationState<
 /// The field "button": the focus stop the D-pad lands on. OK on it starts typing.
 @Composable
 private func SearchText(field: TextFieldValue, edited: MutableState<TextFieldValue>, query: String, editing: MutableState<Bool>,
-                        typed: Bool, textRequester: FocusRequester, editRequester: FocusRequester, micRequester: FocusRequester,
+                        typed: Bool, textRequester: FocusRequester, editRequester: FocusRequester, micRequester: FocusRequester?,
                         onQueryChange: @escaping (String) -> Void, onSubmit: @escaping (String) -> Void) {
     let source = remember { MutableInteractionSource() }
     let lit = isLit(source)
@@ -220,7 +221,7 @@ private func SearchText(field: TextFieldValue, edited: MutableState<TextFieldVal
                            .onFocusChanged { state in if state.isFocused != editing.value { editing.value = state.isFocused } }
                            // While typing with the keyboard hidden, Left at the start of the text goes to the mic.
                            .onPreviewKeyEvent { event in
-                               if event.type == .KeyDown && event.key == Key.DirectionLeft && field.selection.collapsed
+                               if let micRequester, event.type == .KeyDown && event.key == Key.DirectionLeft && field.selection.collapsed
                                     && field.selection.start == 0 {
                                    return micRequester.requestFocus()
                                }

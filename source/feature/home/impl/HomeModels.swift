@@ -44,6 +44,8 @@ public struct HomeShelf: Hashable, Sendable {
 
 /// Home's own events, on top of the `SharedEvents` every tab under Main has.
 public enum HomeEvent: SharedEvents {
+    /// The grid look's Search button: its own search, full screen.
+    case searchClicked
     case itemClicked(String)
     /// Loads again after a failure.
     case retryClicked

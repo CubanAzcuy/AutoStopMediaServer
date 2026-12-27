@@ -10,6 +10,8 @@ import FeatureLibraryApi
 import FeatureLibraryImpl
 import FeatureMainApi
 import FeatureMainImpl
+import FeatureSearchApi
+import FeatureSearchImpl
 import FeatureServerAddApi
 import FeatureServerAddImpl
 import FeatureStartApi
@@ -46,6 +48,7 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
         keys.register(Main.self)
         keys.register(TitleDetails.self)
         keys.register(TitlePlayer.self)
+        keys.register(GridSearch.self)
         return keys
     }
     let backStack = rememberNavBackStack(keys: [first], registry: keys)
@@ -75,6 +78,9 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
                         TitleDetailsRoute(component.detailsPresenter, component.overviewPresenter, signInManager: component.signInManager,
                                           itemId: key.itemId, navigator: navigator(backStack, for: key))
                     }
+                    $0.entry(GridSearch.self) { key in
+                        GridSearchRoute(component.gridSearchPresenter, navigator: navigator(backStack, for: key))
+                    }
                     // PLACEHOLDER until the player is merged: replace this entry with the player's route.
                     $0.entry(TitlePlayer.self) { key in
                         NoticeSheet(title: "Not built yet", message: "Playing is not in this version yet.",
@@ -92,6 +98,7 @@ private func shellEntries(component: AppComponent, shell: any Navigator) -> (Any
         $0.entry(Home.self) { _ in HomeRoute(component.homePresenter, navigator: shell) }
         $0.entry(Movies.self) { _ in LibraryRoute(component.libraryPresenter, type: .movies, navigator: shell) }
         $0.entry(Shows.self) { _ in LibraryRoute(component.libraryPresenter, type: .shows, navigator: shell) }
+        $0.entry(Search.self) { _ in SearchRoute(component.searchPresenter, navigator: shell) }
     }
 }
 

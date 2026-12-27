@@ -5,6 +5,7 @@ import FeatureAccountsApi
 import FeatureHomeApi
 @testable import FeatureHomeImpl
 import FeatureMainApi
+import FeatureSearchApi
 import FeatureShellFakes
 import SdkApi
 import SdkSession
@@ -211,5 +212,11 @@ final class HomePresenterTests: XCTestCase {
         screen.send(.timeUpOk)
         XCTAssertEqual(clock.ended, ["Time's up. Nothing is short enough to fit in the time left."])
         XCTAssertEqual(screen.navigator.calls, [.goTo([AnyNavKey(Accounts())])])
+    }
+
+    func testTheGridsSearchButtonOpensItsSearch() async throws {
+        let screen = open(childGraph(look: .grid))
+        screen.send(.searchClicked)
+        XCTAssertEqual(screen.navigator.calls, [.push(AnyNavKey(GridSearch()))])
     }
 }

@@ -1,0 +1,49 @@
+import CorePresenter
+import CoreUI
+import CoreUILogic
+import SwiftMultiplatform
+import SwiftMultiplatformRuntime
+
+/// The field and the room around it.
+private let fieldRoom: CGFloat = 80
+
+/// Presentational only: the grid look's search. The field at the top (open), then what matches as the same posters as Home, or a line saying why
+/// there are none. Focus stays in the field while results come in; Down reaches them. The phone style has a bar with a way back.
+@Composable
+public func GridSearchScreen(screen: Screen<GridSearchState, GridSearchEvent>) {
+    let hazeState = LocalHazeState.current
+    let state = screen.state
+    let phone = LocalLayoutStyle.current == .phone
+    let side = screenSidePadding()
+    let top = phone ? glassTopBarHeight() : 32 + WindowInsets.statusBars.asPaddingValues().top
+    let bottom = WindowInsets.navigationBars.asPaddingValues().bottom + 48
+    Box(Modifier.empty.fillMaxSize()) {
+        Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1).windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
+            Column(Modifier.empty.fillMaxSize().padding(top: top), spacing: 16) {
+                Box(Modifier.empty.fillMaxWidth().padding(horizontal: side), contentAlignment: .center) {
+                    HourGlassSearchField(hazeState: hazeState, query: state.query,
+                                         onQueryChange: { screen.eventSink(.queryChanged($0)) },
+                                         onSubmit: { screen.eventSink(.queryChanged($0)) }, startExpanded: true,
+                                         expandedWidth: phone ? nil : searchDefaultWidth, showsMic: false)
+                }
+                if let message = state.message {
+                    Box(Modifier.empty.fillMaxWidth().padding(start: side, top: 48, end: side), contentAlignment: .topCenter) {
+                        BasicText(message, style: LocalAppTypography.current.titleMedium.copy(color: onBackgroundColor()))
+                    }
+                } else if let results = state.results {
+                    PosterGrid(results, onClick: { screen.eventSink(.play($0.id)) },
+                               contentPadding: EdgeInsets(left: side, top: 8, right: side, bottom: bottom), focusFirst: false)
+                }
+            }
+        }
+        if phone {
+            GlassTopBar("Search", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
+                HourGlassButton("Back", hazeState: hazeState, onClick: { screen.eventSink(.backClicked) })
+            })
+        }
+    }
+    if let notice = state.notice {
+        NoticeSheet(title: "Can't play this now", message: notice, onOk: { screen.eventSink(.noticeClosed) })
+    }
+    TimeUpPopup(state.timeUp, onOk: { screen.eventSink(.timeUpOk) })
+}

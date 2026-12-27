@@ -1,3 +1,5 @@
+import CoreAiApi
+import CoreAiImpl
 import CorePresenter
 import CoreStorageApi
 import CoreStorageImpl
@@ -10,6 +12,7 @@ import FeatureDetailsImpl
 import FeatureHomeImpl
 import FeatureLibraryImpl
 import FeatureMainImpl
+import FeatureSearchImpl
 import FeatureServerAddImpl
 import FeatureStartImpl
 import SafeDI
@@ -45,6 +48,12 @@ public final class AppComponent: Instantiable {
     @Instantiated(fulfilledByType: "SystemLibraryClock") let libraryClock: any LibraryClock
     @Instantiated(fulfilledByType: "DefaultLibraryProviders") let libraryProviders: any LibraryProviders
 
+    // The AI that names titles from a description, for Search.
+    @Instantiated let geminiModel: GeminiModel
+    @Instantiated(fulfilledByType: "RankedLanguageModels") let languageModel: any LanguageModel
+    @Instantiated let searchPresenter: Instantiator<SearchPresenter>
+    @Instantiated let gridSearchPresenter: Instantiator<GridSearchPresenter>
+
     // Each screen gets a new one when it opens.
     @Instantiated let startPresenter: Instantiator<StartPresenter>
     @Instantiated let accountsPresenter: Instantiator<AccountsPresenter>
@@ -67,7 +76,8 @@ public final class AppComponent: Instantiable {
                 endingReportStore: any EndingReportStore, traktSync: any TraktSync, libraryClock: any LibraryClock,
                 libraryProviders: any LibraryProviders, mainPresenter: Instantiator<MainPresenter>, homePresenter: Instantiator<HomePresenter>,
                 libraryPresenter: Instantiator<LibraryPresenter>, detailsPresenter: Instantiator<MovieDetailsPresenter>,
-                overviewPresenter: Instantiator<TitleOverviewPresenter>) {
+                overviewPresenter: Instantiator<TitleOverviewPresenter>, geminiModel: GeminiModel, languageModel: any LanguageModel,
+                searchPresenter: Instantiator<SearchPresenter>, gridSearchPresenter: Instantiator<GridSearchPresenter>) {
         self.appIdentity = appIdentity
         self.http = http
         self.databaseFile = databaseFile
@@ -99,6 +109,10 @@ public final class AppComponent: Instantiable {
         self.libraryPresenter = libraryPresenter
         self.detailsPresenter = detailsPresenter
         self.overviewPresenter = overviewPresenter
+        self.geminiModel = geminiModel
+        self.languageModel = languageModel
+        self.searchPresenter = searchPresenter
+        self.gridSearchPresenter = gridSearchPresenter
         installSignedPictures(serverAuth)
     }
 }

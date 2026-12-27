@@ -66,12 +66,14 @@ public enum SearchPosition: Sendable { case start, end }
 ///
 /// `tabs` are the content tabs only. The Search tab is added here. `onSearchActiveChange` says when the search field opens (Search picked)
 /// or closes (focus left it while empty), so the screen can follow. `onQueryChange` fires as the text changes; `onSearch` when it's
-/// submitted. `onMic` and `listening` are the field's mic button, for whoever has voice input.
+/// submitted. `onMic` and `listening` are the field's mic button, for whoever has voice input; `showsMic` false leaves it out.
+/// `requestInitialFocus`: the tabs take the focus the first time. `solidBlur`: for a tray that content scrolls under.
 @Composable
 public func TabTray(_ tabs: [Toggle], onTabSelected: @escaping (Toggle) -> Void, hazeState: HazeState, modifier: Modifier = .empty,
                     state: TabTrayState? = nil, searchPosition: SearchPosition = .start,
                     onSearchActiveChange: @escaping (Bool) -> Void = { _ in }, onQueryChange: @escaping (String) -> Void = { _ in },
-                    onSearch: @escaping (String) -> Void = { _ in }, onMic: @escaping () -> Void = {}, listening: Bool = false) {
+                    onSearch: @escaping (String) -> Void = { _ in }, onMic: @escaping () -> Void = {}, listening: Bool = false,
+                    showsMic: Bool = true, requestInitialFocus: Bool = true, solidBlur: Bool = false) {
     let remembered = rememberTabTrayState()
     let tray = state ?? remembered
     let atEnd = searchPosition == .end
@@ -114,7 +116,7 @@ public func TabTray(_ tabs: [Toggle], onTabSelected: @escaping (Toggle) -> Void,
         if showTabs.value {
             // As the tabs appear: the first time, or back from search with focus still in the tray (Back closed it). Not when focus left the
             // field, e.g. to the settings button.
-            let tabsTakeFocus = remember { !tabsShownBefore.value || tray.hasFocus }
+            let tabsTakeFocus = remember { (requestInitialFocus && !tabsShownBefore.value) || tray.hasFocus }
             LaunchedEffect(true) { _ in tabsShownBefore.value = true }
             // The tabs show only on the far side of the wipe edge (it moves away from Search's end).
             Box(Modifier.empty.drawWithContent { draw in
@@ -132,7 +134,7 @@ public func TabTray(_ tabs: [Toggle], onTabSelected: @escaping (Toggle) -> Void,
                     } else {
                         onTabSelected(toggle)
                     }
-                }, requestInitialFocus: tabsTakeFocus)
+                }, requestInitialFocus: tabsTakeFocus, solidBlur: solidBlur)
             }
         }
         if showSearch.value {
@@ -158,7 +160,7 @@ public func TabTray(_ tabs: [Toggle], onTabSelected: @escaping (Toggle) -> Void,
                                      onVoiceClick: onMic, onSubmit: onSearch, startExpanded: true, onClose: {
                                          tray.closeSearch()
                                          onSearchActiveChange(false)
-                                     }, listening: listening, expandedWidth: nil, height: nil)
+                                     }, listening: listening, expandedWidth: nil, height: nil, showsMic: showsMic)
             }
         }
     }

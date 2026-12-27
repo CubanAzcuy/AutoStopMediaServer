@@ -31,6 +31,8 @@ public struct MainPresenter: Presenter, Instantiable {
         let graph = remember { mutableStateOf(signInManager.signedIn) }
         // The tab showing mirrors the shell's stack (via tabShown), so it's right however it changed. It starts on the key's.
         let selected = rememberRetained { mutableStateOf(key.tab) }
+        // The last tab that isn't Search: where closing the search field goes back to.
+        let lastTab = rememberRetained { mutableStateOf(key.tab == .search ? MainTab.home : key.tab) }
         // The sign-in the bar was last shown for: another one starts again on Home.
         let shownSession = rememberRetained { mutableStateOf(ObjectIdentifier?.none) }
         let menuOpen = rememberRetained { mutableStateOf(false) }
@@ -60,6 +62,7 @@ public struct MainPresenter: Presenter, Instantiable {
                 // Another sign-in starts on Home, and an account with only Home can't be anywhere else.
                 if another || (now.active.isSimpleApp && selected.value != .home) {
                     selected.value = .home
+                    lastTab.value = .home
                     navigator.goTo(MainTab.home.key)
                 }
             }
@@ -76,7 +79,18 @@ public struct MainPresenter: Presenter, Instantiable {
 
         let eventSink = rememberEventSink { (event: MainEvent) in
             switch event {
-            case .tabShown(let tab): selected.value = tab
+            case .tabShown(let tab):
+                selected.value = tab
+                if tab != .search { lastTab.value = tab }
+            // Opening search shows the Search screen; closing it goes back to the tab before.
+            case .searchActiveChanged(let active):
+                if homeOnly { return }
+                if active {
+                    if selected.value != .search { navigator.goTo(MainTab.search.key) }
+                } else if selected.value == .search {
+                    navigator.goTo(lastTab.value.key)
+                }
+            case .searchChanged(let text, let submitted): graph.value?.searchQuery.update(text, submitted: submitted)
             case .tabSelected(let tab):
                 menuOpen.value = false
                 // Only navigates, and not to the tab showing already; the stack changing comes back as tabShown.

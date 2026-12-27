@@ -1,0 +1,11 @@
+import CoreNavigation
+import CorePresenter
+import SafeDI
+import SwiftMultiplatformRuntime
+
+/// The Search tab.
+@Composable
+public func SearchRoute(_ presenters: Instantiator<SearchPresenter>, navigator: any Navigator) {
+    let screen = rememberPresenter { presenters.instantiate() }.present(navigator: navigator)
+    SearchScreen(screen: screen)
+}

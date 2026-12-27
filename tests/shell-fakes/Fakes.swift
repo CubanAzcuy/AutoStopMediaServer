@@ -87,6 +87,14 @@ public final class FakeLibraryRepository: LibraryRepository, @unchecked Sendable
     public var randomShows: ApiResult<[MediaItem]> = .content([])
     public var episodesAnswer: ApiResult<[MediaItem]> = .content([])
     public var played: Set<String> = []
+    /// What each search finds; the words asked for are in `searches`.
+    public var searchAnswer: @Sendable (String) async -> ApiResult<[MediaItem]> = { _ in .error(.notSupported(what: "browse")) }
+    /// A show's episodes by its id; else `episodesAnswer` (unused unless set).
+    public var episodesOf: [String: [MediaItem]] = [:]
+    private var searched: [String] = []
+    private var seriesAsked: [String] = []
+    public var searches: [String] { lock.withLock { searched } }
+    public var episodeAsks: [String] { lock.withLock { seriesAsked } }
     private let lock = NSLock()
     private var calls: [String] = []
 
@@ -109,11 +117,17 @@ public final class FakeLibraryRepository: LibraryRepository, @unchecked Sendable
     public func favorites() async -> ApiResult<[MediaItem]> { favoriteAnswer }
     public func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> { type == .movies ? randomMovies : randomShows }
     public func randomEpisodes(count: Int) async -> ApiResult<[MediaItem]> { episodesAnswer }
-    public func search(query: String) async -> ApiResult<[MediaItem]> { .error(unused) }
+    public func search(query: String) async -> ApiResult<[MediaItem]> {
+        lock.withLock { searched.append(query) }
+        return await searchAnswer(query)
+    }
     public func details(itemId: String) async -> ApiResult<MediaItem> { .error(unused) }
     public func similar(itemId: String, limit: Int) async -> ApiResult<[MediaItem]> { .error(unused) }
     public func extras(itemId: String) async -> ApiResult<[Extra]> { .error(unused) }
-    public func episodes(seriesId: String) async -> ApiResult<[MediaItem]> { .error(unused) }
+    public func episodes(seriesId: String) async -> ApiResult<[MediaItem]> {
+        lock.withLock { seriesAsked.append(seriesId) }
+        return episodesOf[seriesId].map { .content($0) } ?? .error(unused)
+    }
     public func nextEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .error(unused) }
     public func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .error(unused) }
     public func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]> { .error(unused) }
@@ -129,7 +143,7 @@ public final class FakeLibraryRepository: LibraryRepository, @unchecked Sendable
 /// A watch clock the test sets: `left` nil is an account without a time limit.
 public final class FakeWatchClock: WatchClock, @unchecked Sendable {
     public let state: StateHolder<WatchSession>
-    private let left: Duration?
+    public var left: Duration?
     public private(set) var ended: [String] = []
     public private(set) var foundNothing = 0
 

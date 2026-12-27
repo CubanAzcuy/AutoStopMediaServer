@@ -3,6 +3,7 @@ import CorePresenter
 import CoreUILogic
 import DataLibraryApi
 import FeatureMainApi
+import FeatureSearchApi
 import SafeDI
 import SdkApi
 import SdkSession
@@ -75,6 +76,7 @@ public struct HomePresenter: Presenter, Instantiable {
                     attempt.value += 1
                 }
             case .noticeClosed: notice.value = nil
+            case .searchClicked: navigator.push(GridSearch())
             case .timeUpOk: watchTime.confirmTimeUp()
             }
         }
