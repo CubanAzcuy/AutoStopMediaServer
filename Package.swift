@@ -79,6 +79,8 @@ let package = Package(
                                              "FeatureServerAddApi", "FeatureServerAddImpl", "FeatureHomeApi", "FeatureHomeImpl",
                                              ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI]),
         tests("SdkApiTests", "sdkapi", ["SdkApi"]),
+        tests("CoreStorageApiTests", "storageapi", ["CoreStorageApi", "SdkApi"]),
+        tests("DataAccountApiTests", "accountapi", ["DataAccountApi", "CoreStorageApi", "SdkApi"]),
         tests("SdkPlexTests", "plex", ["SdkPlex", "SdkApi", http]),
         tests("SdkJellyfinTests", "jellyfin", ["SdkJellyfin", "SdkApi", http]),
         tests("SdkSessionTests", "session", ["SdkSession", "SdkApi", "CoreStorageApi", http]),
