@@ -6,6 +6,6 @@ import SwiftMultiplatformRuntime
 @Composable
 public func App() {
     HourGlassTheme {
-        Gallery()
+        if showsServerAddPreview { ServerAddPreview() } else { Gallery() }
     }
 }

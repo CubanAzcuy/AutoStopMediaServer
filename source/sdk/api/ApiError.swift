@@ -1,3 +1,4 @@
+import _StringProcessing
 /// Why a server API call failed. Same cases for every server (Jellyfin, Plex), so screens handle errors once. `message` is a plain English
 /// description, fine for logs or a fallback. `cause` is what the underlying error said, for logs.
 public enum ApiError: Error, Hashable, Sendable {
