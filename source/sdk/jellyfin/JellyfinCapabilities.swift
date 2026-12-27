@@ -1,0 +1,48 @@
+/// What this box can play, told to the client from outside: each platform reads it from its own decoders, screen and sound output (in Kotlin,
+/// `JellyfinDeviceProfile.kt` read Android's). It is asked for on every playback, because where the sound goes changes what can pass through.
+public struct JellyfinCapabilities: Equatable, Sendable {
+    /// Per video codec, the most capable decoder. HEVC, AV1 and VP9 only with a hardware one: in software they stutter on a TV box.
+    public var videoDecoders: [JellyfinVideoDecoder]
+    /// The audio codecs decoded here (Jellyfin's names: "aac", "eac3", "dts"…).
+    public var audioCodecs: [String]
+    /// The surround formats the HDMI output takes as they are. None while the sound goes elsewhere (headphones): a DTS track would play silent.
+    public var passthroughCodecs: [String]
+    /// The HDR kinds the screen shows now: none on an SDR one.
+    public var hdrTypes: Set<JellyfinHdrType>
+    public var dolbyVisionDecoder: Bool
+
+    public init(videoDecoders: [JellyfinVideoDecoder], audioCodecs: [String], passthroughCodecs: [String] = [],
+                hdrTypes: Set<JellyfinHdrType> = [], dolbyVisionDecoder: Bool = false) {
+        self.videoDecoders = videoDecoders
+        self.audioCodecs = audioCodecs
+        self.passthroughCodecs = passthroughCodecs
+        self.hdrTypes = hdrTypes
+        self.dolbyVisionDecoder = dolbyVisionDecoder
+    }
+
+    /// For a platform that hasn't said: H.264 up to 4K and the common sound formats, on an SDR screen.
+    public static let basic = JellyfinCapabilities(
+        videoDecoders: [JellyfinVideoDecoder(codec: "h264", maxWidth: 4096, maxHeight: 2304,
+                                             profiles: ["baseline", "main", "high"], maxLevel: 52)],
+        audioCodecs: ["aac", "mp3", "ac3", "eac3", "flac", "opus"])
+}
+
+/// One video decoder's limits. `codec`, `profiles` and `maxLevel` as Jellyfin names them: "hevc", "main 10", and H.264 "4.1" as 41, HEVC level
+/// × 30 (5.1 is 153). No bitrate limit (decoders report it unreliably).
+public struct JellyfinVideoDecoder: Equatable, Sendable {
+    public var codec: String
+    public var maxWidth: Int?
+    public var maxHeight: Int?
+    public var profiles: [String]
+    public var maxLevel: Int?
+
+    public init(codec: String, maxWidth: Int? = nil, maxHeight: Int? = nil, profiles: [String] = [], maxLevel: Int? = nil) {
+        self.codec = codec
+        self.maxWidth = maxWidth
+        self.maxHeight = maxHeight
+        self.profiles = profiles
+        self.maxLevel = maxLevel
+    }
+}
+
+public enum JellyfinHdrType: Hashable, Sendable { case hdr10, hlg, hdr10Plus, dolbyVision }
