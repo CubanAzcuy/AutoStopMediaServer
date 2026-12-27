@@ -3,30 +3,18 @@ import FeatureMainApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Who is signed in, where, and what can be done about it. At the side in the TV style, from the bottom in the phone style. Back and a tap
-/// outside close it.
+/// Who is signed in, where, and what can be done about it. At the side in the TV style, from the bottom in the phone style (on an iPhone, an
+/// iPad and a Mac, the system's sheet with its rows). Back and a tap outside close it.
 @Composable
 func AccountSheet(_ account: MainAccount, rows: [AccountMenuRow], onPick: @escaping (AccountMenuRow) -> Void,
                   onDismiss: @escaping () -> Void) {
-    let television = LocalDeviceKind.current == .tv
-    let choices = rows.map { row in
-        PlatformChoice(row.label, destructive: row == .signOut, action: { onPick(row) })
-    }
-    // The system's dialog has one message for all the rows: where the account is, and what a row says about itself.
-    let message = ([account.serverName] + rows.compactMap { detailOf($0, television: television) }).joined(separator: "\n")
-    PlatformChoiceDialog(title: account.name, message: message, choices: choices, onDismiss: onDismiss) {
-        OwnAccountSheet(account, rows: rows, onPick: onPick, onDismiss: onDismiss)
-    }
-}
-
-@Composable
-private func OwnAccountSheet(_ account: MainAccount, rows: [AccountMenuRow], onPick: @escaping (AccountMenuRow) -> Void,
-                             onDismiss: @escaping () -> Void) {
     HourGlassSheet(onDismiss: onDismiss, size: .medium, spacing: 12) {
         let ink = LocalGlassColors.current.onGlass
         let typography = LocalAppTypography.current
-        let firstRow = remember { FocusRequester() }
         let television = LocalDeviceKind.current == .tv
+        let choices = rows.map { row in
+            PlatformChoice(row.label, destructive: row == .signOut, detail: detailOf(row, television: television), action: { onPick(row) })
+        }
         Row(Modifier.empty.fillMaxWidth(), spacing: 14, verticalAlignment: .center) {
             Avatar(userId: account.id, name: account.name, imageUrl: account.pictureUrl, size: 48)
             Column(spacing: 2) {
@@ -35,15 +23,24 @@ private func OwnAccountSheet(_ account: MainAccount, rows: [AccountMenuRow], onP
             }
         }
         Spacer(Modifier.empty.height(4))
-        for (index, row) in rows.enumerated() {
-            key(row.label) {
-                SheetRow(row.label, detail: detailOf(row, television: television),
-                         modifier: index == 0 ? Modifier.empty.focusRequester(firstRow) : .empty, onClick: { onPick(row) })
+        PlatformSheetRows(choices) { OwnAccountRows(choices) }
+    }
+}
+
+/// The app's own rows, the first focused for a remote.
+@Composable
+private func OwnAccountRows(_ choices: [PlatformChoice]) {
+    let firstRow = remember { FocusRequester() }
+    Column(Modifier.empty.fillMaxWidth(), spacing: 12) {
+        for (index, choice) in choices.enumerated() {
+            key(choice.label) {
+                SheetRow(choice.label, detail: choice.detail, modifier: index == 0 ? Modifier.empty.focusRequester(firstRow) : .empty,
+                         onClick: choice.action)
             }
         }
-        // Refused in touch mode, so nothing is lit under a finger.
-        LaunchedEffect(true) { _ in _ = await firstRow.requestWhenReady() }
     }
+    // Refused in touch mode, so nothing is lit under a finger.
+    LaunchedEffect(true) { _ in _ = await firstRow.requestWhenReady() }
 }
 
 /// A row's second line; nil: it has none.

@@ -16,6 +16,7 @@ private let sheetHeightShare: CGFloat = 0.85
 @Composable
 public func HourGlassSheet(onDismiss: @escaping () -> Void, side: PanelSide = .end, size: PanelSize = .large, spacing: CGFloat = 0,
                            content: @escaping () -> Void) {
+    ReturnsFocusOnClose()
     PlatformSheet(onDismiss: onDismiss, spacing: spacing, content: content) {
         OwnSheet(onDismiss: onDismiss, side: side, size: size, spacing: spacing, content: content)
     }

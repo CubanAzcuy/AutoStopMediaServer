@@ -58,6 +58,9 @@ public struct NowPlaying: Hashable, Sendable {
     /// track's place among the file's audio tracks, the subtitles' among its subtitle tracks (nil: not in the file, e.g. a separate file).
     public var audioPosition: Int?
     public var subtitlePosition: Int?
+    /// What the server says of each of the file's audio tracks and of its subtitle tracks, in those places.
+    public var fileAudio: [FileTrack] = []
+    public var fileSubtitles: [FileTrack] = []
     /// Subtitles off: the player shows none.
     public var subtitlesOff: Bool
     /// The picked subtitles kept in their own file, added to a directly played stream; nil otherwise.

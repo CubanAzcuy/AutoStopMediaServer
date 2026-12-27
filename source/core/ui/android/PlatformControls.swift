@@ -14,8 +14,7 @@ func PlatformAlert(title: String, message: String, cancel: PlatformChoice, confi
 }
 
 @Composable
-public func PlatformChoiceDialog(title: String, message: String, choices: [PlatformChoice], onDismiss: @escaping () -> Void,
-                                 own: () -> Void) {
+public func PlatformSheetRows(_ choices: [PlatformChoice], own: () -> Void) {
     own()
 }
 

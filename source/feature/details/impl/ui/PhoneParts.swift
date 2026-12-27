@@ -17,7 +17,9 @@ func PhoneTitle(_ info: MovieItemInfo) {
     let top = WindowInsets.statusBars.asPaddingValues().top
     let side = screenSidePadding()
     Box(Modifier.empty.fillMaxWidth().height(width * backdropShare + top), contentAlignment: .bottomStart) {
-        RemoteImage(info.backdropUrl, contentDescription: nil, modifier: Modifier.empty.fillMaxSize().fadeBottom(), fill: nil)
+        // A point short of the fade's foot, where nothing is left of it anyway: the box's last row of pixels escapes the fade and showed as a
+        // dark line.
+        RemoteImage(info.backdropUrl, contentDescription: nil, modifier: Modifier.empty.fillMaxSize().fadeBottom().padding(bottom: 1), fill: nil)
         Box(Modifier.empty.padding(horizontal: side)) { TitleArt(info.title, info.logoUrl) }
     }
 }

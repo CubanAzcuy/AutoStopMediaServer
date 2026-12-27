@@ -18,7 +18,9 @@ public func HourGlassButton(_ label: String, hazeState: HazeState, onClick: @esc
     let shadow = Color(0xFF0A1030).copy(alpha: 0.35)
     let litTint = (colors.isDark ? Color(0xFFB8C0E8) : Color(0xFF3A4670)).copy(alpha: 0.2)
     let restingTint = colors.isDark ? Color(0xFFE6E6E6).copy(alpha: 0.22) : Color(0xFF202020).copy(alpha: 0.36)
+    let opener = sheetOpenerModifier()
     Box(modifier
+        .then(opener)
         .graphicsLayer {
             $0.scaleX = CGFloat(lift.value)
             $0.scaleY = CGFloat(lift.value)

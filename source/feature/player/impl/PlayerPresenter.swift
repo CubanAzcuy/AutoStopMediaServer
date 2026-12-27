@@ -574,8 +574,8 @@ public struct PlayerPresenter: Presenter, Instantiable {
         // The tracks to play in the file are the ones these streams were asked for.
         let inFile = streams.picks
         let version = versionOf(item, inFile)
-        // Inside the file, the tracks are in the server's order: the picked one's place among them is its place in the player's list
-        // (subtitles in separate files aren't in the file).
+        // The picked tracks' places among the file's own (subtitles in separate files aren't in the file). The player's list may leave some
+        // out, so it is matched by what each track is (see `matchTracks`).
         let audioPosition = version?.audio.firstIndex { $0.id == inFile.audioId }
         let embedded = (version?.subtitles ?? []).filter { !$0.isExternal }
         return NowPlaying(
@@ -590,6 +590,8 @@ public struct PlayerPresenter: Presenter, Instantiable {
             settings: choices,
             audioPosition: audioPosition,
             subtitlePosition: embedded.firstIndex { $0.id == inFile.subtitleId },
+            fileAudio: (version?.audio ?? []).map { FileTrack($0) },
+            fileSubtitles: embedded.map { FileTrack($0) },
             subtitlesOff: inFile.subtitleId == nil,
             sidecarSubtitle: sidecarOf(item, streams),
             player: PlayerHandle(player))

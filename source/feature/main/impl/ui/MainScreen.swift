@@ -19,9 +19,12 @@ private let avatarTop = TopAppBarDefaults.topPadding + (TopAppBarDefaults.height
 public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping () -> Void) {
     // What the showing tab's list has scrolled under the phone's top bar.
     let topBarScroll = remember { TopBarScroll() }
-    BackdropBackground(palette: screen.state.serverKind == .plex ? .plex : .purple, modifier: underPlatformTopBar()) { hazeState in
+    let palette: GeometricPalette = screen.state.serverKind == .plex ? .plex : .purple
+    BackdropBackground(palette: palette, modifier: underPlatformTopBar()) { hazeState in
         CompositionLocalProvider(LocalHazeState.provides(hazeState), LocalTopBarScroll.provides(topBarScroll)) {
-            Shell(screen: screen, hazeState: hazeState, content: content)
+            PlatformAccent(palette: palette) {
+                Shell(screen: screen, hazeState: hazeState, content: content)
+            }
         }
     }
 }
@@ -37,6 +40,9 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
     let listKeys = remember { ListKeys() }
     // Where Down from the top bar goes. The content reaches up under the bar, so the focus search alone never finds it.
     let contentFocus = remember { FocusRequester() }
+    // A keyboard's keys since the last touch: its Back goes the way a remote's does.
+    // Saved: the shell is made again after a title's page.
+    let keysUsed = rememberSaveable { mutableStateOf(false) }
     SearchFieldFollowsTab(state.selected, tray: tray)
     let tabs = state.tabs.enumerated().map { index, tab in
         TabItem(key: index, label: tab.label, icon: iconOf(tab), selected: tab == state.selected)
@@ -47,22 +53,35 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
         if item.key < state.tabs.count { screen.eventSink(.tabSelected(state.tabs[item.key])) }
     }
 
-    // Back from the content goes up to the tray first (with a remote); from the tray, or where there is none, to the accounts. Composed before
-    // the content, so a screen's own BackHandler wins. Only while the shell is the screen on top: Apple's back swipe draws it again under the
-    // page being swiped away, and the swipe is that page's.
-    BackHandler(enabled: LocalLifecycle.current.currentState == .resumed) {
+    // Back from the content goes up to the tray first (with a remote or a keyboard); from the tray, or where there is none, to the accounts.
+    let goBack = {
         if !phone && tray.isSearchActive {
             // Closes the field (and goes back to the tab before) instead of leaving Main.
             tray.closeSearch()
             screen.eventSink(.searchActiveChanged(false))
-        } else if remote && !phone && !state.homeOnly && !tray.hasFocus {
+        } else if backGoesToTray(remote: remote, keysUsed: keysUsed.value, phone: phone, homeOnly: state.homeOnly, trayHasFocus: tray.hasFocus) {
             tray.requestFocus()
         } else {
             screen.eventSink(.left)
         }
     }
+    // Composed before the content, so a screen's own BackHandler wins. Only while the shell is the screen on top: Apple's back swipe draws it
+    // again under the page being swiped away, and the swipe is that page's.
+    let onTop = LocalLifecycle.current.currentState == .resumed
+    BackHandler(enabled: onTop) { goBack() }
 
-    Box(Modifier.empty.fillMaxSize().onPreviewKeyEvent { event in heard(event, by: listKeys) }) {
+    Box(Modifier.empty.fillMaxSize()
+        .onPreviewKeyEvent { event in
+            noteKeys(event, in: keysUsed)
+            return heard(event, by: listKeys)
+        }
+        // A keyboard's Escape: left to the focus it only steps out of the group that has it, and is used up.
+        .onKeyEvent { event in
+            guard onTop, event.key == Key.Escape else { return false }
+            if event.type == .keyDown { goBack() }
+            return true
+        }
+        .noteTouches(keysUsed)) {
         Box(Modifier.empty.fillMaxSize()
             .glassSource(hazeState, zIndex: 1)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
@@ -141,6 +160,25 @@ private func SearchFieldFollowsTab(_ selected: MainTab, tray: TabTrayState) {
 /// Down, unused by the top bar, goes into the content.
 private func down(_ event: KeyEvent, to content: FocusRequester) -> Bool {
     event.type == .keyDown && event.key == Key.DirectionDown && content.requestFocus()
+}
+
+/// A keyboard's key, not the Back key itself (a phone's or a tablet's Back button sends that), says keys are in use.
+private func noteKeys(_ event: KeyEvent, in keysUsed: MutableState<Bool>) {
+    if event.type == .keyDown && event.key != Key.Back && !keysUsed.value { keysUsed.value = true }
+}
+
+extension Modifier {
+    /// A touch or a click says they aren't any more. It only looks: it takes nothing from what is under it.
+    fileprivate __consuming func noteTouches(_ keysUsed: MutableState<Bool>) -> Modifier {
+        pointerInput(true) { scope in
+            try await scope.awaitPointerEventScope { events in
+                while true {
+                    let event = try await events.awaitPointerEvent(.initial)
+                    if event.changes.contains(where: \.pressed) && keysUsed.value { keysUsed.value = false }
+                }
+            }
+        }
+    }
 }
 
 /// A key press on its way in: offered to the list in front.

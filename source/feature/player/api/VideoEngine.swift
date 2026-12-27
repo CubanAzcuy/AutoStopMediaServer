@@ -83,12 +83,15 @@ public struct VideoEngineTrack: Hashable, Sendable {
     public var id: String
     public var kind: Kind
     public var label: String
+    /// As the player says it ("en", "eng"); empty when it doesn't.
+    public var language: String
     public var isSelected: Bool
 
-    public init(id: String, kind: Kind, label: String, isSelected: Bool) {
+    public init(id: String, kind: Kind, label: String, isSelected: Bool, language: String = "") {
         self.id = id
         self.kind = kind
         self.label = label
         self.isSelected = isSelected
+        self.language = language
     }
 }

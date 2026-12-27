@@ -29,12 +29,30 @@ private let tabSettleNanos: UInt64 = 300_000_000
 
 private var navigationBarHeight: CGFloat { CupertinoMetrics.isGlass ? 54 : 44 }
 
-/// The Cupertino components' colours, for the whole app: the system's dark ones, over the app's ground.
+/// The Cupertino components' colours, for the whole app: the system's dark ones, over the app's ground, tinted purple (before sign-in).
 @Composable
 func PlatformTheme(content: @escaping () -> Void) {
     var colors = LocalColorScheme.current
     colors.background = barGround
+    ComposeTheme(colorScheme: colors) {
+        PlatformAccent(palette: .purple, content: content)
+    }
+}
+
+/// The Cupertino components' accent in `content`: that of the server whose colours these are.
+@Composable
+public func PlatformAccent(palette: GeometricPalette, content: @escaping () -> Void) {
+    var colors = LocalColorScheme.current
+    colors.tint = accentOf(palette)
+    // White on Plex's amber is hard to read.
+    colors.onTint = palette == .plex ? Color(0, 0, 0) : Color(1, 1, 1)
     ComposeTheme(colorScheme: colors, content: content)
+}
+
+/// The second of the palette's shape colours: Jellyfin's (and the app's) purple, Plex's amber.
+private func accentOf(_ palette: GeometricPalette) -> Color {
+    let rgb = palette.scenePalette.shapes[1]
+    return Color(red: Int((rgb >> 16) & 0xFF), green: Int((rgb >> 8) & 0xFF), blue: Int(rgb & 0xFF))
 }
 
 /// The phone style's bottom bar: the library's `TabView`, over the content. Its pages are empty: the app's own stack keeps the screens.
@@ -155,6 +173,11 @@ private func symbolOf(_ icon: CircleIcon) -> String {
 
 @Composable
 func PlatformTheme(content: @escaping () -> Void) {
+    content()
+}
+
+@Composable
+public func PlatformAccent(palette: GeometricPalette, content: @escaping () -> Void) {
     content()
 }
 

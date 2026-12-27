@@ -13,14 +13,20 @@ private let subtitleLineHeight: CGFloat = 38
 private let armsLength: CGFloat = 0.6
 /// Thickness of the black outline round the letters, so they read on any picture.
 private let outlineWidth: CGFloat = 6
+/// Between the subtitles and the top of the controls while those show, and how long the subtitles take to move up or back.
+private let aboveControls: CGFloat = 8
+private let liftMillis = 200
 
-/// Whatever `engine` is showing as subtitles right now, over the whole screen.
+/// Whatever `engine` is showing as subtitles right now, over the whole screen; above the controls while those show (`controlsShown`), which
+/// take `controlsHeight` from the bottom of the safe area.
 @Composable
-func PlayerSubtitles(engine: any VideoEngine, modifier: Modifier = .empty) {
+func PlayerSubtitles(engine: any VideoEngine, controlsShown: Bool, controlsHeight: MutableState<CGFloat>, modifier: Modifier = .empty) {
     let text = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.subtitleText } }.value
     let tv = LocalDeviceKind.current == .tv
     let side: CGFloat = tv ? 96 : 16
-    let bottom: CGFloat = tv ? 56 : 32
+    let rest: CGFloat = tv ? 56 : 32
+    let lifted = controlsShown ? max(rest, controlsHeight.value + WindowInsets.safeDrawing.bottom + aboveControls) : rest
+    let bottom = animateDpAsState(lifted, animationSpec: .tween(durationMillis: liftMillis))
     Box(modifier) {
         // Picture subtitles: the library draws them on Android and Linux only; on Apple the engine draws its own.
         #if os(Android) || os(Linux)

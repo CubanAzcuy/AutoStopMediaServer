@@ -53,6 +53,8 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
     let send = rememberUpdatedState(eventSink)
     // The open playback panel (settings, a setting's options, the stream picker), if any.
     let sheet = remember { mutableStateOf(PlayerSheet?.none) }
+    // How much of the bottom the controls take, for the subtitles to stay above them.
+    let controlsHeight = remember { mutableStateOf(CGFloat(0)) }
     let position = rememberPlayerPosition(engine)
 
     TellPlayback(nowPlaying, eventSink: eventSink)
@@ -81,13 +83,13 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
         // Ended: black over the last frame, under the controls.
         if nowPlaying.ended { Box(Modifier.empty.fillMaxSize().background(Color(0xFF000000))) {} }
         // Under the controls, always shown (the video's surface draws no subtitles itself).
-        PlayerSubtitles(engine: engine, modifier: Modifier.empty.fillMaxSize())
+        PlayerSubtitles(engine: engine, controlsShown: controls != .hidden, controlsHeight: controlsHeight, modifier: Modifier.empty.fillMaxSize())
         TapToShowControls(shown: controls != .hidden, onTap: { send.value($0 ? .hideControls : .showControls(.all)) })
         // The tape running fast: "▶▶ 3×" in the corner, controls up or not (like a VCR's screen).
         if let scan = nowPlaying.scan { TapeScanLabel(scan.label, modifier: Modifier.empty.align(.topEnd).safeDrawingPadding().padding(screenSidePadding())) }
         AnimatedVisibility(controls != .hidden, modifier: Modifier.empty.fillMaxSize()) { _ in
             ControlsOverVideo(nowPlaying, eventSink: eventSink, hazeState: hazeState, position: position,
-                              onSettings: { sheet.value = .settings })
+                              onSettings: { sheet.value = .settings }, onControlsHeight: { controlsHeight.value = $0 })
         }
     }
 
@@ -108,7 +110,8 @@ private func TapToShowControls(shown: Bool, onTap: @escaping (_ wasShown: Bool) 
 /// What's over the video: the title and picks at the top, the time, the bar and the buttons below.
 @Composable
 private func ControlsOverVideo(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void, hazeState: HazeState,
-                               position: MutableState<Int64>, onSettings: @escaping () -> Void) {
+                               position: MutableState<Int64>, onSettings: @escaping () -> Void,
+                               onControlsHeight: @escaping (CGFloat) -> Void) {
     let phone = LocalLayoutStyle.current == .phone
     let remote = LocalInputStyle.current == .remote
     let edge = screenSidePadding()
@@ -124,7 +127,8 @@ private func ControlsOverVideo(_ nowPlaying: NowPlaying, eventSink: @escaping (P
         if phone && withButtons.value {
             PlaybackSettingsButton(hazeState: hazeState, onClick: onSettings, modifier: Modifier.empty.align(.topEnd).padding(edge))
         }
-        Column(Modifier.empty.align(.bottomCenter).fillMaxWidth().padding(start: edge, end: edge, bottom: edge),
+        Column(Modifier.empty.align(.bottomCenter).fillMaxWidth().onSizeChanged { onControlsHeight($0.height) }
+                .padding(start: edge, end: edge, bottom: edge),
                verticalArrangement: .spacedBy(phone ? 12 : 16), horizontalAlignment: .center) {
             // The time so far and the length: one view (see `PlaybackTime`).
             PlaybackTime(position: position, durationMs: nowPlaying.durationMs)
@@ -206,7 +210,8 @@ private func ApplyTrackPicks(_ nowPlaying: NowPlaying) {
     let engine = nowPlaying.player.controller.engine
     let tracks = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.tracks } }.value
     let selection = nowPlaying.stream.method != .directPlay ? nil : TrackSelection.of(
-        tracks, audioPosition: nowPlaying.audioPosition, subtitlePosition: nowPlaying.subtitlePosition,
+        tracks, fileAudio: nowPlaying.fileAudio, fileSubtitles: nowPlaying.fileSubtitles,
+        audioPosition: nowPlaying.audioPosition, subtitlePosition: nowPlaying.subtitlePosition,
         sidecarId: nowPlaying.sidecarSubtitle?.id, subtitlesOff: nowPlaying.subtitlesOff)
     LaunchedEffect(selection?.audio, selection.map { String(describing: $0.subtitle) }) { _ in
         guard let selection else { return }
