@@ -32,7 +32,7 @@ public struct SettingsPresenter: Presenter, Instantiable {
         // This account, for its Trakt link; only the owner's own is managed here (a sub account's is in Parental controls).
         let account = active.flatMap { isOwner($0) ? AccountKey(baseUrl: $0.baseUrl, accountId: $0.accountId) : nil }
         let loadingCode = remember { mutableStateOf(String?.none) }
-        let progress = remember { mutableStateOf(CommonSenseProgress.idle) }
+        let progress = remember(session) { mutableStateOf(CommonSenseProgress.idle) }
         let traktLink = remember(session) { mutableStateOf(TraktLinkState.notLinked) }
         // OK on a linked Trakt, and being asked if it's sure.
         let confirmingUnlink = rememberRetained(key: session) { mutableStateOf(false) }
@@ -43,9 +43,9 @@ public struct SettingsPresenter: Presenter, Instantiable {
                 loadingCode.value = code
             }
         }
-        // The sync runs in the background; this only shows it.
-        StartedEffect(1) {
-            guard let commonSense = settingsConnections.commonSense else { return }
+        // The sync runs in the background; this only shows it. Each sign-in has its own.
+        StartedEffect(session) {
+            guard session != nil, let commonSense = settingsConnections.commonSense else { return }
             for await now in commonSense.observeProgress() {
                 guard !Task.isCancelled else { return }
                 progress.value = now
