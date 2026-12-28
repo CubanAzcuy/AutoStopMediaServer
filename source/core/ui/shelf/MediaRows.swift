@@ -39,6 +39,8 @@ private func SpotlightCards(_ items: [ShelfCard], onClick: @escaping (ShelfCard)
     let returnCard = rememberReturnCard(listState, spot, ids: ids, loops: loops)
     // Padding: the starting card begins centred.
     let side = max((windowWidth - CGFloat(size.width)) / 2, 0)
+    // With a finger or a pointer no card has the focus: the background follows the card the row rests on. A TV's follows the focus.
+    if LocalDeviceKind.current != .tv { CentredCardInBackdrop(listState, items) }
     // Each card focus moves to scrolls to the centre. Only this row.
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(centerOnFocus)) {
         LazyRow(modifier.fillMaxWidth().height(CGFloat(size.height) + 8).shelfFocus(spot), state: listState,
@@ -59,6 +61,27 @@ private func SpotlightCards(_ items: [ShelfCard], onClick: @escaping (ShelfCard)
             }
         }
     }
+}
+
+/// The background takes the colours of the card in the row's middle, each time the row comes to rest.
+@Composable
+private func CentredCardInBackdrop(_ listState: LazyListState, _ items: [ShelfCard]) {
+    let backdrop = LocalBackdrop.current
+    let resting = remember(ObjectIdentifier(listState)) { computedStateOf { restingCentre(listState) } }
+    let index = resting.value
+    LaunchedEffect(index, items.count) { _ in
+        guard let index, !items.isEmpty else { return }
+        let item = items[index % items.count]
+        backdrop?.focus(id: item.id, imageUrl: item.widePicture)
+    }
+}
+
+/// The card in the row's middle; nil while the row moves.
+private func restingCentre(_ listState: LazyListState) -> Int? {
+    if listState.isScrollInProgress { return nil }
+    let info = listState.layoutInfo
+    return centredIndex(info.visibleItemsInfo.map { RowSlot(index: $0.index, offset: Int($0.offset), size: Int($0.size)) },
+                        start: Int(info.viewportStartOffset), end: Int(info.viewportEndOffset))
 }
 
 /// The spotlight's list state, made again when the number of cards changes.
