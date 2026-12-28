@@ -21,7 +21,7 @@ public func SettingsScreen(screen: Screen<SettingsState, SettingsEvent>) {
                 })
             }
         } else {
-            Scaffold(topBar: { TopAppBar(title: { SettingsTitle() }) }) { insets in
+            Scaffold(topBar: { CoreUI.TopAppBar(title: { SettingsTitle() }) }) { insets in
                 SettingsRows(state.rows, top: insets.top, onPick: { screen.eventSink(.settingPicked($0)) })
             }
         }
