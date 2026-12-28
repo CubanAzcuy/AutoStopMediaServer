@@ -33,13 +33,18 @@ FROM swift:$SWIFT-noble
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \\
   cmake ninja-build pkg-config unzip curl rsync clang libfontconfig-dev libfreetype-dev libssl-dev libcurl4-openssl-dev libsqlite3-dev \\
   libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libwayland-dev libxkbcommon-dev \\
-  libegl-dev libgles-dev libdbus-1-dev libibus-1.0-dev libudev-dev libdecor-0-dev fontconfig fonts-noto-core \\
+  libegl-dev libgles-dev libdbus-1-dev libibus-1.0-dev libudev-dev libdecor-0-dev libmpv-dev fontconfig fonts-noto-core \\
   && rm -rf /var/lib/apt/lists/*
 COPY get-skia.sh get-sdl.sh /opt/get/
 RUN sh /opt/get/get-skia.sh /opt/skia && rm /opt/skia/*.zip && JOBS=$JOBS sh /opt/get/get-sdl.sh /opt/sdl && rm /opt/sdl/*.tar.gz
 ENV SKIA_DIR=/opt/skia/current SDL_DIR=/opt/sdl/current
 DOCKERFILE
   lockf -k "$LOCK" docker build -t "$IMAGE" "$context"
+fi
+# An image made before the player came: libmpv (the video library's player on Linux) is added on top, so Skia and SDL are not fetched again.
+if ! docker run --rm "$IMAGE" test -f /usr/include/mpv/client.h; then
+  printf 'FROM %s\nRUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libmpv-dev && rm -rf /var/lib/apt/lists/*\n' "$IMAGE" \
+    | lockf -k "$LOCK" docker build -t "$IMAGE" -
 fi
 
 mkdir -p "$OUT"
@@ -52,10 +57,10 @@ trap 'docker rm -f "$container" >/dev/null' EXIT
 
 # Copies keep their times, so only what changed is compiled again.
 export COPYFILE_DISABLE=1
-docker exec "$container" sh -c 'rm -rf /build/repos /build/app/source /build/app/platform /build/app/tests /build/app/assets /build/app/fonts && mkdir -p /build/repos /build/app /build/cache && ln -sfn /build/cache /root/.cache'
+docker exec "$container" sh -c 'rm -rf /build/repos /build/app/source /build/app/platform /build/app/tests /build/app/tools /build/app/assets /build/app/fonts && mkdir -p /build/repos /build/app /build/cache && ln -sfn /build/cache /root/.cache'
 tar --no-xattrs -C "$REPOS" --exclude .build --exclude .git --exclude .gradle --exclude jniLibs --exclude .DS_Store -cf - . | docker exec -i "$container" tar -xf - --no-same-owner -C /build/repos
 [ -z "$LIBRARY_PATCH" ] || docker exec -i -w /build/repos/swift-multiplatform "$container" git apply - <"$LIBRARY_PATCH"
-tar --no-xattrs -C "$APP" --exclude .DS_Store -cf - Package.swift Package.resolved .swift-version compose.properties source platform/linux tests assets fonts \
+tar --no-xattrs -C "$APP" --exclude .DS_Store -cf - Package.swift Package.resolved .swift-version compose.properties source platform/linux tests tools/swift assets fonts \
   | docker exec -i "$container" tar -xf - --no-same-owner -C /build/app
 
 # The public packages Swift already has here are handed over: some are large and slow to fetch again.
