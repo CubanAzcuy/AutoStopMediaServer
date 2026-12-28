@@ -79,7 +79,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform.git",
       "state" : {
         "branch" : "main",
-        "revision" : "c6fa07ec4226180b569e30c848964b49fd012d3a"
+        "revision" : "86fd11d2a24dc864f3de50bb829fdff1c27b8920"
       }
     },
     {
@@ -88,7 +88,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-android.git",
       "state" : {
         "branch" : "main",
-        "revision" : "cdbaae4239fa773ef69ed897ee1f9124c5609de0"
+        "revision" : "4aa2abf32e1aa3a3d45a2072b43cfc1a5c36b675"
       }
     },
     {
