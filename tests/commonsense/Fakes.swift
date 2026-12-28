@@ -46,6 +46,8 @@ final class FakeCommonSenseApi: CommonSenseApi, @unchecked Sendable {
     var pageAnswers: [LookupProgress] = []
     /// How many of the next calls fail.
     var failures = 0
+    /// What they fail with.
+    var failure: any Error = NoAnswer()
 
     var started: [[String]] { lock.withLock { titleRuns } }
     var startedPages: [[String]] { lock.withLock { pageRuns } }
@@ -56,7 +58,7 @@ final class FakeCommonSenseApi: CommonSenseApi, @unchecked Sendable {
         try lock.withLock {
             if failures > 0 {
                 failures -= 1
-                throw NoAnswer()
+                throw failure
             }
         }
     }

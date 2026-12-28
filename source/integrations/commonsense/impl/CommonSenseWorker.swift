@@ -1,6 +1,7 @@
 import CoreAiApi
 import CoreStorageApi
 import IntegrationsCommonSenseApi
+import SwiftMultiplatformHttp
 
 /// A start or check that fails (no network, Apify down) is tried this many times.
 private let maxAttempts = 5
@@ -122,7 +123,8 @@ public struct CommonSenseWorker: Sendable {
         }
     }
 
-    /// Runs `step` up to `maxAttempts` times, waiting longer each time. When it gives up, `work`'s record goes.
+    /// Runs `step` up to `maxAttempts` times, waiting longer each time. When it gives up, `work`'s record goes, unless the network was the
+    /// trouble: the run is paid for, and the next `resume` or `start` carries on with it (the Kotlin app's work waits for a network).
     private func attempting<Value: Sendable>(forgetting work: String, _ step: @Sendable () async throws -> Value) async throws -> Value {
         var attempt = 1
         var pause = retryAfter
@@ -134,7 +136,7 @@ public struct CommonSenseWorker: Sendable {
                 try Task.checkCancellation()
                 // Trying again can't help without a token, or after a lookup that ended.
                 if attempt >= maxAttempts || error is NoApifyToken || error is CommonSenseSyncError {
-                    await runs.forget(work)
+                    if !(error is HttpError) { await runs.forget(work) }
                     throw CommonSenseSyncError(description: String(describing: error))
                 }
                 try await Task.sleep(for: pause)

@@ -1,6 +1,7 @@
 import CoreStorageApi
 import IntegrationsCommonSenseApi
 @testable import IntegrationsCommonSenseImpl
+import SwiftMultiplatformHttp
 import XCTest
 
 private let heat = catalogItem("m1", "Heat", year: 1995)
@@ -107,6 +108,24 @@ final class WorkerTests: XCTestCase {
             XCTAssertEqual(error as? CommonSenseSyncError, CommonSenseSyncError(description: "no network"))
         }
         XCTAssertEqual(api.failures, 0)
+    }
+
+    func testARunIsKeptWhenTheNetworkIsTheTrouble() async throws {
+        let store = try await catalog([heat])
+        let lookup = LookupRun(lookup: CommonSenseLookup(id: "titles", resultsId: "titles-data"), asked: 1)
+        await StartedRuns(store: runs).save(SavedSync(stage: .titles(lookup), rated: 0, total: 1), work: CommonSenseWorker.uniqueName(owner))
+        api.failure = HttpError.timeout
+        api.failures = 5
+        do {
+            _ = try await worker(store).sync(owner: owner)
+            XCTFail("no error")
+        } catch {
+            XCTAssertTrue(error is CommonSenseSyncError)
+        }
+        api.titleAnswers = [finished([heatFound])]
+        let result = try await worker(store).sync(owner: owner)
+        XCTAssertEqual(result, SyncResult(rated: 1, total: 1))
+        XCTAssertTrue(api.started.isEmpty)
     }
 
     func testACutOffSyncCarriesOnWithItsRun() async throws {
