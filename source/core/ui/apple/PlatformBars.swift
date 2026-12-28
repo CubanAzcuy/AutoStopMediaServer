@@ -117,7 +117,7 @@ func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, t
     let nameShown = animateFloatState(settled.value ? 1 : 0)
     ToolbarItem(placement: .principal, sharedBackgroundVisibility: .hidden) {
         // `titleOnScroll`: the name comes as content goes under the bar.
-        Box(Modifier.empty.graphicsLayer { $0.alpha = titleOnScroll ? CGFloat((barScroll?.amount ?? 1) * nameShown.value) : 1 }) {
+        Box(Modifier.empty.graphicsLayer { $0.alpha = !titleOnScroll ? 1 : settled.value ? CGFloat((barScroll?.amount ?? 1) * nameShown.value) : 0 }) {
             Text(title, style: LocalTypography.current.headline, maxLines: 1)
         }
     }

@@ -29,6 +29,12 @@ public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifie
     }
 }
 
+/// A name in the bar, and whether it shows only once content is under the bar.
+private struct BarTitle: Hashable {
+    let text: String
+    let onScroll: Bool
+}
+
 /// The app's bar: a strip of glass over the status bar and the content that scrolls under it, the section's `title` at the
 /// start (cross-fading when it changes), after `start` (a back button) if any, and `end` (an avatar) at the end. Put it at the top of a `Box`, over the content, with the same
 /// `HazeState` as a `GlassTabBar`. Under a `LocalTopBarScroll` it is clear while the list is at its top, and the glass fades in as content
@@ -62,12 +68,14 @@ private func OwnTopBar(_ title: String, hazeState: HazeState, modifier: Modifier
         Box(Modifier.empty.fillMaxWidth().height(topBarHeight).padding(start: side, end: side), contentAlignment: .centerStart) {
             Row(horizontalArrangement: .spacedBy(10), verticalAlignment: .center) {
                 start?()
-                // `titleOnScroll`: the name comes with the glass, as content goes under the bar.
-                Crossfade(title, modifier: Modifier.empty.graphicsLayer { $0.alpha = titleOnScroll ? CGFloat(amount() * nameShown.value) : 1 },
-                          animationSpec: .tween(durationMillis: 220)) { shown in
+                // `titleOnScroll`: the name comes with the glass, as content goes under the bar. Each name keeps its own rule while
+                // the two cross-fade: one that was hidden must not show as it leaves.
+                Crossfade(BarTitle(text: title, onScroll: titleOnScroll), animationSpec: .tween(durationMillis: 220)) { shown in
                     // The background's own ink while the bar is clear.
-                    BasicText(shown, style: style, overflow: .ellipsis, maxLines: 1,
-                              color: { amount() < 0.5 ? ink.value : colors.onGlass })
+                    BasicText(shown.text, modifier: Modifier.empty.graphicsLayer {
+                                  $0.alpha = !shown.onScroll ? 1 : shown.text == title && settled.value ? CGFloat(amount() * nameShown.value) : 0
+                              },
+                              style: style, overflow: .ellipsis, maxLines: 1, color: { amount() < 0.5 ? ink.value : colors.onGlass })
                 }
             }
             if let end {
