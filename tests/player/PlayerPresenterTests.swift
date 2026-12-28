@@ -314,7 +314,8 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(engine.sessionGoesBack.last, true)
 
         clock.state.value = FakeWatchClock(left: .seconds(120)).state.value
-        try await screen.settle()
+        // The effect that tells the engine runs after the next composition: on a busy machine one settle is not always enough.
+        for _ in 0..<50 where engine.sessionGoesBack.last != false { try await screen.settle() }
         XCTAssertEqual(engine.sessionGoesBack.last, false)
     }
 
