@@ -8,8 +8,8 @@ import SwiftMultiplatformRuntime
 func rememberRowSnap(_ listState: LazyListState, centre: Bool = false, firm: Bool = false) -> FlingBehavior {
     let snap = centre ? rememberSnapFlingBehavior(lazyListState: listState, snapPosition: .center)
                       : rememberSnapFlingBehavior(lazyListState: listState, snapPosition: .start)
-    let least = firmFlickSpeed * LocalDensity.current.density
-    return firm ? FirmSnap(snap: snap, least: least) : snap
+    // The library's fling speed is in points a second, as `firmFlickSpeed` is.
+    return firm ? FirmSnap(snap: snap, least: CGFloat(firmFlickSpeed)) : snap
 }
 
 /// A snap that takes slow flicks as none.
