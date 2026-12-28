@@ -20,9 +20,12 @@ final class CreditsTest: XCTestCase {
         for credit in openSourceCredits {
             XCTAssertGreaterThan(credit.notice.count, 200, credit.name)
         }
+        // Only the Apple build's player brings libzvbi.
+        #if canImport(Darwin)
         let player = openSourceCredits.first { $0.name == "libzvbi" }
         XCTAssertTrue(player?.notice.contains("GNU LESSER GENERAL PUBLIC LICENSE") == true)
         XCTAssertTrue(player?.notice.contains("New Mexico State University") == true)
+        #endif
     }
 
     func testArtCreditsVecteezy() {
