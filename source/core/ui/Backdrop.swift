@@ -33,6 +33,9 @@ public final class Backdrop: @unchecked Sendable {
 
     public init() {}
 
+    /// The colours showing now; nil: the default background's.
+    public var shown: PictureColors? { colors.value }
+
     /// A title got focus. Only records it.
     public func focus(id: String, imageUrl: String?) { focused.value = FocusedItem(id: id, imageUrl: imageUrl) }
 

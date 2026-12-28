@@ -14,6 +14,13 @@ final class RowCentreTests: XCTestCase {
         XCTAssertEqual(centredIndex([RowSlot(index: 2, offset: -120, size: 300), RowSlot(index: 3, offset: 190, size: 300)], start: -50, end: 350), 2)
     }
 
+    func testASlowFlickCountsAsNone() {
+        XCTAssertEqual(flickSpeed(900, least: 1200), 0)
+        XCTAssertEqual(flickSpeed(-900, least: 1200), 0)
+        XCTAssertEqual(flickSpeed(1500, least: 1200), 1500)
+        XCTAssertEqual(flickSpeed(-1500, least: 1200), -1500)
+    }
+
     func testAnEmptyRowHasNone() {
         XCTAssertNil(centredIndex([], start: 0, end: 400))
     }

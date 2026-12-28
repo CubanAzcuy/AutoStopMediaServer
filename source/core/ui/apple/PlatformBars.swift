@@ -108,9 +108,16 @@ public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> V
 @Composable
 func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, titleOnScroll: Bool, own: () -> Void) {
     let barScroll = LocalTopBarScroll.current
+    // A new title: until the new tab's list is the one under the bar, the amount is still the old tab's, and its name would flash.
+    let settled = remember(title) { mutableStateOf(false) }
+    LaunchedEffect(title) { _ in
+        try? await Task.sleep(nanoseconds: tabSettleNanos)
+        if !Task.isCancelled { settled.value = true }
+    }
+    let nameShown = animateFloatState(settled.value ? 1 : 0)
     ToolbarItem(placement: .principal, sharedBackgroundVisibility: .hidden) {
         // `titleOnScroll`: the name comes as content goes under the bar.
-        Box(Modifier.empty.graphicsLayer { $0.alpha = titleOnScroll ? CGFloat(barScroll?.amount ?? 1) : 1 }) {
+        Box(Modifier.empty.graphicsLayer { $0.alpha = titleOnScroll ? CGFloat((barScroll?.amount ?? 1) * nameShown.value) : 1 }) {
             Text(title, style: LocalTypography.current.headline, maxLines: 1)
         }
     }

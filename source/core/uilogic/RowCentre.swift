@@ -16,3 +16,11 @@ public func centredIndex(_ slots: [RowSlot], start: Int, end: Int) -> Int? {
     let middle = (start + end) / 2
     return slots.min { abs($0.offset + $0.size / 2 - middle) < abs($1.offset + $1.size / 2 - middle) }?.index
 }
+
+/// How fast a finger must leave a row of big cards to move on a card, in points a second. Under it the row settles on the nearest card.
+public let firmFlickSpeed = 1200.0
+
+/// The speed a flick counts as: its own, or none when slower than `least`.
+public func flickSpeed(_ speed: Double, least: Double) -> Double {
+    abs(speed) < least ? 0 : speed
+}

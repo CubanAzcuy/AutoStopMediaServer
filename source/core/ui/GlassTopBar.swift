@@ -3,6 +3,8 @@ import SwiftMultiplatformRuntime
 
 /// The bar's height, without the status bar over it.
 private let topBarHeight: CGFloat = 52
+/// Longer than the cross-fade of a tab change, after which the new tab's list is the one `TopBarScroll` reads.
+private let tabSettleNanos: UInt64 = 300_000_000
 /// Between the bar and the first of the content.
 private let topBarAir: CGFloat = 8
 
@@ -42,6 +44,13 @@ private func OwnTopBar(_ title: String, hazeState: HazeState, modifier: Modifier
     let ink = rememberOnBackgroundColor()
     // Read only while drawing.
     let amount: () -> Float = { scroll?.amount ?? 1 }
+    // A new title: until the new tab's list is the one under the bar, `amount` is still the old tab's, and its name would flash.
+    let settled = remember(title) { mutableStateOf(false) }
+    LaunchedEffect(title) { _ in
+        try? await Task.sleep(nanoseconds: tabSettleNanos)
+        if !Task.isCancelled { settled.value = true }
+    }
+    let nameShown = animateFloatState(settled.value ? 1 : 0)
     Column(modifier
         .fillMaxWidth()
         .fadingGlass(hazeState, tint: colors.tint(colors.isDark ? 0.14 : 0.46), blurRadius: 24, amount: amount)
@@ -54,7 +63,7 @@ private func OwnTopBar(_ title: String, hazeState: HazeState, modifier: Modifier
             Row(horizontalArrangement: .spacedBy(10), verticalAlignment: .center) {
                 start?()
                 // `titleOnScroll`: the name comes with the glass, as content goes under the bar.
-                Crossfade(title, modifier: Modifier.empty.graphicsLayer { $0.alpha = titleOnScroll ? CGFloat(amount()) : 1 },
+                Crossfade(title, modifier: Modifier.empty.graphicsLayer { $0.alpha = titleOnScroll ? CGFloat(amount() * nameShown.value) : 1 },
                           animationSpec: .tween(durationMillis: 220)) { shown in
                     // The background's own ink while the bar is clear.
                     BasicText(shown, style: style, overflow: .ellipsis, maxLines: 1,

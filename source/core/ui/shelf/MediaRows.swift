@@ -48,7 +48,7 @@ private func SpotlightCards(_ items: [ShelfCard], onClick: @escaping (ShelfCard)
                 // Closer on a phone, where the card is as wide as the content: more of its neighbours shows.
                 horizontalArrangement: .spacedBy(gap),
                 // A swipe ends with a card in the centre.
-                flingBehavior: rememberRowSnap(listState, centre: true)) { list in
+                flingBehavior: rememberRowSnap(listState, centre: true, firm: true)) { list in
             list.items(count: items.count * (loops ? loopRounds : 1), contentType: { _ in "spotlight" }) { virtualIndex in
                 let item = items[virtualIndex % items.count]
                 // Only the starting (centre) card gets the requester; it's the one focused on load.
