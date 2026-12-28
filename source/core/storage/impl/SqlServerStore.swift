@@ -105,6 +105,7 @@ public final class SqlServerStore: ServerStore, Instantiable {
         }
     }
 
+    @Sendable
     private static func allServers(_ db: Database) throws -> [SavedServer] {
         try SavedServerQueries.selectAll().fetchAll(db).map { row in
             SavedServer(baseUrl: row.baseUrl, kind: try ServerKindCode.decode(row.kind), name: row.name, addedAtMillis: row.addedAt,

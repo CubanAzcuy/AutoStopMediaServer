@@ -83,6 +83,7 @@ struct UnknownServerKind: Error, Equatable {
 }
 
 /// The time a row is saved at, in epoch milliseconds.
+@Sendable
 public func currentTimeMillis() -> Int64 {
     Int64(Date().timeIntervalSince1970 * 1000)
 }

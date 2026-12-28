@@ -61,15 +61,15 @@ private func followThumb(input: PointerInputScope, gesture: AwaitPointerEventSco
     let first = try await gesture.awaitFirstDown(requireUnconsumed: false)
     first.consume()
     let down = first.position.y / max(input.size.height, 1)
-    MainActor.assumeIsolated { jump(to: down, places: places, held: held) }
+    onMainActor { jump(to: down, places: places, held: held) }
     while true {
         let event = try await gesture.awaitPointerEvent()
         guard let change = event.changes.first(where: { $0.id == first.id }), change.pressed else { break }
         change.consume()
         let across = change.position.y / max(input.size.height, 1)
-        MainActor.assumeIsolated { jump(to: across, places: places, held: held) }
+        onMainActor { jump(to: across, places: places, held: held) }
     }
-    MainActor.assumeIsolated {
+    onMainActor {
         places.last = -1
         held.value = -1
     }

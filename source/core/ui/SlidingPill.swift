@@ -148,7 +148,7 @@ private func drawPill(_ canvas: DrawScope, pill: SlidingPill, look: SlidingPillL
 
 /// Pointer handlers run on the main thread already (see `PointerInputActor`), so what the main actor owns is touched at once, in the same
 /// frame as the touch; an `await` would hop and lose that.
-private func onMainActor<T: Sendable>(_ body: @MainActor () -> T) -> T {
+func onMainActor<T: Sendable>(_ body: @MainActor () -> T) -> T {
     MainActor.assumeIsolated(body)
 }
 

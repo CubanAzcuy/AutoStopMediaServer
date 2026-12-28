@@ -234,12 +234,13 @@ public struct JellyfinLibraryApi: LibraryApi {
         // Both requests run at once, it waits for both, and a failure cancels the other and comes back as an error.
         await run { session in
             let operations = client.operations(session)
-            var resumeQuery = try listQuery(session)
-            resumeQuery.maxOfficialRating = nil
-            resumeQuery.includeItemTypes = ["Movie", "Episode"]
-            resumeQuery.limit = homeRowSize
-            var latestQuery = resumeQuery
-            latestQuery.limit = latestRequestSize
+            var query = try listQuery(session)
+            query.maxOfficialRating = nil
+            query.includeItemTypes = ["Movie", "Episode"]
+            query.limit = homeRowSize
+            let resumeQuery = query
+            query.limit = latestRequestSize
+            let latestQuery = query
             async let resume = operations.getResumeItems(resumeQuery)
             async let latest = operations.getLatestMedia(latestQuery)
             let resumed = try await (resume.items ?? []).compactMap { $0.toMediaItem(session, libraryId: nil) }

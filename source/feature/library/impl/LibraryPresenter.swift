@@ -145,4 +145,5 @@ private struct Shown {
 private let started = ContinuousClock.now
 
 /// Time since the first ask.
+@Sendable
 public func sinceStart() -> Duration { ContinuousClock.now - started }
