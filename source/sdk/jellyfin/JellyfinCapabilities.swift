@@ -14,7 +14,7 @@ public struct JellyfinCapabilities: Equatable, Sendable {
     public var containers: [String]
     /// False: the player shows no picture subtitles, so the server puts them in the video.
     public var drawsPictureSubtitles: Bool
-    /// False: the player takes no HEVC in the server's HLS stream (AVPlayer wants it in fragmented MP4, ours is MPEG-TS).
+    /// False: the player takes no HEVC in the server's HLS stream (Apple's AVPlayer wants it in fragmented MP4, ours is MPEG-TS).
     public var takesHevcStreams: Bool
 
     /// What ExoPlayer and FFmpeg read as a file.

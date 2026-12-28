@@ -3,7 +3,7 @@ import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformVideo
 
-/// The video library's engine (Media3 on Android, AetherEngine or AVPlayer on Apple, libmpv on Linux) as the player asks for it.
+/// The video library's engine (Media3 on Android, AetherEngine on Apple, libmpv on Linux) as the player asks for it.
 final class LibraryVideoEngine: VideoEngine {
     let player: any VideoPlayerEngine
     /// Where it was last asked to be: what `positionMs` says until the player knows.

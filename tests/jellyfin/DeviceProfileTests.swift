@@ -62,12 +62,5 @@ final class DeviceProfileTests: XCTestCase {
             XCTAssertTrue(android.subtitleProfiles.contains { $0.format == format && $0.method == "Embed" })
         }
         XCTAssertTrue(deviceProfile(.appleEngine).subtitleProfiles.contains { $0.format == "pgssub" && $0.method == "Embed" })
-        XCTAssertFalse(deviceProfile(.appleAVPlayer).subtitleProfiles.contains { $0.format == "pgssub" })
-    }
-
-    func testTheMacTakesNoMkvAndNoHevcStream() {
-        let mac = deviceProfile(.appleAVPlayer)
-        XCTAssertEqual(mac.directPlayProfiles[0].container, "mp4,m4v,mov")
-        XCTAssertEqual(mac.transcodingProfiles[0].videoCodec, "h264")
     }
 }
