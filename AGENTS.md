@@ -1,190 +1,115 @@
-# Hour Glass TV: notes for coding agents
+# Hour Glass: notes for coding agents
 
-An Android TV app (Compose for TV) for Jellyfin and Plex. Package `gives.robert.lgtv`. It was called Looking Glass TV: the package,
-`LookingGlassDatabase`, `looking_glass.db` and Plex's client id keep that name, since they hold people's data and sign-ins.
-Stack: Compose TV, Metro DI, Circuit-style composable presenters (Molecule only in tests), Navigation3, Jellyfin SDK, our own
-Plex client (`sdk/plex`, Ktor), Media3 ExoPlayer, Glide, Haze.
+A home media app for Jellyfin and Plex servers, for phones, TVs, tablets, Mac and Linux, written in Swift with Swift Multiplatform
+(Compose written in Swift). Signed in, it shows Home, Movies, Shows, Search (with AI), details and the player, over glass.
+App id `gives.robert.hourglass`.
 
-Follow what's here; when unsure, copy how the movie details feature (`feature/moviedetails`) does it.
+The work here is the Swift app: `source/`, `tests/`, `platform/`, `tools/swift/`. The Kotlin app it is ported from (`androidTvApp`,
+`core`, `data`, `feature`, `integrations`, `sdk`) stays in the tree until the Swift one can replace it. Don't change it. Read it as the
+reference: same names, same order, same behaviour (its own notes: `git show main:AGENTS.md`).
+
+Follow what's here; when unsure, copy how the search feature (`source/feature/search`, `tests/search`) does it.
 
 ## Modules
 
-| Folder | What's in it | Package |
+Declared in `Package.swift`. A folder `ui` holds screens and is left out of the logic tests; `android`, `apple` and `linux` hold what
+only that platform needs.
+
+| Folder under `source/` | Module | What's in it |
 |---|---|---|
-| `sdk/api` | The server contract: `ApiResult`, `ApiError` at the root; `library/` (`LibraryApi` + its models), `server/`, `user/` | `…lgtv.sdk.api`, `.library`, `.server`, `.user` |
-| `core/network` | The app's HTTP, provided by Metro (`NetworkProviders`): one `OkHttpClient`, one Ktor `HttpClient` for JSON APIs | `…lgtv.network` |
-| `sdk/jellyfin`, `sdk/plex` | Each server's implementation (`sdk/plex` includes our Plex HTTP client, `…sdk.plex.http`) | `…lgtv.sdk.jellyfin`, `…lgtv.sdk.plex` |
-| `data/library` (`api` / `impl`) | `LibraryRepository`: the only way presenters reach titles (the server's `LibraryApi` stays inside it); every list runs through the same rules (`rules/`: age, time; `watching/`: whose resume points). `WatchClock` (`session: StateFlow<WatchSession>`), `EndingReports` | `…lgtv.data.library.api` / `.impl` |
-| `sdk/session` | The signed-in user: `SignInManager`, `SessionGraph`, `AccountSession` (who's signed in: inject it), `MediaApis` | `…lgtv.sdk.session` |
-| `core/ui/components` | Reusable composables (shelves, boards, glass controls, playback UI) | `…lgtv.ui` |
-| `core/ui/glass`, `core/ui/loading` | Glass effects; the loading words (`LoadingPhrases`) | `…lgtv.ui.glass`, `…lgtv.ui.loading` |
-| `integrations/trakt` (`api` / `impl`) | Trakt per account: `TraktAccounts` (the link, a state machine: NotLinked → Waiting(code) → Linked; Parental links sub accounts) and `TraktSync` (scrobbles, watched marks, reading watched back; the library's `TraktStep` calls it). Impl: the Ktor client, tokens, `DefaultTrakt`. Key: `trakt.clientId` in local.properties (new Trakt apps have no secret; device-code sign-in sends the id only) | `…lgtv.trakt.api` / `.impl` |
-| `integrations/commonsense` (`api` / `impl`) | Common Sense Media ratings: `CommonSenseReview`, `CommonSenseSync`, `CommonSenseRatings`; impl has the typed Apify client and the WorkManager worker (`CommonSenseWorker`: one Apify run for the library, checked every minute). Token: `apify.token` in local.properties | `…lgtv.commonsense.api` / `.impl` |
-| `core/ai` (`api` / `impl`) | `LanguageModel` to ask questions; Gemini, Gemma, llama.cpp, downloads in impl | `…lgtv.ai.api` / `.impl` |
-| `core/storage` (`api` / `impl`) | `ServerStore` and its models; the SQLDelight database in impl | `…lgtv.storage.api` / `.impl` |
-| `core/*` | App plumbing: presenter, navigation, testing | `…lgtv.<name>` |
-| `feature/*/api`, `feature/*/impl` | Screens: the route key, then the presenter and screen | `…lgtv.feature.<name>` |
+| `sdk/api` | `SdkApi` | The server contract: `ApiResult`, `ApiError`, `ServerApi`, `LibraryApi` and their models. No dependencies |
+| `sdk/plex`, `sdk/jellyfin` | `SdkPlex`, `SdkJellyfin` | Each server's implementation |
+| `sdk/session` | `SdkSession` | The signed-in user: `SignInManager`, `SessionGraph`, `AccountSession` |
+| `core/navigation`, `core/presenter` | `CoreNavigation`, `CorePresenter` | Screens, moving between them, presenters and their effects |
+| `core/uilogic` | `CoreUILogic` | UI values and plain functions, tested without a screen |
+| `core/ui` | `CoreUI` | Glass, controls, shelves, theme, icons drawn by hand |
+| `core/storage/api`, `impl` | `CoreStorageApi`, `CoreStorageImpl` | The stores; the database in impl (GRDBSq, `.sq` files) |
+| `core/ai/api`, `impl` | `CoreAiApi`, `CoreAiImpl` | `LanguageModel`; Gemini in impl |
+| `data/account/api`, `impl` | `DataAccountApi`, `DataAccountImpl` | Accounts, PINs, sub accounts |
+| `data/library/api`, `impl` | `DataLibraryApi`, `DataLibraryImpl` | `LibraryRepository`: the only way presenters reach titles, with the age and time rules; `WatchClock` |
+| `feature/start`, `accounts`, `serveradd` | `Feature…Api`, `Feature…Impl` | Starting up and signing in |
+| `feature/main`, `home`, `library` | `Feature…Api`, `Feature…Impl` | The signed-in shell, Home, the Movies and Shows lists |
+| `feature/search`, `details`, `player` | `Feature…Api`, `Feature…Impl` | Search, a title's pages, playing |
+| `app` | `SharedApp` | Wiring: the SafeDI tree, navigation, what each platform hands in |
 
-**An outside service is one `integrations/<name>` module pair:** its client, its rules and its
-storage use all live there (Common Sense, Trakt), not split into `data/`. `data/` is for the app's
-own data (the library, accounts, email).
+`tools/swift/GeminiKeyPlugin` writes the Gemini key from `local.properties` or `GEMINI_API_KEY` into the build folder.
 
-**api / impl wherever we can.** A module others use is two: `api` (the interfaces and models
-they need, nothing else) and `impl` (how it's done, internal where possible). Others depend on
-`:x:api`; only the app module depends on `:x:impl` (its Metro bindings). Features already work
-this way; so do ai, storage and the integrations.
+A feature is two modules: `api` is the key that opens it, for other features; `impl` is its presenter, state, events and, in `ui`, its
+screen. Only the app depends on an `impl`. An outside service is one `integrations/<name>` module pair; `data/` is for the app's own data.
 
-## File and class layout
+## Build and test
 
-- **Variables at the top.** In a class, every property (`val` / `var`, including `by lazy`) goes at the top, right after the constructor, before any
-  function. Never declare a property between or after functions.
-- **Constants in a `companion object`**, at the top of the class (before its properties):
-  `private const val TAG = "…"`, limits, sizes, `listOf(…)` lookups the class uses.
-- **Files without a class** (top-level composables and helpers): their constants and values go at
-  the top of the file, right after the imports (after the file's `//` intro comment, if any).
-- Public constants shared across modules (e.g. `PLEX_TV_BASE`) stay top-level, at the top of the file.
-- **Descriptive names, never one or two letters.** Lambda parameters, locals, loop counters and
-  drawing math say what they hold (`session`, `server`, `item`, `corner`, `pointX`), not `s`, `e`,
-  `t`, `x`, `w`, `hd`. Implicit `it` only in a one-line lambda where the type is obvious. A name
-  says what the thing is (not `apiForSession` for "make a client").
-- **A folder per presenter.** A module with more than one presenter puts each one's files in its
-  own sub-package (moviedetails `details/` + `overview/`); what they share stays at the top.
-- **Time is `kotlin.time`.** No `clock: () -> Long` parameters or `System.currentTimeMillis()`.
-  A saved timestamp: an injected `kotlin.time.Clock` (default `Clock.System`; tests `TestClock`).
-  Elapsed time: `TimeSource.Monotonic` marks or `measureTimedValue` (tests `TestTimeSource`, or
-  the test scheduler's `timeSource`).
-- **One job per file.** Don't pile setup, error mapping and model conversions into a `…Client.kt`;
-  split them (`…Errors.kt`, `…MediaItems.kt`, …) and name files for what's in them.
+`smp` is `swift-multiplatform`, from the `swift-multiplatform-tools` repo. Run it from the repo root. Builds on one computer take
+turns through a lock, so a build may wait: use a long timeout. Never delete `.build`.
 
-## Screens
+```sh
+# All logic tests, without a phone or a key. HG_TESTS builds only some test targets and what they need.
+HG_NO_GEMINI_KEY=1 lockf -k ~/Library/Caches/sm-build.lock env SWIFT_FLAGS="-j 3" smp test
+HG_NO_GEMINI_KEY=1 HG_TESTS=FeatureSearchTests,SdkPlexTests lockf -k ~/Library/Caches/sm-build.lock env SWIFT_FLAGS="-j 3" smp test
+# Android
+lockf -k ~/Library/Caches/sm-build.lock env SWIFT_FLAGS="-j 3" smp android build
+# Linux, in a Docker container: build (the default), test, shot or shell
+platform/linux/docker-build.sh
+# iPhone, iPad, Apple TV, Mac: after a change in project.yml, make the Xcode project again, then build it in Xcode
+cd platform/ios && xcodegen generate
+```
 
-- **`Screen(state, eventSink)`.** A presenter's `present(key, navigator)` returns a `Screen<XState, XEvent>`
-  and `XScreen(screen, …)` takes it: draw `screen.state`, send what the user does with
-  `screen.eventSink(XEvent.BackPressed)`. Smaller composables get only the state they use, and
-  plain `onClick` parameters (or the `eventSink`).
-- **State is only data**: no lambdas, no `R.drawable`, no `InteractiveMediaItem`. The screen makes
-  those (`rememberInteractive(items) { … }`, an icon for a `DetailsAction`). A line or button whose
-  OK is one fixed event may hold that event (`ParentalLine.onOk`). The one exception is the video
-  player's handle in `NowPlaying`.
-- **One `when` at the top**, like `MovieDetailsScreen`:
-  ```kotlin
-  when {
-      content != null -> XContent(content)
-      error != null -> ScreenError("Couldn't load: $error")
-      loading != null -> ScreenLoading(loading, hazeState)
-  }
-  ```
-  Loading text comes from the presenter (`LoadingMessage`, null once loaded), always built from
-  the injected `LoadingPhrases` (core/ui/loading):
-  `phrases.message(Destination.Movies, active.kind.boardAccent())`. Never hard-code loading
-  words; add a `Destination` (with its English and Japanese names) for a new screen.
-  `ScreenLoading` / `ScreenError` are in core/ui/components `ScreenStatus.kt`; every loading board sits 12dp
-  in from the bottom-right corner (`ScreenLoading` does this, don't re-place it).
-- **Small, focused composables** (one job each), reusable pieces in core/ui/components. Long screen
-  functions are not OK.
-- Fonts follow the typography table in `AppTypography.kt` (buttons font for options and labels,
-  metadata font for secondary lines).
+The logic tests leave out every `ui` folder and `CoreUI`: build for a platform to check screens.
 
-## Presenters and state
+## Code
 
-- **A presenter is a composable** (`Presenter<XEvent, XState>`, like Slack's Circuit; full guide in
-  `tools/remote/docs/presenters.html`). It runs in the UI's composition: kept values, collected
-  flows, effects, `rememberEventSink`, then `return Screen(…)`. No `Internal` class, no `toUiState`.
-- **Four lifetimes.** Shown: `StartedEffect`, `StartedOnceEffect`, `WhileSetEffect`,
-  `collectAsStateWithLifecycle()`. Back-stack entry: `rememberRetained`, `rememberRetainedScope()`.
-  Session: `@SessionCoroutineScope`. App: `@AppCoroutineScope`. Presenters use only the first two.
-- **Repositories finish their own saves** in the session's scope (`launchToFinish` when it must land
-  even at sign-out), so leaving a screen never cancels one.
-- **Change a value, not a job**: `LaunchedEffect(words)` and `StartedEffect(step)` cancel the old work
-  themselves. No `Work` enums.
-- **Share with** a `remember…` helper (`rememberWatchTime`, `rememberTrackPicks`), or a use case class
-  for several calls at once (`LoadDetails`, `FindTitles`); not for a single repository call.
-- **Threads** come from `AppDispatchers` (tests: `TestDispatchers`).
-- **Tests**: `runPresenter(presenter, navigator, key)` then `running.send(event)` / `running.state`;
-  `TestEntry` to cover, show and pop.
-- **State is a state machine, wherever it can be.** A thing with stages is a `sealed interface` of
-  its states, each holding only what that stage has (`WatchSession.Active(minutesLeft)` /
-  `Ended(reason)`; `Loading` / `Failed(message)` / `Loaded(item)`), not flags and nullables that
-  can contradict each other (`loading = true` with an `error` set). One `StateFlow` of it, never
-  two streams that have to be read together; moves between states happen in one place.
-- **What belongs together is one data class, changed with `.copy(…)`** (`ParentalPresenter`'s `Progress`), and the
-  screen's state is made from it. No functions inside `present` that pass state around from the side: work out
-  what's next in a private function that returns it, and set it where the event is handled. What it returns is plain data
-  (`AnswerResult`), without lambdas. A small function for
-  one button (`toggleFavorite`) is fine.
-- **State grouped into sections** (data classes like `MovieItemInfo`, `DetailsActions`,
-  `DetailsSheet`), not one flat list of fields. Remove fields nothing uses.
-- **Keyed groups are typealiased Maps with enum keys** (e.g. `DetailsShelves = Map<DetailsShelf, …>`);
-  the screen localizes the key.
-- **Presenters make the text** (durations via `ui/format/DurationText.kt`: `hoursAndMinutes()`,
-  `clock()`; facts and badges via `CardFacts`); screens only draw it.
-- Tab presenters under Main are typed `SharedEvents`; tab events extend it.
-
-## Server APIs (`sdk/jellyfin`, `sdk/plex`)
-
-- Every signed-in call goes through the class's `run` helper:
-  ```kotlin
-  override suspend fun details(itemId: String): ApiResult<MediaItem> = run { session -> … }
-  ```
-  `run` (one line per API class) calls `JellyfinClient.run` / `PlexClient.run`: reads the session,
-  runs on the right thread, turns failures into `ApiError`. Don't write
-  `with(client) { val s = sessionProvider(); call(s.baseUrl) { … } }`. Calls before sign-in (the
-  `ServerApi`s) use `call(address) { … }`.
-- Parse Jellyfin ids with `String.toUUID()` (sdk/api `Ids.kt`).
-- **All HTTP comes from core/network, through Metro:** inject `OkHttpClient` (one for the whole app:
-  one connection pool and one set of threads for the servers, Trakt, Gemini, downloads, the
-  player and Glide) or `HttpClient` (the one Ktor client for JSON APIs; typed `@Serializable`
-  request/response classes). Other settings? `okHttp.newBuilder()…build()` (it shares the pool).
-  Code built outside the graph takes them as constructor parameters. Never `OkHttpClient()`,
-  `HttpClient(OkHttp)` (except core/network's `jsonApiClient` / `downloadClient`), `HttpURLConnection`
-  or hand-built JSON. The pool is cleared when the user changes (`SignInManager`).
+- One job per file; name it for what's in it. Ported from Kotlin: the same file name with `.swift`, and keep comments that still hold.
+- Properties and constants at the top of a type or file, before any function.
+- No functions inside functions. Descriptive names, never one or two letters.
+- Stages are enums with associated values, not flags and optionals that can contradict each other.
+- Structs for data, `Equatable, Sendable`. What other modules need is `public` with a `public init`.
+- Dependencies by SafeDI (`@Instantiable`, `@Received`).
+- Time is `Duration` and injected clocks or closures, so tests can set it.
+- Platform by compile conditions or folders (`android`, `apple`, `linux`), never run-time checks. Everything must compile for Android,
+  Apple and Linux: Foundation only where the module already uses it, no one-platform API outside those folders.
+- HTTP only through `SwiftMultiplatformHttp`. `ApiResult` calls never throw; store and account calls are `async throws`.
 - Stream URLs carry the server's own identity headers (Jellyfin's `AuthorizationHeaderBuilder`,
   Plex's `requestHeaders()`); never put tokens in URLs or logs.
+  (In Swift, Jellyfin's is `requestHeaders(accessToken:)`.) Picture URLs carry no token either.
+- Keys and secrets: never read, print or copy `local.properties`. The repo is public: no keys, tokens, email addresses, real server
+  addresses or people's names in code, tests, logs or commit messages (tests use made-up values like `media.example`).
 
-## Compose: do and don't
+## Screens and presenters
 
-How it should look is in [DESIGN.md](DESIGN.md); how focus works, in `docs/focus-and-glass.md`. For a slow screen, use the
-jetpack-compose-performance skill.
+- A presenter's `present(navigator:)` runs in the UI's composition and returns `Screen(state, eventSink)`. The screen draws the state and
+  sends what the user does to `eventSink`.
+- State is only data: no closures, no pictures made for drawing. What belongs together is one struct; work out the next one with a
+  `copy`-style function and set it where the event is handled. Don't make two streams that must be read together.
+- Lifetimes: while shown (`StartedEffect`, `StartedOnceEffect`, `WhileSetEffect`) or the back-stack entry (`rememberRetained`). An
+  effect keeps the closure from when its key was last set: what it captures is part of its key.
+- `observe…` functions return an `AsyncStream` whose first element is the current value.
+- Repositories finish their own saves, so leaving a screen never cancels one.
+- Presenters make the text, loading words included (`LoadingPhrases`); screens only draw it.
 
-| Do | Don't |
-|---|---|
-| Keep state in the presenter, as one data class for what belongs together, changed with `.copy` | Put lambdas, colours or drawables in state |
-| Change state in event handlers and coroutines | Change state while composing, or write what was read earlier in the same pass |
-| Read what moves (animation, scroll, playback position) where it's drawn: `graphicsLayer { }`, `offset { }`, `drawBehind { }`, or passed on as `() -> Float` / `State<T>` | Read it in a composable's body: that runs it again on every frame |
-| Text on the background: `OnBackgroundText` with `rememberOnBackgroundColor()` wherever cards recolour it | `onBackgroundColor()` on a screen with cards: the 450 ms fade recomposes it every frame |
-| Lazy items: a primitive `key` and a `contentType`, always | An index or `hashCode()` as key (a row that loops is the exception) |
-| Read `LocalContext` and `LocalDensity` once per row | Read them in every item; `BoxWithConstraints` in a list |
-| `SideEffect(keys)` for what doesn't wait, `LaunchedEffect` for what suspends | `LaunchedEffect` around a plain call |
-| `drawWithCache` for brushes, paths and shaders | Make them on every draw, or add a `Canvas` for decoration |
-| Pictures through `RemoteImage` / `rememberRemoteBitmap`, at the size they're shown | `painterResource` for photos |
-| Give each composable only what it uses; take `modifier` as the first optional parameter | Pass a whole state down, or write a long screen function |
+## UI
 
-- **`@Stable`, `@Immutable`, `ImmutableList`:** don't add them. A data class compares its values already, and a list that is the same object is skipped.
-- **Fewer recompositions isn't the goal**, smooth frames are. Measure the `benchmark` build, never a debug one.
-- Focus requests inside lazy items wait a frame (`withFrameNanos { }`) first.
+How it should look is in [DESIGN.md](DESIGN.md); how focus works, in `docs/focus-and-glass.md` (both written for the Kotlin app; the
+looks and the rules hold). For a slow screen, use the swift-multiplatform-performance skill.
 
-**What to use**
+- Two layouts, chosen in one place (`LocalLayoutStyle`): phone (a narrow window that isn't a TV) and TV (a TV, tablet, Mac, wide
+  window). `LocalDeviceKind` and `LocalInputStyle` only choose sizes and focus or touch.
+- A press is shown by `pressIndication()` passed as `indication:`. Never make a modifier come and go, or change, with the pressed state,
+  and keep a modifier chain's shape between recompositions.
+- Read what moves (animation, scroll, playback position) where it's drawn, not in a composable's body.
+- Lazy items: a stable `key` and a `contentType`, always.
+- `FlowRow` with a `for` loop draws nothing; `Row` and `Column` with `for` and `key(...)` work. No weights inside `horizontalScroll`.
+- Icons are drawn (Canvas paths), as `GlassIcons.swift` does.
 
-| For | Use |
-|---|---|
-| Controls and text | `androidx.tv.material3` and core/ui/components, never the phone's `androidx.compose.material3` |
-| Glass | `hazeGlass` and `GlassStyle` from core/ui/glass, or a ready part (`GlassButton`, `GlassCard`, `GlassSheet`, `TabTray`) |
-| Screens and moving between them | `Presenter`, `Screen` and `Navigator`, over Navigation3 |
-| Dependencies, HTTP, database | Metro, the shared Ktor / OkHttp clients, SQLDelight |
-| Video | Media3 ExoPlayer |
+## Tests
+
+- Port the Kotlin tests and test every behaviour. Screens are not tested here, so keep logic out of `ui`.
+- The shell's features share fakes in `tests/shell-fakes` (`FeatureShellFakes`).
+- Never rely on one fixed pause for something that should happen: wait for the condition (`state(where:)`, `settle(until:)`,
+  `waitUntil`). A pause is only for asserting that something did not happen.
 
 ## Working on this repo
 
-- Build and install on both devices after each change: `./gradlew :androidTvApp:installDebug`
-  (one APK per CPU type: armeabi-v7a, arm64-v8a, x86_64 for the emulator).
 - **Don't drive the SHIELD** (its address is `shield.address` in local.properties): no launching, key presses or screenshots unless
   asked at that moment. Installing builds and reading logcat / `dumpsys` is fine. The emulator
   (emulator-5554) can be driven for testing.
 - Commit only when asked.
-- `core/ai` builds llama.cpp from a git submodule (`core/ai/impl/src/main/cpp/llama.cpp`, pinned to a
-  release tag). After cloning: `git submodule update --init`. Its native code is always built
-  optimised (a debug llama.cpp is unusably slow).
-- **Tests use the shared fakes** in `core/testing` (`testImplementation(project(":core:testing"))`):
-  `FakeLibraryRepository(FakeLibraryApi(details = …, home = …))`, `TestSession`, `FakeWatchClock`.
-  Set only the answers a test needs (unset calls fail the test); never write another library fake
-  in a feature.
