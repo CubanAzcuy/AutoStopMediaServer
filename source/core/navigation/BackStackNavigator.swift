@@ -19,8 +19,9 @@ public final class BackStackNavigator: Navigator {
         let destination = AnyNavKey(destination), lists = backStack.keys.filter { !isDetail($0) }, details = backStack.keys.filter(isDetail)
         if isDetail(destination) {
             backStack.setKeys(lists + [destination])
-        } else if !lists.contains(destination) {
-            backStack.setKeys(lists + [destination] + details)
+        } else if lists.last != destination {
+            // A screen that is already open further down comes to the top: a key can be in the stack once only.
+            backStack.setKeys(lists.filter { $0 != destination } + [destination] + details)
         }
     }
 
