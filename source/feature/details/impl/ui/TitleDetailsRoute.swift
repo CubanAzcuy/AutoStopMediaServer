@@ -15,7 +15,8 @@ private struct UriHandlerLinks: ExternalLinks {
 
     func open(_ url: String) -> Bool {
         guard url.hasPrefix("https://") || url.hasPrefix("http://") else { return false }
-        handler.openUri(url)
+        // A link nothing on the device can open is left alone, as before.
+        try? handler.openUri(url)
         return true
     }
 }

@@ -1,5 +1,5 @@
 {
-  "originHash" : "215345a7bd8fa88582c98017e35a292d231138888c5ae3ff61efc9c74d08cd26",
+  "originHash" : "ea95e9e2042ade95b369b530a4a8df10c519441bcf0cfe26d2c04ace032181ef",
   "pins" : [
     {
       "identity" : "aetherengine",
@@ -79,7 +79,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform.git",
       "state" : {
         "branch" : "main",
-        "revision" : "7b57241a46bdf94768b73d3decf8889fca9fb4ed"
+        "revision" : "af185d292288838c3db61c8d8fddbcd9f1dc5a34"
       }
     },
     {
@@ -88,7 +88,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-android.git",
       "state" : {
         "branch" : "main",
-        "revision" : "3275d89f335c67539d511724f63d770d413d6835"
+        "revision" : "33659fb3567e00c1183a1104c4d4e1be24074783"
       }
     },
     {
