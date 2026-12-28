@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/superuser404notfound/AetherEngine",
       "state" : {
-        "revision" : "7e0235fae75e58f2ba6c9ff0fa9aefaca74a5c66",
-        "version" : "7.85.0"
+        "revision" : "5e6a6ca964baa62ad8131952d6800f842d9d5b8d",
+        "version" : "7.87.0"
       }
     },
     {
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/superuser404notfound/FFmpegBuild",
       "state" : {
-        "revision" : "1d079deaf86e1bc54e223951a77920bcb266db05",
-        "version" : "4.2.2"
+        "revision" : "a3f67010553d887dbd92d27f928d03007f941391",
+        "version" : "4.4.0"
       }
     },
     {
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/superuser404notfound/LibDovi",
       "state" : {
-        "revision" : "caff700968700467c089a3f38c8b4180620518b5",
-        "version" : "2.2.0"
+        "revision" : "7af1242159484b6954aec4a8d7ced1ede10acc2c",
+        "version" : "2.3.0"
       }
     },
     {
@@ -79,7 +79,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform.git",
       "state" : {
         "branch" : "main",
-        "revision" : "95eec5af6bbd6b0deb9de1f20535a7dbdff9e5c0"
+        "revision" : "5c020deabc6086d212ef56aa4d17588e6ad66ab3"
       }
     },
     {
@@ -115,7 +115,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-player.git",
       "state" : {
         "branch" : "main",
-        "revision" : "90878a46545ab82753eb318f8f72caabc796087d"
+        "revision" : "6faf775e9435995198c5d8f935c039596d1d1cc6"
       }
     },
     {
@@ -133,7 +133,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-video.git",
       "state" : {
         "branch" : "main",
-        "revision" : "d9013b78e066567f7104bacd917c128ba50b4166"
+        "revision" : "e818495ad771137cc3e9a748a1a5cf2087b8f1d3"
       }
     },
     {
