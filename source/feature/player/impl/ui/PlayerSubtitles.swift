@@ -28,13 +28,10 @@ func PlayerSubtitles(engine: any VideoEngine, controlsShown: Bool, controlsHeigh
     let lifted = controlsShown ? max(rest, controlsHeight.value + WindowInsets.safeDrawing.bottom + aboveControls) : rest
     let bottom = animateDpAsState(lifted, animationSpec: .tween(durationMillis: liftMillis))
     Box(modifier) {
-        // Picture subtitles: the library draws them, over a video shown whole (fit) at this size. Not with the Mac's AVPlayer, where the
-        // server puts them in the video (`VideoEngineFactory.drawsPictureSubtitles`).
-        #if !targetEnvironment(macCatalyst)
+        // Picture subtitles: the library draws them, over a video shown whole (fit) at this size.
         if let library = engine as? LibraryVideoEngine {
             SubtitlePictures(engine: library.player, modifier: Modifier.empty.fillMaxSize())
         }
-        #endif
         if !text.isEmpty {
             OutlinedText(text: text, scale: tv ? 1 : armsLength,
                          modifier: Modifier.empty.align(.bottomCenter).padding(start: side, end: side, bottom: bottom))
