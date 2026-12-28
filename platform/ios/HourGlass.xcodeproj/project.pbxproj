@@ -15,8 +15,8 @@
 
 /* Begin PBXFileReference section */
 		11D0B7CA968399A2DA73402E /* HourGlass.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HourGlass.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		9F34BF19F706308C5CE26F1C /* KmpTv */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KmpTv; path = ../..; sourceTree = SOURCE_ROOT; };
 		9B072EA38C4D2D150A189413 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../../assets; sourceTree = SOURCE_ROOT; };
+		9F34BF19F706308C5CE26F1C /* KmpTv */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KmpTv; path = ../..; sourceTree = SOURCE_ROOT; };
 		C973E70E0720ED326C840183 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C9F1508AB18363E88DE3B1DD /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fonts; path = ../../fonts; sourceTree = SOURCE_ROOT; };
 		D00556481E874FF5DED5E7BB /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -162,13 +162,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hour Glass";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Hour Glass connects to your Bluetooth devices.";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Hour Glass uses the camera to take pictures and films you ask for.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Hour Glass does not take pictures. It only checks whether this device has a camera.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Hour Glass connects to the media server on your network.";
-				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Hour Glass uses your location also in the background.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Hour Glass uses your location while you use it.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hour Glass uses the microphone to record sound you ask for.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Hour Glass reads the photos you allow.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -317,13 +312,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Hour Glass";
-				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Hour Glass connects to your Bluetooth devices.";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Hour Glass uses the camera to take pictures and films you ask for.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Hour Glass does not take pictures. It only checks whether this device has a camera.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Hour Glass connects to the media server on your network.";
-				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "Hour Glass uses your location also in the background.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Hour Glass uses your location while you use it.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hour Glass uses the microphone to record sound you ask for.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Hour Glass reads the photos you allow.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
