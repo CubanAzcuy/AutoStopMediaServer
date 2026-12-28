@@ -91,11 +91,5 @@ final class ServerApiTests: XCTestCase {
         XCTAssertEqual(result, .error(.notFound()))
     }
 
-    func testDiscoveryFindsNothingYet() async {
-        var found = 0
-        for await _ in JellyfinServerApi(client: client(server([:]))).discover() { found += 1 }
-        XCTAssertEqual(found, 0)
-    }
-
     private var challenge: SignInChallenge { SignInChallenge(code: "123456", pollId: "s3", serverUrl: Made.address) }
 }

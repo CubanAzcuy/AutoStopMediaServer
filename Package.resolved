@@ -1,5 +1,5 @@
 {
-  "originHash" : "a4016f3fefc4bf40b9c06db44b1efed94ae6c8bd7decca0763a2f2dd5aab516a",
+  "originHash" : "215345a7bd8fa88582c98017e35a292d231138888c5ae3ff61efc9c74d08cd26",
   "pins" : [
     {
       "identity" : "aetherengine",
@@ -125,6 +125,15 @@
       "state" : {
         "branch" : "main",
         "revision" : "b5e29c2588ceb420415fb40d2eb7100a5a6ade2b"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform-udp",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-udp.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "3cc13dbf327f5c8d7c72e2a62d0b4a59b646c06e"
       }
     },
     {
