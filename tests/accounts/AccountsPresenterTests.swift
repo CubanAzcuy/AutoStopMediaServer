@@ -51,7 +51,7 @@ final class AccountsPresenterTests: XCTestCase {
         signInManager.graph = SessionGraph(active: .owner(PrimaryAccountOwner(server: den, user: second)), library: NoLibrary())
         signInManager.signOutNotice = "Time's up"
         let screen = try await open()
-        try await screen.settle()
+        try await screen.settle(until: { screen.current.rows.map(\.signedIn) == [false, false, true, false] && screen.current.notice == "Time's up" })
         XCTAssertEqual(screen.current.rows.map(\.signedIn), [false, false, true, false])
         XCTAssertEqual(screen.current.notice, "Time's up")
     }
@@ -59,7 +59,7 @@ final class AccountsPresenterTests: XCTestCase {
     func testPickingAUserWithNoPin_signsIn_andGoesHome() async throws {
         let screen = try await open()
         click(screen, "Second")
-        try await screen.settle()
+        try await screen.settle(until: { screen.navigator.calls == [home] })
         XCTAssertEqual(repository.signIns, [.init(userId: "u2", subAccountId: nil, pin: nil, allowance: nil)])
         XCTAssertEqual(screen.navigator.calls, [home])
         XCTAssertNil(screen.current.pinPrompt)
@@ -130,9 +130,9 @@ final class AccountsPresenterTests: XCTestCase {
     func testAddServer_andAnEmptyServer_openTheAddScreen() async throws {
         let screen = try await open()
         screen.send(.addServerClicked)
-        try await screen.settle()
+        try await screen.settle(until: { screen.navigator.calls.count == 1 })
         click(screen, "Attic")
-        try await screen.settle()
+        try await screen.settle(until: { screen.navigator.calls.count == 2 })
         XCTAssertEqual(screen.navigator.calls, [.push(AnyNavKey(ServerAdd())), .push(AnyNavKey(ServerAdd(baseUrl: attic.baseUrl)))])
     }
 

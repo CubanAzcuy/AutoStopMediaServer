@@ -26,7 +26,7 @@ final class MainPresenterTests: XCTestCase {
 
     func testTheOwnerHasTheTabsAndTheirAccount() async throws {
         let screen = open(FakeSignInManager(ownerGraph()))
-        try await screen.settle()
+        try await screen.settle(until: { screen.current.account != nil })
         let state = screen.current
         XCTAssertEqual(state.tabs, [.home, .movies, .shows, .search])
         XCTAssertEqual(state.selected, .home)
@@ -56,7 +56,7 @@ final class MainPresenterTests: XCTestCase {
 
     func testPickingATabOpensIt_andTheStackSaysWhichShows() async throws {
         let screen = open(FakeSignInManager(ownerGraph()))
-        try await screen.settle()
+        try await screen.settle(until: { screen.current.account != nil })
         screen.send(.tabSelected(.home))
         XCTAssertEqual(screen.navigator.calls, [])
         screen.send(.tabSelected(.shows))
@@ -67,7 +67,7 @@ final class MainPresenterTests: XCTestCase {
 
     func testOpeningSearchShowsItAndClosingGoesBackToTheTabBefore() async throws {
         let screen = open(FakeSignInManager(ownerGraph()))
-        try await screen.settle()
+        try await screen.settle(until: { screen.current.account != nil })
         screen.send(.tabShown(.shows))
         try await screen.state { $0.selected == .shows }
         screen.send(.searchActiveChanged(true))
@@ -81,7 +81,7 @@ final class MainPresenterTests: XCTestCase {
     func testWhatIsTypedInTheTrayReachesTheSessionsQuery() async throws {
         let graph = ownerGraph()
         let screen = open(FakeSignInManager(graph))
-        try await screen.settle()
+        try await screen.settle(until: { screen.current.account != nil })
         screen.send(.searchChanged("du", submitted: false))
         screen.send(.searchChanged("dune", submitted: true))
         XCTAssertEqual(graph.searchQuery.text.value, "dune")
@@ -110,9 +110,9 @@ final class MainPresenterTests: XCTestCase {
     func testSignOut_endsTheSession_andGoesToTheAccounts() async throws {
         let signInManager = FakeSignInManager(ownerGraph())
         let screen = open(signInManager)
-        try await screen.settle()
+        try await screen.settle(until: { screen.current.account != nil })
         screen.send(.signOutClicked)
-        try await screen.settle()
+        try await screen.settle(until: { signInManager.signOuts == 1 && screen.navigator.calls == [accounts] && !screen.current.signingOut })
         XCTAssertEqual(signInManager.signOuts, 1)
         XCTAssertEqual(screen.navigator.calls, [accounts])
         XCTAssertFalse(screen.current.signingOut)
@@ -127,9 +127,9 @@ final class MainPresenterTests: XCTestCase {
     func testASessionThatEndsByItself_goesToTheAccounts() async throws {
         let signInManager = FakeSignInManager(ownerGraph())
         let screen = open(signInManager)
-        try await screen.settle()
+        try await screen.settle(until: { screen.current.account != nil })
         signInManager.graph.value = nil
-        try await screen.settle()
+        try await screen.settle(until: { screen.navigator.calls == [accounts] && screen.current.account == nil && screen.current.session == nil })
         XCTAssertEqual(screen.navigator.calls, [accounts])
         XCTAssertNil(screen.current.account)
         XCTAssertNil(screen.current.session)
@@ -146,7 +146,7 @@ final class MainPresenterTests: XCTestCase {
     func testAnotherSignIn_startsOnHome_withTheMenuClosed() async throws {
         let signInManager = FakeSignInManager(ownerGraph())
         let screen = open(signInManager)
-        try await screen.settle()
+        try await screen.settle(until: { screen.current.account != nil })
         screen.send(.tabShown(.movies))
         screen.send(.accountClicked)
         let before = screen.current.session
@@ -158,7 +158,7 @@ final class MainPresenterTests: XCTestCase {
 
     func testASubAccountWithTheSimpleLook_hasHomeOnly() async throws {
         let screen = open(FakeSignInManager(childGraph()), tab: .movies)
-        try await screen.settle()
+        try await screen.settle(until: { screen.current.homeOnly && screen.navigator.calls == [home] })
         XCTAssertTrue(screen.current.homeOnly)
         XCTAssertEqual(screen.current.tabs, [])
         XCTAssertEqual(screen.current.selected, .home)
@@ -173,7 +173,7 @@ final class MainPresenterTests: XCTestCase {
 
     func testASubAccountWithTheFullLook_hasTheTabs() async throws {
         let screen = open(FakeSignInManager(childGraph(look: .full)))
-        try await screen.settle()
+        try await screen.settle(until: { screen.current.account != nil })
         XCTAssertFalse(screen.current.homeOnly)
         XCTAssertEqual(screen.current.tabs.count, 4)
         XCTAssertNil(screen.current.account?.pictureUrl)

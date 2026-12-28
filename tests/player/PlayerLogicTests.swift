@@ -1,6 +1,7 @@
 import CoreUILogic
 import DataLibraryApi
 @testable import FeaturePlayerApi
+import FeatureShellFakes
 @testable import FeaturePlayerImpl
 import Foundation
 import SdkApi
@@ -38,7 +39,7 @@ final class PlayerLogicTests: XCTestCase {
         let deck = TapeDeck(tape: tape, wait: { _ in try await Task.sleep(for: .milliseconds(20)) })
         deck.press(.rewind)
         XCTAssertEqual(deck.scan.value, TapeScan(.rewind, 1.5))
-        try await Task.sleep(for: .milliseconds(200))
+        try await waitUntil { deck.scan.value == nil }
         XCTAssertEqual(tape.positionMs, 0)
         XCTAssertNil(deck.scan.value)
         XCTAssertTrue(tape.paused)
@@ -48,7 +49,7 @@ final class PlayerLogicTests: XCTestCase {
         let tape = FakeTape(60_000)
         let deck = TapeDeck(tape: tape, wait: { _ in try await Task.sleep(for: .milliseconds(20)) })
         deck.press(.rewind)
-        try await Task.sleep(for: .milliseconds(100))
+        try await waitUntil { tape.positionMs < 60_000 }
         deck.playNormally()
         let stopped = tape.positionMs
         XCTAssertTrue(stopped < 60_000)

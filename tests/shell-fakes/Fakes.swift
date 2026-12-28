@@ -115,7 +115,10 @@ public final class FakeLibraryRepository: LibraryRepository, @unchecked Sendable
     }
 
     public func favorites() async -> ApiResult<[MediaItem]> { favoriteAnswer }
-    public func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> { type == .movies ? randomMovies : randomShows }
+    public func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> {
+        note(type == .movies ? "random movies" : "random shows")
+        return type == .movies ? randomMovies : randomShows
+    }
     public func randomEpisodes(count: Int) async -> ApiResult<[MediaItem]> { episodesAnswer }
     public func search(query: String) async -> ApiResult<[MediaItem]> {
         lock.withLock { searched.append(query) }
@@ -233,4 +236,17 @@ public final class PresenterTester<P: Presenter> {
 
     public var current: P.State { presenter.currentValue.state }
     public func settle() async throws { try await Task.sleep(for: .milliseconds(100)) }
+
+    /// Waits until `changed` holds, then settles once more, so that anything that should not follow has had its chance to.
+    public func settle(until changed: () -> Bool) async throws {
+        try await waitUntil(changed)
+        try await settle()
+    }
+}
+
+/// Waits until `condition` holds, for a change that follows on another task or after the next composition: on a busy machine one pause is not
+/// always enough. It gives up after some seconds, and the assertion that follows says what is wrong.
+@MainActor
+public func waitUntil(_ condition: () -> Bool) async throws {
+    for _ in 0 ..< 1000 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
 }

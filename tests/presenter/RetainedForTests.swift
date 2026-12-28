@@ -25,7 +25,8 @@ final class RetainedForTests: XCTestCase {
         }
         let first = try XCTUnwrap(seen.last)
         owner.value = "sub account's session"
-        try await Task.sleep(for: .milliseconds(100))
+        // The new owner is composed a little later: on a busy machine one fixed pause is not always enough.
+        for _ in 0 ..< 1000 where seen.last?.owner != "sub account's session" { try await Task.sleep(for: .milliseconds(5)) }
         let second = try XCTUnwrap(seen.last)
         XCTAssertEqual(second.owner, "sub account's session")
         XCTAssertTrue(first.isCleared)

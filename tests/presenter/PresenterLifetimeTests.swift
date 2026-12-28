@@ -97,18 +97,25 @@ private final class Entry {
 
 private func settle() async throws { try await Task.sleep(for: .milliseconds(100)) }
 
+/// Pauses until `changed` holds, then once more: on a busy machine one pause is not always enough. If it never holds, the assertion after says so.
+@MainActor
+private func settle(until changed: () -> Bool) async throws {
+    for _ in 0 ..< 1000 where !changed() { try await Task.sleep(for: .milliseconds(5)) }
+    try await settle()
+}
+
 @MainActor
 final class PresenterLifetimeTests: XCTestCase {
     func testStateIsKeptAndTheFirstFrameBackIsAlreadyIt() async throws {
         let record = Record(), owner = SimpleViewModelStoreOwner()
         let before = Entry(CounterPresenter(record: record), owner: owner)
         before.send(.add)
-        try await settle()
+        try await settle(until: { before.state == CounterState(count: 1, loaded: true) })
         XCTAssertEqual(before.state, CounterState(count: 1, loaded: true))
         before.stop()
         let after = Entry(CounterPresenter(record: record), owner: owner)
         XCTAssertEqual(after.state, CounterState(count: 1, loaded: true))
-        try await settle()
+        try await settle(until: { record.visits == 2 })
         XCTAssertEqual(record.loads, 1)
         XCTAssertEqual(record.visits, 2)
         after.stop()
@@ -118,7 +125,7 @@ final class PresenterLifetimeTests: XCTestCase {
         let record = Record()
         record.holds = true
         let entry = Entry(CounterPresenter(record: record))
-        try await settle()
+        try await settle(until: { record.loads == 1 })
         XCTAssertFalse(entry.state.loaded)
         entry.cover()
         record.answer()
@@ -126,12 +133,12 @@ final class PresenterLifetimeTests: XCTestCase {
         XCTAssertFalse(entry.state.loaded)
         record.holds = false
         entry.show()
-        try await settle()
+        try await settle(until: { entry.state.loaded })
         XCTAssertTrue(entry.state.loaded)
         XCTAssertEqual(record.loads, 2)
         entry.cover()
         entry.show()
-        try await settle()
+        try await settle(until: { record.visits == 3 })
         XCTAssertEqual(record.loads, 2)
         XCTAssertEqual(record.visits, 3)
         entry.stop()
@@ -139,9 +146,9 @@ final class PresenterLifetimeTests: XCTestCase {
 
     func testAnotherKeyLoadsAgain() async throws {
         let record = Record(), owner = SimpleViewModelStoreOwner()
-        for loadKey in [1, 2, 1] {
+        for (loaded, loadKey) in [1, 2, 1].enumerated() {
             let entry = Entry(CounterPresenter(record: record, loadKey: loadKey), owner: owner)
-            try await settle()
+            try await settle(until: { record.loads == loaded + 1 })
             entry.stop()
         }
         XCTAssertEqual(record.loads, 3)
@@ -150,19 +157,19 @@ final class PresenterLifetimeTests: XCTestCase {
     func testAWatcherStopsWhenCoveredWhenItsValueGoesAndStartsOverWhenItChanges() async throws {
         let record = Record(), entry = Entry(CounterPresenter(record: record))
         entry.send(.watch("a"))
-        try await settle()
+        try await settle(until: { record.watching == ["a"] })
         XCTAssertEqual(record.watching, ["a"])
         entry.send(.watch("b"))
-        try await settle()
+        try await settle(until: { record.watching == ["b"] })
         XCTAssertEqual(record.watching, ["b"])
         entry.cover()
-        try await settle()
+        try await settle(until: { record.watching == [] })
         XCTAssertEqual(record.watching, [])
         entry.show()
-        try await settle()
+        try await settle(until: { record.watching == ["b"] })
         XCTAssertEqual(record.watching, ["b"])
         entry.send(.watch(nil))
-        try await settle()
+        try await settle(until: { record.watching == [] })
         XCTAssertEqual(record.watching, [])
         entry.stop()
     }
@@ -171,7 +178,7 @@ final class PresenterLifetimeTests: XCTestCase {
         let entry = Entry(CounterPresenter(record: Record()))
         let first = entry.sink
         entry.send(.add)
-        try await settle()
+        try await settle(until: { entry.state.count == 1 })
         XCTAssertEqual(entry.state.count, 1)
         XCTAssertTrue(entry.sink === first)
         entry.stop()

@@ -169,7 +169,11 @@ final class HomePresenterTests: XCTestCase {
         try await screen.settle()
         screen.show()
         try await screen.settle()
-        screen.send(.itemClicked("e1"))
+        // The screen takes clicks again only after it was composed: on a busy machine the first can come too soon.
+        for _ in 0 ..< 50 where screen.navigator.calls.count < 2 {
+            screen.send(.itemClicked("e1"))
+            try await screen.settle()
+        }
         XCTAssertEqual(screen.navigator.calls.count, 2)
     }
 
@@ -193,7 +197,7 @@ final class HomePresenterTests: XCTestCase {
         screen.cover()
         try await screen.settle()
         screen.show()
-        try await screen.settle()
+        try await screen.settle(until: { repository.asked("random movies") == 2 })
         XCTAssertEqual(grid(screen.current)?.count, 2)
         repository.randomMovies = .content([timedItem("m3", .movie, minutes: 30)])
         screen.cover()

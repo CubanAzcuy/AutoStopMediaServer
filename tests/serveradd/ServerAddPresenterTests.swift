@@ -92,7 +92,7 @@ final class ServerAddPresenterTests: XCTestCase {
         try await screen.state { $0.panel.passwordState?.error == nil }
         screen.send(.signInClicked)
         try await screen.state { $0.panel.passwordState?.busy == true }
-        try await Task.sleep(for: .milliseconds(600))
+        try await screen.settle(until: { screen.navigator.calls == [home] })
         XCTAssertEqual(setup.store.savedServers, [denAddress])
         XCTAssertEqual(setup.store.savedTokens, ["token-password"])
         XCTAssertEqual(setup.signIns.started.map(\.session.accessToken), ["token-password"])
@@ -103,10 +103,10 @@ final class ServerAddPresenterTests: XCTestCase {
         let setup = Setup(), screen = setup.open()
         try await toPassword(screen)
         signIn(screen, "secret")
-        try await Task.sleep(for: .milliseconds(100))
+        try await screen.settle(until: { setup.signIns.started.count == 1 })
         XCTAssertEqual(setup.signIns.started.count, 1)
         XCTAssertEqual(screen.navigator.calls, [])
-        try await Task.sleep(for: .milliseconds(500))
+        try await screen.settle(until: { screen.navigator.calls == [home] })
         XCTAssertEqual(screen.navigator.calls, [home])
     }
 
@@ -126,11 +126,11 @@ final class ServerAddPresenterTests: XCTestCase {
         let waiting = try await screen.state { $0.panel.codeState?.code != nil }
         XCTAssertEqual(waiting.panel.codeState?.code, "CODE1")
         XCTAssertEqual(waiting.panel.codeState?.offersPassword, true)
-        try await screen.settle()
+        try await screen.settle(until: { setup.jellyfin.checks > 1 })
         XCTAssertGreaterThan(setup.jellyfin.checks, 1)
         XCTAssertEqual(screen.navigator.calls, [])
         setup.jellyfin.approved = true
-        try await Task.sleep(for: .milliseconds(600))
+        try await screen.settle(until: { screen.navigator.calls == [home] })
         XCTAssertEqual(setup.store.savedTokens, ["token-code"])
         XCTAssertEqual(screen.navigator.calls, [home])
     }
@@ -180,7 +180,7 @@ final class ServerAddPresenterTests: XCTestCase {
         XCTAssertEqual(code.panel.codeState?.url, "https://plex.tv/link")
         XCTAssertEqual(code.panel.codeState?.offersPassword, false)
         setup.plex.approved = true
-        try await Task.sleep(for: .milliseconds(600))
+        try await screen.settle(until: { screen.navigator.calls == [home] })
         XCTAssertEqual(setup.plex.connectedServers, ["den"])
         XCTAssertEqual(setup.store.savedTokens, ["token-den"])
         XCTAssertEqual(screen.navigator.calls, [home])
@@ -234,7 +234,7 @@ final class ServerAddPresenterTests: XCTestCase {
         let setup = Setup()
         let screen = try await toList(setup)
         screen.send(.connectSelectedClicked)
-        try await Task.sleep(for: .milliseconds(800))
+        try await screen.settle(until: { screen.navigator.calls == [home] })
         XCTAssertEqual(setup.plex.connectedServers, allThree)
         // Saved from last to first: the first is the one left active.
         XCTAssertEqual(setup.store.savedTokens, ["token-attic", "token-office", "token-den"])
@@ -248,7 +248,7 @@ final class ServerAddPresenterTests: XCTestCase {
         let screen = try await toList(setup)
         toggle(screen, "den")
         screen.send(.connectSelectedClicked)
-        try await Task.sleep(for: .milliseconds(800))
+        try await screen.settle(until: { screen.navigator.calls == [home] })
         XCTAssertEqual(setup.plex.connectedServers, ["office", "attic"])
         XCTAssertEqual(setup.signIns.started.last?.session.accessToken, "token-office")
     }
@@ -283,7 +283,7 @@ final class ServerAddPresenterTests: XCTestCase {
         // The notice stays up longer than the usual beat.
         try await Task.sleep(for: .milliseconds(500))
         XCTAssertEqual(screen.navigator.calls, [])
-        try await Task.sleep(for: .milliseconds(800))
+        try await screen.settle(until: { screen.navigator.calls == [home] })
         XCTAssertEqual(screen.navigator.calls, [home])
     }
 
@@ -330,7 +330,7 @@ final class ServerAddPresenterTests: XCTestCase {
         try await screen.state { $0.panel.isEnterAddress }
         screen.send(.addressChanged("media.example"))
         screen.send(.connectClicked)
-        try await Task.sleep(for: .milliseconds(600))
+        try await screen.settle(until: { setup.store.savedTokens == ["token-code"] })
         XCTAssertEqual(setup.plex.startedCodes, 1)
         XCTAssertEqual(setup.store.savedTokens, ["token-code"])
     }
@@ -344,7 +344,7 @@ final class ServerAddPresenterTests: XCTestCase {
         let list = try await screen.state { if case .serversFound = $0.panel { true } else { false } }
         guard case .serversFound(_, let servers) = list.panel else { return XCTFail() }
         screen.send(.serverPicked(servers[1]))
-        try await Task.sleep(for: .milliseconds(600))
+        try await screen.settle(until: { screen.navigator.calls == [home] })
         XCTAssertEqual(setup.plex.connectedServers, ["office"])
         XCTAssertEqual(screen.navigator.calls, [home])
     }
@@ -374,7 +374,7 @@ final class ServerAddPresenterTests: XCTestCase {
         try await screen.state { $0.panel.addressError == "No servers on this Plex account" }
         screen.send(.addressChanged("media.example"))
         screen.send(.connectClicked)
-        try await Task.sleep(for: .milliseconds(600))
+        try await screen.settle(until: { screen.navigator.calls == [home] })
         XCTAssertEqual(setup.plex.startedCodes, 1)
         XCTAssertEqual(setup.store.savedTokens, ["token-code"])
         XCTAssertEqual(screen.navigator.calls, [home])
@@ -387,7 +387,7 @@ final class ServerAddPresenterTests: XCTestCase {
         XCTAssertEqual(screen.panel, .connecting(nil, name: denAddress))
         try await screen.state { $0.panel.passwordState != nil }
         screen.send(.backPressed)
-        try await screen.settle()
+        try await screen.settle(until: { !screen.navigator.calls.isEmpty })
         XCTAssertEqual(screen.navigator.calls, [.back])
     }
 
@@ -398,7 +398,7 @@ final class ServerAddPresenterTests: XCTestCase {
         setup.plex.approved = true
         let screen = setup.open(baseUrl: "http://office.media.example")
         try await screen.state { $0.background == .plex }
-        try await Task.sleep(for: .milliseconds(600))
+        try await screen.settle(until: { screen.navigator.calls == [home] })
         XCTAssertEqual(setup.plex.connectedServers, ["office"])
         XCTAssertEqual(screen.navigator.calls, [home])
     }
@@ -441,7 +441,7 @@ final class ServerAddPresenterTests: XCTestCase {
         screen.send(.shownOn(.tv))
         try await toAddress(screen)
         try await screen.state { $0.panel.codeState != nil }
-        try await screen.settle()
+        try await screen.settle(until: { setup.jellyfin.checks == 1 })
         XCTAssertEqual(setup.jellyfin.checks, 1)
         screen.send(.backPressed)
         setup.jellyfin.release()                    // answers at once, before anything is recomposed

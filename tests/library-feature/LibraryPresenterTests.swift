@@ -102,6 +102,7 @@ final class LibraryPresenterTests: XCTestCase {
         try await screen.state { failure($0) == ApiError.timeout().message }
         repository.all[.movies] = .content([first])
         try await reshow(screen)
+        try await screen.settle(until: { ids(screen.current) == ["1"] })
         XCTAssertEqual(ids(screen.current), ["1"])
     }
 
@@ -129,9 +130,11 @@ final class LibraryPresenterTests: XCTestCase {
         repository.all[.movies] = .error(.timeout())
         repository.played = ["1"]
         try await reshow(screen)
+        try await waitUntil { repository.asked("all") == 2 }
         XCTAssertEqual(ids(screen.current), ["1"])
         repository.all[.movies] = .content([first, second])
         try await reshow(screen)
+        try await screen.settle(until: { ids(screen.current) == ["1", "2"] })
         XCTAssertEqual(ids(screen.current), ["1", "2"])
     }
 

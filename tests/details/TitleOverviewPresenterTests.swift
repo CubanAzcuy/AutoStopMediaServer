@@ -47,7 +47,7 @@ final class TitleOverviewPresenterTests: XCTestCase {
         XCTAssertEqual(state.buttons.map(\.label), ["Play S1 · E2", "Add to favourites"])
         screen.send(.buttonClicked(.play))
         screen.send(.buttonClicked(.play))
-        try await screen.settle()
+        try await screen.settle(until: { !screen.navigator.calls.isEmpty })
         XCTAssertEqual(screen.navigator.calls,
                        [.push(AnyNavKey(TitlePlayer(itemId: "e2", startMs: 0, versionId: "v1", audioId: "2", fromDetails: true)))])
     }

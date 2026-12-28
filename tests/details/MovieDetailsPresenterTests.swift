@@ -114,7 +114,7 @@ final class MovieDetailsPresenterTests: XCTestCase {
         let state = try await screen.state { $0.playback.version?.selectedId == "v1080" }
         XCTAssertEqual(state.playback.audio?.selectedId, "1")
         XCTAssertNil(state.playback.subtitles?.selectedId)
-        try await screen.settle()
+        try await screen.settle(until: { repository.saved("m1")?.versionId == "v1080" })
         XCTAssertEqual(repository.saved("m1")?.versionId, "v1080")
         screen.send(.buttonClicked(.play))
         XCTAssertEqual(screen.navigator.calls, [push(TitlePlayer(itemId: "m1", startMs: 0, versionId: "v1080", audioId: "1", fromDetails: true))])
@@ -126,7 +126,7 @@ final class MovieDetailsPresenterTests: XCTestCase {
         screen.send(.optionPicked(.audio, id: "1"))
         screen.send(.optionPicked(.subtitles, id: nil))
         try await screen.state { $0.playback.audio?.selectedId == "1" && $0.playback.subtitles?.selectedId == nil }
-        try await screen.settle()
+        try await screen.settle(until: { repository.saved("m1")?.audioLanguage == "eng" })
         XCTAssertEqual(repository.saved("m1")?.audioLanguage, "eng")
         screen.send(.buttonClicked(.play))
         XCTAssertEqual(screen.navigator.calls, [push(TitlePlayer(itemId: "m1", startMs: 0, versionId: "v4k", audioId: "1", fromDetails: true))])
@@ -148,7 +148,7 @@ final class MovieDetailsPresenterTests: XCTestCase {
         screen.send(.buttonClicked(.watched))
         let state = try await screen.state { $0.actions.buttons.filter(\.on).count == 2 }
         XCTAssertEqual(labels(state), ["Play", "Restart", "Trailer", "Watched", "Favourite", "Media info"])
-        try await screen.settle()
+        try await screen.settle(until: { repository.asked("setFavorite m1 true") == 1 && repository.asked("setPlayed m1 true") == 1 })
         XCTAssertEqual(repository.asked("setFavorite m1 true"), 1)
         XCTAssertEqual(repository.asked("setPlayed m1 true"), 1)
     }

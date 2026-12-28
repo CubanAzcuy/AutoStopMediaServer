@@ -54,16 +54,17 @@ final class PlayerPresenterTests: XCTestCase {
     /// Open and playing.
     private func playing(_ screen: PresenterTester<PlayerPresenter>) async throws {
         try await screen.state { $0.nowPlaying != nil }
-        try await screen.settle()
+        try await screen.settle(until: { engines.made.last?.opened.isEmpty == false })
     }
 
     private var engine: FakeEngine { engines.made.last! }
 
     private func now(_ screen: PresenterTester<PlayerPresenter>) -> NowPlaying { screen.current.nowPlaying! }
 
-    private func send(_ screen: PresenterTester<PlayerPresenter>, _ event: PlayerEvent) async throws {
+    /// Sends the event and pauses; where the test asserts what the event changes, `changed` says what to wait for first.
+    private func send(_ screen: PresenterTester<PlayerPresenter>, _ event: PlayerEvent, until changed: () -> Bool = { true }) async throws {
         screen.send(event)
-        try await screen.settle()
+        try await screen.settle(until: changed)
     }
 
     func testPlaysTheBestStreamFromWhereTheRouteSays() async throws {
@@ -76,7 +77,7 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(engine.opened.first?.headers, direct.headers)
         XCTAssertEqual(engines.options, [VideoEngineOptions(mediaSession: true, sessionGoesBack: true)])
 
-        try await send(screen, .streamSelected(1))
+        try await send(screen, .streamSelected(1), until: { screen.current.nowPlaying?.stream == transcode })
         XCTAssertEqual(engine.opened.last?.url, transcode.url)
         XCTAssertEqual(engine.opened.last?.isHls, true)
         XCTAssertEqual(now(screen).stream, transcode)
@@ -95,8 +96,8 @@ final class PlayerPresenterTests: XCTestCase {
         let library = repository()
         let screen = open(library)
         try await playing(screen)
-        try await send(screen, .streamSelected(1))
-        try await send(screen, .optionPicked(.audio, "2"))
+        try await send(screen, .streamSelected(1), until: { screen.current.nowPlaying?.stream == transcode })
+        try await send(screen, .optionPicked(.audio, "2"), until: { screen.current.nowPlaying?.settings.audio?.selectedId == "2" && library.choices["m1"]?.audioId == "2" })
         XCTAssertEqual(now(screen).stream, transcode)
         XCTAssertEqual(now(screen).settings.audio?.selectedId, "2")
         XCTAssertEqual(library.choices["m1"]?.audioId, "2")
@@ -115,11 +116,11 @@ final class PlayerPresenterTests: XCTestCase {
         try await playing(screen)
         engine.positionMs = 90_000
         screen.cover()
-        try await screen.settle()
+        try await screen.settle(until: { engines.made[0].released })
         XCTAssertTrue(engines.made[0].released)
 
         screen.show()
-        try await screen.settle()
+        try await screen.settle(until: { engines.made.count == 2 && !engine.opened.isEmpty && screen.current.nowPlaying?.player.controller.engine === engine })
         XCTAssertEqual(engines.made.count, 2)
         XCTAssertEqual(engine.opened.map(\.startPositionMs), [90_000])
         XCTAssertTrue(now(screen).player.controller.engine === engine)
@@ -131,9 +132,9 @@ final class PlayerPresenterTests: XCTestCase {
         engine.pause()
         engine.positionMs = 90_000
         screen.cover()
-        try await screen.settle()
+        try await screen.settle(until: { engines.made[0].released })
         screen.show()
-        try await screen.settle()
+        try await screen.settle(until: { engines.made.count == 2 && engine.pausedAtOpen == [true] })
         XCTAssertEqual(engine.pausedAtOpen, [true])
         XCTAssertEqual(engine.opened.map(\.startPositionMs), [90_000])
     }
@@ -142,7 +143,7 @@ final class PlayerPresenterTests: XCTestCase {
         let screen = open(repository(), timings: quick, key: TitlePlayer(itemId: "m1", startMs: 0, versionId: "v1"))
         try await playing(screen)
         try await send(screen, .optionsShown(true))
-        try await send(screen, .ended)
+        try await send(screen, .ended, until: { screen.current.nowPlaying?.ended == true })
         try await Task.sleep(for: .milliseconds(600))
         XCTAssertTrue(screen.navigator.calls.isEmpty)
         XCTAssertTrue(now(screen).ended)
@@ -151,6 +152,7 @@ final class PlayerPresenterTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertTrue(screen.navigator.calls.isEmpty)
         try await Task.sleep(for: .milliseconds(500))
+        try await waitUntil { screen.navigator.calls.count == 2 }
         XCTAssertEqual(screen.navigator.calls, [.back, .push(AnyNavKey(TitleDetails(itemId: "m1")))])
     }
 
@@ -158,7 +160,7 @@ final class PlayerPresenterTests: XCTestCase {
         let screen = open(repository(episode("e2"), previous: episode("e1")), key: TitlePlayer(itemId: "e2", startMs: 0))
         try await playing(screen)
         XCTAssertTrue(now(screen).hasPreviousEpisode)
-        try await send(screen, .previousEpisode)
+        try await send(screen, .previousEpisode, until: { screen.navigator.calls.count == 2 })
         XCTAssertEqual(screen.navigator.calls, [.back, .push(AnyNavKey(TitlePlayer(itemId: "e1", startMs: 0)))])
     }
 
@@ -166,15 +168,15 @@ final class PlayerPresenterTests: XCTestCase {
         let library = repository()
         let screen = open(library, timings: quick)
         try await screen.state { $0.nowPlaying != nil }
-        try await Task.sleep(for: .milliseconds(100))
+        try await waitUntil { !library.reports.isEmpty }
         XCTAssertEqual(library.reports.map(\.event), [.started])
 
-        try await Task.sleep(for: .milliseconds(200))
+        try await waitUntil { library.reports.count >= 2 }
         XCTAssertEqual(library.reports.map(\.event), [.started, .progress])
 
         engine.positionMs = 90_000
         screen.cover()
-        try await screen.settle()
+        try await screen.settle(until: { library.reports.last?.event == .stopped })
         XCTAssertEqual(library.reports.last?.event, .stopped)
         XCTAssertEqual(library.reports.last?.position, .seconds(90))
 
@@ -187,7 +189,7 @@ final class PlayerPresenterTests: XCTestCase {
         let library = repository()
         let screen = open(library)
         try await playing(screen)
-        try await send(screen, .streamSelected(1))
+        try await send(screen, .streamSelected(1), until: { library.reports.count == 3 })
         XCTAssertEqual(library.reports.map(\.event), [.started, .stopped, .started])
         XCTAssertEqual(library.reports.map(\.stream), [direct, direct, transcode])
     }
@@ -196,7 +198,7 @@ final class PlayerPresenterTests: XCTestCase {
         let library = repository()
         let screen = open(library)
         try await playing(screen)
-        try await send(screen, .optionPicked(.audio, "2"))
+        try await send(screen, .optionPicked(.audio, "2"), until: { library.reports.last?.audioId == "2" })
         XCTAssertEqual(engine.opened.map(\.url), [direct.url])
         XCTAssertEqual(now(screen).audioPosition, 1)
         XCTAssertEqual(library.reports.last?.event, .progress)
@@ -207,16 +209,16 @@ final class PlayerPresenterTests: XCTestCase {
         let library = repository()
         let screen = open(library, timings: PlayerTimings(noticeFor: .milliseconds(600), readyPoll: .milliseconds(10)))
         try await playing(screen)
-        try await send(screen, .streamSelected(1))
+        try await send(screen, .streamSelected(1), until: { screen.current.nowPlaying?.stream == transcode })
         library.streamsAnswer = .error(.serverError(status: 500))
-        try await send(screen, .optionPicked(.audio, "2"))
+        try await send(screen, .optionPicked(.audio, "2"), until: { screen.current.nowPlaying?.notice != nil })
         XCTAssertNil(screen.current.error)
         XCTAssertEqual(now(screen).stream, transcode)
         XCTAssertEqual(now(screen).settings.audio?.selectedId, "1")
         XCTAssertEqual(library.choices["m1"]?.audioId, "1")
         XCTAssertEqual(now(screen).notice?.hasPrefix("Couldn't switch audio: "), true)
 
-        try await Task.sleep(for: .milliseconds(700))
+        try await waitUntil { screen.current.nowPlaying?.notice == nil }
         XCTAssertNil(now(screen).notice)
     }
 
@@ -225,13 +227,13 @@ final class PlayerPresenterTests: XCTestCase {
         let screen = open(library)
         try await playing(screen)
         engine.positionMs = 30_000
-        try await send(screen, .playbackFailed("ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: http://den.media.example"))
+        try await send(screen, .playbackFailed("ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: http://den.media.example"), until: { screen.current.error != nil && library.reports.last?.event == .stopped })
         XCTAssertEqual(screen.current.error, "The server stopped answering")
         XCTAssertTrue(screen.current.canRetry)
         XCTAssertNil(screen.current.nowPlaying)
         XCTAssertEqual(library.reports.last?.event, .stopped)
 
-        try await send(screen, .retry)
+        try await send(screen, .retry, until: { engine.opened.count == 2 && screen.current.error == nil && library.reports.last?.event == .started })
         XCTAssertEqual(engine.opened.count, 2)
         XCTAssertEqual(engine.opened.last?.startPositionMs, 30_000)
         XCTAssertNil(screen.current.error)
@@ -242,7 +244,7 @@ final class PlayerPresenterTests: XCTestCase {
         let library = repository()
         let screen = open(library, timings: quick)
         try await playing(screen)
-        try await send(screen, .ended)
+        try await send(screen, .ended, until: { library.reports.last?.event == .stopped })
         XCTAssertEqual(library.reports.last?.event, .stopped)
         try await send(screen, .replaying)
         try await Task.sleep(for: .milliseconds(600))
@@ -253,30 +255,31 @@ final class PlayerPresenterTests: XCTestCase {
     func testTheControlsHideAfterAWhileButNotWhilePaused() async throws {
         let screen = open(repository(), timings: quick)
         try await playing(screen)
-        try await send(screen, .showControls(.all))
+        screen.send(.showControls(.all))
+        try await waitUntil { screen.current.nowPlaying?.controls == .all }
         XCTAssertEqual(now(screen).controls, .all)
-        try await Task.sleep(for: .milliseconds(400))
+        try await waitUntil { screen.current.nowPlaying?.controls == .hidden }
         XCTAssertEqual(now(screen).controls, .hidden)
 
         try await send(screen, .pausedChanged(true))
-        try await send(screen, .showControls(.all))
+        try await send(screen, .showControls(.all), until: { screen.current.nowPlaying?.controls == .all })
         try await Task.sleep(for: .milliseconds(500))
         XCTAssertEqual(now(screen).controls, .all)
-        try await send(screen, .hideControls)
+        try await send(screen, .hideControls, until: { screen.current.nowPlaying?.controls == .hidden })
         XCTAssertEqual(now(screen).controls, .hidden)
     }
 
     func testPlayPauseTogglesAndStopsTheTape() async throws {
         let screen = open(repository())
         try await playing(screen)
-        try await send(screen, .playPause)
+        try await send(screen, .playPause, until: { !engine.playWhenReady })
         XCTAssertFalse(engine.playWhenReady)
-        try await send(screen, .playPause)
+        try await send(screen, .playPause, until: { engine.playWhenReady })
         XCTAssertTrue(engine.playWhenReady)
-        try await send(screen, .tapePressed(.fastForward))
+        try await send(screen, .tapePressed(.fastForward), until: { screen.current.nowPlaying?.scan != nil && engine.speeds.last == 1.5 })
         XCTAssertEqual(now(screen).scan?.label, "▶▶ 1.5×")
         XCTAssertEqual(engine.speeds.last, 1.5)
-        try await send(screen, .playPause)
+        try await send(screen, .playPause, until: { screen.current.nowPlaying?.scan == nil && engine.speeds.last == 1 })
         XCTAssertNil(now(screen).scan)
         XCTAssertEqual(engine.speeds.last, 1)
     }
@@ -287,7 +290,7 @@ final class PlayerPresenterTests: XCTestCase {
         try await playing(screen)
         XCTAssertFalse(now(screen).hasNextEpisode)
         XCTAssertEqual(engines.options, [VideoEngineOptions(mediaSession: true, sessionGoesBack: true)])
-        try await send(screen, .nextEpisode)
+        try await send(screen, .nextEpisode, until: { !screen.navigator.calls.isEmpty })
         XCTAssertEqual(screen.navigator.calls, [.back])
     }
 
@@ -299,9 +302,9 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertTrue(now(screen).hasNextEpisode)
 
         clock.state.value = .ended(.noTimeLeft)
-        try await screen.settle()
+        try await screen.settle(until: { screen.current.nowPlaying?.hasNextEpisode == false })
         XCTAssertFalse(now(screen).hasNextEpisode)     // the title playing carries on
-        try await send(screen, .nextEpisode)
+        try await send(screen, .nextEpisode, until: { !screen.navigator.calls.isEmpty })
         XCTAssertEqual(screen.navigator.calls, [.back])
     }
 
@@ -314,8 +317,8 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(engine.sessionGoesBack.last, true)
 
         clock.state.value = FakeWatchClock(left: .seconds(120)).state.value
-        // The effect that tells the engine runs after the next composition: on a busy machine one settle is not always enough.
-        for _ in 0..<50 where engine.sessionGoesBack.last != false { try await screen.settle() }
+        // The effect that tells the engine runs after the next composition.
+        try await screen.settle(until: { engine.sessionGoesBack.last == false })
         XCTAssertEqual(engine.sessionGoesBack.last, false)
     }
 
@@ -335,14 +338,14 @@ final class PlayerPresenterTests: XCTestCase {
         try await playing(screen)
         XCTAssertNil(engine.opened.last?.subtitle)
 
-        try await send(screen, .optionPicked(.subtitles, "3"))
+        try await send(screen, .optionPicked(.subtitles, "3"), until: { engine.opened.last?.subtitle != nil && screen.current.nowPlaying?.sidecarSubtitle != nil })
         let loaded = SidecarSubtitle(id: "sidecar-3", url: external.url!, mimeType: "text/vtt", language: "eng", label: nil)
         XCTAssertEqual(engine.opened.last?.subtitle, loaded)
         XCTAssertEqual(now(screen).sidecarSubtitle, loaded)
         XCTAssertEqual(now(screen).stream, direct)
 
         // The server's stream brings its own.
-        try await send(screen, .streamSelected(1))
+        try await send(screen, .streamSelected(1), until: { engine.opened.last?.url == transcode.url })
         XCTAssertNil(engine.opened.last?.subtitle)
     }
 
@@ -350,11 +353,11 @@ final class PlayerPresenterTests: XCTestCase {
         let screen = open(repository())
         try await playing(screen)
         engine.positionMs = 60_000
-        try await send(screen, .skip(forward: true))
+        try await send(screen, .skip(forward: true), until: { engine.seeks.count == 1 })
         // A keyframe short of where it was asked: the next step still counts from the place asked for.
         engine.positionMs = 62_000
-        try await send(screen, .skip(forward: true))
-        try await send(screen, .skipEnded)
+        try await send(screen, .skip(forward: true), until: { engine.seeks.count == 2 })
+        try await send(screen, .skipEnded, until: { engine.seeks.count == 3 })
         try await send(screen, .skipEnded)
         XCTAssertEqual(engine.seeks, [70_000, 80_000, 80_000])
         XCTAssertEqual(engine.exact, [false, false, true])
@@ -363,7 +366,7 @@ final class PlayerPresenterTests: XCTestCase {
     func testADragOfTheBarAndAChapterGoToThePlaceItself() async throws {
         let screen = open(repository())
         try await playing(screen)
-        try await send(screen, .seekTo(300_000))
+        try await send(screen, .seekTo(300_000), until: { !engine.seeks.isEmpty })
         XCTAssertEqual(engine.seeks, [300_000])
         XCTAssertEqual(engine.exact, [true])
     }
@@ -376,7 +379,7 @@ final class PlayerPresenterTests: XCTestCase {
         try await playing(screen)
         XCTAssertEqual(now(screen).stream, direct)
 
-        try await send(screen, .optionPicked(.subtitles, "3"))
+        try await send(screen, .optionPicked(.subtitles, "3"), until: { screen.current.nowPlaying?.stream == transcode })
         XCTAssertEqual(now(screen).stream, transcode)
     }
 
@@ -393,7 +396,7 @@ final class PlayerPresenterTests: XCTestCase {
     func testABadEndingIsSaved() async throws {
         let screen = open(repository())
         try await playing(screen)
-        try await send(screen, .reportBadEnding(90_000))
+        try await send(screen, .reportBadEnding(90_000), until: { !endings.reported.isEmpty && screen.current.nowPlaying?.notice != nil })
         XCTAssertEqual(endings.reported, ["m1 90000"])
         XCTAssertEqual(now(screen).notice, "Thanks: the ending of Akira is reported")
     }
@@ -402,9 +405,9 @@ final class PlayerPresenterTests: XCTestCase {
         let screen = open(repository(), clock: FakeWatchClock(left: .seconds(1800)))
         try await playing(screen)
         engine.positionMs = 90_000
-        try await send(screen, .skip(forward: false))
+        try await send(screen, .skip(forward: false), until: { engine.positionMs == 80_000 })
         XCTAssertEqual(engine.positionMs, 80_000)
-        try await send(screen, .tapePressed(.rewind))
+        try await send(screen, .tapePressed(.rewind), until: { screen.current.nowPlaying?.scan != nil })
         XCTAssertEqual(now(screen).scan?.label, "◀◀ 1.5×")
         XCTAssertNil(now(screen).notice)
     }
@@ -422,7 +425,7 @@ final class PlayerPresenterTests: XCTestCase {
         try await send(screen, .tapePressed(.rewind))
         try await send(screen, .ended)
         engine.positionMs = 90_000
-        try await send(screen, .playPause)
+        try await send(screen, .playPause, until: { screen.current.nowPlaying?.notice != nil })
         XCTAssertEqual(engine.seeks, [])
         XCTAssertNil(now(screen).scan)
         XCTAssertEqual(now(screen).notice, "Rewind is off: less than 5 minutes left")
@@ -433,12 +436,12 @@ final class PlayerPresenterTests: XCTestCase {
         let screen = open(repository(episode("e2"), previous: episode("e1")), clock: clock, key: TitlePlayer(itemId: "e2", startMs: 0))
         try await playing(screen)
         clock.state.value = .ended(.noTimeLeft)
-        try await screen.settle()
+        try await screen.settle(until: { screen.current.nowPlaying?.hasPreviousEpisode == false })
         engine.positionMs = 90_000
 
         XCTAssertFalse(now(screen).hasPreviousEpisode)
         try await send(screen, .previousEpisode)
-        try await send(screen, .skip(forward: false))
+        try await send(screen, .skip(forward: false), until: { screen.current.nowPlaying?.notice != nil })
         XCTAssertTrue(screen.navigator.calls.isEmpty)
         XCTAssertEqual(engine.positionMs, 90_000)
         XCTAssertEqual(now(screen).notice, "Rewind is off: time's up")
@@ -448,9 +451,9 @@ final class PlayerPresenterTests: XCTestCase {
         let screen = open(repository(), clock: FakeWatchClock(left: .seconds(120)))
         try await playing(screen)
         engine.positionMs = 90_000
-        try await send(screen, .skip(forward: true))
+        try await send(screen, .skip(forward: true), until: { engine.positionMs == 100_000 })
         XCTAssertEqual(engine.positionMs, 100_000)
-        try await send(screen, .tapePressed(.fastForward))
+        try await send(screen, .tapePressed(.fastForward), until: { screen.current.nowPlaying?.scan != nil })
         XCTAssertEqual(now(screen).scan?.label, "▶▶ 1.5×")
         XCTAssertNil(now(screen).notice)
     }
@@ -459,8 +462,8 @@ final class PlayerPresenterTests: XCTestCase {
         let screen = open(repository())
         try await playing(screen)
         engine.positionMs = 90_000
-        try await send(screen, .ended)
-        try await send(screen, .playPause)
+        try await send(screen, .ended, until: { screen.current.nowPlaying?.ended == true })
+        try await send(screen, .playPause, until: { !engine.seeks.isEmpty })
         XCTAssertEqual(engine.seeks, [0])
         XCTAssertTrue(now(screen).rewindAllowed)
         XCTAssertNil(now(screen).notice)
@@ -471,9 +474,9 @@ final class PlayerPresenterTests: XCTestCase {
         let screen = open(repository(), clock: clock)
         try await playing(screen)
         engine.positionMs = 600_000
-        try await send(screen, .tapePressed(.rewind))
+        try await send(screen, .tapePressed(.rewind), until: { screen.current.nowPlaying?.scan != nil })
         clock.state.value = .active(minutesLeft: 5)
-        try await screen.settle()
+        try await screen.settle(until: { screen.current.nowPlaying?.scan == nil && screen.current.nowPlaying?.notice != nil })
         XCTAssertNil(now(screen).scan)
         XCTAssertEqual(now(screen).notice, "Rewind is off: less than 5 minutes left")
     }
@@ -482,7 +485,7 @@ final class PlayerPresenterTests: XCTestCase {
         let screen = open(repository())
         try await playing(screen)
         signInManager.graph.value = nil
-        try await screen.settle()
+        try await screen.settle(until: { !screen.navigator.calls.isEmpty })
         XCTAssertEqual(screen.navigator.calls, [.back])
     }
 }

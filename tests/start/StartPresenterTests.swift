@@ -38,7 +38,7 @@ final class StartPresenterTests: XCTestCase {
     func testSkip_finishesTheAnimation_butStillWaitsForTheCheck() async throws {
         let check = HeldCheck()
         let screen = open(check, timing: BootTiming())
-        try await screen.settle()
+        try await screen.settle(until: { !screen.current.lines.isEmpty })
         screen.send(.skip)
         let skipped = try await screen.state { !$0.lines.isEmpty && $0.done == $0.lines.count }
         XCTAssertNil(skipped.destination)
@@ -50,7 +50,7 @@ final class StartPresenterTests: XCTestCase {
         for (destination, root) in [(StartDestination.home, AnyNavKey(Main())), (.accounts, AnyNavKey(Accounts())), (.addServer, AnyNavKey(ServerAdd()))] {
             let screen = open(HeldCheck(destination))
             try await screen.state { $0.destination == destination }
-            try await screen.settle()
+            try await screen.settle(until: { !screen.navigator.calls.isEmpty })
             XCTAssertEqual(screen.navigator.calls, [.goTo([root])])
         }
     }
