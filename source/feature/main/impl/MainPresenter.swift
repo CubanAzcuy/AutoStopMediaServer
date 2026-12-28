@@ -3,6 +3,7 @@ import CorePresenter
 import DataLibraryApi
 import FeatureAccountsApi
 import FeatureMainApi
+import FeatureSettingsApi
 import SafeDI
 import SdkSession
 import SwiftMultiplatformRuntime
@@ -97,6 +98,9 @@ public struct MainPresenter: Presenter, Instantiable {
                 if !homeOnly && tab != selected.value { navigator.goTo(tab.key) }
             case .accountClicked: menuOpen.value = graph.value != nil
             case .menuDismissed: menuOpen.value = false
+            case .settingsClicked:
+                menuOpen.value = false
+                if !homeOnly { navigator.push(Settings()) }
             case .switchAccountClicked:
                 menuOpen.value = false
                 // With only Home, switching is leaving. Otherwise Back returns from the accounts.
@@ -134,7 +138,7 @@ public struct MainPresenter: Presenter, Instantiable {
     }
 
     private func menuRows(homeOnly: Bool) -> [AccountMenuRow] {
-        homeOnly ? [.switchAccount] : [.switchAccount, .signOut]
+        homeOnly ? [.switchAccount] : [.settings, .switchAccount, .signOut]
     }
 
     /// A sub account has no picture of its own.

@@ -35,6 +35,7 @@ private let still = PlayerTimings(afterEnd: .seconds(60), controlsFor: .seconds(
 final class PlayerPresenterTests: XCTestCase {
     private let engines = FakeEngines()
     private let endings = FakeEndings()
+    private let endingEmails = FakeEndingEmails()
     private let signInManager = FakeSignInManager(ownerGraph())
 
     private func repository(_ item: MediaItem = film(), streams: ApiResult<[PlaybackStream]> = .content([direct, transcode]),
@@ -48,7 +49,10 @@ final class PlayerPresenterTests: XCTestCase {
         let providers = PlayerProviders(SessionLibrary(repository: repository, watchClock: clock, endingReports: endings))
         let launch = PlayerLaunch(key: key, engines: engines)
         let signIn = signInManager
-        return PresenterTester { PlayerPresenter(launch: launch, signInManager: signIn, libraryProviders: providers, timings: timings) }
+        let emails = endingEmails
+        return PresenterTester {
+            PlayerPresenter(launch: launch, signInManager: signIn, libraryProviders: providers, endingReportEmails: emails, timings: timings)
+        }
     }
 
     /// Open and playing.
@@ -398,6 +402,7 @@ final class PlayerPresenterTests: XCTestCase {
         try await playing(screen)
         try await send(screen, .reportBadEnding(90_000), until: { !endings.reported.isEmpty && screen.current.nowPlaying?.notice != nil })
         XCTAssertEqual(endings.reported, ["m1 90000"])
+        XCTAssertEqual(endingEmails.asked, 1)
         XCTAssertEqual(now(screen).notice, "Thanks: the ending of Akira is reported")
     }
 

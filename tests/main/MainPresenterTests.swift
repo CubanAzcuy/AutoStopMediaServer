@@ -3,6 +3,7 @@ import FeatureAccountsApi
 import FeatureHomeApi
 import FeatureLibraryApi
 import FeatureMainApi
+import FeatureSettingsApi
 import FeatureSearchApi
 @testable import FeatureMainImpl
 import FeatureShellFakes
@@ -91,10 +92,18 @@ final class MainPresenterTests: XCTestCase {
     func testTheAccountMenuOpensAndCloses() async throws {
         let screen = open(FakeSignInManager(ownerGraph()))
         screen.send(.accountClicked)
-        try await screen.state { $0.accountMenu == [.switchAccount, .signOut] }
-        XCTAssertEqual(screen.current.accountMenu?.map(\.label), ["Switch account", "Sign out"])
+        try await screen.state { $0.accountMenu == [.settings, .switchAccount, .signOut] }
+        XCTAssertEqual(screen.current.accountMenu?.map(\.label), ["Settings", "Switch account", "Sign out"])
         screen.send(.menuDismissed)
         try await screen.state { $0.accountMenu == nil }
+    }
+
+    func testSettings_opensOnTop_andClosesTheMenu() async throws {
+        let screen = open(FakeSignInManager(ownerGraph()))
+        screen.send(.accountClicked)
+        screen.send(.settingsClicked)
+        try await screen.state { $0.accountMenu == nil }
+        XCTAssertEqual(screen.navigator.calls, [.push(AnyNavKey(Settings()))])
     }
 
     func testSwitchAccount_opensTheAccountsOnTop() async throws {

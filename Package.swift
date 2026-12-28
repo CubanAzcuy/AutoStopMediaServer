@@ -84,30 +84,32 @@ let package = Package(
         module("IntegrationsCommonSenseImpl", "source/integrations/commonsense/impl", ["IntegrationsCommonSenseApi", "CoreStorageApi", "SdkApi", "SdkSession", "DataLibraryApi", "CoreAiApi", http, storage, di]),
         // Writes the Gemini key from local.properties or GEMINI_API_KEY into the build folder.
         .plugin(name: "GeminiKeyPlugin", capability: .buildTool(), path: "tools/swift/GeminiKeyPlugin", exclude: ["write-key.sh"]),
+        // Writes the Trakt keys and the Apify token from local.properties or the environment into the build folder.
+        .plugin(name: "BuildKeysPlugin", capability: .buildTool(), path: "tools/swift/BuildKeysPlugin", exclude: ["write-keys.sh"]),
     ] + feature("Music", "source/feature/music")
       + feature("CommonSense", "source/feature/commonsense", impl: ["CoreUILogic", "SdkSession", "IntegrationsCommonSenseApi", "FeatureMainApi"])
       + feature("Search", "source/feature/search",
                 impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "CoreAiApi", "FeatureMainApi"])
       + feature("Details", "source/feature/details",
-                impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "CoreStorageApi", "FeatureMainApi", "FeaturePlayerApi"])
+                impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "CoreStorageApi", "FeatureMainApi", "FeaturePlayerApi", "IntegrationsCommonSenseApi"])
       + feature("Settings", "source/feature/settings", impl: ["CoreUILogic", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureMainApi", "IntegrationsTraktApi"])
       + feature("Start", "source/feature/start", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureServerAddApi", "FeatureMainApi"])
       + feature("Accounts", "source/feature/accounts", impl: ["CoreUILogic", "DataAccountApi", "CoreStorageApi", "SdkSession", "FeatureServerAddApi", "FeatureMainApi", "IntegrationsTraktApi"])
-      + feature("ServerAdd", "source/feature/serveradd", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureMainApi", "FeatureAccountsApi"])
+      + feature("ServerAdd", "source/feature/serveradd", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureMainApi", "FeatureAccountsApi", "FeatureSettingsApi"])
       + feature("Home", "source/feature/home", impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureMainApi", "FeatureSearchApi"])
       + feature("Library", "source/feature/library", impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureMainApi"])
       + feature("Main", "source/feature/main",
                 api: ["CoreUILogic", "CorePresenter", "SdkApi", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", runtime],
-                impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureSearchApi"]
+                impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureSearchApi", "FeatureSettingsApi"]
                     + (isTestingLogic ? [] : [navigationUI])) + [
         // The player: the video library only where its screen is built.
       ] + feature("Player", "source/feature/player", api: ["CoreUILogic", "CorePresenter", "DataLibraryApi", "SdkApi", runtime],
-                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureMainApi"] + (isTestingLogic ? [] : [video])) + [
+                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"] + (isTestingLogic ? [] : [video])) + [
         module("DataEmailApi", "source/data/email/api"),
         module("DataEmailImpl", "source/data/email/impl", ["DataEmailApi", "CoreStorageApi", "SdkApi", di]),
         tests("DataEmailTests", "email", ["DataEmailImpl", "DataEmailApi", "CoreStorageApi", "CoreStorageImpl", "SdkApi"]),
         tests("FeatureMusicTests", "music", ["FeatureShellFakes", "FeatureMusicImpl", "FeatureMusicApi"]),
-        tests("FeaturePlayerTests", "player", ["FeatureShellFakes", "FeaturePlayerImpl", "FeaturePlayerApi", "FeatureMainApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
+        tests("FeaturePlayerTests", "player", ["DataEmailApi", "FeatureShellFakes", "FeaturePlayerImpl", "FeaturePlayerApi", "FeatureMainApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
         // swift-multiplatform module: new ones come above this line
         module("SharedApp", "source/app", ["CoreNavigation", "CorePresenter", "CoreUI", "CoreUILogic", "SdkApi", "SdkPlex", "SdkJellyfin", "SdkSession",
                                              "CoreStorageApi", "CoreStorageImpl", "DataAccountApi", "DataAccountImpl", "DataLibraryApi", "DataLibraryImpl",
@@ -117,9 +119,13 @@ let package = Package(
                                              "FeatureDetailsApi", "FeatureDetailsImpl",
                                              "FeatureSearchApi", "FeatureSearchImpl", "CoreAiApi", "CoreAiImpl",
                                              "FeaturePlayerApi", "FeaturePlayerImpl",
+                                             "DataEmailApi", "DataEmailImpl", "FeatureMusicApi", "FeatureMusicImpl",
+                                             "IntegrationsTraktApi", "IntegrationsTraktImpl", "IntegrationsCommonSenseApi", "IntegrationsCommonSenseImpl",
+                                             "FeatureSettingsApi", "FeatureSettingsImpl", "FeatureCommonSenseApi", "FeatureCommonSenseImpl",
                                              ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI, images, imageLoading]
                                            // For what the device plays (`DeviceMedia`).
-                                           + (isTestingLogic ? [] : [video])),
+                                           + (isTestingLogic ? [] : [video]),
+               plugins: [.plugin(name: "BuildKeysPlugin")]),
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
         tests("CoreUILogicTests", "ui", ["CoreUILogic", "SdkApi"]),
@@ -135,16 +141,16 @@ let package = Package(
         tests("CorePresenterTests", "presenter", ["CorePresenter", "CoreNavigation", runtime, headless, navigation]),
         tests("FeatureStartTests", "start", ["CoreUILogic", "FeatureStartImpl", "FeatureAccountsApi", "FeatureServerAddApi", "FeatureMainApi", "FeatureStartApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", "CoreStorageApi", runtime, headless, navigation]),
         tests("FeatureAccountsTests", "accounts", ["CoreUILogic", "IntegrationsTraktApi", "FeatureShellFakes", "DataAccountImpl", "FeatureAccountsImpl", "FeatureMainApi", "FeatureServerAddApi", "FeatureAccountsApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "CoreStorageApi", "SdkSession", runtime, headless, navigation]),
-        tests("FeatureServerAddTests", "serveradd", ["CoreUILogic", "FeatureMainApi", "FeatureServerAddImpl", "FeatureServerAddApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", "CoreStorageApi", runtime, headless, navigation]),
+        tests("FeatureServerAddTests", "serveradd", ["FeatureSettingsApi", "CoreUILogic", "FeatureMainApi", "FeatureServerAddImpl", "FeatureServerAddApi", "CorePresenter", "CoreNavigation", "SdkApi", "DataAccountApi", "SdkSession", "CoreStorageApi", runtime, headless, navigation]),
         tests("FeatureHomeTests", "home", ["FeatureShellFakes", "FeatureSearchApi", "FeatureHomeImpl", "FeatureHomeApi", "FeatureMainApi", "FeatureAccountsApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
         tests("FeatureLibraryTests", "library-feature", ["FeatureShellFakes", "FeatureLibraryImpl", "FeatureLibraryApi", "FeatureMainApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
-        tests("FeatureDetailsTests", "details", ["FeatureShellFakes", "FeatureDetailsImpl", "FeatureDetailsApi", "FeatureMainApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CoreStorageImpl", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
+        tests("FeatureDetailsTests", "details", ["IntegrationsCommonSenseApi", "FeatureShellFakes", "FeatureDetailsImpl", "FeatureDetailsApi", "FeatureMainApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CoreStorageImpl", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
         tests("FeatureSettingsTests", "settings", ["FeatureShellFakes", "FeatureSettingsImpl", "FeatureSettingsApi", "FeatureAccountsApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
         tests("CommonSenseTests", "commonsense", ["IntegrationsCommonSenseApi", "IntegrationsCommonSenseImpl", "FeatureCommonSenseApi", "FeatureCommonSenseImpl", "FeatureShellFakes", "FeatureMainApi", "DataLibraryApi", "CoreStorageApi", "CoreStorageImpl", "CoreAiApi", "CoreUILogic", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", http, storage, runtime, headless, navigation]),
         tests("CoreAiTests", "ai", ["CoreAiImpl", "CoreAiApi", "SdkApi", http]),
         tests("FeatureSearchTests", "search", ["FeatureShellFakes", "FeatureSearchImpl", "FeatureSearchApi", "FeatureMainApi", "CoreAiApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
         tests("IntegrationsTraktTests", "trakt", ["IntegrationsTraktImpl", "IntegrationsTraktApi", "DataLibraryApi", "CoreStorageApi", "CoreStorageImpl", "SdkApi", http]),
-        tests("FeatureMainTests", "main", ["FeatureShellFakes", "FeatureSearchApi", "FeatureMainImpl", "FeatureMainApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureAccountsApi", "DataLibraryApi", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
+        tests("FeatureMainTests", "main", ["FeatureSettingsApi", "FeatureShellFakes", "FeatureSearchApi", "FeatureMainImpl", "FeatureMainApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureAccountsApi", "DataLibraryApi", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
     ],
     swiftLanguageModes: [.v5]
 )

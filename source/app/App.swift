@@ -1,8 +1,12 @@
 import CoreNavigation
+import CorePresenter
 import SdkApi
 import CoreUI
+import CoreUILogic
 import FeatureAccountsApi
 import FeatureAccountsImpl
+import FeatureCommonSenseApi
+import FeatureCommonSenseImpl
 import FeatureDetailsImpl
 import FeatureHomeApi
 import FeatureHomeImpl
@@ -10,13 +14,18 @@ import FeatureLibraryApi
 import FeatureLibraryImpl
 import FeatureMainApi
 import FeatureMainImpl
+import FeatureMusicApi
+import FeatureMusicImpl
 import FeatureSearchApi
 import FeatureSearchImpl
 import FeaturePlayerImpl
 import FeatureServerAddApi
 import FeatureServerAddImpl
+import FeatureSettingsApi
+import FeatureSettingsImpl
 import FeatureStartApi
 import FeatureStartImpl
+import SdkSession
 import SwiftMultiplatform
 import SwiftMultiplatformNavigation
 import SwiftMultiplatformNavigationUI
@@ -32,10 +41,47 @@ public func App(_ component: AppComponent, startingAt first: AnyNavKey = AnyNavK
     HourGlassTheme {
         TrimsPicturesWhenShort()
         KnowsWhatThisDevicePlays()
+        CarriesOnCommonSenseSync(component: component)
         if showsGallery {
             Gallery()
         } else {
-            AppScreens(component: component, first: first)
+            SavedBoardStyle(component: component) { AppScreens(component: component, first: first) }
+        }
+    }
+}
+
+/// The loading board's look, as picked in Settings, for every screen in `content`.
+@Composable
+private func SavedBoardStyle(component: AppComponent, content: @escaping () -> Void) {
+    let code = remember { mutableStateOf(String?.none) }
+    StartedEffect(0) {
+        for await saved in component.displaySettings.loadingStyle {
+            guard !Task.isCancelled else { return }
+            code.value = saved
+        }
+    }
+    CompositionLocalProvider(LocalBoardStyle.provides(BoardStyle.from(code: code.value))) { content() }
+}
+
+/// A Common Sense sync the app was closed or left in the middle of carries on when its owner signs in and when the app comes back to the
+/// front (the Kotlin app's background worker did that). It never starts one.
+@Composable
+private func CarriesOnCommonSenseSync(component: AppComponent) {
+    let graph = rememberSignedIn(component.signInManager)
+    StartedEffect(graph.map { ObjectIdentifier($0) }) {
+        if let graph { component.commonSenseProviders.commonSense(for: graph).sync.resume() }
+    }
+}
+
+/// A screen that needs someone signed in. Restored after the app was stopped it comes back without a session: the last one is signed in
+/// again; when there is none, or the session ended while it showed, you pick on Accounts.
+@Composable
+private func SignedInScreen(_ signInManager: any SignInManager, navigator: any Navigator, content: @escaping () -> Void) {
+    if rememberSignedIn(signInManager) != nil {
+        content()
+    } else {
+        StartedEffect(0) {
+            if signInManager.signedIn == nil, !(await signInManager.resumeLastSession()) { navigator.goTo(Accounts()) }
         }
     }
 }
@@ -52,6 +98,11 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
         keys.register(TitleDetails.self)
         keys.register(TitlePlayer.self)
         keys.register(GridSearch.self)
+        keys.register(Settings.self)
+        keys.register(Attributions.self)
+        keys.register(ParentalControls.self)
+        keys.register(CommonSenseLibrary.self)
+        keys.register(Music.self)
         return keys
     }
     let backStack = rememberNavBackStack(keys: [first], registry: keys)
@@ -85,6 +136,19 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
                         GridSearchRoute(component.gridSearchPresenter, navigator: navigator(backStack, for: key))
                     }
                     $0.entry(TitlePlayer.self) { PlayerRoute(component.playerPresenter, key: $0, navigator: navigator(backStack, for: $0)) }
+                    $0.entry(Settings.self) { SettingsRoute(component.settingsPresenter, navigator: navigator(backStack, for: $0)) }
+                    $0.entry(Attributions.self) { AttributionsRoute(navigator: navigator(backStack, for: $0)) }
+                    $0.entry(ParentalControls.self) { key in
+                        SignedInScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+                            ParentalRoute(component.parentalPresenter, navigator: navigator(backStack, for: key))
+                        }
+                    }
+                    $0.entry(CommonSenseLibrary.self) { key in
+                        SignedInScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+                            CommonSenseRoute(component.commonSensePresenter, navigator: navigator(backStack, for: key))
+                        }
+                    }
+                    $0.entry(Music.self) { MusicRoute(component.musicPresenter, navigator: navigator(backStack, for: $0)) }
                 })
             }
         }

@@ -109,8 +109,8 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
                 }
             } else {
                 PlatformTopTabs(tabs, onClick: onTab, end: {
-                    if let account = state.account {
-                        AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
+                    Row(spacing: TopAppBarDefaults.actionSpacing, verticalAlignment: .center) {
+                        BarEnd(account: state.account, hazeState: hazeState, events: screen.eventSink)
                     }
                 }) {
                     Box(Modifier.empty.onKeyEvent { event in down(event, to: contentFocus) }) {
@@ -126,9 +126,7 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
                                     onSearch: { screen.eventSink(.searchChanged($0, submitted: true)) },
                                     showsMic: false, requestInitialFocus: remote, solidBlur: true)
                         }, actions: {
-                            if let account = state.account {
-                                AccountAvatar(account, onClick: { screen.eventSink(.accountClicked) })
-                            }
+                            BarEnd(account: state.account, hazeState: hazeState, events: screen.eventSink)
                         })
                     }
                 }
@@ -140,8 +138,9 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
     }
 
     if let rows = state.accountMenu, let account = state.account {
-        AccountSheet(account, rows: rows, onPick: { row in
-            screen.eventSink(row == .switchAccount ? .switchAccountClicked : .signOutClicked)
+        // The TV style has the gear in its tray instead of a row.
+        AccountSheet(account, rows: phone ? rows : rows.filter { $0 != .settings }, onPick: { row in
+            screen.eventSink(eventOf(row))
         }, onDismiss: { screen.eventSink(.menuDismissed) })
     }
     if let confirm = state.leaveConfirm {
@@ -203,6 +202,23 @@ private func iconOf(_ tab: MainTab) -> CircleIcon {
     case .movies: .movies
     case .shows: .shows
     case .search: .search
+    }
+}
+
+/// What's at the tray's end: the gear (Settings), then the account.
+@Composable
+private func BarEnd(account: MainAccount?, hazeState: HazeState, events: EventSink<MainEvent>) {
+    SettingsAction(hazeState: hazeState, onClick: { events(.settingsClicked) })
+    if let account {
+        AccountAvatar(account, onClick: { events(.accountClicked) })
+    }
+}
+
+private func eventOf(_ row: AccountMenuRow) -> MainEvent {
+    switch row {
+    case .settings: .settingsClicked
+    case .switchAccount: .switchAccountClicked
+    case .signOut: .signOutClicked
     }
 }
 

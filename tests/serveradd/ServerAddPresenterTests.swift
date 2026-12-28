@@ -1,6 +1,7 @@
 import CoreNavigation
 import CoreStorageApi
 import FeatureMainApi
+import FeatureSettingsApi
 @testable import FeatureServerAddImpl
 import SdkApi
 import SwiftMultiplatformNavigation
@@ -73,6 +74,13 @@ final class ServerAddPresenterTests: XCTestCase {
         screen.send(.connectClicked)
         try await screen.state { $0.panel.passwordState != nil }
         XCTAssertEqual(setup.jellyfin.connected, [denAddress, denAddress])
+    }
+
+    func testTheGearOpensSettings() async throws {
+        let screen = Setup().open()
+        screen.send(.settingsClicked)
+        try await screen.settle(until: { !screen.navigator.calls.isEmpty })
+        XCTAssertEqual(screen.navigator.calls, [.push(AnyNavKey(Settings()))])
     }
 
     func testAnEmptyAddressDoesNothing() async throws {

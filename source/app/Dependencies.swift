@@ -1,4 +1,7 @@
 import CoreStorageImpl
+import Foundation
+import IntegrationsCommonSenseImpl
+import IntegrationsTraktImpl
 import SafeDI
 import SdkSession
 import SwiftMultiplatformHttp
@@ -7,6 +10,8 @@ import SwiftMultiplatformHttp
 
 /// The version the servers are told.
 private let appVersion = "0.1"
+/// Its ending says what SwiftMultiplatformStorage wants of a preferences file.
+private let commonSenseRunsFile = "common-sense-runs.preferences_pb"
 
 @Instantiable(fulfillingAdditionalTypes: [HttpClient.self])
 extension PlatformHttp: @retroactive Instantiable {
@@ -31,5 +36,28 @@ extension DevicePlayback: Instantiable {
 extension DatabaseFile: Instantiable {
     public static func instantiate() -> DatabaseFile {
         do { return try DatabaseFile.standard() } catch { fatalError("No place for the database: \(error)") }
+    }
+}
+
+// The keys of the outside services, written into the build by BuildKeysPlugin. A blank one turns its service off.
+
+@Instantiable
+extension TraktKeys: Instantiable {
+    public static func instantiate() -> TraktKeys {
+        TraktKeys(clientId: builtTraktClientId, clientSecret: builtTraktClientSecret)
+    }
+}
+
+@Instantiable
+extension CommonSenseKeys: Instantiable {
+    public static func instantiate() -> CommonSenseKeys { CommonSenseKeys(apifyToken: builtApifyToken) }
+}
+
+/// The unfinished Common Sense lookups are noted beside the database.
+@Instantiable(fulfillingAdditionalTypes: [CommonSenseRunStore.self])
+extension PreferencesCommonSenseRunStore: Instantiable {
+    public static func instantiate(databaseFile: DatabaseFile) -> PreferencesCommonSenseRunStore {
+        let folder = URL(fileURLWithPath: databaseFile.path).deletingLastPathComponent()
+        return PreferencesCommonSenseRunStore(path: folder.appendingPathComponent(commonSenseRunsFile).path)
     }
 }

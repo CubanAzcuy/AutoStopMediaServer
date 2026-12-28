@@ -4,6 +4,7 @@ import CoreStorageApi
 import CoreUILogic
 import FeatureMainApi
 import FeatureServerAddApi
+import FeatureSettingsApi
 import SafeDI
 import SdkApi
 import SdkSession
@@ -117,6 +118,7 @@ public struct ServerAddPresenter: Presenter, Instantiable {
                     step.value = .signingIn(kind, server: server, name: trimmedName(name), password: password)
                 }
             case .newCodeClicked: step.value = steps.newCode(step.value)
+            case .settingsClicked: navigator.push(Settings())
             case .backPressed:
                 if addingTo.value == nil, let back = steps.back(step.value) {
                     step.value = back

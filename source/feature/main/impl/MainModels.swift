@@ -86,10 +86,12 @@ public struct MainAccount: Hashable, Sendable {
 
 /// One row of the account menu.
 public enum AccountMenuRow: Hashable, Sendable {
-    case switchAccount, signOut
+    /// The phone style's way into Settings (the TV style has a gear in the tray).
+    case settings, switchAccount, signOut
 
     public var label: String {
         switch self {
+        case .settings: "Settings"
         case .switchAccount: "Switch account"
         case .signOut: "Sign out"
         }
@@ -114,6 +116,8 @@ public enum MainEvent: UiEvent {
     /// The avatar: opens the account menu.
     case accountClicked
     case menuDismissed
+    /// The account menu's row, or the tray's gear.
+    case settingsClicked
     case switchAccountClicked
     case signOutClicked
     /// Back from the top of Main: to the Accounts screen (a timed account is asked first).

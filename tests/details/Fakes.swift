@@ -3,6 +3,7 @@ import DataLibraryApi
 import FeatureDetailsApi
 import FeatureShellFakes
 import Foundation
+import IntegrationsCommonSenseApi
 import SdkApi
 import SdkSession
 
@@ -82,4 +83,29 @@ final class FakeLinks: ExternalLinks {
         asked.append(url)
         return opens
     }
+}
+
+/// Common Sense as far as a title's page uses it: the pages linked by hand.
+final class FakeCommonSenseSync: CommonSenseSync, @unchecked Sendable {
+    var pages: [String] = []
+
+    var progress: SyncProgress { .idle }
+    func observeProgress() -> AsyncStream<SyncProgress> { AsyncStream { $0.finish() } }
+    func start() {}
+    func resume() {}
+    func linkPage(itemId: String, pageUrl: String) { pages.append(pageUrl) }
+    func pageLookup(itemId: String) -> AsyncStream<PageLookup> { AsyncStream { $0.finish() } }
+}
+
+private struct NoRatings: CommonSenseRatings {
+    func review(itemId: String) -> AsyncStream<CommonSenseReview?> { AsyncStream { $0.finish() } }
+    func library() -> AsyncStream<[RatedTitle]> { AsyncStream { $0.finish() } }
+    func ownAge(itemId: String) -> AsyncStream<Int?> { AsyncStream { $0.finish() } }
+    func setOwnAge(itemId: String, age: Int?) async throws {}
+}
+
+final class FakeCommonSense: CommonSenseProviders, @unchecked Sendable {
+    let sync = FakeCommonSenseSync()
+
+    func commonSense(for graph: SessionGraph) -> SessionCommonSense { SessionCommonSense(sync: sync, ratings: NoRatings()) }
 }

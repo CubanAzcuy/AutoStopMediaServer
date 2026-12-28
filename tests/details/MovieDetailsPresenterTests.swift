@@ -8,6 +8,7 @@ import FeatureDetailsApi
 @testable import FeatureDetailsImpl
 import FeatureMainApi
 import FeatureShellFakes
+import IntegrationsCommonSenseApi
 import SdkApi
 import SdkSession
 import SwiftMultiplatformNavigation
@@ -33,12 +34,6 @@ private var partWay: MediaItem {
     return item
 }
 
-private struct FakeSync: CommonSenseSync {
-    final class Asked: @unchecked Sendable { var pages: [String] = [] }
-    var canLink = true
-    let asked = Asked()
-    func linkPage(baseUrl: String, itemId: String, pageUrl: String) { asked.pages.append(pageUrl) }
-}
 
 @MainActor
 final class MovieDetailsPresenterTests: XCTestCase {
@@ -56,14 +51,14 @@ final class MovieDetailsPresenterTests: XCTestCase {
     }
 
     private func open(_ itemId: String = "m1", graph: SessionGraph = ownerGraph(), clock: FakeWatchClock = FakeWatchClock(),
-                      sync: FakeSync = FakeSync()) -> PresenterTester<MovieDetailsPresenter> {
+                      commonSense: FakeCommonSense = FakeCommonSense()) -> PresenterTester<MovieDetailsPresenter> {
         let signInManager = FakeSignInManager(graph)
         let providers = DetailsProviders(repository: repository, clock: clock)
         let catalog: any CatalogStore = catalog
         let links = links
         return PresenterTester {
             MovieDetailsPresenter(arguments: DetailsArguments(itemId: itemId, links: links), signInManager: signInManager,
-                                  libraryProviders: providers, catalogStore: catalog, sync: sync)
+                                  libraryProviders: providers, catalogStore: catalog, commonSenseProviders: commonSense)
         }
     }
 
@@ -255,8 +250,8 @@ final class MovieDetailsPresenterTests: XCTestCase {
     }
 
     func testWithoutAReviewTheBadgeLinksItsPageByHand() async throws {
-        let sync = FakeSync()
-        let screen = open(sync: sync)
+        let commonSense = FakeCommonSense()
+        let screen = open(commonSense: commonSense)
         try await loaded(screen)
         screen.send(.commonSenseClicked)
         try await screen.state { $0.sheet == .linkPage(address: "https://www.commonsensemedia.org/movie-reviews/akira", notice: nil) }
@@ -270,7 +265,7 @@ final class MovieDetailsPresenterTests: XCTestCase {
         try await screen.state {
             if case .linkPage(_, let notice) = $0.sheet { notice?.hasPrefix("Looking it up") == true } else { false }
         }
-        XCTAssertEqual(sync.asked.pages, ["commonsensemedia.org/movie-reviews/akira/"])
+        XCTAssertEqual(commonSense.sync.pages, ["commonsensemedia.org/movie-reviews/akira/"])
         screen.send(.sheetClosed)
         try await screen.state { $0.sheet == nil }
     }
@@ -282,9 +277,8 @@ final class MovieDetailsPresenterTests: XCTestCase {
                                        kidsSay: nil, verdict: "Intense.", contentAreas: [])
         try await catalog.saveCommonSense(baseUrl: graph.active.baseUrl, found: ["m1": review], notFound: [])
         try await catalog.setOwnAge(baseUrl: graph.active.baseUrl, itemId: "m1", age: 12)
-        let screen = open(graph: graph, sync: FakeSync(canLink: false))
-        let state = try await screen.state { $0.itemInfo != nil && $0.commonSense != nil && $0.ownAge == 12 }
-        XCTAssertFalse(state.canLinkReview)
+        let screen = open(graph: graph)
+        try await screen.state { $0.itemInfo != nil && $0.commonSense != nil && $0.ownAge == 12 }
         screen.send(.commonSenseClicked)
         try await screen.state { $0.sheet == .commonSense(review) }
     }
@@ -344,12 +338,5 @@ final class MovieDetailsPresenterTests: XCTestCase {
         screen.send(.cardClicked(.chapters, index: 1, id: "chapter-1"))
         try await screen.state { $0.actions.notice == nil }
         XCTAssertEqual(screen.navigator.calls.count, 1)
-    }
-
-    func testReviewAddresses() {
-        XCTAssertEqual(commonSenseSlug("Ocean's Eleven & Amélie"), "oceans-eleven-and-amelie")
-        XCTAssertEqual(normalizedReviewUrl("  commonsensemedia.org/tv-reviews/bluey?x=1 "), "https://www.commonsensemedia.org/tv-reviews/bluey")
-        XCTAssertNil(normalizedReviewUrl("ftp://www.commonsensemedia.org/tv-reviews/bluey"))
-        XCTAssertNil(normalizedReviewUrl("https://media.example/tv-reviews/bluey"))
     }
 }

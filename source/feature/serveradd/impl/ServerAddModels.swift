@@ -102,6 +102,8 @@ public enum ServerAddEvent: UiEvent {
     case passwordChanged(String)
     case signInClicked
     case newCodeClicked
+    /// The gear: the settings that need no account.
+    case settingsClicked
     /// Back: one step back, or leave the screen from the first one.
     case backPressed
 }

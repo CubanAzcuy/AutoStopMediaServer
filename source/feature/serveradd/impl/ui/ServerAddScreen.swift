@@ -57,6 +57,9 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>) {
             } else {
                 CentredPanel(panel: panel, hazeState: hazeState, events: events)
             }
+            SettingsAction(hazeState: hazeState, onClick: { events(.settingsClicked) },
+                           modifier: Modifier.empty.align(.topEnd).windowInsetsPadding(.statusBars)
+                               .padding(top: TopAppBarDefaults.topPadding, end: screenSidePadding()))
         }
     }
 }

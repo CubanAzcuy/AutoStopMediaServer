@@ -3,7 +3,7 @@ import DataLibraryApi
 import SdkApi
 import SdkSession
 
-/// `EndingReports` for the signed-in account: saved in `store` (sending them is not ported yet).
+/// `EndingReports` for the signed-in account: saved in `store`; `onSaved` then has them emailed (data/email).
 struct DefaultEndingReports: EndingReports {
     let active: AccountSession
     let library: any LibraryRepository

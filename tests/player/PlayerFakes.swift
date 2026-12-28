@@ -1,3 +1,4 @@
+import DataEmailApi
 import CoreStorageApi
 import DataLibraryApi
 @testable import FeaturePlayerImpl
@@ -112,7 +113,14 @@ final class FakeEndings: EndingReports, @unchecked Sendable {
 
     func report(item: MediaItem, positionMs: Int64, onSaved: @escaping @Sendable () -> Void) {
         reported.append("\(item.id) \(positionMs)")
+        onSaved()
     }
+}
+
+final class FakeEndingEmails: EndingReportEmails, @unchecked Sendable {
+    var asked = 0
+
+    func sendUnsent() { asked += 1 }
 }
 
 final class PlayerProviders: LibraryProviders, @unchecked Sendable {

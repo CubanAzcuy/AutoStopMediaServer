@@ -5,17 +5,26 @@ import CoreStorageApi
 import CoreStorageImpl
 import DataAccountApi
 import DataAccountImpl
+import DataEmailApi
+import DataEmailImpl
 import DataLibraryApi
 import DataLibraryImpl
 import FeatureAccountsImpl
+import FeatureCommonSenseImpl
 import FeatureDetailsImpl
 import FeatureHomeImpl
 import FeatureLibraryImpl
 import FeatureMainImpl
+import FeatureMusicImpl
 import FeatureSearchImpl
 import FeaturePlayerImpl
 import FeatureServerAddImpl
+import FeatureSettingsImpl
 import FeatureStartImpl
+import IntegrationsCommonSenseApi
+import IntegrationsCommonSenseImpl
+import IntegrationsTraktApi
+import IntegrationsTraktImpl
 import SafeDI
 import SdkSession
 import SwiftMultiplatformHttp
@@ -46,7 +55,13 @@ public final class AppComponent: Instantiable {
     @Instantiated(fulfilledByType: "SqlCatalogStore") let catalogStore: any CatalogStore
     @Instantiated(fulfilledByType: "SqlAccountItemStore") let accountItemStore: any AccountItemStore
     @Instantiated(fulfilledByType: "SqlEndingReportStore") let endingReportStore: any EndingReportStore
-    @Instantiated(fulfilledByType: "NoTraktSync") let traktSync: any TraktSync
+    // Trakt: one object is both what the library tells and where accounts are linked.
+    @Instantiated let traktKeys: TraktKeys
+    @Instantiated(fulfilledByType: "TraktClient") let traktApi: any TraktApi
+    @Instantiated(fulfilledByType: "SqlTraktLinkStore") let traktLinkStore: any TraktLinkStore
+    @Instantiated let defaultTrakt: DefaultTrakt
+    @Received(fulfilledByDependencyNamed: "defaultTrakt", ofType: DefaultTrakt.self) let traktSync: any TraktSync
+    @Received(fulfilledByDependencyNamed: "defaultTrakt", ofType: DefaultTrakt.self) let traktAccounts: any TraktAccounts
     @Instantiated(fulfilledByType: "SystemLibraryClock") let libraryClock: any LibraryClock
     @Instantiated(fulfilledByType: "DefaultLibraryProviders") let libraryProviders: any LibraryProviders
 
@@ -66,6 +81,23 @@ public final class AppComponent: Instantiable {
     @Instantiated let detailsPresenter: Instantiator<MovieDetailsPresenter>
     @Instantiated let overviewPresenter: Instantiator<TitleOverviewPresenter>
     @Instantiated let playerPresenter: Instantiator<PlayerPresenter>
+    @Instantiated let musicPresenter: Instantiator<MusicPresenter>
+
+    // The bad ending reports, emailed. Nothing here can send yet, so they stay saved.
+    @Instantiated(fulfilledByType: "NoEmailSender") let emailSender: any EmailSender
+    @Instantiated(fulfilledByType: "DefaultEndingReportEmails") let endingReportEmails: any EndingReportEmails
+
+    // Common Sense ratings.
+    @Instantiated let commonSenseKeys: CommonSenseKeys
+    @Instantiated(fulfilledByType: "PreferencesCommonSenseRunStore") let commonSenseRunStore: any CommonSenseRunStore
+    @Instantiated(fulfilledByType: "DefaultCommonSenseProviders") let commonSenseProviders: any CommonSenseProviders
+    @Instantiated let commonSensePresenter: Instantiator<CommonSensePresenter>
+
+    // Settings, and what it opens.
+    @Instantiated(fulfilledByType: "SqlDisplaySettingsStore") let displaySettings: any DisplaySettingsStore
+    @Instantiated(fulfilledByType: "AppSettingsConnections") let settingsConnections: any SettingsConnections
+    @Instantiated let settingsPresenter: Instantiator<SettingsPresenter>
+    @Instantiated let parentalPresenter: Instantiator<ParentalPresenter>
 
     /// Holds what the screens on the back stack keep (`rememberRetained`). It is here because the app lives longer than an Android activity.
     let retained = SimpleViewModelStoreOwner()
@@ -76,12 +108,18 @@ public final class AppComponent: Instantiable {
                 accountClock: any AccountClock, pinAttempts: PinAttempts, accountRepository: any AccountRepository,
                 subAccountRepository: any SubAccountRepository, startupCheck: any StartupCheck, startPresenter: Instantiator<StartPresenter>,
                 accountsPresenter: Instantiator<AccountsPresenter>, serverAddPresenter: Instantiator<ServerAddPresenter>, catalogStore: any CatalogStore, accountItemStore: any AccountItemStore,
-                endingReportStore: any EndingReportStore, traktSync: any TraktSync, libraryClock: any LibraryClock,
+                endingReportStore: any EndingReportStore, traktKeys: TraktKeys, traktApi: any TraktApi, traktLinkStore: any TraktLinkStore,
+                defaultTrakt: DefaultTrakt, traktSync: any TraktSync, traktAccounts: any TraktAccounts, libraryClock: any LibraryClock,
                 libraryProviders: any LibraryProviders, mainPresenter: Instantiator<MainPresenter>, homePresenter: Instantiator<HomePresenter>,
                 libraryPresenter: Instantiator<LibraryPresenter>, detailsPresenter: Instantiator<MovieDetailsPresenter>,
                 overviewPresenter: Instantiator<TitleOverviewPresenter>, geminiModel: GeminiModel, languageModel: any LanguageModel,
                 searchPresenter: Instantiator<SearchPresenter>, gridSearchPresenter: Instantiator<GridSearchPresenter>,
-                playerPresenter: Instantiator<PlayerPresenter>) {
+                playerPresenter: Instantiator<PlayerPresenter>, musicPresenter: Instantiator<MusicPresenter>,
+                emailSender: any EmailSender, endingReportEmails: any EndingReportEmails, commonSenseKeys: CommonSenseKeys,
+                commonSenseRunStore: any CommonSenseRunStore, commonSenseProviders: any CommonSenseProviders,
+                commonSensePresenter: Instantiator<CommonSensePresenter>, displaySettings: any DisplaySettingsStore,
+                settingsConnections: any SettingsConnections, settingsPresenter: Instantiator<SettingsPresenter>,
+                parentalPresenter: Instantiator<ParentalPresenter>) {
         self.appIdentity = appIdentity
         self.devicePlayback = devicePlayback
         self.http = http
@@ -106,7 +144,12 @@ public final class AppComponent: Instantiable {
         self.catalogStore = catalogStore
         self.accountItemStore = accountItemStore
         self.endingReportStore = endingReportStore
+        self.traktKeys = traktKeys
+        self.traktApi = traktApi
+        self.traktLinkStore = traktLinkStore
+        self.defaultTrakt = defaultTrakt
         self.traktSync = traktSync
+        self.traktAccounts = traktAccounts
         self.libraryClock = libraryClock
         self.libraryProviders = libraryProviders
         self.mainPresenter = mainPresenter
@@ -119,6 +162,17 @@ public final class AppComponent: Instantiable {
         self.searchPresenter = searchPresenter
         self.gridSearchPresenter = gridSearchPresenter
         self.playerPresenter = playerPresenter
+        self.musicPresenter = musicPresenter
+        self.emailSender = emailSender
+        self.endingReportEmails = endingReportEmails
+        self.commonSenseKeys = commonSenseKeys
+        self.commonSenseRunStore = commonSenseRunStore
+        self.commonSenseProviders = commonSenseProviders
+        self.commonSensePresenter = commonSensePresenter
+        self.displaySettings = displaySettings
+        self.settingsConnections = settingsConnections
+        self.settingsPresenter = settingsPresenter
+        self.parentalPresenter = parentalPresenter
         installSignedPictures(serverAuth, http: http)
     }
 }

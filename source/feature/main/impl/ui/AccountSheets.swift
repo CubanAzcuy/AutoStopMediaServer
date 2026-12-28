@@ -46,6 +46,7 @@ private func OwnAccountRows(_ choices: [PlatformChoice]) {
 /// A row's second line; nil: it has none.
 private func detailOf(_ row: AccountMenuRow, television: Bool) -> String? {
     switch row {
+    case .settings: nil
     case .switchAccount: "Every server and user saved on this \(television ? "TV" : "device")"
     case .signOut: nil
     }

@@ -6,6 +6,7 @@ import DataLibraryApi
 import FeatureDetailsApi
 import FeatureMainApi
 import FeaturePlayerApi
+import IntegrationsCommonSenseApi
 import SafeDI
 import SdkApi
 import SdkSession
@@ -73,18 +74,19 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
     @Received private let signInManager: any SignInManager
     @Received private let libraryProviders: any LibraryProviders
     @Received private let catalogStore: any CatalogStore
+    /// For linking a review by hand.
+    @Received private let commonSenseProviders: any CommonSenseProviders
     private let phrases: any LoadingPhrases
-    private let sync: any CommonSenseSync
 
     public init(arguments: DetailsArguments, signInManager: any SignInManager, libraryProviders: any LibraryProviders,
-                catalogStore: any CatalogStore, phrases: any LoadingPhrases = DefaultLoadingPhrases(),
-                sync: any CommonSenseSync = NoCommonSenseSync()) {
+                catalogStore: any CatalogStore, commonSenseProviders: any CommonSenseProviders,
+                phrases: any LoadingPhrases = DefaultLoadingPhrases()) {
         self.arguments = arguments
         self.signInManager = signInManager
         self.libraryProviders = libraryProviders
         self.catalogStore = catalogStore
+        self.commonSenseProviders = commonSenseProviders
         self.phrases = phrases
-        self.sync = sync
     }
 
     @Composable
@@ -102,7 +104,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         let time = rememberWatchTime(library?.watchClock, session: session, navigator: navigator)
         // Linking a review by hand changes its age for every profile: the owner's only.
         let isOwner = if case .owner = graph?.active { true } else { false }
-        let canLinkReview = isOwner && sync.canLink
+        let canLinkReview = isOwner
 
         // The first time, the whole page. Coming back keeps it, and asks again only for what the player may have changed (the resume point,
         // watched).
@@ -170,7 +172,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
                 guard canLinkReview, let page = kept.value.page else { return }
                 let address = (kept.value.linkAddress ?? guessedPage(page.item)).trimmingCharacters(in: .whitespacesAndNewlines)
                 let isReview = isCommonSenseReviewUrl(address)
-                if isReview { sync.linkPage(baseUrl: graph.active.baseUrl, itemId: page.item.id, pageUrl: address) }
+                if isReview { commonSenseProviders.commonSense(for: graph).sync.linkPage(itemId: page.item.id, pageUrl: address) }
                 kept.value.linkNotice = isReview
                     ? "Looking it up in the background: the rating shows here when it's in (a few minutes)"
                     : "That isn't a Common Sense review address (…/movie-reviews/… or …/tv-reviews/…)"

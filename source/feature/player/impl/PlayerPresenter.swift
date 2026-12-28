@@ -1,6 +1,7 @@
 import CoreNavigation
 import CorePresenter
 import CoreUILogic
+import DataEmailApi
 import DataLibraryApi
 import FeatureMainApi
 import FeaturePlayerApi
@@ -123,14 +124,17 @@ public struct PlayerPresenter: Presenter, Instantiable {
     @Forwarded private let launch: PlayerLaunch
     @Received private let signInManager: any SignInManager
     @Received private let libraryProviders: any LibraryProviders
+    /// Sends the "bad ending" reports.
+    @Received private let endingReportEmails: any EndingReportEmails
     private let phrases: any LoadingPhrases
     private let timings: PlayerTimings
 
     public init(launch: PlayerLaunch, signInManager: any SignInManager, libraryProviders: any LibraryProviders,
-                phrases: any LoadingPhrases = DefaultLoadingPhrases(), timings: PlayerTimings = PlayerTimings()) {
+                endingReportEmails: any EndingReportEmails, phrases: any LoadingPhrases = DefaultLoadingPhrases(), timings: PlayerTimings = PlayerTimings()) {
         self.launch = launch
         self.signInManager = signInManager
         self.libraryProviders = libraryProviders
+        self.endingReportEmails = endingReportEmails
         self.phrases = phrases
         self.timings = timings
     }
@@ -352,8 +356,8 @@ public struct PlayerPresenter: Presenter, Instantiable {
             case .optionsShown(let open): held.optionsOpen.value = open
             case .reportBadEnding(let positionMs):
                 if let title = kept.item {
-                    // Saved even if the screen goes. There is no email sender in this app yet.
-                    session.endingReports.report(item: title, positionMs: positionMs, onSaved: {})
+                    // Saved even if the screen goes; the email follows in the background.
+                    session.endingReports.report(item: title, positionMs: positionMs, onSaved: { endingReportEmails.sendUnsent() })
                     held.notice.value = "Thanks: the ending of \(title.name) is reported"
                 }
             }
