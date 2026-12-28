@@ -36,14 +36,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: gives.robert.hourglass
         INFOPLIST_KEY_CFBundleDisplayName: "Hour Glass"
         GENERATE_INFOPLIST_FILE: YES
-        # What the app says when it asks (SwiftMultiplatformPlatformBridge). Say why in your own words, and delete what you never ask for:
-        # the App Store wants a text for everything the code can ask.
-        INFOPLIST_KEY_NSCameraUsageDescription: "Hour Glass uses the camera to take pictures and films you ask for."
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Hour Glass uses the microphone to record sound you ask for."
-        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Hour Glass reads the photos you allow."
-        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Hour Glass uses your location while you use it."
-        INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: "Hour Glass uses your location also in the background."
-        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Hour Glass connects to your Bluetooth devices."
+        # The App Store wants a text for everything the linked code can ask. The app never opens the camera: Swift Multiplatform only looks
+        # whether there is one (`AVCaptureDevice`, in its media query), which the store's check can count as use.
+        INFOPLIST_KEY_NSCameraUsageDescription: "Hour Glass does not take pictures. It only checks whether this device has a camera."
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Hour Glass connects to the media server on your network."
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
