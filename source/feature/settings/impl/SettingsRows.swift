@@ -1,4 +1,5 @@
 import CoreUILogic
+import IntegrationsTraktApi
 import SdkSession
 
 /// The screen's rows. Signed out: the component tests and the attributions. Signed in: the account's too, and the owner's own (PIN and sub

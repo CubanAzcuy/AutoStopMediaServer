@@ -5,6 +5,7 @@ import CoreUILogic
 import FeatureAccountsApi
 import FeatureMainApi
 import FeatureSettingsApi
+import IntegrationsTraktApi
 import SafeDI
 import SdkSession
 import SwiftMultiplatformNavigation

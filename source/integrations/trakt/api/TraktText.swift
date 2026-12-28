@@ -1,9 +1,9 @@
-/// The words for an account's Trakt link, for the settings row and the code panel.
+/// The words for an account's Trakt link, for the settings row, Parental controls and the code panel.
 public enum TraktText {
     public static let rowLabel = "Trakt"
 
     /// The row's second line: where the link stands, and what OK does.
-    public static func rowDetail(_ link: TraktLinkState) -> String {
+    public static func rowDetail(_ link: TraktLink) -> String {
         switch link {
         case .unavailable: "Not set up in this build (needs trakt.clientId)"
         case .notLinked: "Track what's watched: OK links a Trakt account"
@@ -14,7 +14,7 @@ public enum TraktText {
     }
 
     /// The code panel while linking; nil: no panel.
-    public static func panel(_ link: TraktLinkState) -> Panel? {
+    public static func panel(_ link: TraktLink) -> Panel? {
         switch link {
         case .starting: Panel(title: "Link Trakt", message: "Asking Trakt for a code…")
         case .waiting(let userCode, let url):

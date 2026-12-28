@@ -1,4 +1,5 @@
 import CorePresenter
+import IntegrationsTraktApi
 
 /// What a settings row does: opens a screen, switches the loading board (Flip ⇄ LED), or links (or unlinks) Trakt.
 public enum SettingsAction: Hashable, Sendable {

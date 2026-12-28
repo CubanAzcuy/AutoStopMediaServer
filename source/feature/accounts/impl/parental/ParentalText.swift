@@ -1,0 +1,117 @@
+import DataAccountApi
+import IntegrationsTraktApi
+import SdkApi
+
+private let ownerPinFirstTitle = "First, a PIN for your own profile"
+private let ownerPinFirstHint = "Without it, anyone could switch from a child's profile to yours."
+
+/// Parental controls' words: each step's question and choices.
+enum ParentalText {
+    /// The ages a sub account can be limited to (it shows titles suitable up to it); nil: all.
+    static let ages: [Int?] = [nil] + (2...17).map { $0 }
+
+    private static let ageOptions = ages.map { age in PickOption(age.map { "Up to \($0)" } ?? "All ages") }
+
+    private static let lookOptions = SubAccountLook.allCases.map { look in PickOption(lookLabel(look), lookDetail(look)) }
+
+    /// The time limit: off, or on (index 1).
+    private static let timedOptions = [
+        PickOption("No time limit", "Watch as long as they like"),
+        PickOption("Time limit", "A time is picked at each sign-in; only what fits is offered"),
+    ]
+
+    /// What to change on a sub account's line (Trakt and Remove account follow).
+    private static let changeOptions = [PickOption("Look"), PickOption("Time limit"), PickOption("Age limit")]
+
+    private static let removeOption = PickOption("Remove account", "And its favourites, watch progress and Trakt link")
+
+    /// Removing is asked again: keeping it (index 0, focused first), or removing it (index 1).
+    private static let confirmRemoveOptions = [PickOption("Keep it"), PickOption("Remove it", "This can't be undone")]
+
+    static func ageLabel(_ maxAge: Int?) -> String { AccountsText.ageLabel(maxAge) }
+
+    static func lookLabel(_ look: SubAccountLook) -> String { AccountsText.lookLabel(look) }
+
+    /// "Poster grid · Timed · Up to age 8".
+    static func summary(_ account: SubAccount) -> String { AccountsText.summary(account) }
+
+    private static func lookDetail(_ look: SubAccountLook) -> String {
+        switch look {
+        case .full: "The whole app, with its age limit"
+        case .simple: "Its own Home with rows, and a page for each title"
+        case .grid: "A grid of posters: OK plays it; search lists episodes"
+        }
+    }
+
+    /// The choice a `step` asks for; nil: it asks for something else.
+    static func pickerFor(_ step: Step?, subAccounts: [SubAccount], traktLinks: [String: TraktLink]) -> OptionPicker? {
+        switch step {
+        case .subLook(let name, _):
+            return OptionPicker(title: "\(name)'s look", options: lookOptions, selected: nil)
+        case .subTimed(let name, _, _):
+            return OptionPicker(title: "A time limit for \(name)?", options: timedOptions, selected: nil)
+        case .subAge(let name, _, _, _):
+            return OptionPicker(title: "\(name)'s age limit", options: ageOptions, selected: nil)
+        case .change(let id):
+            let trakt = PickOption(TraktText.rowLabel, TraktText.rowDetail(traktLinks[id] ?? .notLinked))
+            return OptionPicker(title: name(of: id, in: subAccounts), options: changeOptions + [trakt, removeOption], selected: nil)
+        case .confirmRemove(let id):
+            return OptionPicker(title: "Remove \(name(of: id, in: subAccounts))'s account?", options: confirmRemoveOptions, selected: nil)
+        case .changeLook(let id):
+            let account = subAccounts.first { $0.id == id }
+            return OptionPicker(title: "\(name(of: id, in: subAccounts))'s look", options: lookOptions,
+                                selected: account.flatMap { SubAccountLook.allCases.firstIndex(of: $0.look) })
+        case .changeTimed(let id):
+            let account = subAccounts.first { $0.id == id }
+            return OptionPicker(title: "\(name(of: id, in: subAccounts))'s time limit", options: timedOptions,
+                                selected: account.map { $0.timed ? 1 : 0 })
+        case .changeAge(let id):
+            let account = subAccounts.first { $0.id == id }
+            return OptionPicker(title: "\(name(of: id, in: subAccounts))'s age limit", options: ageOptions,
+                                selected: account.flatMap { ages.firstIndex(of: $0.maxAge) })
+        case .currentPin, .newPin, .confirmPin, .subName, .subPin, .subConfirmPin, nil:
+            return nil
+        }
+    }
+
+    private static func name(of subAccountId: String, in subAccounts: [SubAccount]) -> String {
+        subAccounts.first { $0.id == subAccountId }?.name ?? "Sub account"
+    }
+
+    /// "Too many tries. Wait 30 seconds." (`wait` rounded up; in minutes from one up).
+    static func lockedMessage(_ wait: Duration) -> String { AccountsText.lockedMessage(wait) }
+
+    /// The PIN a `step` asks for (`wrong`: after a wrong try; `lockedFor`: too many); nil: it asks for something else.
+    static func pinPromptFor(_ step: Step?, wrong: Bool, lockedFor: Duration? = nil) -> PinPrompt? {
+        let title: String
+        var hint: String?
+        var mismatch = false
+        switch step {
+        case .currentPin:
+            title = "Enter your current PIN"
+        case .newPin(let reason):
+            title = reason == .ownerAsked ? "Choose a 4-digit PIN" : ownerPinFirstTitle
+            hint = reason == .ownerAsked ? nil : ownerPinFirstHint
+            mismatch = true
+        case .confirmPin:
+            title = "Enter it again"
+        case .subPin(let name):
+            title = "Choose \(name)'s PIN"
+            mismatch = true
+        case .subConfirmPin(let name, _):
+            title = "Enter \(name)'s PIN again"
+        default:
+            return nil
+        }
+        let message: String? = if !wrong {
+            hint
+        } else if let lockedFor {
+            lockedMessage(lockedFor)
+        } else if mismatch {
+            "The two didn't match. Start again."
+        } else {
+            "That PIN isn't right. Try again."
+        }
+        return PinPrompt(title: title, message: message)
+    }
+}

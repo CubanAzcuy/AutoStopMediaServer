@@ -1,4 +1,5 @@
 import CoreStorageApi
+import IntegrationsTraktApi
 import SwiftMultiplatformNavigation
 
 /// Where an account's Trakt link stands, as Settings shows it.
@@ -12,6 +13,24 @@ public enum TraktLinkState: Equatable, Hashable, Sendable {
     case waiting(userCode: String, url: String)
     case linked(username: String)
     case failed(message: String)
+}
+
+/// The shared words (`TraktText`) for the state as Settings has it.
+extension TraktText {
+    static func rowDetail(_ state: TraktLinkState) -> String { rowDetail(link(state)) }
+
+    static func panel(_ state: TraktLinkState) -> Panel? { panel(link(state)) }
+
+    private static func link(_ state: TraktLinkState) -> TraktLink {
+        switch state {
+        case .unavailable: .unavailable
+        case .notLinked: .notLinked
+        case .starting: .starting
+        case .waiting(let userCode, let url): .waiting(userCode: userCode, url: url)
+        case .linked(let username): .linked(username: username)
+        case .failed(let message): .failed(message: message)
+        }
+    }
 }
 
 /// Trakt per account, as far as Settings needs it.
