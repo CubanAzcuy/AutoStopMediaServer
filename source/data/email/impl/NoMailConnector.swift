@@ -1,8 +1,5 @@
-import SafeDI
-
-/// The `MailConnector` of a build that can't open a connection to a mail server: nothing is sent, and the reports stay saved.
-@Instantiable(fulfillingAdditionalTypes: [MailConnector.self])
-public struct NoMailConnector: MailConnector, Instantiable {
+/// The `MailConnector` of a build that can't open a connection to a mail server: nothing is sent, and the reports stay saved. The app uses `SecureMailConnector`.
+public struct NoMailConnector: MailConnector {
     public var available: Bool { false }
 
     public init() {}

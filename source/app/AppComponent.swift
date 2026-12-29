@@ -83,9 +83,9 @@ public final class AppComponent: Instantiable {
     @Instantiated let playerPresenter: Instantiator<PlayerPresenter>
     @Instantiated let musicPresenter: Instantiator<MusicPresenter>
 
-    // The bad ending reports, emailed. There is no way to connect to a mail server yet (`NoMailConnector`), so they stay saved.
+    // The bad ending reports, emailed through Gmail when the build has an address and an app password.
     @Instantiated let emailKeys: EmailKeys
-    @Instantiated(fulfilledByType: "NoMailConnector") let mailConnector: any MailConnector
+    @Instantiated(fulfilledByType: "SecureMailConnector") let mailConnector: any MailConnector
     @Instantiated(fulfilledByType: "GmailSender") let emailSender: any EmailSender
     @Instantiated(fulfilledByType: "DefaultEndingReportEmails") let endingReportEmails: any EndingReportEmails
 

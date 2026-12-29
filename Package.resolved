@@ -1,5 +1,5 @@
 {
-  "originHash" : "ea95e9e2042ade95b369b530a4a8df10c519441bcf0cfe26d2c04ace032181ef",
+  "originHash" : "1a352c66e8177bc198b79c0ebcda0ec0076e59a918e2e8f1f6323533767974b0",
   "pins" : [
     {
       "identity" : "aetherengine",
@@ -97,7 +97,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-http.git",
       "state" : {
         "branch" : "main",
-        "revision" : "f797ef187ebcf499128e1040373a3adc626c32f4"
+        "revision" : "7a90b5999a3655dcc48e3e0a9d9d8780475fb43f"
       }
     },
     {
