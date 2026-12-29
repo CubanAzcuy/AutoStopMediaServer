@@ -1,43 +1,49 @@
-# Hour Glass TV
+# Hour Glass
 
-An Android TV app for **Jellyfin** and **Plex** home media servers, built like a VHS player:
-glassy, remote-first screens, a split-flap (or LED) loading board, and tape-style playback
-(fast forward and rewind step 1.5× → 3× → 6×; Play goes back to 1×; it stops at the ends).
+An app for **Jellyfin** and **Plex** home media servers, built like a VHS player: glassy
+screens, a wall of tapes on the TV, and tape-style playback (fast forward and rewind step
+1.5× → 3× → 6×; Play goes back to 1×; it stops at the ends).
 
-Built for TV boxes such as the NVIDIA SHIELD and the Google TV Streamer.
+One app for Android phones and TVs (such as the NVIDIA SHIELD), iPhone, iPad, Apple TV, Mac
+and Linux. It is written in Swift with Swift Multiplatform (Compose written in Swift).
 
-> **A learning project.** I'm building this to learn Android TV, Compose and app architecture,
-> with help from AI (Claude Code). It's a personal app, not a finished product: expect
-> rough edges and big changes. It isn't affiliated with or endorsed by Jellyfin, Plex, Trakt or
-> Common Sense Media; it only talks to their public APIs.
+> **A learning project.** I'm building this to learn app architecture across platforms, with
+> help from AI (Claude Code). It's a personal app, not a finished product: expect rough edges
+> and big changes. It isn't affiliated with or endorsed by Jellyfin, Plex, Trakt or Common
+> Sense Media; it only talks to their public APIs.
+
+This branch is the Swift rewrite. The Kotlin Android TV app it is ported from is still in the
+tree (`androidTvApp`, `core`, `data`, `feature`, `integrations`, `sdk`) as the reference, and
+is the app on `main`.
 
 ## Features
 
-- **Jellyfin and Plex**: find servers on the network, sign in with a code (Quick Connect,
-  plex.tv/link), and browse movies, shows, search (typed or spoken) and title details.
-- **Playback** with Media3 ExoPlayer: direct play when the box can, the server's stream when it
-  can't; versions, audio and subtitle picks remembered per title; next and previous episode.
-- **Accounts for the family**: a PIN for the owner, and sub accounts with their own favourites
-  and progress, an age limit (official ratings, Common Sense Media ages, or set by hand), a
-  simpler look, and an optional time limit.
-- **Trakt**: each account can link its own Trakt account; playing scrobbles, marking watched
-  syncs, and what's watched on Trakt shows as watched.
-- **Common Sense Media** age ratings for the library.
+- **Jellyfin and Plex**: find servers on the network, sign in with a name and password or a
+  code (Quick Connect, plex.tv/link), use several servers at once, and browse Home, Movies,
+  Shows, search (with AI) and title details.
+- **Two layouts**: a tab bar and cards on a phone; the TV layout, driven by a remote or
+  keyboard, on TVs, tablets and computers.
+- **Playback**: direct play when the device can, the server's stream when it can't; audio and
+  subtitle picks; next and previous episode.
+- **Accounts for the family**: a PIN for the owner, and sub accounts with an age limit and an
+  optional time limit.
+- **Trakt** and **Common Sense Media** age ratings, when their keys are set.
+
+Not everything from the Kotlin app is ported yet, and some parts have only been tried on an
+emulator.
 
 ## Building
 
-You need Android Studio (or the Android SDK), JDK 17, and the llama.cpp submodule:
+You need Xcode with Swift 6, the Swift Multiplatform libraries and their `swift-multiplatform`
+tool (called `smp` below), and for Android the Android SDK and NDK. The Swift Multiplatform
+repos are not public yet, so for now only someone with access to them can build this branch.
 
 ```sh
-git clone --recurse-submodules <this repo>
-# or, after a plain clone:
-git submodule update --init
-
-./gradlew :androidTvApp:assembleDebug        # one APK per CPU: arm64-v8a, armeabi-v7a, x86_64
-./gradlew testDebugUnitTest                  # unit tests
+HG_NO_GEMINI_KEY=1 smp test          # logic tests, without a device or a key
+smp android build                    # Android: platform/android/app/build/outputs/apk/debug/app-debug.apk
+platform/linux/docker-build.sh       # Linux, in a Docker container
+cd platform/ios && xcodegen generate # Apple: then build HourGlass.xcodeproj in Xcode
 ```
-
-Install on a TV over ADB: `adb install -r androidTvApp/build/outputs/apk/debug/androidTvApp-arm64-v8a-debug.apk`.
 
 ### Optional services (`local.properties`)
 
@@ -46,20 +52,18 @@ Everything works without these; each feature says it isn't set up when its key i
 
 | Key | For |
 |---|---|
-| `trakt.clientId` | Trakt (register an app at trakt.tv/oauth/applications) |
+| `trakt.clientId`, `trakt.clientSecret` | Trakt (register an app at trakt.tv/oauth/applications) |
 | `apify.token` | Common Sense Media lookups (through Apify) |
-| `gemini.apiKey` | Voice search descriptions and title guesses |
-| `reports.email`, `reports.gmailAppPassword` | Emailing "bad ending" reports |
-| `server.address` | What the address field starts with when adding a server |
+| `gemini.apiKey` | AI search |
 
-Keys built into an APK can be read out of it: don't share builds made with your own keys.
+Keys built into an app can be read out of it: don't share builds made with your own keys.
 
 ## Code
 
-Kotlin, Compose for TV, Metro (dependency injection), Molecule presenters, Navigation 3,
-SQLDelight, Ktor, Media3. Modules are split by purpose (`sdk/`, `core/`, `data/`,
-`integrations/`, `feature/*/api` + `impl`). [AGENTS.md](AGENTS.md) has the full layout and
-conventions; `docs/` has design notes.
+Swift, Swift Multiplatform, SafeDI (dependency injection), presenters that return a screen's
+state, GRDB. Modules are split by purpose (`sdk/`, `core/`, `data/`, `integrations/`,
+`feature/*/api` + `impl`) under `source/`, with tests in `tests/`. [AGENTS.md](AGENTS.md) has
+the full layout and conventions.
 
 ## License
 

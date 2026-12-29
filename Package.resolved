@@ -25,7 +25,7 @@
       "location" : "https://github.com/CubanAzcuy/grdb-sq.git",
       "state" : {
         "branch" : "main",
-        "revision" : "b2cbef2ac358c09843a2391682510df30b98e7a7"
+        "revision" : "aeb3e9c1aed603ca30d7929db1c0edbbdbd41938"
       }
     },
     {
@@ -79,7 +79,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform.git",
       "state" : {
         "branch" : "main",
-        "revision" : "af185d292288838c3db61c8d8fddbcd9f1dc5a34"
+        "revision" : "9b672c2ae2e5a893a0b49522c221bedecdd4e733"
       }
     },
     {
@@ -97,7 +97,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-http.git",
       "state" : {
         "branch" : "main",
-        "revision" : "c6a2f315461143580d044b4d2f1fd5a70586c277"
+        "revision" : "f797ef187ebcf499128e1040373a3adc626c32f4"
       }
     },
     {
@@ -106,7 +106,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-navigation.git",
       "state" : {
         "branch" : "main",
-        "revision" : "9792637a0ed34b7109cb2e6e1e15cd03c400d83a"
+        "revision" : "a5998dd1820f3a15aca96dd07994449784455975"
       }
     },
     {
@@ -124,7 +124,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-storage.git",
       "state" : {
         "branch" : "main",
-        "revision" : "b5e29c2588ceb420415fb40d2eb7100a5a6ade2b"
+        "revision" : "a8868c7f5b85ce58cb94510665ad1de02b52667d"
       }
     },
     {
@@ -133,7 +133,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-udp.git",
       "state" : {
         "branch" : "main",
-        "revision" : "3cc13dbf327f5c8d7c72e2a62d0b4a59b646c06e"
+        "revision" : "97945b899197204703540e08d00515ce405ad96a"
       }
     },
     {
@@ -142,7 +142,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-video.git",
       "state" : {
         "branch" : "main",
-        "revision" : "96a12faba94f43456899e0641220a5f11a4fa8c4"
+        "revision" : "d4cff0bc7d7d417cddbbeb6d2e534810e3dc90d0"
       }
     },
     {
@@ -160,7 +160,7 @@
       "location" : "https://github.com/CubanAzcuy/tile.git",
       "state" : {
         "branch" : "main",
-        "revision" : "adec26df46eb40b167aa8b8aad606f270eb270bc"
+        "revision" : "36ab5a00a35965dc27ee41400e611880319f10db"
       }
     }
   ],
