@@ -62,6 +62,12 @@ tar --no-xattrs -C "$REPOS" --exclude .build --exclude .git --exclude .gradle --
 [ -z "$LIBRARY_PATCH" ] || docker exec -i -w /build/repos/swift-multiplatform "$container" git apply - <"$LIBRARY_PATCH"
 tar --no-xattrs -C "$APP" --exclude .DS_Store -cf - Package.swift Package.resolved .swift-version compose.properties source platform/linux tests tools/swift assets fonts \
   | docker exec -i "$container" tar -xf - --no-same-owner -C /build/app
+# The libraries are folders here, so their pins are left out: with them Swift tries to fetch the libraries from GitHub first.
+python3 -c 'import json, sys
+resolved = json.load(open(sys.argv[1]))
+resolved["pins"] = [pin for pin in resolved["pins"] if "/CubanAzcuy/" not in pin["location"]]
+resolved.pop("originHash", None)
+print(json.dumps(resolved, indent=2))' "$APP/Package.resolved" | docker exec -i "$container" sh -c 'cat >/build/app/Package.resolved'
 
 # The public packages Swift already has here are handed over: some are large and slow to fetch again.
 if [ -d "$APP/.build/repositories" ]; then
