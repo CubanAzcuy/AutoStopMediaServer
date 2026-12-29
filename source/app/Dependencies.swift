@@ -1,4 +1,5 @@
 import CoreStorageImpl
+import DataEmailImpl
 import Foundation
 import IntegrationsCommonSenseImpl
 import IntegrationsTraktImpl
@@ -51,6 +52,13 @@ extension TraktKeys: Instantiable {
 @Instantiable
 extension CommonSenseKeys: Instantiable {
     public static func instantiate() -> CommonSenseKeys { CommonSenseKeys(apifyToken: builtApifyToken) }
+}
+
+@Instantiable
+extension EmailKeys: Instantiable {
+    public static func instantiate() -> EmailKeys {
+        EmailKeys(address: builtReportsEmail, appPassword: builtReportsGmailAppPassword)
+    }
 }
 
 /// The unfinished Common Sense lookups are noted beside the database.

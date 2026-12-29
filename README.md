@@ -54,6 +54,7 @@ Everything works without these; each feature says it isn't set up when its key i
 |---|---|
 | `trakt.clientId`, `trakt.clientSecret` | Trakt (register an app at trakt.tv/oauth/applications) |
 | `apify.token` | Common Sense Media lookups (through Apify) |
+| `reports.email`, `reports.gmailAppPassword` | Emailing "bad ending" reports (a Gmail address and an app password) |
 | `gemini.apiKey` | AI search |
 
 Keys built into an app can be read out of it: don't share builds made with your own keys.

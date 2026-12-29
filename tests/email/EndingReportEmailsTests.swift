@@ -119,7 +119,7 @@ final class EndingReportEmailsTests: XCTestCase {
 
     func testTheBuildWithNoSenderKeepsTheReport() async throws {
         try await report("One", at: 1_000)
-        let emails = emails(NoEmailSender())
+        let emails = emails(GmailSender(address: "owner@mail.example", appPassword: "abcd efgh ijkl mnop", connector: NoMailConnector()))
         emails.sendUnsent()
         await emails.finished()
         let kept = try await unsentTitles()

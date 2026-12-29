@@ -34,7 +34,8 @@ only that platform needs.
 | `app` | `SharedApp` | Wiring: the SafeDI tree, navigation, what each platform hands in |
 
 `tools/swift/GeminiKeyPlugin` writes the Gemini key from `local.properties` or `GEMINI_API_KEY` into the build folder.
-`tools/swift/BuildKeysPlugin` does the same for Trakt (`trakt.clientId`, `trakt.clientSecret`) and Common Sense (`apify.token`).
+`tools/swift/BuildKeysPlugin` does the same for Trakt (`trakt.clientId`, `trakt.clientSecret`) and Common Sense (`apify.token`),
+and for the address that emails the "bad ending" reports (`reports.email`, `reports.gmailAppPassword`).
 
 A feature is two modules: `api` is the key that opens it, for other features; `impl` is its presenter, state, events and, in `ui`, its
 screen. Only the app depends on an `impl`. An outside service is one `integrations/<name>` module pair; `data/` is for the app's own data.

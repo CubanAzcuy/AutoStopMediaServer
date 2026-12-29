@@ -83,8 +83,10 @@ public final class AppComponent: Instantiable {
     @Instantiated let playerPresenter: Instantiator<PlayerPresenter>
     @Instantiated let musicPresenter: Instantiator<MusicPresenter>
 
-    // The bad ending reports, emailed. Nothing here can send yet, so they stay saved.
-    @Instantiated(fulfilledByType: "NoEmailSender") let emailSender: any EmailSender
+    // The bad ending reports, emailed. There is no way to connect to a mail server yet (`NoMailConnector`), so they stay saved.
+    @Instantiated let emailKeys: EmailKeys
+    @Instantiated(fulfilledByType: "NoMailConnector") let mailConnector: any MailConnector
+    @Instantiated(fulfilledByType: "GmailSender") let emailSender: any EmailSender
     @Instantiated(fulfilledByType: "DefaultEndingReportEmails") let endingReportEmails: any EndingReportEmails
 
     // Common Sense ratings.
@@ -115,6 +117,7 @@ public final class AppComponent: Instantiable {
                 overviewPresenter: Instantiator<TitleOverviewPresenter>, geminiModel: GeminiModel, languageModel: any LanguageModel,
                 searchPresenter: Instantiator<SearchPresenter>, gridSearchPresenter: Instantiator<GridSearchPresenter>,
                 playerPresenter: Instantiator<PlayerPresenter>, musicPresenter: Instantiator<MusicPresenter>,
+                emailKeys: EmailKeys, mailConnector: any MailConnector,
                 emailSender: any EmailSender, endingReportEmails: any EndingReportEmails, commonSenseKeys: CommonSenseKeys,
                 commonSenseRunStore: any CommonSenseRunStore, commonSenseProviders: any CommonSenseProviders,
                 commonSensePresenter: Instantiator<CommonSensePresenter>, displaySettings: any DisplaySettingsStore,
@@ -163,6 +166,8 @@ public final class AppComponent: Instantiable {
         self.gridSearchPresenter = gridSearchPresenter
         self.playerPresenter = playerPresenter
         self.musicPresenter = musicPresenter
+        self.emailKeys = emailKeys
+        self.mailConnector = mailConnector
         self.emailSender = emailSender
         self.endingReportEmails = endingReportEmails
         self.commonSenseKeys = commonSenseKeys
