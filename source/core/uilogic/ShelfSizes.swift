@@ -9,6 +9,11 @@ public struct CardSize: Equatable, Sendable {
     }
 }
 
+/// A spotlight card in a window in the TV style: how much of the window's width it takes, and its narrowest and widest.
+private let spotlightWindowShare = 0.5
+private let spotlightNarrowest = 411.0
+private let spotlightWidest = 760.0
+
 /// A looping row loops round from this many items. Fewer, and each card is there once: looping a short row shows the same few cards again
 /// within the screen.
 public let shelfLoopFrom = 11
@@ -35,14 +40,16 @@ public func wideCardSize(device: DeviceKind, window: WindowClass) -> CardSize {
 /// A face on a cast and crew row.
 public func personCardSize(device: DeviceKind) -> Double { device == .tv ? 100 : 76 }
 
-/// A spotlight card: 685 by 400 on TV, 0.6 of it in a window in the TV style, and in the phone style as wide as the content between the sides.
+/// A spotlight card: 685 by 400 on TV, and in the phone style as wide as the content between the sides. In a window in the TV style it is half
+/// the window wide in the TV's shape, so a large window gets a large card: never under 0.6 of the TV's, nor over 760 wide.
 public func spotlightCardSize(device: DeviceKind, window: WindowClass, windowWidth: Double) -> CardSize {
     if device == .tv { return CardSize(width: 685, height: 400) }
     if layoutStyle(device: device, window: window) == .phone {
         let width = max(windowWidth - 2 * sidePadding(device: device, window: window), 0)
         return CardSize(width: width, height: (width * 0.68).rounded())
     }
-    return CardSize(width: 411, height: 240)
+    let width = min(max((windowWidth * spotlightWindowShare).rounded(), spotlightNarrowest), spotlightWidest)
+    return CardSize(width: width, height: (width * 400 / 685).rounded())
 }
 
 /// The room between the posters of a grid.
