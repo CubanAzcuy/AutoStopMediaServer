@@ -35,6 +35,9 @@ public func MovieDetailsScreen(screen: Screen<MovieDetailsState, MovieDetailsEve
             }
             if phone {
                 PhoneBackBar(hazeState: hazeState, onBack: { screen.eventSink(.backClicked) }, modifier: Modifier.empty.align(.topCenter))
+            } else if state.itemInfo == nil {
+                // The loaded page has its own, at the head of the header.
+                CornerBackButton(hazeState: hazeState, onClick: { screen.eventSink(.backClicked) })
             }
         }
     }
@@ -183,6 +186,7 @@ private func Header(_ info: MovieItemInfo, state: MovieDetailsState, hazeState: 
     // Only the description keeps to the left part of the screen (lines that long are hard to read); the facts, what will play and the buttons
     // spread across, so nothing gets squeezed.
     Column(modifier.padding(start: edge, top: top, end: edge, bottom: 24), spacing: 14) {
+        GlassBackButton(hazeState: hazeState, onClick: { onEvent(.backClicked) })
         TitleArt(info.title, info.logoUrl)
         Facts(info, state: state, modifier: Modifier.empty.focusRequester(facts)) { event in
             opener.opening(facts)

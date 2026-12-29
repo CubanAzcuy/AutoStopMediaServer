@@ -9,5 +9,5 @@ import SwiftMultiplatformRuntime
 public func PlayerRoute(_ presenters: Instantiator<PlayerPresenter>, key: TitlePlayer, navigator: any Navigator) {
     let engines = rememberPlatformEngines()
     let screen = rememberPresenter { presenters.instantiate(PlayerLaunch(key: key, engines: engines)) }.present(navigator: navigator)
-    PlayerScreen(screen: screen)
+    PlayerScreen(screen: screen, onBack: { navigator.back() })
 }

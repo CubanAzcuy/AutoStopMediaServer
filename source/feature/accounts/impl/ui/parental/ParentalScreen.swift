@@ -71,7 +71,9 @@ private func ParentalPage(state: ParentalState, eventSink: EventSink<ParentalEve
         Box(Modifier.empty.fillMaxSize().safeDrawingPadding().verticalScroll(scroll),
             contentAlignment: television ? .topStart : .topCenter) {
             Column(television ? Modifier.empty : Modifier.empty.widthIn(max: columnWidth + side * 2).fillMaxWidth(), spacing: 24) {
-                ScreenHeader(title, hint: hint)
+                ScreenHeader(title, hint: hint, back: {
+                    GlassBackButton(hazeState: hazeState, onClick: { eventSink(.backPressed) })
+                })
                 if !state.loading {
                     HourGlassCard(hazeState: hazeState,
                                   modifier: television

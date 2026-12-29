@@ -37,6 +37,8 @@ public func TitleOverviewScreen(screen: Screen<TitleOverviewState, TitleOverview
             }
             if phone {
                 PhoneBackBar(hazeState: hazeState, onBack: { screen.eventSink(.backClicked) }, modifier: Modifier.empty.align(.topCenter))
+            } else {
+                CornerBackButton(hazeState: hazeState, onClick: { screen.eventSink(.backClicked) })
             }
         }
     }

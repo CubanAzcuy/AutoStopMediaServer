@@ -31,6 +31,15 @@ final class CoreUILogicTests: XCTestCase {
         XCTAssertEqual(sheetPlacement(device: .desk, window: .compact), .bottom)
     }
 
+    func testBackButtonOnlyInTheTvStyleWithoutARemote() {
+        XCTAssertTrue(showsBackButton(layout: .tv, input: .pointer))
+        XCTAssertTrue(showsBackButton(layout: .tv, input: .touch))
+        XCTAssertFalse(showsBackButton(layout: .tv, input: .remote))
+        for input in [InputStyle.remote, .touch, .pointer] {
+            XCTAssertFalse(showsBackButton(layout: .phone, input: input))
+        }
+    }
+
     func testTwoLayoutStylesBySize() {
         XCTAssertEqual(layoutStyle(device: .phone, window: .compact), .phone)
         XCTAssertEqual(layoutStyle(device: .desk, window: .compact), .phone)

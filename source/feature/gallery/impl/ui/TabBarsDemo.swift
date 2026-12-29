@@ -24,6 +24,8 @@ private func TabBarsShell(section: MutableState<Int>, hazeState: HazeState, onBa
     }
     let top: CGFloat = phone ? glassTopBarHeight() : tabBarHeight()
     let bottom: CGFloat = phone ? glassTabBarHeight() : 16
+    let windowLeading = windowButtonsInset().leading
+    let side = screenSidePadding()
     Box(Modifier.empty.fillMaxSize()) {
         Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) {
             key(section.value) {
@@ -42,7 +44,10 @@ private func TabBarsShell(section: MutableState<Int>, hazeState: HazeState, onBa
             })
             GlassTabBar(tabs, hazeState: hazeState, onClick: { section.value = $0.key }, modifier: Modifier.empty.align(.bottomCenter))
         } else {
-            TabBar(tabs, hazeState: hazeState, onClick: { section.value = $0.key }, end: {
+            TabBar(tabs, hazeState: hazeState, onClick: { section.value = $0.key }, start: {
+                GlassBackButton(hazeState: hazeState, onClick: onBack,
+                                modifier: Modifier.empty.padding(start: max(windowLeading - side, 0)))
+            }, end: {
                 Avatar(userId: "Alex", name: "Alex", size: 40, onClick: {})
             })
         }

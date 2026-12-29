@@ -17,7 +17,7 @@ private let toggleLabels: [(method: SignInMethod, label: String)] = [(.password,
 /// The background and title stay; only the panel for `ServerAddState.panel` changes (each lives in `panels/`). One drawing that adapts: two
 /// halves on TV, one scrolling column in a narrow window, a centred panel in a wide one.
 @Composable
-func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>) {
+func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>, canLeave: Bool) {
     let state = screen.state
     let events = screen.eventSink
     let device = LocalDeviceKind.current
@@ -56,6 +56,10 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>) {
                 OneColumn(panel: panel, hazeState: hazeState, events: events)
             } else {
                 CentredPanel(panel: panel, hazeState: hazeState, events: events)
+            }
+            // The later steps have Back in their panel.
+            if canLeave && state.panel == .chooseType {
+                CornerBackButton(hazeState: hazeState, onClick: { events(.backPressed) })
             }
             SettingsAction(hazeState: hazeState, onClick: { events(.settingsClicked) },
                            modifier: Modifier.empty.align(.topEnd).windowInsetsPadding(.statusBars)

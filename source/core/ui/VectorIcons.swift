@@ -7,6 +7,7 @@ private let lockData = "M18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6v2H6c-1.1,0 
 private let plusData = "M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"
 private let rewindData = "M11,18V6l-8.5,6 8.5,6zM11.5,12l8.5,6V6l-8.5,6z"
 private let fastForwardData = "M4,18l8.5,-6L4,6v12zM13,6v12l8.5,-6L13,6z"
+private let backData = "M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z"
 private let viewport: CGFloat = 24
 
 /// A closed padlock.
@@ -19,6 +20,12 @@ public func LockIcon(size: CGFloat, color: Color, modifier: Modifier = .empty, c
 @Composable
 public func PlusIcon(size: CGFloat, color: Color, modifier: Modifier = .empty) {
     VectorIcon(data: plusData, size: size, color: color, modifier: modifier, contentDescription: nil)
+}
+
+/// An arrow pointing back.
+@Composable
+public func BackIcon(color: Color, size: CGFloat = 20, modifier: Modifier = .empty) {
+    VectorIcon(data: backData, size: size, color: color, modifier: modifier, contentDescription: nil)
 }
 
 /// Two triangles pointing back.

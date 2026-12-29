@@ -17,7 +17,7 @@ private let addServerIconSize: CGFloat = 24
 
 /// Presentational only: every saved account as a row, the one in use first focused (else the first), then Add server.
 @Composable
-public func AccountsScreen(screen: Screen<AccountsState, AccountsEvent>) {
+public func AccountsScreen(screen: Screen<AccountsState, AccountsEvent>, onBack: (() -> Void)?) {
     let state = screen.state
     // Its own drawn background: accounts are about servers, so the colours of the last title looked at do not stay. The sheets are inside
     // it, so their glass blurs what is on screen.
@@ -26,7 +26,7 @@ public func AccountsScreen(screen: Screen<AccountsState, AccountsEvent>) {
             if let loading = state.loadingMessage {
                 ScreenLoading(loading, hazeState: hazeState)
             } else {
-                AccountList(state: state, eventSink: screen.eventSink, hazeState: hazeState)
+                AccountList(state: state, eventSink: screen.eventSink, hazeState: hazeState, onBack: onBack)
             }
             if let prompt = state.pinPrompt {
                 PinSheet(prompt.title, message: prompt.message, onEntered: { screen.eventSink(.pinEntered($0)) },
@@ -62,7 +62,7 @@ private func TimeSheet(picker: TimePicker, eventSink: EventSink<AccountsEvent>) 
 /// The header, then the rows on a glass card, all scrolling. TV: at the start, as the Kotlin screen. Narrow: one column. Wider: a column in
 /// the middle.
 @Composable
-private func AccountList(state: AccountsState, eventSink: EventSink<AccountsEvent>, hazeState: HazeState) {
+private func AccountList(state: AccountsState, eventSink: EventSink<AccountsEvent>, hazeState: HazeState, onBack: (() -> Void)?) {
     let television = LocalDeviceKind.current == .tv
     let side = screenSidePadding()
     let focused = remember { FocusRequester() }
@@ -73,7 +73,10 @@ private func AccountList(state: AccountsState, eventSink: EventSink<AccountsEven
 
     Box(Modifier.empty.fillMaxSize().safeDrawingPadding().verticalScroll(scroll), contentAlignment: television ? .topStart : .topCenter) {
         Column(television ? Modifier.empty : Modifier.empty.widthIn(max: columnWidth + side * 2).fillMaxWidth(), spacing: 24) {
-            ScreenHeader("Accounts", hint: state.notice ?? (state.rows.isEmpty ? "No servers yet. Add your Jellyfin or Plex server to start." : nil))
+            ScreenHeader("Accounts", hint: state.notice ?? (state.rows.isEmpty ? "No servers yet. Add your Jellyfin or Plex server to start." : nil),
+                         back: {
+                             if let onBack { GlassBackButton(hazeState: hazeState, onClick: onBack) }
+                         })
             HourGlassCard(hazeState: hazeState,
                           modifier: television
                             ? Modifier.empty.padding(start: 96, bottom: 24).width(televisionRowWidth + 56)

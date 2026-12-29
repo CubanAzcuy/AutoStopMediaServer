@@ -21,7 +21,9 @@ public func ComponentGalleryScreen(onOpen: @escaping (Demo) -> Void, onBack: @es
                 })
             }
         } else {
-            Scaffold(topBar: { CoreUI.TopAppBar(title: { GalleryTitle() }) }) { insets in
+            Scaffold(topBar: {
+                CoreUI.TopAppBar(title: { GalleryTitle() }, navigationIcon: { GlassBackButton(hazeState: hazeState, onClick: onBack) })
+            }) { insets in
                 DemoButtons(hazeState: hazeState, top: insets.top, lastOpened: lastOpened, onOpen: onOpen)
             }
         }

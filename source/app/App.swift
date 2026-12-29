@@ -116,8 +116,14 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
                            predictivePopTransitionSpec: { _, _ in screenFade },
                            entryProvider: entryProvider {
                     $0.entry(Start.self) { StartRoute(component.startPresenter, navigator: navigator(backStack, for: $0)) }
-                    $0.entry(Accounts.self) { AccountsRoute(component.accountsPresenter, navigator: navigator(backStack, for: $0)) }
-                    $0.entry(ServerAdd.self) { ServerAddRoute(key: $0, navigator: navigator(backStack, for: $0), presenters: component.serverAddPresenter) }
+                    $0.entry(Accounts.self) {
+                        AccountsRoute(component.accountsPresenter, navigator: navigator(backStack, for: $0),
+                                      canLeave: backStack.keys.first != AnyNavKey($0))
+                    }
+                    $0.entry(ServerAdd.self) {
+                        ServerAddRoute(key: $0, navigator: navigator(backStack, for: $0), presenters: component.serverAddPresenter,
+                                       canLeave: backStack.keys.first != AnyNavKey($0))
+                    }
                     $0.entry(Main.self) { mainKey in
                         // A title that's opened goes over the shell, on the app's own stack.
                         MainRoute(component.mainPresenter, key: mainKey, navigator: navigator(backStack, for: mainKey),

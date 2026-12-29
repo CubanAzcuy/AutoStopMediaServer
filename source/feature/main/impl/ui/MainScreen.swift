@@ -125,6 +125,9 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
                                     onQueryChange: { screen.eventSink(.searchChanged($0, submitted: false)) },
                                     onSearch: { screen.eventSink(.searchChanged($0, submitted: true)) },
                                     showsMic: false, requestInitialFocus: remote, solidBlur: true)
+                        }, navigationIcon: {
+                            // The field has taken the tabs' place: a finger or a mouse leaves it here.
+                            if tray.isSearchActive { SearchBackButton(hazeState: hazeState, onClick: goBack) }
                         }, actions: {
                             BarEnd(account: state.account, hazeState: hazeState, events: screen.eventSink)
                         })
@@ -146,6 +149,13 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
     if let confirm = state.leaveConfirm {
         LeaveSheet(confirm, onAnswer: { leave in screen.eventSink(.leaveAnswered(leave: leave)) })
     }
+}
+
+/// Back at the start of the tray's row, right of a Mac window's buttons.
+@Composable
+private func SearchBackButton(hazeState: HazeState, onClick: @escaping () -> Void) {
+    let past = max(windowButtonsInset().leading - screenSidePadding(), 0)
+    GlassBackButton(hazeState: hazeState, onClick: onClick, modifier: Modifier.empty.padding(start: past))
 }
 
 /// The search field follows the tab showing: open on Search (however it was reached), closed otherwise.

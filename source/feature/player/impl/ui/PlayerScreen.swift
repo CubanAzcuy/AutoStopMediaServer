@@ -13,7 +13,7 @@ private let tvEdge: CGFloat = 48
 /// The video is below the app's drawing and shows through it (see `VideoSurface`), so the screen is only black while there's no video
 /// (loading, error).
 @Composable
-public func PlayerScreen(screen: Screen<PlayerState, PlayerEvent>, modifier: Modifier = .empty) {
+public func PlayerScreen(screen: Screen<PlayerState, PlayerEvent>, onBack: @escaping () -> Void, modifier: Modifier = .empty) {
     let state = screen.state
     // The glass's blur source while there's no video (the board while loading). The video itself can't be blurred.
     let hazeState = remember { HazeState() }
@@ -22,13 +22,17 @@ public func PlayerScreen(screen: Screen<PlayerState, PlayerEvent>, modifier: Mod
             Box(Modifier.empty.fillMaxSize().background(Color(0xFF000000)).hazeSource(hazeState)) {}
         }
         if let nowPlaying = state.nowPlaying {
-            PlayerContent(nowPlaying, eventSink: { screen.eventSink($0) }, hazeState: hazeState)
+            PlayerContent(nowPlaying, eventSink: { screen.eventSink($0) }, hazeState: hazeState, onBack: onBack)
         } else if let error = state.error, state.canRetry {
             PlaybackStopped("Couldn't play: \(error)", hazeState: hazeState, onRetry: { screen.eventSink(.retry) })
         } else if let error = state.error {
             ScreenError("Couldn't play: \(error)")
         } else if let loading = state.loadingMessage {
             ScreenLoading(loading, hazeState: hazeState)
+        }
+        // With a picture, Back is one of the controls.
+        if state.nowPlaying == nil {
+            CornerBackButton(hazeState: hazeState, onClick: onBack)
         }
     }
 }
@@ -47,7 +51,8 @@ private func PlaybackStopped(_ message: String, hazeState: HazeState, onRetry: @
 
 /// The video, and over it the title and picks at the top, the timeline and controls below.
 @Composable
-private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void, hazeState: HazeState) {
+private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void, hazeState: HazeState,
+                           onBack: @escaping () -> Void) {
     let engine = nowPlaying.player.controller.engine
     let controls = nowPlaying.controls
     let send = rememberUpdatedState(eventSink)
@@ -90,7 +95,7 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
         if let scan = nowPlaying.scan { TapeScanLabel(scan.label, modifier: Modifier.empty.align(.topEnd).safeDrawingPadding().padding(screenSidePadding())) }
         AnimatedVisibility(controls != .hidden, modifier: Modifier.empty.fillMaxSize()) { _ in
             ControlsOverVideo(nowPlaying, eventSink: eventSink, hazeState: hazeState, position: position,
-                              onSettings: { sheet.value = .settings }, onControlsHeight: { controlsHeight.value = $0 })
+                              onSettings: { sheet.value = .settings }, onControlsHeight: { controlsHeight.value = $0 }, onBack: onBack)
         }
     }
 
@@ -113,13 +118,13 @@ private func TapToShowControls(shown: Bool, onTap: @escaping (_ wasShown: Bool) 
 @Composable
 private func ControlsOverVideo(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void, hazeState: HazeState,
                                position: MutableState<Int64>, onSettings: @escaping () -> Void,
-                               onControlsHeight: @escaping (CGFloat) -> Void) {
+                               onControlsHeight: @escaping (CGFloat) -> Void, onBack: @escaping () -> Void) {
     let average = (LocalBackdrop.current?.shown?.glassColors ?? LocalGlassColors.current).average
     let colors = GlassColors(isDark: true, average: average)
     CompositionLocalProvider(LocalGlassColors.provides(colors)) {
         Box(Modifier.empty.fillMaxSize().hazeSource(hazeState).background(controlsShade(colors))) {}
         ControlsLaidOut(nowPlaying, eventSink: eventSink, hazeState: hazeState, position: position, onSettings: onSettings,
-                        onControlsHeight: onControlsHeight)
+                        onControlsHeight: onControlsHeight, onBack: onBack)
     }
 }
 
@@ -133,7 +138,7 @@ private func controlsShade(_ colors: GlassColors) -> Brush {
 @Composable
 private func ControlsLaidOut(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void, hazeState: HazeState,
                                position: MutableState<Int64>, onSettings: @escaping () -> Void,
-                               onControlsHeight: @escaping (CGFloat) -> Void) {
+                               onControlsHeight: @escaping (CGFloat) -> Void, onBack: @escaping () -> Void) {
     let phone = LocalLayoutStyle.current == .phone
     let remote = LocalInputStyle.current == .remote
     let edge = screenSidePadding()
@@ -144,7 +149,10 @@ private func ControlsLaidOut(_ nowPlaying: NowPlaying, eventSink: @escaping (Pla
     let notes = [nowPlaying.picks, nowPlaying.notice].compactMap { $0 }.joined(separator: "\n")
 
     Box(Modifier.empty.fillMaxSize().safeDrawingPadding()) {
-        TitleBlock(nowPlaying.title, notes, modifier: Modifier.empty.align(.topStart).padding(start: edge, top: edge, end: phone ? edge + 56 : edge))
+        Column(Modifier.empty.align(.topStart).padding(start: edge, top: edge, end: phone ? edge + 56 : edge), spacing: 12) {
+            GlassBackButton(hazeState: hazeState, onClick: onBack)
+            TitleBlock(nowPlaying.title, notes, modifier: .empty)
+        }
         // A phone's bar is full: the settings go to the top corner.
         if phone && withButtons.value {
             PlaybackSettingsButton(hazeState: hazeState, onClick: onSettings, modifier: Modifier.empty.align(.topEnd).padding(edge))

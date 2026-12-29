@@ -66,7 +66,9 @@ private func WideCommonSense(_ state: CommonSenseState, hazeState: HazeState, on
     }
     Row(Modifier.empty.fillMaxSize().safeDrawingPadding()) {
         Column(Modifier.empty.weight(1)) {
-            ScreenHeader("Common Sense", hint: state.notice ?? hint, top: headerTop)
+            ScreenHeader("Common Sense", hint: state.notice ?? hint, top: headerTop, back: {
+                GlassBackButton(hazeState: hazeState, onClick: { onEvent(.backPressed) })
+            })
             Row(Modifier.empty.padding(start: start, top: 8, end: 24), horizontalArrangement: .spacedBy(12), verticalAlignment: .center) {
                 FindField(value: state.query, onValueChange: { onEvent(.queryChanged($0)) }, placeholder: "Search titles", hazeState: hazeState,
                           modifier: Modifier.empty.width(searchWidth))

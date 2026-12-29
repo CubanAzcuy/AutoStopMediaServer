@@ -42,7 +42,7 @@ private func DemoFullScreen(_ demo: Demo, hazeState: HazeState, onBack: @escapin
         }
     } else {
         Column(Modifier.empty.fillMaxSize().windowInsetsPadding(.safeDrawing)) {
-            ScreenHeader(demo.title, hint: demo.hint, top: 24)
+            ScreenHeader(demo.title, hint: demo.hint, top: 24, back: { GlassBackButton(hazeState: hazeState, onClick: onBack) })
             Box(Modifier.empty.fillMaxWidth().weight(1)) { content(8) }
         }
     }

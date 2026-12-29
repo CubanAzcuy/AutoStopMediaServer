@@ -34,7 +34,11 @@ public func AttributionsScreen(art: [Credit], openSource: [Credit], onBack: @esc
                 })
             }
         } else {
-            Scaffold(topBar: { CoreUI.TopAppBar(title: { AttributionsTitle() }) }) { insets in
+            Scaffold(topBar: {
+                CoreUI.TopAppBar(title: { AttributionsTitle() }, navigationIcon: {
+                    GlassBackButton(hazeState: hazeState, onClick: onBack)
+                })
+            }) { insets in
                 AttributionsContent(tabs, credits: credits, top: insets.top, hazeState: hazeState, onTab: { tab.value = $0 })
             }
         }

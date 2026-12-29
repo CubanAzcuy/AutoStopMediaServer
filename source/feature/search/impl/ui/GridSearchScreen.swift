@@ -6,6 +6,8 @@ import SwiftMultiplatformRuntime
 
 /// The field and the room around it.
 private let fieldRoom: CGFloat = 80
+/// The Back button and the space after it.
+private let backRoom: CGFloat = 52
 
 /// Presentational only: the grid look's search. The field at the top (open), then what matches as the same posters as Home, or a line saying why
 /// there are none. Focus stays in the field while results come in; Down reaches them. The phone style has a bar with a way back.
@@ -17,13 +19,18 @@ public func GridSearchScreen(screen: Screen<GridSearchState, GridSearchEvent>) {
     let side = screenSidePadding()
     let top = phone ? glassTopBarHeight() : 32 + WindowInsets.statusBars.asPaddingValues().top
     let bottom = WindowInsets.navigationBars.asPaddingValues().bottom + 48
+    // Room beside the field for the TV style's Back button.
+    let backShown = showsBackButton(layout: LocalLayoutStyle.current, input: LocalInputStyle.current)
     // The phone's page starts under the platform's bar, where it has one: this takes it back up, so the title stands once.
     Box(underPlatformTopBar().fillMaxSize()) {
         Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1).windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
             Column(Modifier.empty.fillMaxSize().padding(top: top), spacing: 16) {
                 Box(Modifier.empty.fillMaxWidth().padding(horizontal: side), contentAlignment: .center) {
+                    GlassBackButton(hazeState: hazeState, onClick: { screen.eventSink(.backClicked) },
+                                    modifier: Modifier.empty.align(.centerStart))
                     HourGlassSearchField(hazeState: hazeState, query: state.query,
                                          onQueryChange: { screen.eventSink(.queryChanged($0)) },
+                                         modifier: Modifier.empty.padding(horizontal: backShown ? backRoom : 0),
                                          onSubmit: { screen.eventSink(.queryChanged($0)) }, startExpanded: true,
                                          expandedWidth: phone ? nil : searchDefaultWidth, showsMic: false)
                 }

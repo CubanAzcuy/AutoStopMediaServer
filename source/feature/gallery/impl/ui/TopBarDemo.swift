@@ -23,7 +23,7 @@ func TopBarDemo(onBack: @escaping () -> Void) {
         if LocalLayoutStyle.current == .phone {
             PhoneTopBarDemo(state: state, hazeState: hazeState, onBack: onBack)
         } else {
-            WideTopBarDemo(state: state, hazeState: hazeState)
+            WideTopBarDemo(state: state, hazeState: hazeState, onBack: onBack)
         }
     }
 }
@@ -55,18 +55,20 @@ private func PhoneTopBarDemo(state: MutableState<TopBarDemoState>, hazeState: Ha
 }
 
 @Composable
-private func WideTopBarDemo(state: MutableState<TopBarDemoState>, hazeState: HazeState) {
+private func WideTopBarDemo(state: MutableState<TopBarDemoState>, hazeState: HazeState, onBack: @escaping () -> Void) {
     Scaffold(topBar: {
         if state.value.centered {
             CoreUI.CenterAlignedTopAppBar(center: {
                 ToggleGroup(demoToggles(barTabs, selected: state.value.tab), hazeState: hazeState,
                             onClick: { state.value.tab = $0.key })
-            }, actions: { TopBarActions(state: state, hazeState: hazeState) })
+            }, navigationIcon: { GlassBackButton(hazeState: hazeState, onClick: onBack) },
+               actions: { TopBarActions(state: state, hazeState: hazeState) })
         } else {
             CoreUI.TopAppBar(title: {
                 BasicText(Demo.topBar.title,
                           style: LocalAppTypography.current.titleLarge.copy(color: LocalGlassColors.current.onGlass))
-            }, actions: { TopBarActions(state: state, hazeState: hazeState) })
+            }, navigationIcon: { GlassBackButton(hazeState: hazeState, onClick: onBack) },
+               actions: { TopBarActions(state: state, hazeState: hazeState) })
         }
     }) { insets in
         TopBarContent(state: state, hazeState: hazeState, insets: insets)

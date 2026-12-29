@@ -22,7 +22,7 @@ func DemoPage(_ demo: Demo, hazeState: HazeState, onBack: @escaping () -> Void, 
         if LocalLayoutStyle.current == .phone {
             PhoneDemoPage(demo, hazeState: hazeState, onBack: onBack, spacing: spacing, overlay: overlay, content: content)
         } else {
-            WideDemoPage(demo, spacing: spacing, overlay: overlay, content: content)
+            WideDemoPage(demo, hazeState: hazeState, onBack: onBack, spacing: spacing, overlay: overlay, content: content)
         }
     }
 }
@@ -51,13 +51,14 @@ private func PhoneDemoPage(_ demo: Demo, hazeState: HazeState, onBack: @escaping
 }
 
 @Composable
-private func WideDemoPage(_ demo: Demo, spacing: CGFloat, overlay: @escaping () -> Void, content: @escaping () -> Void) {
+private func WideDemoPage(_ demo: Demo, hazeState: HazeState, onBack: @escaping () -> Void, spacing: CGFloat,
+                          overlay: @escaping () -> Void, content: @escaping () -> Void) {
     let side = screenSidePadding()
     let scroll = rememberScrollState()
     let first = remember { FocusRequester() }
     Box(Modifier.empty.fillMaxSize()) {
         Column(Modifier.empty.fillMaxSize().windowInsetsPadding(.safeDrawing).padding(bottom: 16)) {
-            ScreenHeader(demo.title, hint: demo.hint, top: 24)
+            ScreenHeader(demo.title, hint: demo.hint, top: 24, back: { GlassBackButton(hazeState: hazeState, onClick: onBack) })
             Box(Modifier.empty.fillMaxWidth().weight(1), contentAlignment: .center) {
                 Column(Modifier.empty
                     .verticalScroll(scroll)
