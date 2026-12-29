@@ -1,4 +1,5 @@
-import CoreUI
+import FeatureGalleryApi
+import FeatureGalleryImpl
 import FeatureServerAddApi
 import SwiftMultiplatform
 import SwiftMultiplatformNavigation
@@ -9,5 +10,6 @@ import SwiftMultiplatformRuntime
 public func linuxScreens(_ component: AppComponent) -> [(name: String, content: () -> Void)] {
     [("app", { App(component) }),
      ("setup", { App(component, startingAt: AnyNavKey(ServerAdd())) }),
-     ("gallery", { HourGlassTheme { Gallery() } })]
+     ("gallery", { App(component, startingAt: AnyNavKey(ComponentGallery())) })]
+        + Demo.allCases.map { demo in ("gallery-\(demo.rawValue)", { App(component, startingAt: AnyNavKey(demo.key)) }) }
 }

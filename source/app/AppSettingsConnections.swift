@@ -1,6 +1,7 @@
 import CoreStorageApi
 import FeatureAccountsApi
 import FeatureCommonSenseApi
+import FeatureGalleryApi
 import FeatureSettingsImpl
 import IntegrationsCommonSenseApi
 import IntegrationsTraktApi
@@ -9,8 +10,7 @@ import SafeDI
 import SdkSession
 import SwiftMultiplatformNavigation
 
-/// What Settings reaches outside its own feature: Trakt, Common Sense and parental controls. The component tests aren't ported, so they have no
-/// row.
+/// What Settings reaches outside its own feature: Trakt, Common Sense, parental controls and the component tests.
 @Instantiable(fulfillingAdditionalTypes: [SettingsConnections.self])
 public struct AppSettingsConnections: SettingsConnections, Instantiable {
     /// Says whether this build has a Trakt client id.
@@ -39,6 +39,8 @@ public struct AppSettingsConnections: SettingsConnections, Instantiable {
     public var parentalControls: (any NavKey)? { ParentalControls() }
 
     public var commonSenseLibrary: (any NavKey)? { CommonSenseLibrary() }
+
+    public var componentGallery: (any NavKey)? { ComponentGallery() }
 }
 
 /// `TraktAccounts` as Settings asks it.

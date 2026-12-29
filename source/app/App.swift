@@ -8,6 +8,8 @@ import FeatureAccountsImpl
 import FeatureCommonSenseApi
 import FeatureCommonSenseImpl
 import FeatureDetailsImpl
+import FeatureGalleryApi
+import FeatureGalleryImpl
 import FeatureHomeApi
 import FeatureHomeImpl
 import FeatureLibraryApi
@@ -31,9 +33,6 @@ import SwiftMultiplatformNavigation
 import SwiftMultiplatformNavigationUI
 import SwiftMultiplatformRuntime
 
-/// Set to look at every reusable part on one page instead of the app. A debugging aid, off in the app as it is shipped.
-private let showsGallery = false
-
 /// The whole app, the same on every platform: it puts the features together in the app's own look, over one background. `startingAt` is the
 /// screen it opens on, which only Linux's screenshots choose.
 @Composable
@@ -42,11 +41,7 @@ public func App(_ component: AppComponent, startingAt first: AnyNavKey = AnyNavK
         TrimsPicturesWhenShort()
         KnowsWhatThisDevicePlays()
         CarriesOnCommonSenseSync(component: component)
-        if showsGallery {
-            Gallery()
-        } else {
-            SavedBoardStyle(component: component) { AppScreens(component: component, first: first) }
-        }
+        SavedBoardStyle(component: component) { AppScreens(component: component, first: first) }
     }
 }
 
@@ -100,6 +95,8 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
         keys.register(GridSearch.self)
         keys.register(Settings.self)
         keys.register(Attributions.self)
+        keys.register(ComponentGallery.self)
+        keys.register(ComponentDemo.self)
         keys.register(ParentalControls.self)
         keys.register(CommonSenseLibrary.self)
         keys.register(Music.self)
@@ -138,6 +135,8 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
                     $0.entry(TitlePlayer.self) { PlayerRoute(component.playerPresenter, key: $0, navigator: navigator(backStack, for: $0)) }
                     $0.entry(Settings.self) { SettingsRoute(component.settingsPresenter, navigator: navigator(backStack, for: $0)) }
                     $0.entry(Attributions.self) { AttributionsRoute(navigator: navigator(backStack, for: $0)) }
+                    $0.entry(ComponentGallery.self) { ComponentGalleryRoute(navigator: navigator(backStack, for: $0)) }
+                    $0.entry(ComponentDemo.self) { ComponentDemoRoute(key: $0, navigator: navigator(backStack, for: $0)) }
                     $0.entry(ParentalControls.self) { key in
                         SignedInScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
                             ParentalRoute(component.parentalPresenter, navigator: navigator(backStack, for: key))

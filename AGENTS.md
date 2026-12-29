@@ -30,6 +30,7 @@ only that platform needs.
 | `feature/start`, `accounts`, `serveradd` | `Feature…Api`, `Feature…Impl` | Starting up and signing in |
 | `feature/main`, `home`, `library` | `Feature…Api`, `Feature…Impl` | The signed-in shell, Home, the Movies and Shows lists |
 | `feature/search`, `details`, `player` | `Feature…Api`, `Feature…Impl` | Search, a title's pages, playing |
+| `feature/gallery` | `FeatureGalleryApi`, `FeatureGalleryImpl` | Component tests, opened from Settings: a demo page per part of the app's UI |
 | `app` | `SharedApp` | Wiring: the SafeDI tree, navigation, what each platform hands in |
 
 `tools/swift/GeminiKeyPlugin` writes the Gemini key from `local.properties` or `GEMINI_API_KEY` into the build folder.
