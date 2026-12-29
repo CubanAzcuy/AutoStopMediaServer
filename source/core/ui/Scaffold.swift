@@ -6,7 +6,7 @@ import SwiftMultiplatformRuntime
 // - The bar sits inside the TV-safe area (`TvSafeArea`); there are no scroll behaviours.
 // - The bar is `TopAppBarDefaults.height` tall, the toggle group's full height, so tabs fit in it.
 // - It draws nothing behind itself: the page's glass background shows through.
-// - `TopAppBar` starts below a Mac window's buttons (`windowButtonsInset`).
+// - On a Mac a bar stands on the line of the window's buttons, right of them (`windowButtonsLine`).
 // In a window worked by touch or a mouse the sides are the window's (`screenSidePadding`) and the bar stays clear of the status bar.
 
 /// The TV overscan-safe margins: keep content and controls inside these.
@@ -59,9 +59,7 @@ public func Scaffold(modifier: Modifier = .empty, topBar: @escaping () -> Void =
 public func TopAppBar(modifier: Modifier = .empty, title: @escaping () -> Void = {}, center: @escaping () -> Void = {},
                       navigationIcon: @escaping () -> Void = {}, actions: @escaping () -> Void = {}) {
     let typography = LocalAppTypography.current
-    // The title is at the window's top left, where a Mac has its buttons.
-    let windowTop = windowButtonsInset().top
-    BarFrame(modifier: modifier, windowTop: windowTop) {
+    BarFrame(modifier: modifier) {
         Row(Modifier.empty.align(.centerStart), spacing: 16, verticalAlignment: .center) {
             navigationIcon()
             ProvideTextStyle(typography.titleLarge) { title() }
@@ -97,16 +95,24 @@ public func SettingsAction(hazeState: HazeState, onClick: @escaping () -> Void, 
 }
 
 @Composable
-private func BarFrame(modifier: Modifier, windowTop: CGFloat = 0, content: @escaping () -> Void) {
+private func BarFrame(modifier: Modifier, content: @escaping () -> Void) {
     let side = screenSidePadding()
-    Box(modifier
-        .fillMaxWidth()
-        .windowInsetsPadding(.statusBars)
-        // Only what the status bar inset hasn't taken already.
-        .windowInsetsPadding(WindowInsets(top: windowTop))
-        .padding(start: side, top: TopAppBarDefaults.topPadding, end: side)
-        .height(TopAppBarDefaults.height)) {
-        content()
+    if let line = windowButtonsLine() {
+        // On the line of a Mac window's buttons, and right of them.
+        Box(modifier
+            .fillMaxWidth()
+            .padding(start: max(side, windowButtonsInset().leading), top: max((line - TopAppBarDefaults.height) / 2, 0), end: side)
+            .height(TopAppBarDefaults.height)) {
+            content()
+        }
+    } else {
+        Box(modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(.statusBars)
+            .padding(start: side, top: TopAppBarDefaults.topPadding, end: side)
+            .height(TopAppBarDefaults.height)) {
+            content()
+        }
     }
 }
 

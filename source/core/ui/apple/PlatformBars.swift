@@ -220,9 +220,9 @@ public func underPlatformTopBar() -> Modifier { .empty }
 
 #if targetEnvironment(macCatalyst)
 /// The width the close, minimise and zoom buttons take at the window's top left, with the room after them.
-private let macWindowButtonsWidth: CGFloat = 78
-/// A title bar's height, for where the safe area doesn't say (the window's buttons then lie over the content).
-private let macTitleBarHeight: CGFloat = 28
+private let macWindowButtonsWidth: CGFloat = 84
+/// The strip at the window's top that the buttons stand in the middle of (the window has a unified toolbar, as Xcode's and Safari's).
+private let macToolbarHeight: CGFloat = 52
 #endif
 
 /// The room a Mac window's buttons take at its top left: what starts there goes right of `leading` or below `top`. Always on, in full
@@ -230,8 +230,19 @@ private let macTitleBarHeight: CGFloat = 28
 @Composable
 public func windowButtonsInset() -> (leading: CGFloat, top: CGFloat) {
     #if targetEnvironment(macCatalyst)
-    return (macWindowButtonsWidth, max(WindowInsets.systemBars.top, macTitleBarHeight))
+    return (macWindowButtonsWidth, macToolbarHeight)
     #else
     return (0, 0)
+    #endif
+}
+
+/// On a Mac a screen's top bar stands on the line of the window's buttons: the height of that line, from the window's top. Nil: the
+/// window has no such line, and a bar keeps its own place.
+@Composable
+public func windowButtonsLine() -> CGFloat? {
+    #if targetEnvironment(macCatalyst)
+    return macToolbarHeight
+    #else
+    return nil
     #endif
 }

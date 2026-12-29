@@ -5,6 +5,9 @@ import FeatureMainApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
+/// Between Back and the search field.
+private let searchBackGap: CGFloat = 12
+
 /// The avatar's size at the top of the shell.
 private let avatarSize: CGFloat = 36
 /// Where the avatar stands without a tray: in the middle of where the bar would be.
@@ -115,6 +118,7 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
                 }) {
                     Box(Modifier.empty.onKeyEvent { event in down(event, to: contentFocus) }) {
                         CenterAlignedTopAppBar(center: {
+                            SearchTrayRow(searching: tray.isSearchActive, hazeState: hazeState, onBack: goBack) {
                             // Picking Search wipes the field across the tray, which keeps its size.
                             TabTray(trayToggles,
                                     onTabSelected: { toggle in
@@ -125,9 +129,7 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
                                     onQueryChange: { screen.eventSink(.searchChanged($0, submitted: false)) },
                                     onSearch: { screen.eventSink(.searchChanged($0, submitted: true)) },
                                     showsMic: false, requestInitialFocus: remote, solidBlur: true)
-                        }, navigationIcon: {
-                            // The field has taken the tabs' place: a finger or a mouse leaves it here.
-                            if tray.isSearchActive { SearchBackButton(hazeState: hazeState, onClick: goBack) }
+                            }
                         }, actions: {
                             BarEnd(account: state.account, hazeState: hazeState, events: screen.eventSink)
                         })
@@ -151,11 +153,19 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
     }
 }
 
-/// Back at the start of the tray's row, right of a Mac window's buttons.
+/// The tray with, while the field has taken the tabs' place, Back right before it: a finger or a mouse leaves the search there. As much room
+/// follows the tray as the button takes, so the field stays in the middle of the window.
 @Composable
-private func SearchBackButton(hazeState: HazeState, onClick: @escaping () -> Void) {
-    let past = max(windowButtonsInset().leading - screenSidePadding(), 0)
-    GlassBackButton(hazeState: hazeState, onClick: onClick, modifier: Modifier.empty.padding(start: past))
+private func SearchTrayRow(searching: Bool, hazeState: HazeState, onBack: @escaping () -> Void, tray: @escaping () -> Void) {
+    let backWidth = remember { mutableStateOf(CGFloat(0)) }
+    let shown = searching && showsBackButton(layout: LocalLayoutStyle.current, input: LocalInputStyle.current)
+    Row(spacing: searchBackGap, verticalAlignment: .center) {
+        if shown {
+            GlassBackButton(hazeState: hazeState, onClick: onBack, modifier: Modifier.empty.onSizeChanged { backWidth.value = $0.width })
+        }
+        tray()
+        if shown { Spacer(Modifier.empty.width(backWidth.value)) }
+    }
 }
 
 /// The search field follows the tab showing: open on Search (however it was reached), closed otherwise.

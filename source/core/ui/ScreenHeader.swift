@@ -11,7 +11,8 @@ public func ScreenHeader(_ title: String, modifier: Modifier = .empty, hint: Str
     let typography = LocalAppTypography.current
     let television = LocalDeviceKind.current == .tv
     let side = screenSidePadding()
-    let above: CGFloat = top ?? (television ? 72 : LocalWindowClass.current == .compact ? 16 : 24)
+    // Below a Mac window's buttons, which stand over the top left.
+    let above: CGFloat = max(top ?? (television ? 72 : LocalWindowClass.current == .compact ? 16 : 24), windowButtonsInset().top)
     // TV: as far in again as the safe margin, as in the Kotlin app.
     Column(modifier.padding(start: television ? 96 : side, top: above, end: side), spacing: 4) {
         back()

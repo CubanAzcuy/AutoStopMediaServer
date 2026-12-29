@@ -18,9 +18,14 @@ public func GlassBackButton(hazeState: HazeState, onClick: @escaping () -> Void,
 @Composable
 public func CornerBackButton(hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier = .empty) {
     let side = screenSidePadding()
-    let windowTop = windowButtonsInset().top
-    GlassBackButton(hazeState: hazeState, onClick: onClick, modifier: modifier
-        .windowInsetsPadding(.statusBars)
-        .windowInsetsPadding(WindowInsets(top: windowTop))
-        .padding(start: side, top: TopAppBarDefaults.topPadding + 6))
+    if let line = windowButtonsLine() {
+        // On the line of a Mac window's buttons, and right of them.
+        Box(modifier.padding(start: max(side, windowButtonsInset().leading)).height(line), contentAlignment: .centerStart) {
+            GlassBackButton(hazeState: hazeState, onClick: onClick)
+        }
+    } else {
+        GlassBackButton(hazeState: hazeState, onClick: onClick, modifier: modifier
+            .windowInsetsPadding(.statusBars)
+            .padding(start: side, top: TopAppBarDefaults.topPadding + 6))
+    }
 }

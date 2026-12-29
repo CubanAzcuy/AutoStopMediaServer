@@ -29,6 +29,8 @@ func PlatformSheet(onDismiss: @escaping () -> Void, spacing: CGFloat, content: @
             Column(Modifier.empty.fillMaxWidth()
                 .onSizeChanged { height.value = $0.height }
                 .imePadding()
+                // A Mac shows the sheet over the whole window: its content starts below the window's buttons.
+                .padding(top: windowButtonsInset().top)
                 .padding(sheetPadding), spacing: spacing) {
                 content()
             }

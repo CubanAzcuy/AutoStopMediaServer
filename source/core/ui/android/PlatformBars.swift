@@ -39,3 +39,6 @@ public func underPlatformTopBar() -> Modifier { .empty }
 
 @Composable
 public func windowButtonsInset() -> (leading: CGFloat, top: CGFloat) { (0, 0) }
+
+@Composable
+public func windowButtonsLine() -> CGFloat? { nil }
