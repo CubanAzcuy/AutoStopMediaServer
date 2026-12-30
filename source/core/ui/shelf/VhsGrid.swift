@@ -40,13 +40,16 @@ public func VhsGrid(_ items: [ShelfCard], onClick: @escaping (ShelfCard) -> Void
             spot.openedId = nil
         }
     }
+    // Most of its tapes rental cases, so the wall is a light one.
+    let light = remember(items) { items.lazy.filter { $0.spine.color == nil }.count * 2 > items.count }
     let filler = remember { TapeFiller() }
+    LaunchedEffect(ObjectIdentifier(gridState)) { _ in keepTapesReady(gridState) }
     if wallUsesStubs {
         TapeFillLoop(filler, state: gridState, pitch: spineWidth * CGFloat(vhsSpineAspect) + CGFloat(vhsShelfGap) * scale)
     }
     // No restorer: after a letter jump, moving back in goes to what's showing, not the last tape.
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(pageBringIntoView())) {
-    WallPlaceholder(width: spineWidth) {
+    WallPlaceholder(width: spineWidth, light: light) {
         LazyVerticalGrid(columns: .adaptive(minSize: spineWidth), modifier.shelfFocus(spot, restores: false), state: gridState,
                          contentPadding: padding, verticalArrangement: .spacedBy(CGFloat(vhsShelfGap) * scale),
                          horizontalArrangement: .spacedBy(CGFloat(vhsSpineGap) * scale)) { grid in
