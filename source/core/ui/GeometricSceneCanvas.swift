@@ -1,10 +1,14 @@
-#if os(Linux)
+#if os(Linux) || os(WASI)
 import CoreUILogic
-import Foundation
 import SwiftMultiplatform
+#if os(WASI)
+import WASILibc      // for the sines alone: all of Foundation is too large for a web page
+#else
+import Foundation
+#endif
 
-// The drawn scene as a picture, with the library's canvas, which only works on the main thread. Linux only: Android paints it away from the
-// main thread (`android/PlatformScene.swift`), Apple with Core Graphics (`apple/PlatformScene.swift`).
+// The drawn scene as a picture, with the library's canvas, which only works on the main thread. Linux and the browser: Android paints it
+// away from the main thread (`android/PlatformScene.swift`), Apple with Core Graphics (`apple/PlatformScene.swift`).
 
 /// `scene` drawn `width` by `height` pixels.
 @MainActor

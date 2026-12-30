@@ -44,7 +44,10 @@ func tests(_ name: String, _ folder: String, _ dependencies: [Target.Dependency]
     .testTarget(name: name, dependencies: dependencies, path: "tests/\(folder)")
 }
 
-let ui = Target.Dependency.product(name: "SwiftMultiplatform", package: "swift-multiplatform")
+/// The shared screens `import SwiftMultiplatform`; in a browser the web UI's module goes by that name.
+let ui: Target.Dependency = isWeb
+    ? .product(name: "SwiftMultiplatformWeb", package: "swift-multiplatform-web", moduleAliases: ["SwiftMultiplatformWeb": "SwiftMultiplatform"])
+    : .product(name: "SwiftMultiplatform", package: "swift-multiplatform")
 let tvMaterial = Target.Dependency.product(name: "SwiftMultiplatformTvMaterial", package: "swift-multiplatform")
 let runtime = Target.Dependency.product(name: "SwiftMultiplatformRuntime", package: "swift-multiplatform")
 let headless = Target.Dependency.product(name: "SwiftMultiplatformMolecule", package: "swift-multiplatform")       // a presenter without a screen, for tests
@@ -90,7 +93,10 @@ let package = Package(
         module("CoreNavigation", "source/core/navigation", [navigation]),
         module("CorePresenter", "source/core/presenter", ["CoreNavigation", "CoreBasics", navigation, runtime, di]),
         module("CoreUILogic", "source/core/uilogic", ["SdkApi", "CoreBasics"]),
-        module("CoreUI", "source/core/ui", ["CoreUILogic", "CorePresenter", "SdkApi", ui, tvMaterial, runtime, images]),
+        // In a browser there is no TV material, and no picture loader: `CorePictures` has the browser fetch them.
+        module("CoreUI", "source/core/ui", ["CoreUILogic", "CorePresenter", "SdkApi", ui, runtime]
+            + (isWeb ? ["CorePictures", "CorePicturesWeb"] : [tvMaterial, images])),
+        .target(name: "CorePictures", path: "source/core/pictures/api"),
         module("SdkApi", "source/sdk/api"),
         module("SdkPlex", "source/sdk/plex", ["SdkApi", "CoreBasics", http, di]),
         module("SdkJellyfin", "source/sdk/jellyfin", ["SdkApi", "CoreBasics", http, udp, di]),
@@ -151,13 +157,14 @@ let package = Package(
                                              "FeatureSettingsApi", "FeatureSettingsImpl", "FeatureCommonSenseApi", "FeatureCommonSenseImpl",
                                              "FeatureGalleryApi", "FeatureGalleryImpl",
                                              "CoreBasics", runtime, http, di, navigation]
-                                           + (isWeb ? [keyValue, keyValueIndexedDB, javaScript, web] : ["CoreUI", ui, tvMaterial, storage, navigationUI, images, imageLoading])
+                                           + (isWeb ? [keyValue, keyValueIndexedDB, javaScript, web, "CorePictures", "CorePicturesWeb"] : ["CoreUI", ui, tvMaterial, storage, navigationUI, images, imageLoading])
                                            // For what the device plays (`DeviceMedia`).
                                            + (hasScreens ? [video] : []),
                plugins: isWeb ? [] : [.plugin(name: "BuildKeysPlugin")]),
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
         tests("CoreUILogicTests", "ui", ["CoreUILogic", "SdkApi"]),
+        tests("CorePicturesTests", "pictures", ["CorePictures"]),
         tests("SdkApiTests", "sdkapi", ["SdkApi"]),
         tests("CoreStorageApiTests", "storageapi", ["CoreStorageApi", "SdkApi"]),
         tests("DataAccountApiTests", "accountapi", ["DataAccountApi", "CoreStorageApi", "SdkApi"]),
@@ -193,8 +200,9 @@ for target in package.targets where target.name == "CoreStorageTests" && testsWe
 // The starts. On Apple platforms that is the Xcode project.
 switch platform {
 case "web":
-    // The screens come next; what draws them is left out until then.
-    package.targets.removeAll { $0.type == .test || ["CoreUI", "FeatureShellFakes", "GeminiKeyPlugin", "BuildKeysPlugin"].contains($0.name) }
+    // The screens come next: `CoreUI` can be built by its name (`--target CoreUI`), and nothing depends on it until it does.
+    package.targets.removeAll { $0.type == .test || ["FeatureShellFakes", "GeminiKeyPlugin", "BuildKeysPlugin"].contains($0.name) }
+    package.targets.append(.target(name: "CorePicturesWeb", dependencies: ["CorePictures", javaScript], path: "source/core/pictures/web"))
     for target in package.targets where target.name == "SharedApp" {
         target.exclude += ["App.swift", "SignedPictures.swift", "SecureMailConnector.swift", "CommonSenseRunsFile.swift"]
     }
