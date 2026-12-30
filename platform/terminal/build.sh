@@ -66,7 +66,15 @@ else
   echo "Keys: from $keys (${found:- none of them set})"
 fi
 
-export SWIFT_MULTIPLATFORM_LOCAL="$repos" COMPOSE_PLATFORM=terminal
+# The libraries from the folder beside this one when it is there, else from GitHub (Package.swift decides by this variable).
+if [ -d "$repos/swift-multiplatform-terminal" ]; then
+  export SWIFT_MULTIPLATFORM_LOCAL="$repos"
+  echo "Libraries: $repos"
+else
+  unset SWIFT_MULTIPLATFORM_LOCAL
+  echo "Libraries: from GitHub"
+fi
+export COMPOSE_PLATFORM=terminal
 cd "$app"
 if command -v lockf >/dev/null 2>&1; then
   mkdir -p "$(dirname "$lock")"

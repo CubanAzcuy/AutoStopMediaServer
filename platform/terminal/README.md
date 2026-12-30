@@ -20,6 +20,17 @@ lockf -k ~/Library/Caches/sm-build.lock swift test -j 3      # the terminal test
 `platform/terminal/build.sh` does the build and puts a copy of the command in `~/.local/bin`; it can take keys from a properties file
 (see its first lines). `hourglass --video terminal` makes the terminal the place Play shows the video; `--help` lists the options.
 
+### On another computer
+
+```sh
+git clone -b terminal https://github.com/CubanAzcuy/AutoStopMediaServer.git && cd AutoStopMediaServer
+platform/terminal/build.sh --no-keys        # the libraries come from GitHub; the command lands in ~/.local/bin
+```
+
+It needs a Swift 6 toolchain (the version in `.swift-version`), git, and to play, mpv. The libraries (`swift-multiplatform` and its
+neighbours, `swift-multiplatform-terminal`, `grdb-sq`, `tile`) are private repositories: git on that computer has to be signed in to
+GitHub as someone who can read them. With the libraries checked out side by side, `SWIFT_MULTIPLATFORM_LOCAL=<that folder>` uses them.
+
 | Where | Key | Does |
 |---|---|---|
 | Lists | Arrows, typing | Move in the list; find (on Search: what to search for) |
