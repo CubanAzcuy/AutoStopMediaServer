@@ -78,6 +78,20 @@ final class StoreRoundTripTests: XCTestCase {
         ])
     }
 
+    func testALaterReviewChangesTheAgeOfItsTitle() async throws {
+        let stores = try TestStores()
+        let catalog = stores.catalog
+        let owner = LibraryOwner(baseUrl: den, userId: "1")
+        try await stores.servers.saveServer(baseUrl: den, kind: .jellyfin, name: "Den")
+        try await stores.servers.saveUser(baseUrl: den, userId: "1", userName: "Parent", imageUrl: nil, accessToken: "token")
+        try await catalog.saveLibrary(owner: owner, kind: .movie, items: [film("m1", title: "Alpha")])
+        for age in [8, 12, nil] {
+            try await catalog.saveCommonSense(baseUrl: den, found: ["m1": review(ageRecommendation: age)], notFound: [])
+            let facts = try await catalog.ageFacts(owner: owner)
+            XCTAssertEqual(facts["m1"]?.commonSenseAge, age)
+        }
+    }
+
     func testOwnAgeIsObservedAndCleared() async throws {
         let catalog = try TestStores().catalog
         var iterator = catalog.observeOwnAge(baseUrl: den, itemId: "m1").makeAsyncIterator()

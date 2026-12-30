@@ -205,7 +205,7 @@ struct SignInSteps: Sendable {
         let server: ServerInfo
         switch await api.connect(address: address) {
         case .content(let connected): server = connected
-        case .error(let error): return .enterAddress(kind, address: address, error: error.message, account: account)
+        case .error(let error): return .enterAddress(kind, address: address, error: serverAddressRules.explanation(of: error), account: account)
         }
         // Plex, already signed in to the account: that sign-in works on the server too, so no second code.
         if let account {
@@ -291,7 +291,7 @@ struct SignInSteps: Sendable {
             let shown = ServerAddPanel.signInPassword(SignInPasswordPanelState(serverName: server.name, name: name, password: password, busy: true))
             return .finishing(kind, server: server, session: session, shown: shown)
         case .error(let error):
-            var message = error.message
+            var message = serverAddressRules.explanation(of: error)
             if case .signInRejected = error { message = "Wrong name or password" }
             return .password(kind, server: server, name: name, password: password, error: message)
         }

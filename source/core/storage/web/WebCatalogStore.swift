@@ -2,8 +2,8 @@ import CoreStorageApi
 import SafeDI
 import SwiftMultiplatformKeyValue
 
-/// `CatalogStore` in the browser: a record per library (a user's movies, or shows), one per review, and per server its links, candidates
-/// and hand-set ages.
+/// `CatalogStore` in the browser: a record per library (a user's movies, or shows), one per review and one of all their ages, and per server
+/// its links, candidates and hand-set ages.
 @Instantiable(fulfillingAdditionalTypes: [CatalogStore.self])
 public final class WebCatalogStore: CatalogStore, Instantiable {
     /// In the links, what was looked up and has no review.
@@ -38,6 +38,9 @@ public final class WebCatalogStore: CatalogStore, Instantiable {
         var changes = found.values.map { review in
             StorageDatabase.edit(["review", review.url], empty: review) { saved in saved = Self.asKept(review) }
         }
+        changes.append(StorageDatabase.edit(SharedRecord.reviewAges.key, empty: [String: Int]()) { ages in
+            for review in found.values { ages[review.url] = review.ageRecommendation }
+        })
         changes.append(StorageDatabase.edit(["links", baseUrl], empty: [String: String]()) { links in
             for (itemId, review) in found { links[itemId] = review.url }
             for itemId in notFound { links[itemId] = Self.noReview }
@@ -124,17 +127,14 @@ public final class WebCatalogStore: CatalogStore, Instantiable {
 
     private static func ratings(_ database: StorageDatabase, _ owner: LibraryOwner) async throws -> [CatalogRating] {
         let links = try await links(database, owner.baseUrl)
-        let ages = try await ownAges(database, owner.baseUrl)
-        var ratings: [CatalogRating] = []
-        for title in try await titles(database, owner) {
+        let ownAges = try await ownAges(database, owner.baseUrl)
+        let reviewAges: [String: Int] = await database.value(.reviewAges) ?? [:]
+        return try await titles(database, owner).map { title in
             let link = links[title.itemId]
             let url = link == noReview ? nil : link
-            var review: CommonSenseReview?
-            if let url { review = try await database.record(["review", url]) }
-            ratings.append(CatalogRating(item: title, lookedUp: link != nil, reviewUrl: url, commonSenseAge: review?.ageRecommendation,
-                                         ownAge: ages[title.itemId]))
+            return CatalogRating(item: title, lookedUp: link != nil, reviewUrl: url, commonSenseAge: url.flatMap { reviewAges[$0] },
+                                 ownAge: ownAges[title.itemId])
         }
-        return ratings
     }
 
     /// As the database gives a review back: each content area once, in the order Common Sense lists them.

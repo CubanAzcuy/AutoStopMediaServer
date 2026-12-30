@@ -67,6 +67,7 @@ final class Proof {
         case "name": serverAdd?.send(.nameChanged(argument))
         case "password": serverAdd?.send(.passwordChanged(argument))
         case "signIn": serverAdd?.send(.signInClicked)
+        case "back": serverAdd?.send(.backPressed)
         case "tick": if case .accountServers(_, let servers, _, _) = serverAdd?.state.panel, let server = servers.first(where: { $0.name == argument }) {
             serverAdd?.send(.serverToggled(server))
         }

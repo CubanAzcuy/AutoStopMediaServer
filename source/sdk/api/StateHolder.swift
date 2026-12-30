@@ -11,15 +11,23 @@ import Glibc
 public final class StateHolder<Value: Equatable & Sendable>: @unchecked Sendable {
     private let lock = StateLock()
     private var current: Value
-    private var readers: [Int: AsyncStream<Value>.Continuation] = [:]
+    private var readers: [Int: Reader] = [:]
     private var readersSoFar = 0
+    /// A thread is in `deliver`.
+    private var delivering = false
+
+    private struct Reader {
+        let continuation: AsyncStream<Value>.Continuation
+        /// What it was last given; nil: nothing yet.
+        var given: Value?
+    }
 
     public init(_ value: Value) {
         current = value
     }
 
     deinit {
-        for reader in readers.values { reader.finish() }
+        for reader in readers.values { reader.continuation.finish() }
     }
 
     public var value: Value {
@@ -32,10 +40,9 @@ public final class StateHolder<Value: Equatable & Sendable>: @unchecked Sendable
         locked {
             var next = current
             change(&next)
-            guard next != current else { return }
             current = next
-            for reader in readers.values { reader.yield(next) }
         }
+        deliver()
     }
 
     /// The current value, then each new one.
@@ -43,11 +50,34 @@ public final class StateHolder<Value: Equatable & Sendable>: @unchecked Sendable
         AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             let id = locked {
                 readersSoFar += 1
-                readers[readersSoFar] = continuation
-                continuation.yield(current)
+                readers[readersSoFar] = Reader(continuation: continuation)
                 return readersSoFar
             }
             continuation.onTermination = { [weak self] _ in self?.remove(id) }
+            deliver()
+        }
+    }
+
+    /// Gives the newest value to each reader that doesn't have it, until there is none left.
+    ///
+    /// Nothing is yielded under the lock: yielding waits for the reading task's own lock, which a thread that cancels that task holds while
+    /// `remove` waits for ours. One thread delivers at a time, so no reader gets an older value after a newer one; a change made meanwhile is
+    /// taken up by that thread's next round.
+    private func deliver() {
+        let isTaken = locked {
+            defer { delivering = true }
+            return delivering
+        }
+        guard !isTaken else { return }
+        while true {
+            let (newest, behind) = locked {
+                let behind = readers.filter { $0.value.given != current }
+                for id in behind.keys { readers[id]?.given = current }
+                if behind.isEmpty { delivering = false }
+                return (current, behind.values.map(\.continuation))
+            }
+            if behind.isEmpty { return }
+            for reader in behind { reader.yield(newest) }
         }
     }
 

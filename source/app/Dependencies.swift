@@ -11,9 +11,14 @@ import SwiftMultiplatformHttp
 /// The version the servers are told.
 private let appVersion = "0.1"
 
+/// The client of the app's own calls, as the platform makes them (`source/app/<platform>`).
 @Instantiable(fulfillingAdditionalTypes: [HttpClient.self])
-extension PlatformHttp: @retroactive Instantiable {
-    public static func instantiate() -> PlatformHttp { PlatformHttp() }
+public struct AppHttp: HttpClient, Instantiable {
+    private let client = platformHttpClient()
+
+    public init() {}
+
+    public func exchange(_ request: HttpRequest) async throws -> HttpExchange { try await client.exchange(request) }
 }
 
 @Instantiable

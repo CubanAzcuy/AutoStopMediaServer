@@ -97,6 +97,32 @@ const address = (server: Deno.HttpServer<Deno.NetAddr>) => `http://127.0.0.1:${s
 // Another server that no token is for: it has a picture of its own, and is where the Plex stand-in redirects to.
 const elsewhere = standIn("elsewhere", () => picture());
 
+// Addresses that redirect to the Jellyfin stand-in: one says so to a page, one answers as a plain web server does.
+const redirected: string[] = [];
+function redirecting(allowsPages: boolean) {
+  return Deno.serve({ hostname: "127.0.0.1", port: 0, onListen: () => {} }, (request: Request) => {
+    const url = new URL(request.url);
+    redirected.push(url.pathname);
+    const headers: Record<string, string> = allowsPages ? { "access-control-allow-origin": "*" } : {};
+    if (allowsPages && request.method === "OPTIONS") {
+      headers["access-control-allow-headers"] = request.headers.get("access-control-request-headers") ?? "";
+      return new Response(null, { status: 204, headers });
+    }
+    headers.location = address(jellyfin) + url.pathname;
+    return new Response(null, { status: 301, headers });
+  });
+}
+const moved = redirecting(true), bare = redirecting(false);
+
+// A server that answers as Jellyfin does until the sign-in, which it redirects with the status of the moment; a browser sends the password
+// again after a 307 or 308. `seen` has whatever reaches the server it leads to.
+const passwordTarget = standIn("password-target", () => new Response(null, { status: 404 }));
+let signInStatus = 307;
+const passwordMoves = standIn("password-moves", (_, url) => {
+  if (url.pathname === "/System/Info/Public") return { ServerName: "Shed", Version: "10.10.0" };
+  return new Response(null, { status: signInStatus, headers: { location: address(passwordTarget) + url.pathname } });
+});
+
 // ---- The page.
 const files = serve({ app: site });
 const chrome = await Chrome.launch();
@@ -171,6 +197,34 @@ try {
   await run("connect");
   now = await until((r) => r.panel.startsWith("enterAddress") && !r.panel.includes("error: nil"), "a wrong address to be refused");
   check(/error: Optional\(".+"\)/.test(now.panel), "a wrong address says why: " + now.panel);
+
+  for (const [server, says, what] of [
+    [moved, "redirects to another address. Enter the final address", "an address that redirects is named as one"],
+    [bare, "If that address redirects", "a redirect a page isn't told of leaves the hint"],
+  ] as const) {
+    const before = redirected.length;
+    await run("address", address(server));
+    await run("connect");
+    now = await until((r) => r.panel.includes(says), what);
+    check(redirected.length > before && now.panel.startsWith("enterAddress"), `${what}: ${now.panel}`);
+  }
+  check(!seen.some((call) => call.server === "jellyfin"), "and no redirect was followed to the server it leads to");
+
+  for (const status of [307, 308]) {
+    signInStatus = status;
+    const before = seen.filter((call) => call.server === "password-moves" && call.path === "/Users/AuthenticateByName" && call.method === "POST").length;
+    await run("address", address(passwordMoves));
+    await run("connect");
+    await until((r) => r.panel.startsWith("signInPassword"), "the name and password");
+    await jellyfinSignIn(PASSWORD);
+    now = await until((r) => r.panel.startsWith("signInPassword") && !r.panel.includes("error: nil"), "the redirected sign-in to be refused");
+    const sent = seen.filter((call) => call.server === "password-moves" && call.path === "/Users/AuthenticateByName" && call.method === "POST").length;
+    const caught = seen.filter((call) => call.server === "password-target").length;
+    check(sent === before + 1 && caught === 0, `a ${status} at the password sign-in: nothing reaches the other server (${caught})`);
+    check(now.panel.includes("redirects to another address"), `and the ${status} is named: ${now.panel}`);
+    await run("back");
+    await until((r) => r.panel.startsWith("enterAddress"), "the address field again");
+  }
 
   await run("address", address(jellyfin));
   await run("connect");
@@ -281,8 +335,10 @@ try {
 
   check(seen.every((one) => !(one.path + one.search).includes(TOKEN) && !(one.path + one.search).includes(PLEX_TOKEN)),
         `no token in the ${seen.length} addresses asked`);
-  // The refused address and password are the only errors expected in the console.
-  const unexpected = page.errors.filter((text: string) => !/ERR_CONNECTION_REFUSED|ERR_UNSAFE_PORT|status of 401|status of 404|ERR_FAILED|ERR_FILE_NOT_FOUND|Failed to load resource|Fetch API cannot load|redirect/i.test(text));
+  // The refused address and password are the only errors expected in the console, and what the browser says of the redirects it
+  // doesn't follow or tell the page of.
+  const unexpected = page.errors.filter((text: string) => !/ERR_CONNECTION_REFUSED|ERR_UNSAFE_PORT|status of 401|status of 404|ERR_FAILED|ERR_FILE_NOT_FOUND|Failed to load resource|Fetch API cannot load|redirect/i.test(text)
+    && !(text.includes(`${address(bare)}/`) && text.includes("blocked by CORS policy")));
   check(unexpected.length === 0, "nothing else went wrong in the page: " + unexpected.join(" | "));
   const everything = [...page.errors, ...page.warnings, ...page.log].join("\n");
   check(![TOKEN, PLEX_TOKEN, PASSWORD].some((secret) => everything.includes(secret)), "no token or password in the console");
@@ -294,7 +350,8 @@ try {
 } finally {
   await chrome.close();
   await files.close();
-  await Promise.all([jellyfin.shutdown(), plex.shutdown(), plexTv.shutdown(), elsewhere.shutdown()]);
+  await Promise.all([jellyfin.shutdown(), plex.shutdown(), plexTv.shutdown(), moved.shutdown(), bare.shutdown(), elsewhere.shutdown(),
+                     passwordMoves.shutdown(), passwordTarget.shutdown()]);
 }
 console.log(`${checks} checks, ${failures.length} failed`);
 Deno.exit(failures.length ? 1 : 0);
