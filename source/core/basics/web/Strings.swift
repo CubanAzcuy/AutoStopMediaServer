@@ -20,6 +20,8 @@ public struct CharacterSet: Sendable {
 }
 
 extension StringProtocol {
+    /// Disfavoured: a module with screens also sees Foundation's, through the web UI, and the two would tie.
+    @_disfavoredOverload
     public func trimmingCharacters(in set: CharacterSet) -> String {
         var scalars = Substring(self).unicodeScalars
         while let first = scalars.first, set.contains(first) { scalars.removeFirst() }
