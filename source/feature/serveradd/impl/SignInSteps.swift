@@ -62,6 +62,7 @@ struct SignInSteps: Sendable {
     let mediaApis: any MediaApis
     let serverStore: any ServerStore
     let completeSignIn: CompleteSignIn
+    let serverAddressRules: any ServerAddressRules
     let phrases: any LoadingPhrases
     let pollInterval: Duration
 
@@ -199,6 +200,7 @@ struct SignInSteps: Sendable {
 
     /// Checks the address and starts sign-in on it; a failure goes back to the address with the reason.
     private func connect(_ kind: ServerKind, address: String, account: PlexAccount?, device: ServerAddDevice) async -> Step {
+        if let refusal = serverAddressRules.refusal(for: address) { return .enterAddress(kind, address: address, error: refusal, account: account) }
         let api = mediaApis.server(kind: kind)
         let server: ServerInfo
         switch await api.connect(address: address) {

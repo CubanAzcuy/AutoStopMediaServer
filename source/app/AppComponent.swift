@@ -36,12 +36,14 @@ import SwiftMultiplatformRuntime
 public final class AppComponent: Instantiable {
     @Instantiated let appIdentity: AppIdentity
     @Instantiated let devicePlayback: DevicePlayback
+    @Instantiated let serverAddressRules: any ServerAddressRules
+    @Instantiated let signOutCleanup: any SignOutCleanup
     @Instantiated(fulfilledByType: "PlatformHttp") let http: any HttpClient
     @Instantiated let databaseFile: DatabaseFile
     @Instantiated let storageDatabase: StorageDatabase
-    @Instantiated(fulfilledByType: "SqlServerStore") let serverStore: any ServerStore
-    @Instantiated(fulfilledByType: "SqlAccountLockStore") let accountLockStore: any AccountLockStore
-    @Instantiated(fulfilledByType: "SqlDeviceStore") let deviceStore: any DeviceStore
+    @Instantiated let serverStore: any ServerStore
+    @Instantiated let accountLockStore: any AccountLockStore
+    @Instantiated let deviceStore: any DeviceStore
     @Instantiated let serverAuth: ServerAuth
     @Instantiated let deviceIdentity: DeviceIdentity
     @Instantiated(fulfilledByType: "DefaultMediaApis") let mediaApis: any MediaApis
@@ -52,13 +54,13 @@ public final class AppComponent: Instantiable {
     @Instantiated(fulfilledByType: "DefaultAccountRepository") let accountRepository: any AccountRepository
     @Instantiated(fulfilledByType: "DefaultSubAccountRepository") let subAccountRepository: any SubAccountRepository
     @Instantiated(fulfilledByType: "SavedSessionCheck") let startupCheck: any StartupCheck
-    @Instantiated(fulfilledByType: "SqlCatalogStore") let catalogStore: any CatalogStore
-    @Instantiated(fulfilledByType: "SqlAccountItemStore") let accountItemStore: any AccountItemStore
-    @Instantiated(fulfilledByType: "SqlEndingReportStore") let endingReportStore: any EndingReportStore
+    @Instantiated let catalogStore: any CatalogStore
+    @Instantiated let accountItemStore: any AccountItemStore
+    @Instantiated let endingReportStore: any EndingReportStore
     // Trakt: one object is both what the library tells and where accounts are linked.
     @Instantiated let traktKeys: TraktKeys
     @Instantiated(fulfilledByType: "TraktClient") let traktApi: any TraktApi
-    @Instantiated(fulfilledByType: "SqlTraktLinkStore") let traktLinkStore: any TraktLinkStore
+    @Instantiated let traktLinkStore: any TraktLinkStore
     @Instantiated let defaultTrakt: DefaultTrakt
     @Received(fulfilledByDependencyNamed: "defaultTrakt", ofType: DefaultTrakt.self) let traktSync: any TraktSync
     @Received(fulfilledByDependencyNamed: "defaultTrakt", ofType: DefaultTrakt.self) let traktAccounts: any TraktAccounts
@@ -91,12 +93,12 @@ public final class AppComponent: Instantiable {
 
     // Common Sense ratings.
     @Instantiated let commonSenseKeys: CommonSenseKeys
-    @Instantiated(fulfilledByType: "PreferencesCommonSenseRunStore") let commonSenseRunStore: any CommonSenseRunStore
+    @Instantiated let commonSenseRunStore: any CommonSenseRunStore
     @Instantiated(fulfilledByType: "DefaultCommonSenseProviders") let commonSenseProviders: any CommonSenseProviders
     @Instantiated let commonSensePresenter: Instantiator<CommonSensePresenter>
 
     // Settings, and what it opens.
-    @Instantiated(fulfilledByType: "SqlDisplaySettingsStore") let displaySettings: any DisplaySettingsStore
+    @Instantiated let displaySettings: any DisplaySettingsStore
     @Instantiated(fulfilledByType: "AppSettingsConnections") let settingsConnections: any SettingsConnections
     @Instantiated let settingsPresenter: Instantiator<SettingsPresenter>
     @Instantiated let parentalPresenter: Instantiator<ParentalPresenter>
@@ -104,7 +106,7 @@ public final class AppComponent: Instantiable {
     /// Holds what the screens on the back stack keep (`rememberRetained`). It is here because the app lives longer than an Android activity.
     let retained = SimpleViewModelStoreOwner()
 
-    public init(appIdentity: AppIdentity, devicePlayback: DevicePlayback, http: any HttpClient, databaseFile: DatabaseFile, storageDatabase: StorageDatabase,
+    public init(appIdentity: AppIdentity, devicePlayback: DevicePlayback, serverAddressRules: any ServerAddressRules, signOutCleanup: any SignOutCleanup, http: any HttpClient, databaseFile: DatabaseFile, storageDatabase: StorageDatabase,
                 serverStore: any ServerStore, accountLockStore: any AccountLockStore, deviceStore: any DeviceStore, serverAuth: ServerAuth,
                 deviceIdentity: DeviceIdentity, mediaApis: any MediaApis, signInManager: any SignInManager, completeSignIn: CompleteSignIn,
                 accountClock: any AccountClock, pinAttempts: PinAttempts, accountRepository: any AccountRepository,
@@ -125,6 +127,8 @@ public final class AppComponent: Instantiable {
                 parentalPresenter: Instantiator<ParentalPresenter>) {
         self.appIdentity = appIdentity
         self.devicePlayback = devicePlayback
+        self.serverAddressRules = serverAddressRules
+        self.signOutCleanup = signOutCleanup
         self.http = http
         self.databaseFile = databaseFile
         self.storageDatabase = storageDatabase

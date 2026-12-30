@@ -28,7 +28,8 @@ public protocol SignInManager: Sendable {
 
     func signIn(_ active: AccountSession) async
 
-    /// Ends the session; `notice` says why (shown on Accounts).
+    /// Ends the session; `notice` says why (shown on Accounts). An owner who signs out (no `notice`: nobody made them) is told to
+    /// `SignOutCleanup`.
     func signOut(notice: String?) async
 
     func rejected(_ active: AccountSession) async
@@ -60,6 +61,7 @@ public actor DefaultSignInManager: SignInManager, Instantiable {
     @Received let accountLockStore: any AccountLockStore
     /// The signed-in server's headers for requests that don't add their own (pictures).
     @Received let serverAuth: ServerAuth
+    @Received let signOutCleanup: any SignOutCleanup
 
     private let graph = StateHolder<SessionGraph?>(nil)
     private let notice = StateHolder<String?>(nil)
@@ -68,11 +70,13 @@ public actor DefaultSignInManager: SignInManager, Instantiable {
     /// A session has started or ended in this run of the app: nothing is resumed any more.
     private var hadSession = false
 
-    public init(mediaApis: any MediaApis, serverStore: any ServerStore, accountLockStore: any AccountLockStore, serverAuth: ServerAuth) {
+    public init(mediaApis: any MediaApis, serverStore: any ServerStore, accountLockStore: any AccountLockStore, serverAuth: ServerAuth,
+                signOutCleanup: any SignOutCleanup = KeepsSavedSignIns()) {
         self.mediaApis = mediaApis
         self.serverStore = serverStore
         self.accountLockStore = accountLockStore
         self.serverAuth = serverAuth
+        self.signOutCleanup = signOutCleanup
     }
 
     public nonisolated var signedIn: SessionGraph? { graph.value }
@@ -98,9 +102,15 @@ public actor DefaultSignInManager: SignInManager, Instantiable {
         start(active)
     }
 
-    public func signOut(notice: String?) {
+    public func signOut(notice: String?) async {
+        let last = graph.value?.active
         serverAuth.signedOut()
         startOver(nil, notice: notice)
+        // A sub account signing out leaves its parent's sign-in, which it needs; so does a session the app ended itself.
+        guard notice == nil, case .owner = last, let last else { return }
+        // Whoever asked may be cancelled with its screen: finish all the same.
+        let cleanup = signOutCleanup
+        await Task { await cleanup.ownerSignedOut(baseUrl: last.baseUrl) }.value
     }
 
     public func resumeLastSession() async -> Bool {

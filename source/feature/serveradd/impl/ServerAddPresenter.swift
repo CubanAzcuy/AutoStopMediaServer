@@ -27,18 +27,21 @@ public struct ServerAddPresenter: Presenter, Instantiable {
     @Received private let mediaApis: any MediaApis
     @Received private let serverStore: any ServerStore
     @Received private let completeSignIn: CompleteSignIn
+    @Received private let serverAddressRules: any ServerAddressRules
     private let phrases: any LoadingPhrases
     private let pollInterval: Duration
     /// How long the panel stays up instead when it says that some servers failed: long enough to read.
     private let noticeTime: Duration
 
     public init(key: ServerAdd, mediaApis: any MediaApis, serverStore: any ServerStore, completeSignIn: CompleteSignIn,
+                serverAddressRules: any ServerAddressRules = EveryServerAddress(),
                 phrases: any LoadingPhrases = DefaultLoadingPhrases(), pollInterval: Duration = .seconds(3),
                 noticeTime: Duration = .seconds(4)) {
         self.key = key
         self.mediaApis = mediaApis
         self.serverStore = serverStore
         self.completeSignIn = completeSignIn
+        self.serverAddressRules = serverAddressRules
         self.phrases = phrases
         self.pollInterval = pollInterval
         self.noticeTime = noticeTime
@@ -47,7 +50,7 @@ public struct ServerAddPresenter: Presenter, Instantiable {
     @Composable
     public func present(navigator: any Navigator) -> Screen<ServerAddState, ServerAddEvent> {
         let steps = SignInSteps(mediaApis: self.mediaApis, serverStore: self.serverStore, completeSignIn: self.completeSignIn,
-                                phrases: self.phrases, pollInterval: self.pollInterval)
+                                serverAddressRules: self.serverAddressRules, phrases: self.phrases, pollInterval: self.pollInterval)
         let step = rememberRetained { mutableStateOf(self.key.baseUrl.map { Step.openingSaved(baseUrl: $0) } ?? .chooseType) }
         let background = rememberRetained { mutableStateOf(ServerKind.jellyfin) }
         // Deep link: the saved server a user is being added to. Back then leaves the screen.
