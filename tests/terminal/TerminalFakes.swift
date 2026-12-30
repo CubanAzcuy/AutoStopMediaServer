@@ -1,5 +1,6 @@
 import CoreHostApi
 import CoreHostImpl
+import CoreOutsidePlayerApi
 import CoreStorageApi
 import CoreStorageImpl
 import DataAccountApi
@@ -9,6 +10,7 @@ import FeatureAccountsImpl
 import FeatureDetailsImpl
 import FeatureLibraryImpl
 import FeatureMainImpl
+import FeaturePlayerImpl
 import FeatureServerAddImpl
 import FeatureStartImpl
 import Foundation
@@ -21,6 +23,9 @@ import SwiftMultiplatformTerminal
 import XCTest
 
 let denAddress = "http://den.media.example"
+/// Short, so that a test sees a report, the controls and the end go by.
+let playerTimings = PlayerTimings(afterEnd: .milliseconds(300), controlsFor: .milliseconds(300), noticeFor: .milliseconds(300),
+                                  reportEvery: .milliseconds(200), readyPoll: .milliseconds(10))
 let ana = UserProfile(id: "user-1", name: "Ana", requiresPin: false)
 
 /// A server that is not real: sign-in answers what the test set.
@@ -108,19 +113,34 @@ struct FakeApis: MediaApis {
                  ceiling: RatingCeiling?) -> any LibraryApi { UnusedLibraryApi() }
 }
 
+/// What a stream is asked for with: the sign-in, which must reach the player over its channel and be seen nowhere else.
+let streamHeader = "X-Made-Up-Token"
+let streamHeaderValue = "made-up-header-value-7731"
+
 /// The library as the test sets it.
 final class FakeLibrary: LibraryRepository, @unchecked Sendable {
     private let lock = NSLock()
     private var items: [LibraryType: [MediaItem]] = [:]
     private var showEpisodes: [String: [MediaItem]] = [:]
     private var calls: [String] = []
+    private var sent: [PlaybackReport] = []
+    private var after: [String: MediaItem] = [:]
+    private var before: [String: MediaItem] = [:]
+    /// Reports wait this long on their way, as a slow server would make them; `reportsFinished` waits for them.
+    var reportDelay: Duration = .zero
+    private var underway: [Task<Void, Never>] = []
+
+    /// Every report that has arrived, in order.
+    var reports: [PlaybackReport] { lock.withLock { sent } }
+    func setNext(after episode: String, _ next: MediaItem) { lock.withLock { after[episode] = next; before[next.id] = everythingLocked.first { $0.id == episode } } }
+    private var everythingLocked: [MediaItem] { items.values.flatMap { $0 } + showEpisodes.values.flatMap { $0 } }
 
     func set(_ type: LibraryType, _ list: [MediaItem]) { lock.withLock { items[type] = list } }
     func setEpisodes(of show: String, _ list: [MediaItem]) { lock.withLock { showEpisodes[show] = list } }
     func asked(_ call: String) -> Int { lock.withLock { calls.filter { $0 == call }.count } }
     private func note(_ call: String) { lock.withLock { calls.append(call) } }
     private var unused: ApiError { .notSupported(what: "browse") }
-    private var everything: [MediaItem] { lock.withLock { items.values.flatMap { $0 } } }
+    private var everything: [MediaItem] { lock.withLock { everythingLocked } }
 
     func fetchAll(type: LibraryType) async -> ApiResult<[MediaItem]> { .content(lock.withLock { items[type] ?? [] }) }
     func details(itemId: String) async -> ApiResult<MediaItem> {
@@ -145,10 +165,22 @@ final class FakeLibrary: LibraryRepository, @unchecked Sendable {
     func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> { .error(unused) }
     func randomEpisodes(count: Int) async -> ApiResult<[MediaItem]> { .error(unused) }
     func search(query: String) async -> ApiResult<[MediaItem]> { .error(unused) }
-    func nextEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .error(unused) }
-    func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .error(unused) }
-    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]> { .error(unused) }
-    func reportPlayback(report: PlaybackReport) {}
+    func nextEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .content(lock.withLock { after[episodeId] }) }
+    func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .content(lock.withLock { before[episodeId] }) }
+    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]> {
+        .content([PlaybackStream(method: .directPlay, format: .file, url: "http://den.media.example/stream/\(itemId)", headers: [streamHeader: streamHeaderValue])])
+    }
+    func reportPlayback(report: PlaybackReport) {
+        let delay = reportDelay
+        let task = Task { [self] in
+            if delay > .zero { try? await Task.sleep(for: delay) }
+            lock.withLock { sent.append(report) }
+        }
+        lock.withLock { underway.append(task) }
+    }
+    func reportsFinished() async {
+        for task in lock.withLock({ underway }) { await task.value }
+    }
     func rewatched(limit: Int) async throws -> [MediaItem] { [] }
     var playedThisSignIn: Set<String> { [] }
 }
@@ -224,11 +256,13 @@ final class World {
     let plex: FakePlex
     let library: FakeLibrary
     let links = FakeLinks()
+    let mpv = FakeMpv()
     let signIns: DefaultSignInManager
     let subAccounts: DefaultSubAccountRepository
     let parts: HourGlassParts
 
-    init(folder: String, jellyfin: FakeJellyfin = FakeJellyfin(), plex: FakePlex = FakePlex(), library: FakeLibrary = FakeLibrary()) {
+    init(folder: String, jellyfin: FakeJellyfin = FakeJellyfin(), plex: FakePlex = FakePlex(), library: FakeLibrary = FakeLibrary(),
+         hasMpv: Bool = true) {
         self.jellyfin = jellyfin
         self.plex = plex
         self.library = library
@@ -254,7 +288,11 @@ final class World {
             main: { MainPresenter(key: $0, signInManager: signIns, libraryProviders: providers) },
             library: { LibraryPresenter(type: $0, signInManager: signIns, libraryProviders: providers) },
             details: { MovieDetailsPresenter(arguments: $0, signInManager: signIns, libraryProviders: providers, catalogStore: catalog,
-                                             commonSenseProviders: NoCommonSense()) })
+                                             commonSenseProviders: NoCommonSense()) },
+            player: { PlayerPresenter(launch: $0, signInManager: signIns, libraryProviders: providers, endingReportEmails: NoEndingEmails(),
+                                      timings: playerTimings) },
+            playing: TerminalPlaying(engines: MpvEngines(programs: FakePrograms(installed: hasMpv), processes: mpv, channels: mpv, hints: FakeHints()),
+                                     library: { signIns.signedIn.map { providers.library(for: $0).repository } }))
     }
 
     func open(columns: Int = 100, rows: Int = 24) -> TerminalTest {
@@ -290,17 +328,20 @@ func newFolder() -> String {
 
 func movie(_ id: String, _ name: String, _ year: Int, overview: String? = nil, minutes: Int = 100, genres: [String] = [], userData: UserData = .none) -> MediaItem {
     MediaItem(id: id, name: name, year: year, type: .movie, libraryId: nil, overview: overview, genres: genres, officialRating: "PG-13",
-              runtime: .seconds(minutes * 60), userData: userData)
+              versions: [oneVersion], runtime: .seconds(minutes * 60), userData: userData)
 }
 
+let oneVersion = MediaVersion(id: "v1", name: "1080p", audio: [AudioTrack(id: "1", language: "eng", isDefault: true), AudioTrack(id: "2", language: "jpn")])
 let arrival = movie("m1", "Arrival", 2016, overview: "A linguist is asked to speak with visitors whose ships hang over twelve places on Earth.", minutes: 116, genres: ["Science Fiction"])
 let dune = movie("m2", "Dune", 2021, overview: "A young duke's son goes to the desert world his family is given.", minutes: 155, genres: ["Science Fiction"],
                  userData: UserData(resumePosition: .seconds(62 * 60)))
 let heat = movie("m3", "Heat", 1995, overview: "A detective and a thief, each the best at his work.", minutes: 170, genres: ["Crime"], userData: UserData(played: true))
 let severance = MediaItem(id: "s1", name: "Severance", year: 2022, type: .series, libraryId: nil, overview: "Office workers whose memories are split between work and home.")
 let severanceEpisodes = [
-    MediaItem(id: "e1", name: "Good News About Hell", year: 2022, type: .episode, libraryId: nil, seasonNumber: 1, episodeNumber: 1, seriesId: "s1"),
-    MediaItem(id: "e2", name: "Half Loop", year: 2022, type: .episode, libraryId: nil, seasonNumber: 1, episodeNumber: 2, seriesId: "s1"),
+    MediaItem(id: "e1", name: "Good News About Hell", year: 2022, type: .episode, libraryId: nil, seasonNumber: 1, episodeNumber: 1, seriesId: "s1",
+              overview: "Someone new arrives on the severed floor.", versions: [oneVersion], runtime: .seconds(57 * 60)),
+    MediaItem(id: "e2", name: "Half Loop", year: 2022, type: .episode, libraryId: nil, seasonNumber: 1, episodeNumber: 2, seriesId: "s1",
+              overview: "The team is shown what the work is for.", versions: [oneVersion], runtime: .seconds(53 * 60)),
 ]
 
 func filledLibrary() -> FakeLibrary {
@@ -308,5 +349,6 @@ func filledLibrary() -> FakeLibrary {
     library.set(.movies, [arrival, dune, heat])
     library.set(.shows, [severance])
     library.setEpisodes(of: "s1", severanceEpisodes)
+    library.setNext(after: "e1", severanceEpisodes[1])
     return library
 }

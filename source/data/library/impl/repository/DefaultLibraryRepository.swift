@@ -216,6 +216,8 @@ final class DefaultLibraryRepository: LibraryRepository, @unchecked Sendable {
         }.value
     }
 
+    func reportsFinished() async { await reporting.finished() }
+
     func reportPlayback(report: PlaybackReport) {
         if report.event == .started { lock.withLock { _ = played.insert(report.itemId) } }
         clock.played(report)

@@ -1,10 +1,12 @@
 import CoreHostApi
+import DataLibraryApi
 import FeatureAccountsImpl
 import FeatureDetailsApi
 import FeatureDetailsImpl
 import FeatureLibraryImpl
 import FeatureMainApi
 import FeatureMainImpl
+import FeaturePlayerImpl
 import FeatureServerAddApi
 import FeatureServerAddImpl
 import FeatureStartImpl
@@ -22,12 +24,16 @@ public struct HourGlassParts {
     public var main: (Main) -> MainPresenter
     public var library: (LibraryType) -> LibraryPresenter
     public var details: (DetailsArguments) -> MovieDetailsPresenter
+    public var player: (PlayerLaunch) -> PlayerPresenter
+    /// The outside player and what must be finished before the command ends.
+    public var playing: TerminalPlaying
     public var notices = TerminalNotices()
 
     public init(signInManager: any SignInManager, links: any LinkOpener, start: @escaping () -> StartPresenter,
                 serverAdd: @escaping (ServerAdd) -> ServerAddPresenter, accounts: @escaping () -> AccountsPresenter,
                 main: @escaping (Main) -> MainPresenter, library: @escaping (LibraryType) -> LibraryPresenter,
-                details: @escaping (DetailsArguments) -> MovieDetailsPresenter) {
+                details: @escaping (DetailsArguments) -> MovieDetailsPresenter, player: @escaping (PlayerLaunch) -> PlayerPresenter,
+                playing: TerminalPlaying) {
         self.signInManager = signInManager
         self.links = links
         self.start = start
@@ -36,6 +42,8 @@ public struct HourGlassParts {
         self.main = main
         self.library = library
         self.details = details
+        self.player = player
+        self.playing = playing
     }
 }
 
@@ -55,6 +63,11 @@ extension AppComponent {
                        accounts: { [accountsPresenter] in accountsPresenter.instantiate() },
                        main: { [mainPresenter] in mainPresenter.instantiate($0) },
                        library: { [libraryPresenter] in libraryPresenter.instantiate($0) },
-                       details: { [detailsPresenter] in detailsPresenter.instantiate($0) })
+                       details: { [detailsPresenter] in detailsPresenter.instantiate($0) },
+                       player: { [playerPresenter] in playerPresenter.instantiate($0) },
+                       playing: TerminalPlaying(
+                           engines: MpvEngines(programs: host.programs, processes: host.playerProcesses, channels: host.playerChannels,
+                                               hints: host.installHints),
+                           library: { [signInManager, libraryProviders] in signInManager.signedIn.map { libraryProviders.library(for: $0).repository } }))
     }
 }

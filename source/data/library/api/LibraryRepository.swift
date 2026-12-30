@@ -77,6 +77,9 @@ public protocol LibraryRepository: Sendable {
     /// the player closes.
     func reportPlayback(report: PlaybackReport)
 
+    /// Waits until every report asked for so far has gone to the server (or failed): for a command that ends right after playing.
+    func reportsFinished() async
+
     /// What this account last picked for `itemId`; nil if nothing yet.
     func choice(itemId: String) async throws -> ItemChoice?
 
@@ -90,6 +93,9 @@ public protocol LibraryRepository: Sendable {
 }
 
 extension LibraryRepository {
+    /// Nothing to wait for: a repository that reports at once, as the tests' do.
+    public func reportsFinished() async {}
+
     /// The twenty best matches.
     public func similar(itemId: String) async -> ApiResult<[MediaItem]> { await similar(itemId: itemId, limit: 20) }
 

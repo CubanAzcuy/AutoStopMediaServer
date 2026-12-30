@@ -10,7 +10,6 @@ import SwiftMultiplatformNavigation
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-let playingNotBuilt = "Playing is not built yet."
 let timedProfilesRefused = "Timed and child profiles are not supported in the terminal yet."
 let pressAgainToQuit = "Press Esc again to quit."
 
@@ -37,8 +36,7 @@ public final class TerminalNotices {
 /// What to say instead of opening `key`; nil for the screens the terminal has.
 func noticeInsteadOf(_ key: any NavKey) -> String? {
     switch key {
-    case is Start, is ServerAdd, is Accounts, is Main: nil
-    case is TitlePlayer: playingNotBuilt
+    case is Start, is ServerAdd, is Accounts, is Main, is TitlePlayer: nil
     case is Settings: notInTerminal("Settings")
     case is ParentalControls: notInTerminal("Parental controls")
     case is Attributions: notInTerminal("The credits")

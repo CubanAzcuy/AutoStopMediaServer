@@ -10,6 +10,8 @@ public func runHourGlass() -> Never {
         let made = remember { makeParts(dataFolder: options["data"]) }
         switch made {
         case .success(let parts):
+            // The command ends only when the player is closed and the server knows where it stopped.
+            LaunchedEffect(0) { _ in terminal.beforeExit { await parts.playing.finished() } }
             if terminal.isInteractive {
                 HourGlassTerminal(parts)
             } else {

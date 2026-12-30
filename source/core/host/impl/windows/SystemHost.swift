@@ -2,7 +2,7 @@ import CoreHostApi
 import Foundation
 import SafeDI
 
-// This computer, as Windows has it. The same four types are in the folders of the other systems; the build takes one folder.
+// This computer, as Windows has it. The same types are in the folders of the other systems; the build takes one folder.
 
 @Instantiable(fulfillingAdditionalTypes: [DataFolders.self])
 public struct SystemDataFolders: DataFolders, Instantiable {
@@ -59,4 +59,11 @@ public struct SystemHostDevice: HostDevice, Instantiable {
 
     public var systemName: String { "Windows" }
     public var deviceName: String { "Terminal on Windows" }
+}
+
+@Instantiable(fulfillingAdditionalTypes: [InstallHints.self])
+public struct SystemInstallHints: InstallHints, Instantiable {
+    public init() {}
+
+    public func hint(for program: String) -> String { "Install it with: scoop install \(program) (or choco install \(program))" }
 }

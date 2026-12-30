@@ -15,7 +15,7 @@ public func HourGlassTerminal(_ parts: HourGlassParts, startingAt first: any Nav
     let entry = backStack.top
     let isFirst = backStack.entries.count == 1
     key(entry.number) {
-        let navigator = remember { EntryNavigator(backStack, entry: entry, notices: parts.notices) }
+        let navigator = remember { EntryNavigator(backStack, entry: entry, notices: parts.notices, refusal: parts.playing.refusal) }
         CompositionLocalProvider(LocalViewModelStoreOwner.provides(entry.retained)) {
             Box(Modifier.fillMaxSize()) {
                 switch entry.key {
@@ -23,6 +23,7 @@ public func HourGlassTerminal(_ parts: HourGlassParts, startingAt first: any Nav
                 case let serverAdd as ServerAdd: ServerAddScreen(parts, key: serverAdd, navigator: navigator, canLeave: !isFirst)
                 case is Accounts: AccountsScreen(parts, navigator: navigator, canLeave: !isFirst)
                 case let main as Main: BrowseScreen(parts, key: main, navigator: navigator)
+                case let player as TitlePlayer: PlayerScreen(parts, key: player, navigator: navigator)
                 default: NoScreen(parts, navigator: navigator, canLeave: !isFirst)
                 }
             }

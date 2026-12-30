@@ -197,10 +197,15 @@ case "terminal":
     #else
     let hostSystem = "apple"
     #endif
-    shared.dependencies += ["CoreHostApi", "CoreHostImpl"]
+    shared.dependencies += ["CoreHostApi", "CoreHostImpl", "CoreOutsidePlayerApi", "CoreOutsidePlayerImpl"]
     package.targets += [
         .target(name: "CoreHostApi", path: "source/core/host/api"),
         .target(name: "CoreHostImpl", dependencies: ["CoreHostApi", di], path: "source/core/host/impl",
+                exclude: ["apple", "linux", "windows"].filter { $0 != hostSystem },
+                plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")]),
+        // A player in a window of its own (mpv): starting it and the channel to it, again one folder for each system.
+        .target(name: "CoreOutsidePlayerApi", path: "source/core/outsideplayer/api"),
+        .target(name: "CoreOutsidePlayerImpl", dependencies: ["CoreOutsidePlayerApi", di], path: "source/core/outsideplayer/impl",
                 exclude: ["apple", "linux", "windows"].filter { $0 != hostSystem },
                 plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")]),
         .executableTarget(name: "hourglass", dependencies: ["SharedApp"], path: "platform/terminal"),

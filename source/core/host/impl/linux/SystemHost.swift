@@ -2,7 +2,7 @@ import CoreHostApi
 import Foundation
 import SafeDI
 
-// This computer, as Linux has it. The same four types are in the folders of the other systems; the build takes one folder.
+// This computer, as Linux has it. The same types are in the folders of the other systems; the build takes one folder.
 
 @Instantiable(fulfillingAdditionalTypes: [DataFolders.self])
 public struct SystemDataFolders: DataFolders, Instantiable {
@@ -55,4 +55,11 @@ public struct SystemHostDevice: HostDevice, Instantiable {
 
     public var systemName: String { "Linux" }
     public var deviceName: String { "Terminal on Linux" }
+}
+
+@Instantiable(fulfillingAdditionalTypes: [InstallHints.self])
+public struct SystemInstallHints: InstallHints, Instantiable {
+    public init() {}
+
+    public func hint(for program: String) -> String { "Install it with your package manager, for example: sudo apt install \(program)" }
 }
