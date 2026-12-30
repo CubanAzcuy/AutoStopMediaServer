@@ -1,5 +1,5 @@
 import CoreUILogic
-import Foundation
+import CoreBasics
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 

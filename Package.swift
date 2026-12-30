@@ -95,7 +95,7 @@ let package = Package(
         module("CorePresenter", "source/core/presenter", ["CoreNavigation", "CoreBasics", navigation, runtime, di]),
         module("CoreUILogic", "source/core/uilogic", ["SdkApi", "CoreBasics"]),
         // In a browser there is no TV material, and no picture loader: `CorePictures` has the browser fetch them.
-        module("CoreUI", "source/core/ui", ["CoreUILogic", "CorePresenter", "SdkApi", ui, runtime]
+        module("CoreUI", "source/core/ui", ["CoreBasics", "CoreUILogic", "CorePresenter", "SdkApi", ui, runtime]
             + (isWeb ? ["CorePictures", "CorePicturesWeb", "CoreDeviceWeb", "CoreFontsWeb", "CoreTileWeb", "CoreTileUIWeb"] : [tvMaterial, images])),
         .target(name: "CorePictures", path: "source/core/pictures/api"),
         module("SdkApi", "source/sdk/api"),

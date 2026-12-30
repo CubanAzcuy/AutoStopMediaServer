@@ -73,6 +73,34 @@ public func VhsSpine(_ title: String, look: SpineLook, modifier: Modifier = .emp
     }
 }
 
+/// A tape before it is filled in: the spine's box and colour, and the title down it where `VhsSpine` has it. No pictures, badges,
+/// barcode or drawing, and nothing in it is measured: every size comes from `width`.
+@Composable
+public func VhsStub(_ title: String, look: SpineLook, width: CGFloat) {
+    let ink = look.color == nil ? rentalInk : spineTakesBlackInk(color: look.color) ? Color(0, 0, 0) : Color(1, 1, 1)
+    let pad = width * 0.1
+    let shape = Shape.rounded(width * 0.04)
+    let height = width * CGFloat(vhsSpineAspect)
+    // What `VhsSpine` has above the title (the window) and below it (a rental case's barcode, the badges, the foot).
+    let above = (look.posterUrl == nil ? 0 : width - pad) + pad
+    let badges = CGFloat(look.badges.count)
+    let below = (look.color == nil ? width * 0.9 : 0) + pad * 2 + badges * width * 0.4 + max(badges - 1, 0) * width * 0.06 + width * 0.2 + pad
+    let size = LocalDensity.current.toSp(width * (title.count > 16 ? 0.34 : 0.42))
+    Box(Modifier.empty
+        .width(width)
+        .height(height)
+        .clip(shape)
+        .background(rgb(look.color ?? rentalPaper))
+        .background(cardStock)
+        .border(1, Color(0, 0, 0, 0.25), shape: shape), contentAlignment: .center) {
+        BasicText(look.color == nil ? title : title.uppercased(),
+                  modifier: Modifier.empty.offset(y: (above - below) / 2).requiredWidth(max(height - above - below, width)).rotate(90),
+                  style: TextStyle(color: ink, fontSize: size, fontWeight: .Bold, fontFamily: .SansSerif, textAlign: .center,
+                                   lineHeight: size),
+                  overflow: .ellipsis, maxLines: 1)
+    }
+}
+
 /// The title art turned on its side; the name in capitals while it loads, or if there is none, or it failed.
 @Composable
 private func TitleDownSpine(_ title: String, logoUrl: String?, ink: Color, width: CGFloat) {

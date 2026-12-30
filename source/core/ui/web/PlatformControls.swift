@@ -41,3 +41,6 @@ public func PlatformButton(_ label: String, onClick: @escaping () -> Void, modif
                            prominent: Bool = true, own: () -> Void) {
     own()
 }
+
+/// Here a click or a tap on Search is to type in it: the caret is there at once.
+let openingSearchStartsTyping = true

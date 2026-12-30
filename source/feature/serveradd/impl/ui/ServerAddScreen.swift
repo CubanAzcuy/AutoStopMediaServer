@@ -107,22 +107,49 @@ private func OneColumn(panel: ServerAddPanel, hazeState: HazeState, events: Even
     }
 }
 
-/// A tablet or a desktop window: the title, the man on the sofa and the panel in the middle.
+/// A tablet or a desktop window: the title, the man on the sofa and the panel in the middle. The whole window scrolls, so there is one
+/// scrollbar, at its edge.
 @Composable
 private func CentredPanel(panel: ServerAddPanel, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
-    let color = onBackgroundColor()
-    Box(Modifier.empty.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment: .center) {
-        Column(Modifier.empty.widthIn(max: panelWidth).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24), spacing: 24,
-               horizontalAlignment: .center) {
-            PanelTitle(panel) { title in
-                BasicText(title, style: LocalAppTypography.current.headlineMedium.copy(color: color, textAlign: .center))
+    BoxWithConstraints(Modifier.empty.fillMaxSize().safeDrawingPadding().imePadding()) { constraints in
+        let beside = platformPanelSitsBeside(width: constraints.maxWidth, height: constraints.maxHeight)
+        Column(Modifier.empty.fillMaxSize().verticalScroll(rememberScrollState())) {
+            // In the middle while it fits.
+            Box(Modifier.empty.fillMaxWidth().heightIn(min: constraints.maxHeight), contentAlignment: .center) {
+                if beside {
+                    Row(Modifier.empty.widthIn(max: 2 * panelWidth).fillMaxWidth().padding(24), horizontalArrangement: .spacedBy(48),
+                        verticalAlignment: .center) {
+                        Column(Modifier.empty.weight(1), spacing: 24, horizontalAlignment: .center) { CentredHeading(panel: panel) }
+                        Column(Modifier.empty.weight(1), spacing: 24, horizontalAlignment: .center) {
+                            CompositionLocalProvider(LocalShortWindow.provides(constraints.maxHeight < 720)) {
+                                PanelArea(panel: panel, height: nil, hazeState: hazeState, events: events)
+                            }
+                            StepDots(count: serverAddSteps, current: panelStep(panel))
+                        }
+                    }
+                } else {
+                    Column(Modifier.empty.widthIn(max: panelWidth).fillMaxWidth().padding(24), spacing: 24, horizontalAlignment: .center) {
+                        CentredHeading(panel: panel)
+                        PanelArea(panel: panel, height: nil, hazeState: hazeState, events: events)
+                        StepDots(count: serverAddSteps, current: panelStep(panel))
+                    }
+                }
             }
-            ManOnSofa(modifier: Modifier.empty.widthIn(max: centredSofaWidth).fillMaxWidth())
-            PanelArea(panel: panel, height: nil, hazeState: hazeState, events: events)
-            StepDots(count: serverAddSteps, current: panelStep(panel))
         }
     }
 }
+
+@Composable
+private func CentredHeading(panel: ServerAddPanel) {
+    let color = onBackgroundColor()
+    PanelTitle(panel) { title in
+        BasicText(title, style: LocalAppTypography.current.headlineMedium.copy(color: color, textAlign: .center))
+    }
+    ManOnSofa(modifier: Modifier.empty.widthIn(max: centredSofaWidth).fillMaxWidth())
+}
+
+/// Set where the window is so low that the code panel has to be small.
+let LocalShortWindow = compositionLocalOf { false }
 
 /// Jellyfin's choice of how to sign in, the panel for this step (cross-fading between steps), and Back.
 @Composable

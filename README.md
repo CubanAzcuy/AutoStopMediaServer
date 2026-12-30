@@ -57,7 +57,7 @@ export COMPOSE_PLATFORM=web PATH=~/.swiftly/bin:$PATH
 echo '{"schemaVersion":"1.0","swiftCompiler":{"extraCLIOptions":["-Xlinker","-z","-Xlinker","stack-size=4194304","-Xlinker","--stack-first","-Xlinker","--global-base=4194304"]}}' > /tmp/wasm-stack.json
 swift package --swift-sdk swift-6.4.4-RELEASE_wasm --toolset /tmp/wasm-stack.json --allow-writing-to-package-directory js --product WebProof -c release --output site
 cp platform/web/index.html site/
-cp -R fonts site/
+cp -R fonts platform/web/icons site/
 swift package --allow-writing-to-package-directory web-page --output site
 deno run -A --unstable-no-legacy-abort tests/web/run.ts --site site
 ```
