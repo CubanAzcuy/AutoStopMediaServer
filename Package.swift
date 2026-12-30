@@ -94,7 +94,7 @@ let package = Package(
         module("CoreUILogic", "source/core/uilogic", ["SdkApi", "CoreBasics"]),
         // In a browser there is no TV material, and no picture loader: `CorePictures` has the browser fetch them.
         module("CoreUI", "source/core/ui", ["CoreUILogic", "CorePresenter", "SdkApi", ui, runtime]
-            + (isWeb ? ["CorePictures", "CorePicturesWeb", "CoreDeviceWeb", "CoreTileWeb", "CoreTileUIWeb"] : [tvMaterial, images])),
+            + (isWeb ? ["CorePictures", "CorePicturesWeb", "CoreDeviceWeb", "CoreFontsWeb", "CoreTileWeb", "CoreTileUIWeb"] : [tvMaterial, images])),
         .target(name: "CorePictures", path: "source/core/pictures/api"),
         module("SdkApi", "source/sdk/api"),
         module("SdkPlex", "source/sdk/plex", ["SdkApi", "CoreBasics", http, di]),
@@ -203,6 +203,7 @@ case "web":
     package.targets.removeAll { $0.type == .test || ["FeatureShellFakes", "GeminiKeyPlugin", "BuildKeysPlugin"].contains($0.name) }
     package.targets.append(.target(name: "CorePicturesWeb", dependencies: ["CorePictures", javaScript], path: "source/core/pictures/web"))
     package.targets.append(.target(name: "CoreDeviceWeb", dependencies: [javaScript], path: "source/core/device/web"))
+    package.targets.append(.target(name: "CoreFontsWeb", dependencies: ["CoreUILogic", ui], path: "source/core/fonts/web"))
     package.targets.append(.target(name: "CoreMultiplatformWeb", dependencies: ["SwiftMultiplatformWeb", "SwiftMultiplatformWebHaze"].map {
         .product(name: $0, package: "swift-multiplatform-web")
     }, path: "source/core/multiplatform/web"))
