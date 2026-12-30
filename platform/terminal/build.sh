@@ -76,6 +76,9 @@ else
 fi
 export COMPOSE_PLATFORM=terminal
 cd "$app"
+# A platform's own file, or a form's version of a screen, may have been added or removed: bring the list in Package.swift up to date,
+# so the build never stops to ask for it. It changes Package.swift only when such a file came or went.
+"$app/tools/swift/screen-fallback/refresh" "$app" >/dev/null || { echo "tools/swift/screen-fallback/refresh failed" >&2; exit 1; }
 if command -v lockf >/dev/null 2>&1; then
   mkdir -p "$(dirname "$lock")"
   lockf -k "$lock" swift build -c "$configuration" -j "$jobs" --product hourglass

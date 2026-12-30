@@ -90,6 +90,7 @@ terminal render on the platform of the computer that builds; `none` (or `COMPOSE
 - **After adding or removing such a file, run `tools/swift/screen-fallback/refresh`.** It rewrites the list of replaced files in
   `Package.swift`. SwiftPM and Xcode keep a manifest's result while its text is the same, so a manifest that looked for the files itself
   would pass over a new one; the build fails with this instruction until the list is current, and never compiles the wrong file quietly.
+  `platform/terminal/build.sh` runs the refresh itself before it builds, so through it there is nothing to remember.
 
 The plugin runs on the terminal render today. The native screens have no form folders yet.
 
