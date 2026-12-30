@@ -81,6 +81,29 @@ private func SignedInScreen(_ signInManager: any SignInManager, navigator: any N
     }
 }
 
+/// A screen that can be the first one drawn: a browser that reloads the page, or is given its address, restores the stack without a
+/// session. The last one is signed in again; when there is none you pick on Accounts. A session that ended some other way while the
+/// screen showed is whoever ended it's to deal with, so one that came with a session is drawn as before.
+@Composable
+private func RestoredScreen(_ signInManager: any SignInManager, navigator: any Navigator, content: @escaping () -> Void) {
+    let cameSignedIn = remember { signInManager.signedIn != nil }
+    if cameSignedIn || rememberSignedIn(signInManager) != nil {
+        content()
+    } else {
+        StartedEffect(0) {
+            if signInManager.signedIn == nil, !(await signInManager.resumeLastSession()) { navigator.goTo(Accounts()) }
+        }
+    }
+}
+
+/// The settings show signed out too: the last session is only signed in again, if there is one to resume.
+@Composable
+private func ResumingSession(_ signInManager: any SignInManager) {
+    StartedEffect(0) {
+        if signInManager.signedIn == nil { _ = await signInManager.resumeLastSession() }
+    }
+}
+
 /// The back stack over the background. Each screen on it has its own saved and retained state, which go when the screen does.
 @Composable
 private func AppScreens(component: AppComponent, first: AnyNavKey) {
@@ -132,14 +155,25 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
                         }
                     }
                     $0.entry(TitleDetails.self) { key in
-                        TitleDetailsRoute(component.detailsPresenter, component.overviewPresenter, signInManager: component.signInManager,
-                                          itemId: key.itemId, navigator: navigator(backStack, for: key))
+                        RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+                            TitleDetailsRoute(component.detailsPresenter, component.overviewPresenter, signInManager: component.signInManager,
+                                              itemId: key.itemId, navigator: navigator(backStack, for: key))
+                        }
                     }
                     $0.entry(GridSearch.self) { key in
-                        GridSearchRoute(component.gridSearchPresenter, navigator: navigator(backStack, for: key))
+                        RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+                            GridSearchRoute(component.gridSearchPresenter, navigator: navigator(backStack, for: key))
+                        }
                     }
-                    $0.entry(TitlePlayer.self) { PlayerRoute(component.playerPresenter, key: $0, navigator: navigator(backStack, for: $0)) }
-                    $0.entry(Settings.self) { SettingsRoute(component.settingsPresenter, navigator: navigator(backStack, for: $0)) }
+                    $0.entry(TitlePlayer.self) { key in
+                        RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+                            PlayerRoute(component.playerPresenter, key: key, navigator: navigator(backStack, for: key))
+                        }
+                    }
+                    $0.entry(Settings.self) {
+                        ResumingSession(component.signInManager)
+                        SettingsRoute(component.settingsPresenter, navigator: navigator(backStack, for: $0))
+                    }
                     $0.entry(Attributions.self) { AttributionsRoute(navigator: navigator(backStack, for: $0)) }
                     $0.entry(ComponentGallery.self) { ComponentGalleryRoute(navigator: navigator(backStack, for: $0)) }
                     $0.entry(ComponentDemo.self) { ComponentDemoRoute(key: $0, navigator: navigator(backStack, for: $0)) }
@@ -153,7 +187,11 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
                             CommonSenseRoute(component.commonSensePresenter, navigator: navigator(backStack, for: key))
                         }
                     }
-                    $0.entry(Music.self) { MusicRoute(component.musicPresenter, navigator: navigator(backStack, for: $0)) }
+                    $0.entry(Music.self) { key in
+                        RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+                            MusicRoute(component.musicPresenter, navigator: navigator(backStack, for: key))
+                        }
+                    }
                 })
             }
         }
