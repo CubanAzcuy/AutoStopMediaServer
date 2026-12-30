@@ -44,10 +44,9 @@ func tests(_ name: String, _ folder: String, _ dependencies: [Target.Dependency]
     .testTarget(name: name, dependencies: dependencies, path: "tests/\(folder)")
 }
 
-/// The shared screens `import SwiftMultiplatform`; in a browser the web UI's module goes by that name.
-let ui: Target.Dependency = isWeb
-    ? .product(name: "SwiftMultiplatformWeb", package: "swift-multiplatform-web", moduleAliases: ["SwiftMultiplatformWeb": "SwiftMultiplatform"])
-    : .product(name: "SwiftMultiplatform", package: "swift-multiplatform")
+/// The shared screens `import SwiftMultiplatform`; in a browser that name stands for the web UI's module (see the end of this file).
+let ui = Target.Dependency.product(name: isWeb ? "SwiftMultiplatformWeb" : "SwiftMultiplatform",
+                                   package: isWeb ? "swift-multiplatform-web" : "swift-multiplatform")
 let tvMaterial = Target.Dependency.product(name: "SwiftMultiplatformTvMaterial", package: "swift-multiplatform")
 let runtime = Target.Dependency.product(name: "SwiftMultiplatformRuntime", package: "swift-multiplatform")
 let headless = Target.Dependency.product(name: "SwiftMultiplatformMolecule", package: "swift-multiplatform")       // a presenter without a screen, for tests
@@ -95,7 +94,7 @@ let package = Package(
         module("CoreUILogic", "source/core/uilogic", ["SdkApi", "CoreBasics"]),
         // In a browser there is no TV material, and no picture loader: `CorePictures` has the browser fetch them.
         module("CoreUI", "source/core/ui", ["CoreUILogic", "CorePresenter", "SdkApi", ui, runtime]
-            + (isWeb ? ["CorePictures", "CorePicturesWeb"] : [tvMaterial, images])),
+            + (isWeb ? ["CorePictures", "CorePicturesWeb", "CoreDeviceWeb"] : [tvMaterial, images])),
         .target(name: "CorePictures", path: "source/core/pictures/api"),
         module("SdkApi", "source/sdk/api"),
         module("SdkPlex", "source/sdk/plex", ["SdkApi", "CoreBasics", http, di]),
@@ -203,6 +202,7 @@ case "web":
     // The screens come next: `CoreUI` can be built by its name (`--target CoreUI`), and nothing depends on it until it does.
     package.targets.removeAll { $0.type == .test || ["FeatureShellFakes", "GeminiKeyPlugin", "BuildKeysPlugin"].contains($0.name) }
     package.targets.append(.target(name: "CorePicturesWeb", dependencies: ["CorePictures", javaScript], path: "source/core/pictures/web"))
+    package.targets.append(.target(name: "CoreDeviceWeb", dependencies: [javaScript], path: "source/core/device/web"))
     for target in package.targets where target.name == "SharedApp" {
         target.exclude += ["App.swift", "SignedPictures.swift", "SecureMailConnector.swift", "CommonSenseRunsFile.swift"]
     }
@@ -237,4 +237,11 @@ if isTestingLogic {
     }
     package.targets.removeAll { !needed.contains($0.name) }
     package.products = []
+}
+
+// The compiler reads `import SwiftMultiplatform` as the web UI's module. A package's own module aliases don't reach a product's own target.
+if isWeb {
+    for target in package.targets where target.type != .plugin {
+        target.swiftSettings = (target.swiftSettings ?? []) + [.unsafeFlags(["-module-alias", "SwiftMultiplatform=SwiftMultiplatformWeb"])]
+    }
 }
