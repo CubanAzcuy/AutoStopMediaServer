@@ -60,7 +60,7 @@ A screen is found from general to specific, **render → form → platform**, ea
 | | What it is | Values | Chosen |
 |---|---|---|---|
 | Render | What draws the screens | `native` (the UI library; folder `ui`), `terminal` (text; folder `terminal`), and later `web` | When building: `Package.swift` leaves the other render's folder out |
-| Form | The shape of the screen | Native: phone, TV, desktop (drawn with the TV layout today). Terminal: a narrow and a wide window | While running, because one build serves several: by the one function that picks a screen's layout |
+| Form | The shape of the screen | Native: phone, TV, desktop (`ScreenForm`; a desktop screen falls back to the TV's). Terminal: a narrow and a wide window (`WindowForm`) | While running, because one build serves several: by the one function that picks a screen's layout |
 | Platform | Where it runs | `android`, `apple` (iPhone, iPad, Apple TV and Mac), `linux`, `windows` | When building: `Package.swift` leaves the other platforms' folders out |
 
 Renders never borrow from each other: the terminal compiles no `ui` folder, and the native render no `terminal` folder. Inside a render,
@@ -92,7 +92,14 @@ terminal render on the platform of the computer that builds; `none` (or `COMPOSE
   would pass over a new one; the build fails with this instruction until the list is current, and never compiles the wrong file quietly.
   `platform/terminal/build.sh` runs the refresh itself before it builds, so through it there is nothing to remember.
 
-The plugin runs on the terminal render today. The native screens have no form folders yet.
+The plugin runs on both renders. `screen-fallback.json` has a group of forms for each: the native one (`phone`, `tv`, `desktop`, read from
+`LocalScreenForm`, desktop falling back to TV) and the terminal one (`narrow`, `wide`); a form's folder name says
+which group a screen is in. The first native screen written this way is the component gallery's list: `gallery/impl/ui/GalleryList.swift` is the
+general screen (the TV layout, which the desktop also gets) and `ui/phone/GalleryListPhone.swift` the phone's. The other native screens
+still branch on `LocalLayoutStyle` inside one file, and work as before.
+
+`platform/linux/docker-build.sh` runs the refresh too, on this computer before it copies the sources. `smp` and Xcode do not: after
+adding or removing such a file by hand, run the refresh, or the build stops and says so.
 
 Two things are not settled. A few platform folders outside `ui` are really the native render's (`source/app/{android,apple,linux}`,
 `source/feature/settings/impl/{android,apple,linux}`): the terminal leaves them out by a list in `Package.swift` (`nativeOnly`) until they
@@ -134,7 +141,7 @@ Around them:
 A list of titles knows cards, not what a title's page is: the app hands the library and search routes the details feature's page and
 episodes (`TitleSlots`, in `TabList.swift`), so no feature depends on another's `impl`.
 
-The terminal's forms are a wide and a narrow window (`ScreenForm`). `ThreePanels` has a file for each, in `titlelist/wide` and
+The terminal's forms are a wide and a narrow window (`WindowForm`). `ThreePanels` has a file for each, in `titlelist/wide` and
 `titlelist/narrow`; its chooser is written by the build.
 
 ## How to add a screen
@@ -207,11 +214,18 @@ outright, mpv is left running.
 |---|---|---|
 | Mac | Swift 6 toolchain, the library repos | mpv to play (`brew install mpv`); a true-colour terminal for video in the terminal |
 | Linux | The same | mpv from the package manager; `xdg-utils` for opening links |
-| Windows | Swift for Windows, Visual Studio Build Tools | mpv |
+| Windows | Does not build yet (see "Not there yet"). Swift for Windows, Visual Studio Build Tools, Git for Windows (its `sh` runs the key scripts) | mpv |
 
 No keys are needed: built with `HG_NO_GEMINI_KEY=1`, "Ask AI", Trakt and Common Sense are off and the rest works.
 
 ## Not there yet
+
+**Windows.** The terminal library builds and passes its tests there, and so does this app's own terminal code as far as it has been
+reached, but four libraries under the app have no Windows version yet: `swift-multiplatform-http` (its secure socket), `swift-multiplatform-storage`
+(files and the secure store), `swift-multiplatform-udp` (sockets) and `grdb-sq` (it needs SQLite's header and library). Before those, small
+things stop the build, each with a known fix: `swift-multiplatform` offers `SwiftMultiplatformFoundation` only on Mac and Linux and has one
+ambiguous `UUID`; `swift-multiplatform-navigation` always asks for the UI library; SafeDI's ready-made tool has no Windows program (it builds
+from source with its `sourceBuild` trait, which needs tools version 6.1 here); and the two key plugins start `/bin/sh`.
 
 Home and continue watching, Settings, parental controls, timed profiles. A show's episodes are one list (no season headings or
 watched marks: the app's episode shelf has none). The way to show the video is not remembered between runs. Moving a playing title
