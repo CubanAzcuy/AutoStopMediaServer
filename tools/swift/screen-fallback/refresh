@@ -1,0 +1,8 @@
+#!/bin/sh
+# Rewrites the list of replaced files in a package's Package.swift from its sources. Run it after adding or removing a platform's own
+# version of a file or a form's version of a screen; the build says so when it is needed.
+#   tools/swift/screen-fallback/refresh [PACKAGE-FOLDER]     default: the folder this is run from
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+package=$(cd "${1:-.}" && pwd)
+exec swift run --package-path "$here" screen-fallback refresh --package "$package"

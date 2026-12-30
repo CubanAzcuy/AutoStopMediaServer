@@ -16,6 +16,7 @@ Declared in `Package.swift`. A build is a render on a platform. The render is wh
 folder `terminal`), later `web`; both folders are left out of the logic tests. The platform is where it runs: `android`, `apple`,
 `linux` and `windows` hold what only that platform needs, also inside a render's folder (`ui/linux`). A form (phone, TV, desktop) is
 picked while running, by one chooser per screen, falling back to the general screen. `platform/terminal/README.md` has the table.
+After adding or removing a platform's own version of a file or a form's version of a screen, run `tools/swift/screen-fallback/refresh`.
 
 | Folder under `source/` | Module | What's in it |
 |---|---|---|

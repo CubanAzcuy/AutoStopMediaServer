@@ -77,6 +77,22 @@ the general file is the fallback, and a form or a platform gets a folder only wh
 terminal render on the platform of the computer that builds; `none` (or `COMPOSE_TESTS=1`) is the logic tests, with no screens.
 `COMPOSE_RENDER` sets the render alone. No source file asks which platform or render it is on.
 
+### The fallback, in the build
+
+`tools/swift/screen-fallback` makes the lookup real (it knows nothing of this app, and is meant to move to `swift-multiplatform-tools`):
+
+- **Platform.** `ui/linux/Bar.swift` replaces `ui/Bar.swift` on Linux; every other platform compiles the general one. Same name, same
+  function, nothing else to write.
+- **Form.** `titlelist/wide/ThreePanelsWide.swift` and `titlelist/narrow/ThreePanelsNarrow.swift` declare `ThreePanelsWide` and
+  `ThreePanelsNarrow`; the plugin writes `ThreePanels`, which calls the one for the form now. A form with no file falls back as
+  `screen-fallback.json` says (desktop → TV), then to the general `ThreePanels.swift` if there is one, which stays as it is written.
+  Every version has the same parameters. A build with a form missing and no general screen fails and says which file to add.
+- **After adding or removing such a file, run `tools/swift/screen-fallback/refresh`.** It rewrites the list of replaced files in
+  `Package.swift`. SwiftPM and Xcode keep a manifest's result while its text is the same, so a manifest that looked for the files itself
+  would pass over a new one; the build fails with this instruction until the list is current, and never compiles the wrong file quietly.
+
+The plugin runs on the terminal render today. The native screens have no form folders yet.
+
 Two things are not settled. A few platform folders outside `ui` are really the native render's (`source/app/{android,apple,linux}`,
 `source/feature/settings/impl/{android,apple,linux}`): the terminal leaves them out by a list in `Package.swift` (`nativeOnly`) until they
 move to `ui/<platform>`. And a web render runs in a browser, not on one of these platforms: it needs a platform value of its own, or
@@ -117,8 +133,8 @@ Around them:
 A list of titles knows cards, not what a title's page is: the app hands the library and search routes the details feature's page and
 episodes (`TitleSlots`, in `TabList.swift`), so no feature depends on another's `impl`.
 
-The terminal's forms are a wide and a narrow window. `ThreePanels` is the one place that chooses, with a file for each
-(`ThreePanelsWide`, `ThreePanelsNarrow`).
+The terminal's forms are a wide and a narrow window (`ScreenForm`). `ThreePanels` has a file for each, in `titlelist/wide` and
+`titlelist/narrow`; its chooser is written by the build.
 
 ## How to add a screen
 

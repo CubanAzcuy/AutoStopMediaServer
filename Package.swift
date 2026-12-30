@@ -43,6 +43,11 @@ let platform: String? = platformNames.contains(asked) ? asked : asked == "termin
 func library(_ repo: String) -> Package.Dependency {
     Context.environment["SWIFT_MULTIPLATFORM_LOCAL"].map { .package(path: "\($0)/\(repo)") } ?? .package(url: "https://github.com/CubanAzcuy/\(repo).git", branch: "main")
 }
+/// Writes each screen's chooser between its forms, and fails the build when `replacedFiles` is out of date (tools/swift/screen-fallback).
+/// On the terminal render for now: the native screens have no form folders yet, and their builds stay as they are.
+func screenFallbackPlugin() -> [Target.PluginUsage] {
+    render == .terminal ? [.plugin(name: "ScreenFallbackPlugin", package: "screen-fallback")] : []
+}
 /// What a module's code for this render depends on: the controls shared by its screens and the library that draws them.
 func renderDependencies() -> [Target.Dependency] {
     switch render {
@@ -52,6 +57,20 @@ func renderDependencies() -> [Target.Dependency] {
     }
 }
 
+// Inside a render, a more specific file replaces the general one: a platform's own version of a file (`ui/linux/Bar.swift` for
+// `ui/Bar.swift`), and a form's version of a screen (`ui/tv/HomeTv.swift`, for which a chooser `Home` is written by the plugin, with
+// the general `ui/Home.swift` as its fallback). SwiftPM keeps a manifest's result while its text stays the same, so looking for those
+// files here would pass over a new one: the list is written here instead, by `tools/swift/screen-fallback/refresh`, and the plugin
+// fails the build with that instruction when it is out of date. Paths are from this folder.
+// screen-fallback:begin  Written by `screen-fallback refresh`: the files a more specific file replaces, by platform.
+let replacedFiles: [String: [String]] = [:]
+// screen-fallback:end
+
+/// The files of the module in `path` that a more specific file replaces on this build's platform, as paths from the module.
+func replaced(in path: String) -> [String] {
+    (platform.flatMap { replacedFiles[$0] } ?? []).filter { $0.hasPrefix(path + "/") }.map { String($0.dropFirst(path.count + 1)) }
+}
+
 /// Where a folder for `platform` can be in a module: by itself, in a render's folder, or in a form's folder in a render's.
 func foldersOf(platform name: String) -> [String] {
     [name] + renderFolders.flatMap { render in ["\(render)/\(name)"] + formNames.map { "\(render)/\($0)/\(name)" } }
@@ -59,7 +78,8 @@ func foldersOf(platform name: String) -> [String] {
 
 /// A module is a folder. Of the folders inside it, it keeps this build's render and platform and leaves the others out:
 ///   ui, terminal                           the render's screens; the other render's folder is left out
-///   ui/tv, ui/desktop ...                  a form's own layout, where it differs; always kept (the form is chosen while running)
+///   ui/tv, ui/desktop ...                  a form's own layouts, where they differ; always kept (the form is chosen while running,
+///                                          by a chooser the plugin writes)
 ///   android, apple, linux, windows         what only that platform needs; the other platforms' are left out, wherever they are:
 ///   ui/linux, ui/tv/android, terminal/windows ...
 /// `nativeOnly`: files and folders that are really the native render's but are not in `ui` yet; the terminal leaves them out.
@@ -69,9 +89,12 @@ func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] 
     var leftOut = render == .native ? [] : ["ui"]
     leftOut += platformNames.filter { $0 != platform }.flatMap(foldersOf)
     leftOut += render == .terminal ? nativeOnly.filter { !leftOut.contains($0) } : ["terminal"]
+    // A replaced file in a folder that is left out anyway is not named again.
+    leftOut += replaced(in: path).filter { file in !leftOut.contains { file.hasPrefix($0 + "/") } }
     return .target(name: name, dependencies: dependencies, path: path,
                    exclude: leftOut.filter { FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(path)/\($0)") },
-                   plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")] + (sql ? [.plugin(name: "SQLCodegenPlugin", package: "grdb-sq")] : []) + plugins)
+                   plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")] + (sql ? [.plugin(name: "SQLCodegenPlugin", package: "grdb-sq")] : []) + plugins
+                       + screenFallbackPlugin())
 }
 /// A feature is two modules. `api` is the key that opens it, for other features; `impl` is its presenter, state and events, and its screens:
 /// in the folder `ui` for the native render, in `terminal` for the terminal. Only the app depends on an `impl`.
@@ -160,7 +183,7 @@ let package = Package(
                    library("swift-multiplatform-storage"), library("grdb-sq"), library("tile"),
                    library("swift-multiplatform-video"),
                    .package(url: "https://github.com/dfed/SafeDI.git", from: "2.4.6")]
-        + (render == .terminal ? [library("swift-multiplatform-terminal")] : []),
+        + (render == .terminal ? [library("swift-multiplatform-terminal"), .package(path: "tools/swift/screen-fallback")] : []),
     targets: [
         module("CoreNavigation", "source/core/navigation", [navigation]),
         module("CorePresenter", "source/core/presenter", ["CoreNavigation", navigation, runtime, di]),

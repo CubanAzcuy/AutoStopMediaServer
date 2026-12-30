@@ -1,0 +1,13 @@
+{
+  "roots": ["source"],
+  "platforms": ["android", "apple", "linux", "windows"],
+  "groups": [
+    {
+      "forms": ["narrow", "wide"],
+      "fallback": {},
+      "current": "ScreenForm(columns: LocalTerminal.current.columns)",
+      "imports": ["SwiftMultiplatformTerminal"],
+      "module": "CoreTerminalUI"
+    }
+  ]
+}
