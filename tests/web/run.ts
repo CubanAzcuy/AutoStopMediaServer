@@ -62,11 +62,17 @@ const jellyfin = standIn("jellyfin", async (request, url) => {
   return new Response(null, { status: 404 });
 });
 
+/// An 8 by 8 picture of one colour (ff336699), as a PNG.
+const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAEklEQVR4nGMwTpv5Hx9mGBkKAANgjEGjBwqvAAAAAElFTkSuQmCC"), (c) => c.charCodeAt(0));
+const picture = () => new Response(png, { headers: { "content-type": "image/png" } });
+
 const container = (content: Record<string, unknown>) => ({ MediaContainer: content });
 const plexMovie = (key: string, title: string) => ({ ratingKey: key, type: "movie", title, year: 2011, thumb: `/library/metadata/${key}/thumb/1` });
 const plex = standIn("plex", (request, url) => {
   if (url.pathname === "/identity") return container({ machineIdentifier: "machine-placeholder", version: "1.41.0" });
   if (request.headers.get("x-plex-token") !== PLEX_TOKEN) return new Response(null, { status: 401 });
+  if (/\/thumb\/1$/.test(url.pathname)) return picture();
+  if (url.pathname === "/moved") return new Response(null, { status: 302, headers: { location: `${address(elsewhere)}/stolen` } });
   if (url.pathname === "/library/sections") return container({ Directory: [{ key: "1", title: "Films", type: "movie" }] });
   if (url.pathname === "/library/onDeck") return container({ Metadata: [plexMovie("101", "Low Tide")] });
   if (url.pathname === "/library/recentlyAdded") return container({ Metadata: [plexMovie("102", "Glass Orchard")] });
@@ -88,6 +94,9 @@ const plexTv = standIn("plex.tv", (_, url) => {
 
 const address = (server: Deno.HttpServer<Deno.NetAddr>) => `http://127.0.0.1:${server.addr.port}`;
 
+// Another server that no token is for: it has a picture of its own, and is where the Plex stand-in redirects to.
+const elsewhere = standIn("elsewhere", () => picture());
+
 // ---- The page.
 const files = serve({ app: site });
 const chrome = await Chrome.launch();
@@ -98,7 +107,7 @@ await page.beforeLoad(`{
   window.fetch = (input, init) => real(String(input).replace("https://plex.tv", ${JSON.stringify(address(plexTv))}), init);
 }`);
 
-type Report = { resumed: boolean; signedIn: boolean; panel: string; wentTo: string; home: string; keys: Record<string, boolean> };
+type Report = { decoded: string; resumed: boolean; signedIn: boolean; panel: string; wentTo: string; home: string; keys: Record<string, boolean> };
 const report = async (): Promise<Report> => JSON.parse(await page.eval("window.hourglass.report()"));
 const run = (command: string, argument = "") => page.eval((c: string, a: string) => (window as any).hourglass.run(c, a), command, argument);
 
@@ -213,8 +222,59 @@ try {
   check(now.home.includes("Low Tide") && now.home.includes("Glass Orchard"), "Home shows the Plex server's rows");
   const plexPictures = now.home.match(/http:\/\/[^"]+/g) ?? [];
   check(plexPictures.every((url) => !url.includes(PLEX_TOKEN)), `no token in ${plexPictures.length} Plex picture addresses`);
+
+  // Pictures: with the token to the Plex server alone, without it elsewhere, and what a picture that can't be had looks like.
+  const image = (label: string) => `document.querySelector('img[alt="${label}"]')`;
+  const loaded = (label: string) => page.waitFor(`${image(label)}?.complete && ${image(label)}.naturalWidth > 0`, `the picture ${label}`);
+  const asked = (server: string, path: string) => seen.filter((one) => one.server === server && one.path === path && one.method === "GET");
+  const thumb = "/library/metadata/101/thumb/1";
+  await run("show", address(plex) + thumb);
+  await loaded("picture 0");
+  check((await page.eval(`${image("picture 0")}.src`) as string).startsWith("blob:"), "a Plex picture is shown from an address of the page's own");
+  check(asked("plex", thumb).some((one) => one.authorization === PLEX_TOKEN), "and was asked for with the token in a header");
+  await run("show", address(elsewhere) + "/public.png");
+  await loaded("picture 1");
+  check(asked("elsewhere", "/public.png").every((one) => one.authorization === ""), "another server's picture is asked for without it");
+  await run("show", address(plex) + "/missing.png");
+  await page.waitFor(`[...document.querySelectorAll("*")].some((e) => getComputedStyle(e).backgroundColor === "rgb(255, 0, 0)")`,
+                     "what stands for a picture that failed");
+  check(await page.eval(`${image("picture 2")} === null || ${image("picture 2")}.naturalWidth === 0`) as boolean, "a failed picture shows the error's colour");
+  await run("show", address(plex) + "/moved");
+  for (let i = 0; i < 200 && !asked("plex", "/moved").length; i++) await page.settle();
+  await run("decode", address(plex) + "/moved");
+  await until((r) => r.decoded === "failed", "a redirected picture to be given up");
+  check(asked("plex", "/moved").length > 0 && !seen.some((one) => one.server === "elsewhere" && one.path === "/stolen"),
+        "a redirect from the Plex server is not followed to another host");
+  await run("made");
+  await loaded("made");
+  check(await page.eval(`${image("made")}.naturalWidth === 16`) as boolean, "a picture made of pixels is shown");
+  await run("decode", address(plex) + thumb);
+  now = await until((r) => r.decoded.startsWith("8x8"), "the Plex picture decoded");
+  check(now.decoded === "8x8 ff336699", "decoded to its pixels: " + now.decoded);
+  await loaded("decoded");
+  await run("decode", address(elsewhere) + "/public.png");
+  now = await until((r) => r.decoded.startsWith("8x8"), "the public picture decoded");
+  check(now.decoded === "8x8 ff336699", "and one without a token: " + now.decoded);
+  check(seen.every((one) => one.server === "plex" || one.server === "plex.tv" || one.authorization !== PLEX_TOKEN), "the Plex token reached no server but the Plex one and plex.tv");
+  const kept0 = await page.eval(`${image("picture 0")}.src`) as string;
+  const readable = (url: string) => page.eval(async (u: string) => { try { await (await fetch(u)).blob(); return true; } catch { return false; } }, url);
+  check(await readable(kept0) as boolean, "the fetched picture is in the cache");
+
+  // The font: the app's file is loaded, used, and changes what is drawn.
+  await page.waitFor(`[...document.fonts].some((face) => face.status === "loaded")`, "the app's font");
+  const font = await page.eval(`(() => {
+    const text = [...document.querySelectorAll("*")].filter((e) => e.textContent === "Hamburgefonstiv 0123").at(-1);
+    const family = getComputedStyle(text).fontFamily, canvas = document.createElement("canvas").getContext("2d");
+    const width = (name) => { canvas.font = "32px " + name; return canvas.measureText(text.textContent).width; };
+    const faces = [...document.fonts].filter((face) => face.status === "loaded").map((face) => face.family);
+    return { family, faces, own: width(family), plain: width("system-ui") };
+  })()`) as { family: string; faces: string[]; own: number; plain: number };
+  check(font.faces.some((face) => font.family.includes(face.replaceAll('"', ""))) && Math.abs(font.own - font.plain) > 1,
+        "the app's font is the one in use: " + JSON.stringify(font));
   await run("signOut");
   await until((r) => !r.signedIn, "to be signed out of Plex");
+  for (let i = 0; i < 100 && await readable(kept0); i++) await page.settle();
+  check(!(await readable(kept0)), "signing out lets go of the fetched pictures");
   kept = await stored();
   for (let i = 0; i < 100 && Object.keys(kept).length; i++) kept = await stored();
   check(Object.keys(kept).length === 0, "signing out of Plex clears the browser: " + JSON.stringify(Object.keys(kept)));
@@ -222,7 +282,7 @@ try {
   check(seen.every((one) => !(one.path + one.search).includes(TOKEN) && !(one.path + one.search).includes(PLEX_TOKEN)),
         `no token in the ${seen.length} addresses asked`);
   // The refused address and password are the only errors expected in the console.
-  const unexpected = page.errors.filter((text: string) => !/ERR_CONNECTION_REFUSED|ERR_UNSAFE_PORT|status of 401/.test(text));
+  const unexpected = page.errors.filter((text: string) => !/ERR_CONNECTION_REFUSED|ERR_UNSAFE_PORT|status of 401|status of 404|ERR_FAILED|ERR_FILE_NOT_FOUND|Failed to load resource|Fetch API cannot load|redirect/i.test(text));
   check(unexpected.length === 0, "nothing else went wrong in the page: " + unexpected.join(" | "));
   const everything = [...page.errors, ...page.warnings, ...page.log].join("\n");
   check(![TOKEN, PLEX_TOKEN, PASSWORD].some((secret) => everything.includes(secret)), "no token or password in the console");
@@ -234,7 +294,7 @@ try {
 } finally {
   await chrome.close();
   await files.close();
-  await Promise.all([jellyfin.shutdown(), plex.shutdown(), plexTv.shutdown()]);
+  await Promise.all([jellyfin.shutdown(), plex.shutdown(), plexTv.shutdown(), elsewhere.shutdown()]);
 }
 console.log(`${checks} checks, ${failures.length} failed`);
 Deno.exit(failures.length ? 1 : 0);

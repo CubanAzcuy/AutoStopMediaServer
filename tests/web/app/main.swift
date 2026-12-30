@@ -1,6 +1,7 @@
 // The web app's logic in a browser, without its screens: the real add-server and Home presenters, sign-in, stores and fetch, driven by
 // ../run.ts, against stand-ins for the servers.
 import CoreNavigation
+import CorePictures
 import CorePresenter
 import CoreStorageApi
 import CoreStorageImpl
@@ -12,9 +13,11 @@ import JavaScriptKit
 import SdkApi
 import SdkSession
 import SharedApp
+import SwiftMultiplatform
 import SwiftMultiplatformMolecule
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformWebBrowser
+import TileUI
 
 /// A presenter without a screen, as the logic tests run it.
 @MainActor
@@ -44,6 +47,7 @@ final class Proof {
     private var serverAdd: Running<ServerAddPresenter>?
     private var home: Running<HomePresenter>?
     private var resumed = false
+    let pictures = Pictures()
 
     func start() {
         Task { @MainActor in
@@ -67,6 +71,18 @@ final class Proof {
             serverAdd?.send(.serverToggled(server))
         }
         case "connectTicked": serverAdd?.send(.connectSelectedClicked)
+        case "show": pictures.shown.value.append(argument)
+        case "made": pictures.made.value = ImageBitmap(pixels: [UInt32](repeating: 0xFF33_6699, count: 16 * 16), width: 16, height: 16)
+        case "decode": Task { @MainActor [pictures] in
+            let request = ImageRequest(urlString: argument).resized(.fixed(64, 64))
+            let bitmap = await SingletonImageLoader.get().execute(request).success?.image.toSwiftMultiplatformBitmap()
+            pictures.decoded.value = bitmap
+            pictures.result = bitmap.map { bitmap in
+                var pixels: [UInt32] = []
+                bitmap.readPixels(&pixels)
+                return "\(bitmap.width)x\(bitmap.height) \(pixels.first.map { String($0, radix: 16) } ?? "no pixels")"
+            } ?? "failed"
+        }
         case "signOut": Task { @MainActor [component] in
             await component.signIns.signOut(notice: nil)
             serverAdd = nil
@@ -87,15 +103,16 @@ final class Proof {
         let keys = JSObject.global.Object.function!.new()
         for (service, has) in component.hasServiceKeys { keys[service] = .boolean(has) }
         report.keys = .object(keys)
+        report.decoded = .string(pictures.result)
         return JSObject.global.JSON.object!.stringify!(report).string!
     }
 }
 
-// It installs what runs Swift's tasks in a browser.
-runWebApp {}
+// It installs what runs Swift's tasks in a browser, and the page shows the pictures asked for.
+let proof = MainActor.assumeIsolated { Proof() }
+runWebApp { PicturePage(proof.pictures) }
 
 Task { @MainActor in
-    let proof = Proof()
     proof.start()
     let app = JSObject.global.Object.function!.new()
     app.report = .object(JSClosure { _ in .string(proof.report()) })

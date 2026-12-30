@@ -222,6 +222,7 @@ case "web":
                                                            "SdkApi", "SdkSession", "DataLibraryApi", "DataAccountApi", "CoreAiApi", "DataEmailImpl",
                                                            "FeatureServerAddApi", "FeatureServerAddImpl", "FeatureHomeImpl", "FeatureMainApi", "FeatureMainImpl",
                                                            "IntegrationsTraktImpl", "IntegrationsCommonSenseImpl",
+                                                           "CorePictures", "CorePicturesWeb", "CoreFontsWeb", "CoreTileUIWeb", ui,
                                                            http, keyValue, web, javaScript, javaScriptEvents, headless, runtime, navigation], path: "tests/web/app"),
     ]
 case "android":
