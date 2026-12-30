@@ -33,10 +33,17 @@ public protocol VideoEngineFactory: AnyObject, Sendable {
     func makeEngine(options: VideoEngineOptions) -> any VideoEngine
     /// Whether picture subtitles (PGS, DVD, DVB) in a file played as it is are seen; false: the server has to put them in the video.
     var drawsPictureSubtitles: Bool { get }
+    /// Whether a file can be played as it is with the login sent along; false (a web page): only the server's HLS stream, and a
+    /// subtitle file is loaded beside that too.
+    var playsFiles: Bool { get }
+    /// What is shown when the video's server can't be reached.
+    var unansweredText: String { get }
 }
 
 public extension VideoEngineFactory {
     var drawsPictureSubtitles: Bool { true }
+    var playsFiles: Bool { true }
+    var unansweredText: String { "The server stopped answering" }
 }
 
 /// What the player asks of an engine when one is made.

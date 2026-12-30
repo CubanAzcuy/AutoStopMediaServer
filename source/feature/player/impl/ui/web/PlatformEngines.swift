@@ -1,32 +1,19 @@
 import FeaturePlayerApi
-import SwiftMultiplatform
 import SwiftMultiplatformRuntime
+import SwiftMultiplatformVideoBrowser
 
-/// Stands in until the browser's own player is behind `VideoEngine`: every video fails to open, so the player shows that it can't play it.
-private final class NoVideoEngine: VideoEngine {
-    var positionMs: Int64 = 0
-    var status = VideoStatus.idle
-    var playWhenReady = false
-    var tracks: [VideoEngineTrack] { [] }
-    var subtitleText: String { "" }
-
-    func open(_ source: VideoSource) {
-        positionMs = source.startPositionMs
-        status = .failed("playing in a browser is not built yet")
-    }
-    func play() {}
-    func pause() {}
-    func seek(toMs: Int64, exact: Bool) {}
-    func setSpeed(_ speed: Float) {}
-    func setMuted(_ muted: Bool) {}
-    func setSessionGoesBack(_ on: Bool) {}
-    func selectAudio(_ trackId: String) {}
-    func selectSubtitle(_ trackId: String?) {}
-    func release() {}
-}
-
+/// The browser's player: a video element, with hls.js for the server's stream.
 final class PlatformEngines: VideoEngineFactory, @unchecked Sendable {
-    func makeEngine(options: VideoEngineOptions) -> any VideoEngine { NoVideoEngine() }
+    func makeEngine(options: VideoEngineOptions) -> any VideoEngine {
+        let asked = PlayerOptions(mediaSession: options.mediaSession, sessionGoesBack: options.sessionGoesBack)
+        return LibraryVideoEngine(WebVideoPlayer(driver: BrowserMediaDriver(), options: asked))
+    }
+    /// The server puts picture subtitles into the video.
+    var drawsPictureSubtitles: Bool { false }
+    /// A video element sends no login with a file.
+    var playsFiles: Bool { false }
+    /// A browser doesn't say whether the server was away or refused to talk to this page.
+    var unansweredText: String { "The server didn't answer. Check that it is running and lets this web page in." }
 }
 
 @Composable

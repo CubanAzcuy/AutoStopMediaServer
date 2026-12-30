@@ -217,14 +217,14 @@ public struct PlayerPresenter: Presenter, Instantiable {
         // A subtitle file picked for a directly played stream is loaded with it.
         let shownItem = held.kept.value.item
         let shownStream = held.kept.value.streams.playing
-        let sidecar = sidecarOf(shownItem, held.kept.value.streams)
+        let sidecar = sidecarOf(shownItem, held.kept.value.streams, kind: active.kind)
         LaunchedEffect(AnyHashable([AnyHashable(controller.value.map { ObjectIdentifier($0) }), AnyHashable(shownStream),
                                     AnyHashable(shownItem), AnyHashable(sidecar)])) { _ in
             let kept = held.kept.value
             if let made = controller.value, let playing = kept.streams.playing, let title = kept.item {
                 reporter.switching(to: playing, position: .milliseconds(made.positionMs))
                 made.play(playing, startMs: held.startMs.value, title: title.name, startPaused: held.paused.value,
-                          subtitle: sidecarOf(title, kept.streams))
+                          subtitle: sidecarOf(title, kept.streams, kind: active.kind))
             }
         }
         // Low on time: the system's keys stop going back too; with more time they may again.
@@ -497,6 +497,11 @@ public struct PlayerPresenter: Presenter, Instantiable {
                            keep: PlaybackStream? = nil) -> Streams {
         let fromServer = needsServerStream(title, picks, kind: kind)
         var offered = streams(in: answer)
+        if !launch.engines.playsFiles {
+            // The file as it is can't be asked for with the login. With nothing else it stays, and the player says it can't.
+            let playable = offered.filter { $0.method != .directPlay || $0.headers.isEmpty }
+            if !playable.isEmpty { offered = playable }
+        }
         if fromServer { offered = offered.filter { $0.method != .directPlay } + offered.filter { $0.method == .directPlay } }
         let wanted = fromServer && keep?.method == .directPlay ? nil : keep
         let same = offered.firstIndex { $0.method == wanted?.method && $0.format == wanted?.format }
@@ -537,9 +542,12 @@ public struct PlayerPresenter: Presenter, Instantiable {
         versionOf(title, picks)?.subtitles.first { $0.id == picks.subtitleId }
     }
 
-    /// The picked subtitle file to load with a directly played stream (a server stream brings its own).
-    private func sidecarOf(_ title: MediaItem?, _ streams: Streams) -> SidecarSubtitle? {
-        guard let title, streams.playing?.method == .directPlay else { return nil }
+    /// The picked subtitle file to load with a directly played stream (a server stream brings its own). Where no file is played
+    /// (a web page), a Jellyfin stream gets the file beside it: for that device it sends text subtitles as files.
+    private func sidecarOf(_ title: MediaItem?, _ streams: Streams, kind: ServerKind) -> SidecarSubtitle? {
+        guard let title, let playing = streams.playing else { return nil }
+        let beside = !launch.engines.playsFiles && kind == .jellyfin && subtitlesOf(title, streams.picks)?.isPicture != true
+        guard playing.method == .directPlay || beside else { return nil }
         return subtitlesOf(title, streams.picks)?.toSidecar()
     }
 
@@ -551,7 +559,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
     private func failureText(_ error: String) -> String {
         let code = String(error.prefix { $0 != ":" })
         if code == "ERROR_CODE_IO_BAD_HTTP_STATUS" || code == "ERROR_CODE_IO_FILE_NOT_FOUND" { return "The server couldn't send this" }
-        if code == "ERROR_CODE_TIMEOUT" || code.hasPrefix("ERROR_CODE_IO_") { return "The server stopped answering" }
+        if code == "ERROR_CODE_TIMEOUT" || code.hasPrefix("ERROR_CODE_IO_") { return launch.engines.unansweredText }
         let playing = ["ERROR_CODE_PARSING_", "ERROR_CODE_DECODER_", "ERROR_CODE_DECODING_", "ERROR_CODE_AUDIO_", "ERROR_CODE_DRM_"]
         if playing.contains(where: { code.hasPrefix($0) }) { return "This file can't be played on this device" }
         return "Playback stopped unexpectedly"
@@ -605,7 +613,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
             fileAudio: (version?.audio ?? []).map { FileTrack($0) },
             fileSubtitles: embedded.map { FileTrack($0) },
             subtitlesOff: inFile.subtitleId == nil,
-            sidecarSubtitle: sidecarOf(item, streams),
+            sidecarSubtitle: sidecarOf(item, streams, kind: kind),
             player: PlayerHandle(player))
     }
 

@@ -45,7 +45,7 @@ private func OutlinedText(text: String, scale: CGFloat, modifier: Modifier) {
     let style = LocalAppTypography.current.bodyLarge.copy(fontSize: (subtitleSize * scale).sp, textAlign: .center,
                                                           lineHeight: (subtitleLineHeight * scale).sp)
     Box(modifier) {
-        BasicText(text, style: style.copy(color: Color(0xFF000000), drawStyle: Stroke(width: outlineWidth * scale, join: .round)))
+        BasicText(text, style: subtitleOutline(style, width: outlineWidth * scale))
         BasicText(text, style: style.copy(color: Color(0xFFFFFFFF)))
     }
 }

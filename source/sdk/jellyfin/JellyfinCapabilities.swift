@@ -16,13 +16,25 @@ public struct JellyfinCapabilities: Equatable, Sendable {
     public var drawsPictureSubtitles: Bool
     /// False: the player takes no HEVC in the server's HLS stream (Apple's AVPlayer wants it in fragmented MP4, ours is MPEG-TS).
     public var takesHevcStreams: Bool
+    /// The text subtitles the player reads from a file. The server converts the others to one of them.
+    public var textSubtitleFormats: [String]
+    /// The segments of the server's HLS stream: "ts", or "mp4" (fragmented), which HEVC needs in a browser.
+    public var hlsContainer: String
+    /// False: no Dolby Vision file is copied into the stream, not even for its base layer.
+    public var playsDolbyVisionFiles: Bool
+    /// True: what has to be encoded anew is made H.264, which costs the server less; HEVC is still copied.
+    public var encodesH264First: Bool
+
+    public static let allTextSubtitleFormats = ["srt", "subrip", "vtt", "webvtt", "ass", "ssa"]
 
     /// What ExoPlayer and FFmpeg read as a file.
     public static let allContainers = ["mkv", "webm", "mp4", "m4v", "mov", "ts", "mpegts", "m2ts"]
 
     public init(videoDecoders: [JellyfinVideoDecoder], audioCodecs: [String], passthroughCodecs: [String] = [],
                 hdrTypes: Set<JellyfinHdrType> = [], dolbyVisionDecoder: Bool = false, containers: [String] = JellyfinCapabilities.allContainers,
-                drawsPictureSubtitles: Bool = true, takesHevcStreams: Bool = true) {
+                drawsPictureSubtitles: Bool = true, takesHevcStreams: Bool = true,
+                textSubtitleFormats: [String] = JellyfinCapabilities.allTextSubtitleFormats, hlsContainer: String = "ts",
+                playsDolbyVisionFiles: Bool = true, encodesH264First: Bool = false) {
         self.videoDecoders = videoDecoders
         self.audioCodecs = audioCodecs
         self.passthroughCodecs = passthroughCodecs
@@ -31,6 +43,10 @@ public struct JellyfinCapabilities: Equatable, Sendable {
         self.containers = containers
         self.drawsPictureSubtitles = drawsPictureSubtitles
         self.takesHevcStreams = takesHevcStreams
+        self.textSubtitleFormats = textSubtitleFormats
+        self.hlsContainer = hlsContainer
+        self.playsDolbyVisionFiles = playsDolbyVisionFiles
+        self.encodesH264First = encodesH264First
     }
 
     /// For a platform that hasn't said: H.264 up to 4K and the common sound formats, on an SDR screen.
@@ -48,13 +64,17 @@ public struct JellyfinVideoDecoder: Equatable, Sendable {
     public var maxHeight: Int?
     public var profiles: [String]
     public var maxLevel: Int?
+    /// 8 or 10; nil: whatever the profiles allow.
+    public var maxBitDepth: Int?
 
-    public init(codec: String, maxWidth: Int? = nil, maxHeight: Int? = nil, profiles: [String] = [], maxLevel: Int? = nil) {
+    public init(codec: String, maxWidth: Int? = nil, maxHeight: Int? = nil, profiles: [String] = [], maxLevel: Int? = nil,
+                maxBitDepth: Int? = nil) {
         self.codec = codec
         self.maxWidth = maxWidth
         self.maxHeight = maxHeight
         self.profiles = profiles
         self.maxLevel = maxLevel
+        self.maxBitDepth = maxBitDepth
     }
 }
 
