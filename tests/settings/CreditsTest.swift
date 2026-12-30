@@ -40,9 +40,9 @@ final class CreditsTest: XCTestCase {
 
     /// A library added to the app must be credited here (this computer's build: the Apple list).
     func testEveryLibraryOfTheBuildIsCredited() throws {
-        // Only used to build, not linked, or only in the Android and Linux builds.
+        // Only used to build, not linked, or only in the Android, Linux and web builds.
         let notHere: Set<String> = ["swift-syntax", "swift-argument-parser", "smbclient", "swift-multiplatform-android",
-                                    "swift-multiplatform-player"]
+                                    "swift-multiplatform-player", "javascriptkit"]
         let resolved = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Package.resolved")
         let pins = try JSONDecoder().decode(Resolved.self, from: Data(contentsOf: resolved.standardized)).pins
         let addresses = openSourceCredits.compactMap { $0.url?.lowercased() }
