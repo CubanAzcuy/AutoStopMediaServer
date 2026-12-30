@@ -16,8 +16,10 @@ let platform = Context.environment["COMPOSE_PLATFORM"] ?? {
 /// `swift-multiplatform test` builds the tests and the modules they need on this computer, without the screens.
 let isTestingLogic = Context.environment["COMPOSE_TESTS"] != nil || platform == "none"
 let isWeb = platform == "web"
-/// The web app has no screens yet.
+/// The web app has only the screens of `webScreens` so far.
 let hasScreens = !isTestingLogic && !isWeb
+let webScreens: Set<String> = ["FeatureGalleryImpl"]
+func buildsScreens(_ module: String) -> Bool { hasScreens || (isWeb && webScreens.contains(module)) }
 /// HG_STORES=web runs the tests on the web app's stores, kept in memory, in place of the database's.
 let testsWebStores = isTestingLogic && Context.environment["HG_STORES"] == "web"
 // The libraries come from GitHub; Package.resolved keeps which version, `swift package update` brings the newest. To work on them too, put their
@@ -30,7 +32,7 @@ func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] 
             plugins: [Target.PluginUsage] = []) -> Target {
     let others = ["android", "apple", "linux", "web", "windows"].filter { $0 != platform }.flatMap { [$0, "ui/\($0)"] }
     return .target(name: name, dependencies: dependencies, path: path,
-                   exclude: (hasScreens ? others : ["ui"] + others).filter { FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(path)/\($0)") },
+                   exclude: (buildsScreens(name) ? others : ["ui"] + others).filter { FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(path)/\($0)") },
                    plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")] + (sql ? [.plugin(name: "SQLCodegenPlugin", package: "grdb-sq")] : []) + plugins)
 }
 /// A feature is two modules. `api` is the key that opens it, for other features; `impl` is its presenter, state and events, and its screen in
@@ -38,7 +40,7 @@ func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] 
 func feature(_ name: String, _ path: String, api: [Target.Dependency] = [], impl: [Target.Dependency] = []) -> [Target] {
     [module("Feature\(name)Api", "\(path)/api", [navigation] + api),
      module("Feature\(name)Impl", "\(path)/impl", [.init(stringLiteral: "Feature\(name)Api"), "CorePresenter", "CoreNavigation", "SdkApi", runtime, di]
-        + impl + (hasScreens ? ["CoreUI", ui] : []))]
+        + impl + (buildsScreens("Feature\(name)Impl") ? ["CoreUI", ui] : []))]
 }
 func tests(_ name: String, _ folder: String, _ dependencies: [Target.Dependency]) -> Target {
     .testTarget(name: name, dependencies: dependencies, path: "tests/\(folder)")
@@ -199,7 +201,7 @@ for target in package.targets where target.name == "CoreStorageTests" && testsWe
 // The starts. On Apple platforms that is the Xcode project.
 switch platform {
 case "web":
-    // The screens come next: `CoreUI` can be built by its name (`--target CoreUI`), and nothing depends on it until it does.
+    // The screens come next: the component gallery is the first of them, and the app's own logic doesn't depend on them yet.
     package.targets.removeAll { $0.type == .test || ["FeatureShellFakes", "GeminiKeyPlugin", "BuildKeysPlugin"].contains($0.name) }
     package.targets.append(.target(name: "CorePicturesWeb", dependencies: ["CorePictures", javaScript], path: "source/core/pictures/web"))
     package.targets.append(.target(name: "CoreDeviceWeb", dependencies: [javaScript], path: "source/core/device/web"))
@@ -215,8 +217,11 @@ case "web":
         target.exclude += ["App.swift", "SignedPictures.swift", "SecureMailConnector.swift", "CommonSenseRunsFile.swift"]
     }
     for target in package.targets where target.name == "IntegrationsCommonSenseImpl" { target.exclude += ["PreferencesCommonSenseRunStore.swift"] }
-    package.products = [.executable(name: "WebProof", targets: ["WebProof"])]
+    package.products = [.executable(name: "WebProof", targets: ["WebProof"]), .executable(name: "WebGallery", targets: ["WebGallery"])]
     package.targets += [
+        // The component gallery as a page of its own.
+        .executableTarget(name: "WebGallery", dependencies: ["CoreNavigation", "CoreUI", "FeatureGalleryApi", "FeatureGalleryImpl",
+                                                             ui, web, runtime, navigation], path: "tests/web/gallery"),
         // tests/web/run.ts: signing in and Home, in a headless browser.
         .executableTarget(name: "WebProof", dependencies: ["SharedApp", "CoreBasics", "CoreNavigation", "CorePresenter", "CoreStorageApi", "CoreStorageImpl", "CoreUILogic",
                                                            "SdkApi", "SdkSession", "DataLibraryApi", "DataAccountApi", "CoreAiApi", "DataEmailImpl",

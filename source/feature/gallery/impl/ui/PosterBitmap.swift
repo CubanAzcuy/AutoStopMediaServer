@@ -1,13 +1,13 @@
 import CoreUILogic
 import SwiftMultiplatform
-#if !os(Android) && !os(Linux)
+#if !os(Android) && !os(Linux) && !os(WASI)
 import CoreGraphics
 import Foundation
 #endif
 
 /// A made-up poster as a picture to draw.
 func posterBitmap(_ picture: PixelImage) -> ImageBitmap? {
-    #if os(Android) || os(Linux)
+    #if os(Android) || os(Linux) || os(WASI)
     return ImageBitmap(pixels: picture.pixels, width: picture.width, height: picture.height)
     #else
     let data = picture.pixels.withUnsafeBufferPointer { Data(buffer: $0) }
