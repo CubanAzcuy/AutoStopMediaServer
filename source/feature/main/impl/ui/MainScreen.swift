@@ -71,7 +71,8 @@ private func Shell(screen: Screen<MainState, MainEvent>, hazeState: HazeState, c
     // Composed before the content, so a screen's own BackHandler wins. Only while the shell is the screen on top: Apple's back swipe draws it
     // again under the page being swiped away, and the swipe is that page's.
     let onTop = LocalLifecycle.current.currentState == .resumed
-    BackHandler(enabled: onTop) { goBack() }
+    // Where Back walks through the tabs, this takes it only to close an open search field.
+    BackHandler(enabled: onTop && (!tabsAreKeptInHistory || (!phone && tray.isSearchActive))) { goBack() }
 
     Box(Modifier.empty.fillMaxSize()
         .onPreviewKeyEvent { event in
