@@ -48,9 +48,14 @@ private func WideBoardDemo(state: MutableState<BoardDemoState>, hazeState: HazeS
     let scroll = rememberScrollState()
     let first = remember { FocusRequester() }
     Box(Modifier.empty.fillMaxSize(), contentAlignment: .center) {
-        Column(Modifier.empty.verticalScroll(scroll).padding(24).focusRequester(first).focusGroup(), spacing: 14,
-               horizontalAlignment: .center) {
-            BoardOptions(state: state, hazeState: hazeState)
+        BoxWithConstraints(Modifier.empty.fillMaxSize()) { constraints in
+            Column(Modifier.empty.fillMaxSize().verticalScroll(scroll)) {
+                Box(Modifier.empty.fillMaxWidth().heightIn(min: constraints.maxHeight), contentAlignment: .center) {
+                    Column(Modifier.empty.padding(24).focusRequester(first).focusGroup(), spacing: 14, horizontalAlignment: .center) {
+                        BoardOptions(state: state, hazeState: hazeState)
+                    }
+                }
+            }
         }
         // The loading board: bottom right, 32dp in, at the picked width (half the screen by default).
         BoardShown(settings: state.value, hazeState: hazeState,
