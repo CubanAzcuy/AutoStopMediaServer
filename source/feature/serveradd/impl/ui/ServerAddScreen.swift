@@ -113,15 +113,17 @@ private func OneColumn(panel: ServerAddPanel, hazeState: HazeState, events: Even
 private func CentredPanel(panel: ServerAddPanel, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
     BoxWithConstraints(Modifier.empty.fillMaxSize().safeDrawingPadding().imePadding()) { constraints in
         let beside = platformPanelSitsBeside(width: constraints.maxWidth, height: constraints.maxHeight)
+        // Smaller gaps in a low window, so that Back is in view too.
+        let short = beside && constraints.maxHeight < 720
         Column(Modifier.empty.fillMaxSize().verticalScroll(rememberScrollState())) {
             // In the middle while it fits.
             Box(Modifier.empty.fillMaxWidth().heightIn(min: constraints.maxHeight), contentAlignment: .center) {
                 if beside {
-                    Row(Modifier.empty.widthIn(max: 2 * panelWidth).fillMaxWidth().padding(24), horizontalArrangement: .spacedBy(48),
+                    Row(Modifier.empty.widthIn(max: 2 * panelWidth).fillMaxWidth().padding(horizontal: 24, vertical: short ? 8 : 24), horizontalArrangement: .spacedBy(48),
                         verticalAlignment: .center) {
                         Column(Modifier.empty.weight(1), spacing: 24, horizontalAlignment: .center) { CentredHeading(panel: panel) }
-                        Column(Modifier.empty.weight(1), spacing: 24, horizontalAlignment: .center) {
-                            CompositionLocalProvider(LocalShortWindow.provides(constraints.maxHeight < 720)) {
+                        Column(Modifier.empty.weight(1), spacing: short ? 12 : 24, horizontalAlignment: .center) {
+                            CompositionLocalProvider(LocalShortWindow.provides(short)) {
                                 PanelArea(panel: panel, height: nil, hazeState: hazeState, events: events)
                             }
                             StepDots(count: serverAddSteps, current: panelStep(panel))
@@ -158,7 +160,7 @@ private func PanelArea(panel: ServerAddPanel, height: CGFloat?, hazeState: HazeS
     // Where the height is given, every step's panel takes all of it: the searching board sits at the bottom, the others in the middle.
     let extras = (signInMethod(panel) != nil ? panelExtraHeight : 0) + (showsBack(panel, television: television) ? panelExtraHeight : 0)
     let panelHeight = max((height ?? 0) - extras, 0)
-    Column(Modifier.empty.fillMaxWidth(), spacing: 20, horizontalAlignment: .center) {
+    Column(Modifier.empty.fillMaxWidth(), spacing: LocalShortWindow.current ? 10 : 20, horizontalAlignment: .center) {
         if let method = signInMethod(panel) {
             // Outside the cross-fade, so it keeps the focus while the panel under it changes. With a remote the code panel has nothing
             // else to hold it.

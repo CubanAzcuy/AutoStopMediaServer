@@ -78,11 +78,10 @@ private func DemoList(hazeState: HazeState, top: CGFloat, lastOpened: MutableSta
     let first = remember { FocusRequester() }
     let typography = LocalAppTypography.current
     let ink = onBackgroundColor()
-    Box(Modifier.empty.fillMaxSize(), contentAlignment: .topCenter) {
+    Column(Modifier.empty.fillMaxSize().verticalScroll(scroll), horizontalAlignment: .center) {
         Column(Modifier.empty
             .widthIn(max: rowsWidth)
             .fillMaxWidth()
-            .verticalScroll(scroll)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(.bottom))
             .padding(start: side, top: top, end: side, bottom: 12), spacing: 12) {
             BasicText(intro, style: typography.bodyMedium.copy(color: ink.copy(alpha: 0.75)))

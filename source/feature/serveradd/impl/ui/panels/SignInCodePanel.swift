@@ -13,7 +13,7 @@ func SignInCodePanel(panel: SignInCodePanelState, hazeState: HazeState, onNewCod
     let copier = platformCodeCopier()
     let short = LocalShortWindow.current
     Column(Modifier.empty.fillMaxWidth(), spacing: 16, horizontalAlignment: .center) {
-        HourGlassCard(hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth(), horizontalAlignment: .center, spacing: television ? 12 : 16) {
+        HourGlassCard(hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth(), horizontalAlignment: .center, spacing: television ? 12 : short ? 10 : 16) {
             BasicText("Quick Pairing:", style: typography.titleLarge.copy(color: ink))
             BasicText(panel.serverName, style: typography.titleMedium.copy(color: ink, textAlign: .center))
             if let error = panel.error {
