@@ -28,10 +28,10 @@ public enum TapeStubRules {
     /// How many are filled in one frame, so that none is long.
     public static let fillsPerFrame = 4
 
-    /// Of the stubs that wait (by their index in the wall), those to fill in this frame: from the middle of the window out, and no
-    /// further from it than `reach`. None while the wall moves fast, or before its speed is known.
-    public static func fillNow(waiting: [Int], middle: Int, reach: Int, rowsPerSecond: Double?) -> [Int] {
+    /// Of the stubs that wait (by their index in the wall), those to fill in this frame: from the middle of the window out. None while
+    /// the wall moves fast, or before its speed is known.
+    public static func fillNow(waiting: [Int], middle: Int, rowsPerSecond: Double?) -> [Int] {
         guard let rowsPerSecond, rowsPerSecond <= fastRowsPerSecond else { return [] }
-        return Array(waiting.filter { abs($0 - middle) <= reach }.sorted { (abs($0 - middle), $0) < (abs($1 - middle), $1) }.prefix(fillsPerFrame))
+        return Array(waiting.sorted { (abs($0 - middle), $0) < (abs($1 - middle), $1) }.prefix(fillsPerFrame))
     }
 }

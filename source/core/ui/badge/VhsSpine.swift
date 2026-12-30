@@ -85,14 +85,7 @@ public func VhsStub(_ title: String, look: SpineLook, width: CGFloat) {
     let above = (look.posterUrl == nil ? 0 : width - pad) + pad
     let badges = CGFloat(look.badges.count)
     let below = (look.color == nil ? width * 0.9 : 0) + pad * 2 + badges * width * 0.4 + max(badges - 1, 0) * width * 0.06 + width * 0.2 + pad
-    let density = LocalDensity.current
-    // Each case's lettering as the whole tape has it (`RentalLabel`, `WrittenTitle`), so that nothing moves when it fills in.
-    let size = density.toSp(width * (look.color == nil ? (title.count > 16 ? 0.34 : 0.42) : (title.count > 14 ? 0.42 : 0.56)))
-    let style = look.color == nil
-        ? TextStyle(color: ink, fontSize: size, fontWeight: .Bold, fontFamily: .SansSerif, textAlign: .center, lineHeight: size)
-        : LocalAppTypography.current.displaySmall.copy(color: ink, fontSize: size, letterSpacing: .em(0.04), textAlign: .center)
-    // A rental case's category is a second line, beside the title, which so stands off the middle.
-    let aside = look.color == nil && look.category != nil ? width * 0.11 : 0
+    let size = LocalDensity.current.toSp(width * (title.count > 16 ? 0.34 : 0.42))
     Box(Modifier.empty
         .width(width)
         .height(height)
@@ -101,9 +94,10 @@ public func VhsStub(_ title: String, look: SpineLook, width: CGFloat) {
         .background(cardStock)
         .border(1, Color(0, 0, 0, 0.25), shape: shape), contentAlignment: .center) {
         BasicText(look.color == nil ? title : title.uppercased(),
-                  modifier: Modifier.empty.offset(x: aside, y: (above - below) / 2)
-                      .requiredWidth(max(height - above - below, width)).rotate(90),
-                  style: style, overflow: .ellipsis, maxLines: 1)
+                  modifier: Modifier.empty.offset(y: (above - below) / 2).requiredWidth(max(height - above - below, width)).rotate(90),
+                  style: TextStyle(color: ink, fontSize: size, fontWeight: .Bold, fontFamily: .SansSerif, textAlign: .center,
+                                   lineHeight: size),
+                  overflow: .ellipsis, maxLines: 1)
     }
 }
 
