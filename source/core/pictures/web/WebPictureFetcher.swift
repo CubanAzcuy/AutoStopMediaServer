@@ -69,3 +69,9 @@ public final class WebPictureFetcher: PictureFetcher {
         return answer
     }
 }
+
+/// How much of the pictures' bytes is kept.
+private let pictureCacheBytes = 32 * 1024 * 1024
+
+/// Every picture of the app that needs a header, had once and kept up to a limit.
+@MainActor public let pictureCache = PictureCache(fetcher: WebPictureFetcher(), limit: pictureCacheBytes)
