@@ -1,5 +1,5 @@
 {
-  "originHash" : "d1b6318fa8cedba3b9aaf77345516fe2d534f6cd0079dedb17915eab48affcf7",
+  "originHash" : "1a352c66e8177bc198b79c0ebcda0ec0076e59a918e2e8f1f6323533767974b0",
   "pins" : [
     {
       "identity" : "aetherengine",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "a3f67010553d887dbd92d27f928d03007f941391",
         "version" : "4.4.0"
+      }
+    },
+    {
+      "identity" : "grdb-sq",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/grdb-sq.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "aeb3e9c1aed603ca30d7929db1c0edbbdbd41938"
       }
     },
     {
@@ -65,12 +74,93 @@
       }
     },
     {
+      "identity" : "swift-multiplatform",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "8403bb46fa351386315fd5a70d3db773a82bdca6"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform-android",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-android.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "33659fb3567e00c1183a1104c4d4e1be24074783"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform-http",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-http.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "7a90b5999a3655dcc48e3e0a9d9d8780475fb43f"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform-navigation",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-navigation.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "a5998dd1820f3a15aca96dd07994449784455975"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform-player",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-player.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "6faf775e9435995198c5d8f935c039596d1d1cc6"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform-storage",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-storage.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "a8868c7f5b85ce58cb94510665ad1de02b52667d"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform-udp",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-udp.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "97945b899197204703540e08d00515ce405ad96a"
+      }
+    },
+    {
+      "identity" : "swift-multiplatform-video",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/swift-multiplatform-video.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "199b195a976fb5e78b1bc68975f5c942b0d03fd5"
+      }
+    },
+    {
       "identity" : "swift-syntax",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swiftlang/swift-syntax.git",
       "state" : {
         "revision" : "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf",
         "version" : "604.0.0"
+      }
+    },
+    {
+      "identity" : "tile",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CubanAzcuy/tile.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "36ab5a00a35965dc27ee41400e611880319f10db"
       }
     }
   ],
