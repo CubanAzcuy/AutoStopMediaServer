@@ -273,21 +273,39 @@ public struct JellyfinLibraryApi: LibraryApi {
                stream.url != fromServer?.url {
                 stream.converted = true
                 ordered.append(stream)
-                ordered += smaller(stream)
+            }
+            // And the same made smaller, of whichever stream is encoded anew.
+            if await client.capabilities().containers.isEmpty,
+               let anew = ordered.compactMap({ $0 }).last(where: { $0.method != .directPlay }) {
+                ordered += smaller(anew)
             }
             return ordered.compactMap { $0 }
         }
     }
 
-    /// The converted stream again at less than it was made at, by its address: the server makes what the address asks for.
+    /// The converted stream again at less than it was made at, by its address: the server makes what the address asks for. Each
+    /// has a play session of its own: Jellyfin names what it has converted after the session, not the size.
     private func smaller(_ stream: PlaybackStream) -> [PlaybackStream] {
-        [("1080p, 8 Mbps", 8_000_000, 1920, 1080), ("720p, 4 Mbps", 4_000_000, 1280, 720)].compactMap { quality, bitrate, width, height in
-            guard let url = withPicture(stream.url, bitrate: bitrate, width: width, height: height) else { return nil }
+        [(1080, 1920, 8), (720, 1280, 4), (480, 854, 2)].compactMap { height, width, megabits in
+            guard let url = withPicture(stream.url, bitrate: megabits * 1_000_000, width: width, height: height) else { return nil }
             var less = stream
-            less.url = url
-            less.quality = quality
+            less.playSessionId = stream.playSessionId.map { "\($0)-\(height)" }
+            less.url = withSession(url, less.playSessionId)
+            // Or the server may copy the picture after all.
+            if !less.url.lowercased().contains("allowvideostreamcopy=false") { less.url += "&AllowVideoStreamCopy=false" }
+            less.converted = true
+            less.quality = "\(height)p, \(megabits) Mbps"
+            less.height = height
             return less
         }
+    }
+
+    public func downloadSpeed() async -> Int? {
+        // Only where only the server's stream plays is it chosen by speed.
+        guard await client.capabilities().containers.isEmpty else { return nil }
+        let session = sessionProvider()
+        let http = client.http, headers = client.requestHeaders(accessToken: session.accessToken)
+        return await client.speeds.speed(of: session.baseUrl) { await measureSpeed(http, baseUrl: session.baseUrl, headers: headers) }
     }
 
     /// Jellyfin's plan for playing an item on this box: the version's media source and the play session. Without `directPlay`, it plans a stream
@@ -388,6 +406,16 @@ func withPicture(_ url: String, bitrate: Int, width: Int, height: Int) -> String
     guard named else { return nil }
     kept += ["VideoBitrate=\(bitrate)", "MaxWidth=\(width)", "MaxHeight=\(height)"]
     return "\(parts[0])?\(kept.joined(separator: "&"))"
+}
+
+/// `url` under another play session.
+func withSession(_ url: String, _ id: String?) -> String {
+    let parts = url.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
+    guard let id, parts.count == 2 else { return url }
+    let parameters = parts[1].split(separator: "&").map { parameter in
+        parameter.prefix { $0 != "=" }.lowercased() == "playsessionid" ? "PlaySessionId=\(id)" : String(parameter)
+    }
+    return "\(parts[0])?\(parameters.joined(separator: "&"))"
 }
 
 /// What `possibleStreams` was asked for.

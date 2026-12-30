@@ -57,9 +57,15 @@ public protocol LibraryApi: Sendable {
 
     /// Tells the server where playback is, so it keeps the resume point (see `PlaybackReport`).
     func reportPlayback(report: PlaybackReport) async -> ApiResult<Void>
+
+    /// How fast the server sends to here, in bits a second; nil where it isn't measured. Takes two seconds at most, and the
+    /// answer is kept for some minutes.
+    func downloadSpeed() async -> Int?
 }
 
 extension LibraryApi {
+    public func downloadSpeed() async -> Int? { nil }
+
     /// The twenty best matches.
     public func similar(itemId: String) async -> ApiResult<[MediaItem]> { await similar(itemId: itemId, limit: 20) }
 

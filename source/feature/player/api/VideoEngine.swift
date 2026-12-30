@@ -7,8 +7,10 @@ public protocol VideoEngine: AnyObject {
     var bufferedMs: Int64 { get }
     /// A web page only: it waits for a click, paused to play at all, playing (muted) to sound.
     var needsTap: Bool { get }
-    /// The stream comes slower than it plays, and it has had to stop for it.
-    var tooSlow: Bool { get }
+    /// A web page only: what is wrong with how the stream plays; nil: nothing, or it doesn't say.
+    var trouble: StreamTrouble? { get }
+    /// A web page only: what the stream is doing.
+    var stats: StreamStats? { get }
     var status: VideoStatus { get }
     /// False once paused (by the app, or by the system: a call, pulled headphones), true once playing or asked to.
     var playWhenReady: Bool { get }
@@ -37,7 +39,8 @@ public protocol VideoEngine: AnyObject {
 public extension VideoEngine {
     var bufferedMs: Int64 { 0 }
     var needsTap: Bool { false }
-    var tooSlow: Bool { false }
+    var trouble: StreamTrouble? { nil }
+    var stats: StreamStats? { nil }
 }
 
 /// Makes one engine for each showing of the player: it holds a video decoder.
@@ -50,12 +53,20 @@ public protocol VideoEngineFactory: AnyObject, Sendable {
     var playsFiles: Bool { get }
     /// What is shown when the video's server can't be reached.
     var unansweredText: String { get }
+    /// Whether this device decodes such a film smoothly, without draining the battery.
+    @MainActor func decodesWell(codec: String, tenBit: Bool, width: Int, height: Int, bitrate: Int) async -> Bool
+    /// The quality picked for a server, as `saveQuality` kept it on this device.
+    func savedQuality(server: String) -> String?
+    func saveQuality(_ code: String, server: String)
 }
 
 public extension VideoEngineFactory {
     var drawsPictureSubtitles: Bool { true }
     var playsFiles: Bool { true }
     var unansweredText: String { "The server stopped answering" }
+    @MainActor func decodesWell(codec: String, tenBit: Bool, width: Int, height: Int, bitrate: Int) async -> Bool { true }
+    func savedQuality(server: String) -> String? { nil }
+    func saveQuality(_ code: String, server: String) {}
 }
 
 /// What the player asks of an engine when one is made.
@@ -107,6 +118,28 @@ public struct SidecarSubtitle: Hashable, Sendable {
         self.mimeType = mimeType
         self.language = language
         self.label = label
+    }
+}
+
+/// It stalls or runs low for want of the network or of the server, or the device drops frames.
+public enum StreamTrouble: Hashable, Sendable { case network, server, frames }
+
+public struct StreamStats: Hashable, Sendable {
+    public var width, height, bitrate: Int
+    /// How fast it arrives against how fast it plays; 0 while unknown.
+    public var speed: Double
+    public var frames, droppedFrames: Int
+    public var loadedSeconds: Double
+
+    public init(width: Int = 0, height: Int = 0, bitrate: Int = 0, speed: Double = 0, frames: Int = 0, droppedFrames: Int = 0,
+                loadedSeconds: Double = 0) {
+        self.width = width
+        self.height = height
+        self.bitrate = bitrate
+        self.speed = speed
+        self.frames = frames
+        self.droppedFrames = droppedFrames
+        self.loadedSeconds = loadedSeconds
     }
 }
 

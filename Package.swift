@@ -138,7 +138,7 @@ let package = Package(
                     + (hasScreens ? [isWeb ? webNavigation : navigationUI] : [])) + [
         // The player: the video library only where its screen is built.
       ] + feature("Player", "source/feature/player", api: ["CoreUILogic", "CorePresenter", "DataLibraryApi", "SdkApi", runtime],
-                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"] + (hasScreens ? (isWeb ? [video, videoBrowser] : [video]) : [])) + [
+                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"] + (hasScreens ? (isWeb ? [video, videoBrowser, keyValue] : [video]) : [])) + [
         module("DataEmailApi", "source/data/email/api"),
         module("DataEmailImpl", "source/data/email/impl", ["DataEmailApi", "CoreStorageApi", "SdkApi", "CoreBasics", di]),
         tests("DataEmailTests", "email", ["DataEmailImpl", "DataEmailApi", "CoreStorageApi", "CoreStorageImpl", "SdkApi"]),

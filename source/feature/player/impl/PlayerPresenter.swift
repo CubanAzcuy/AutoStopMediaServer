@@ -93,6 +93,11 @@ private struct Kept {
     var error: String?
     var streams = Streams()
     var neighbours = Neighbours()
+    /// What quality is chosen from (see `chooseQuality`).
+    var wish = QualityWish.auto
+    var measured: Int?
+    var decodesWell = true
+    var failed: Set<Rung> = []
 }
 
 /// The values kept while the player is on the back stack.
@@ -191,7 +196,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
             }
         }
         StartedOnceEffect {
-            await load(opened, loader: loader, held: held, tracks: tracks, kind: active.kind)
+            await load(opened, loader: loader, held: held, tracks: tracks, kind: active.kind, server: active.baseUrl)
         }
         // The video player holds a decoder: made while the screen shows, closed when it goes, after the server has been told where it
         // stopped. The system's keys go back only while the app's own rule lets a timed account rewind (`TimeGrace.canRewind`).
@@ -290,6 +295,18 @@ public struct PlayerPresenter: Presenter, Instantiable {
             }
             let kept = held.kept.value
             switch event {
+            case .streamTrouble(let trouble):
+                guard kept.wish == .auto, let playing = kept.streams.playing, let now = rung(of: playing) else { break }
+                var next = kept
+                next.failed.insert(now)
+                if choose(&next, playing: now, trouble: trouble) { held.kept.value = next }
+            case .qualityPicked(let wish):
+                launch.engines.saveQuality(wish.rawValue, server: active.baseUrl)
+                var next = kept
+                next.wish = wish
+                next.failed = []
+                _ = choose(&next, playing: nil, trouble: nil)
+                held.kept.value = next
             case .streamSelected(let index):
                 if kept.streams.offered.indices.contains(index) {
                     held.failure.value = nil
@@ -378,6 +395,9 @@ public struct PlayerPresenter: Presenter, Instantiable {
             shown.ended = held.ended.value
             shown.notice = held.notice.value
             shown.controls = held.controls.value.shown
+            if hasQualities(shownKept.streams.offered) {
+                shown.quality = QualityShown(wish: shownKept.wish, converted: rung(of: playing) != .original)
+            }
             nowPlaying = shown
         }
         let loading = shownKept.item == nil && error == nil
@@ -387,7 +407,10 @@ public struct PlayerPresenter: Presenter, Instantiable {
     }
 
     @MainActor
-    private func load(_ opened: TitlePlayer, loader: LoadPlayback, held: PlayerKept, tracks: TrackPicks, kind: ServerKind) async {
+    private func load(_ opened: TitlePlayer, loader: LoadPlayback, held: PlayerKept, tracks: TrackPicks, kind: ServerKind,
+                      server: String) async {
+        // Beside the rest, so that it costs no time; the title's page has usually asked already.
+        async let speed = loader.library.downloadSpeed()
         let loaded = await loader(opened)
         guard !Task.isCancelled else { return }
         switch loaded {
@@ -398,11 +421,34 @@ public struct PlayerPresenter: Presenter, Instantiable {
             kept.item = playback.item
             kept.error = problemOf(playback.streams)
             kept.streams = streamsOf(playback.streams, playback.item, playback.picks, kind: kind)
+            if hasQualities(kept.streams.offered) {
+                let version = versionOf(playback.item, playback.picks)
+                if let video = version?.video {
+                    kept.decodesWell = await launch.engines.decodesWell(
+                        codec: video.codec?.lowercased() ?? "", tenBit: video.isHdr, width: video.width ?? 0, height: video.height ?? 0,
+                        bitrate: Int(version?.bitrateBps ?? 0))
+                }
+                kept.measured = await speed
+                kept.wish = launch.engines.savedQuality(server: server).flatMap { QualityWish(rawValue: $0) } ?? .auto
+                guard !Task.isCancelled else { return }
+                _ = choose(&kept, playing: nil, trouble: nil)
+            }
             held.kept.value = kept
             let neighbours = await loader.neighbours(playback.item)
             guard !Task.isCancelled else { return }
             held.kept.value.neighbours = neighbours
         }
+    }
+
+    /// Selects the stream `chooseQuality` picks; false: it stays.
+    private func choose(_ kept: inout Kept, playing: Rung?, trouble: StreamTrouble?) -> Bool {
+        let offered = Set(Rung.allCases.filter { index(of: $0, in: kept.streams.offered) != nil })
+        let film = kept.item.flatMap { versionOf($0, kept.streams.picks)?.bitrateBps }.map { Int($0) }
+        let situation = Situation(wish: kept.wish, playing: playing, offered: offered, filmBitrate: film, decodesWell: kept.decodesWell,
+                                  measured: kept.measured, trouble: trouble, failed: kept.failed)
+        guard let choice = chooseQuality(situation), let at = index(of: choice, in: kept.streams.offered) else { return false }
+        kept.streams.selected = at
+        return true
     }
 
     /// Asks the server for the streams of new picks.
@@ -416,10 +462,13 @@ public struct PlayerPresenter: Presenter, Instantiable {
             // The file playing already shows the picks: only the other ways to play are renewed.
             let inPlace = request.switched && playing?.method == .directPlay ? playing : nil
             if problem == nil {
-                held.kept.value.streams = if let inPlace {
-                    renewed(answer, inPlace, request.picks)
+                if let inPlace {
+                    held.kept.value.streams = renewed(answer, inPlace, request.picks)
                 } else {
-                    streamsOf(answer, title, request.picks, kind: kind, keep: playing)
+                    var next = held.kept.value
+                    next.streams = streamsOf(answer, title, request.picks, kind: kind, keep: playing)
+                    if hasQualities(next.streams.offered) { _ = choose(&next, playing: nil, trouble: nil) }
+                    held.kept.value = next
                 }
             } else if let inPlace {
                 // The others play the old picks, so they go.
@@ -607,7 +656,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
             startMs: startMs,
             durationMs: item.runtime.map { milliseconds($0) },
             chapterStartsMs: chapterStartsOf(item),
-            streamOptions: streams.offered.map { StreamOption(label: label(of: $0), detail: detail(of: $0), selected: $0 == playing, smaller: $0.quality != nil) },
+            streamOptions: streams.offered.map { StreamOption(label: label(of: $0), detail: detail(of: $0), selected: $0 == playing) },
             settings: choices,
             audioPosition: audioPosition,
             subtitlePosition: embedded.firstIndex { $0.id == inFile.subtitleId },

@@ -28,7 +28,7 @@ public func PlayerScreen(screen: Screen<PlayerState, PlayerEvent>, onBack: @esca
         } else if let error = state.error {
             ScreenError("Couldn't play: \(error)")
         } else if let loading = state.loadingMessage {
-            ScreenLoading(loading, hazeState: hazeState)
+            PlaybackStarting(loading, hazeState: hazeState)
         }
         // With a picture, Back is one of the controls.
         if state.nowPlaying == nil {
@@ -106,9 +106,10 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
                  position: { nowPlaying.player.controller.positionMs })
 }
 
-/// Before the sign shows, so a short wait doesn't flash it; then how long before it says more.
+/// Before the sign shows, so a short wait doesn't flash it; then how long before it says more. A spinner shows by itself (see
+/// `playbackSpinner`), and only the words come from here.
 private let signAfterMs: UInt64 = 300
-private let longWaitMs: UInt64 = 6000
+private let longWaitMs: UInt64 = playbackSpinner ? 4700 : 6000
 
 /// While the video is waited for (before the first picture, after a seek, when it runs dry): the board that stands for
 /// loading, in the middle, and after a while what is taking long.
@@ -134,12 +135,14 @@ private func BufferingSign(_ nowPlaying: NowPlaying, hazeState: HazeState) {
     }
     if waiting && shown.value, let message = nowPlaying.waitMessage {
         Column(Modifier.empty.fillMaxSize(), verticalArrangement: .center, horizontalAlignment: .center) {
-            LoadingBoard(destination: message.destination, phrases: message.phrases, accent: message.accent.color, size: .small,
-                         frame: .glass, hazeState: hazeState)
+            if !playbackSpinner {
+                LoadingBoard(destination: message.destination, phrases: message.phrases, accent: message.accent.color, size: .small,
+                             frame: .glass, hazeState: hazeState)
+            }
             if long.value {
                 BasicText(nowPlaying.stream.method == .transcode ? "The server is converting this video. It can take a while."
                             : "Still loading from the server.",
-                          modifier: Modifier.empty.padding(top: 16).background(Color(0, 0, 0, 0.6), shape: .rounded(10))
+                          modifier: Modifier.empty.padding(top: playbackSpinner ? 120 : 16).background(Color(0, 0, 0, 0.6), shape: .rounded(10))
                             .padding(horizontal: 16, vertical: 8),
                           style: LocalAppTypography.current.labelLarge.copy(color: Color(0xFFFFFFFF)))
             }
@@ -290,11 +293,10 @@ private func TellPlayback(_ nowPlaying: NowPlaying, eventSink: @escaping (Player
     let send = rememberUpdatedState(eventSink)
     let options = rememberUpdatedState(nowPlaying.streamOptions)
     let hasAudio = nowPlaying.settings[.audio] != nil
-    let tooSlow = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.tooSlow } }.value
+    let trouble = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.trouble } }.value
 
-    // Behind for good: the server's smaller stream, from where it is.
-    LaunchedEffect(tooSlow) { _ in
-        if tooSlow, let index = smallerStreamOption(options.value) { send.value(.streamSelected(index)) }
+    LaunchedEffect(trouble) { _ in
+        if let trouble { send.value(.streamTrouble(trouble)) }
     }
     LaunchedEffect(status) { _ in
         for event in playbackEvents(from: before.value, to: status) { send.value(event) }

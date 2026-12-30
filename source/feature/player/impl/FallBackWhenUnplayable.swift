@@ -6,12 +6,6 @@ func nextStreamOption(_ options: [StreamOption]) -> Int? {
     return next >= 1 && next < options.count ? next : nil
 }
 
-/// The next smaller option after the selected one, for when a stream comes slower than it plays; nil when there's none.
-func smallerStreamOption(_ options: [StreamOption]) -> Int? {
-    let selected = options.firstIndex { $0.selected } ?? -1
-    return options.indices.first { $0 > selected && options[$0].smaller }
-}
-
 /// What to do about a stream in `status` with these `tracks`: move to the next of `options` when it fails, or when it has a picture and should
 /// have sound but has none this box can play (no decoder, and the output can't take it as it is: the player leaves such tracks out). The
 /// last option has nowhere to go: a failure of it is told.

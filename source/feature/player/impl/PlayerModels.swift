@@ -74,6 +74,8 @@ public struct NowPlaying: Hashable, Sendable {
     public var scan: TapeScan?
     /// What the sign shows while the video is waited for.
     public var waitMessage: LoadingMessage?
+    /// The quality picked, and whether the stream playing is converted; nil: there is nothing to choose.
+    public var quality: QualityShown?
     /// The video player (the presenter makes and closes it): the screen draws it and reads where it is.
     public var player: PlayerHandle
     /// It played to the end: the screen goes black with the controls up, then leaves.
@@ -84,18 +86,25 @@ public struct NowPlaying: Hashable, Sendable {
 }
 
 /// One way to stream it, as the picker shows it: `label` "Direct play", `detail` "MKV, as it is".
+public struct QualityShown: Hashable, Sendable {
+    public var wish: QualityWish
+    public var converted: Bool
+
+    public init(wish: QualityWish, converted: Bool) {
+        self.wish = wish
+        self.converted = converted
+    }
+}
+
 public struct StreamOption: Hashable, Sendable {
     public var label: String
     public var detail: String
     public var selected: Bool
-    /// Made smaller, for when the streams before it come too slowly.
-    public var smaller: Bool
 
-    public init(label: String, detail: String, selected: Bool, smaller: Bool = false) {
+    public init(label: String, detail: String, selected: Bool) {
         self.label = label
         self.detail = detail
         self.selected = selected
-        self.smaller = smaller
     }
 }
 
@@ -134,6 +143,9 @@ public enum PlayerEvent: UiEvent {
     /// A key asked for these controls, or was pressed with them up: they stay a while longer.
     case showControls(ControlsShown)
     case hideControls
+    /// The stream stalls, runs low or drops frames.
+    case streamTrouble(StreamTrouble)
+    case qualityPicked(QualityWish)
     /// The playback panel opened or closed.
     case optionsShown(Bool)
     /// "Report a bad ending", seen at this position (ms).

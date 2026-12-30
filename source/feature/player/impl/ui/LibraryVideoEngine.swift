@@ -21,7 +21,20 @@ final class LibraryVideoEngine: VideoEngine {
 
     var bufferedMs: Int64 { player.snapshot.value.bufferedMs }
     var needsTap: Bool { player.snapshot.value.needsTap }
-    var tooSlow: Bool { player.snapshot.value.tooSlow }
+    var trouble: StreamTrouble? {
+        switch player.snapshot.value.trouble {
+        case nil: nil
+        case .network: .network
+        case .server: .server
+        case .frames: .frames
+        }
+    }
+    var stats: StreamStats? {
+        player.snapshot.value.stats.map {
+            StreamStats(width: $0.width, height: $0.height, bitrate: $0.bitrate, speed: $0.speed, frames: $0.frames,
+                        droppedFrames: $0.droppedFrames, loadedSeconds: $0.loadedSeconds)
+        }
+    }
 
     var status: VideoStatus {
         switch player.snapshot.value.state {

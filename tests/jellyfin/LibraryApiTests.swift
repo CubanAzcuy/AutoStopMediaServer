@@ -176,6 +176,24 @@ final class LibraryApiTests: XCTestCase {
         XCTAssertNil(withPicture("https://media.example/v/master.m3u8", bitrate: 4_000_000, width: 1280, height: 720))
     }
 
+    func testEachSmallerStreamHasAPlaySessionOfItsOwn() {
+        XCTAssertEqual(withSession("https://media.example/m.m3u8?a=1&PlaySessionId=one&b=2", "one-720"),
+                       "https://media.example/m.m3u8?a=1&PlaySessionId=one-720&b=2")
+        XCTAssertEqual(withSession("https://media.example/m.m3u8", "one-720"), "https://media.example/m.m3u8")
+    }
+
+    func testTheSpeedIsAskedForSignedInAndKept() async throws {
+        let http = server(["GET /Playback/BitrateTest": (200, String(repeating: "x", count: 1000))])
+        let api = library(http, capabilities: .streamsOnly())
+        let first = await api.downloadSpeed()
+        let again = await api.downloadSpeed()
+        XCTAssertNotNil(first)
+        XCTAssertEqual(first, again)
+        XCTAssertTrue(http.requests[0].url.hasPrefix("\(Made.address)/Playback/BitrateTest?Size="))
+        XCTAssertTrue(http.requests[0].headers["Authorization"]!.contains(Made.token))
+        XCTAssertLessThanOrEqual(http.requests.count, 2, "one measuring, of one or two downloads")
+    }
+
     func testPlaybackReports() async throws {
         let http = server(["POST /Sessions/Playing": (204, ""), "POST /Sessions/Playing/Progress": (204, ""),
                            "POST /Sessions/Playing/Stopped": (204, "")])

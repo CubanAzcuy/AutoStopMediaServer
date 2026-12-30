@@ -195,6 +195,8 @@ final class DefaultLibraryRepository: LibraryRepository, @unchecked Sendable {
         return await server.possibleStreams(itemId: itemId, versionId: versionId, audioId: audioId, subtitleId: subtitleId)
     }
 
+    func downloadSpeed() async -> Int? { await server.downloadSpeed() }
+
     // MARK: - Changes
 
     func setPlayed(itemId: String, played: Bool) async -> ApiResult<Void> {

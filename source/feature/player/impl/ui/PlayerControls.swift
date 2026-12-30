@@ -114,6 +114,8 @@ enum PlayerSheet: Equatable {
     case choose(PlaybackSetting)
     /// The ways the server can stream it.
     case stream
+    /// How large a stream to ask the server for.
+    case quality
 }
 
 /// The open playback panel, if any (`sheet`), and moving between them: the settings list opens a setting's options or the stream picker;
@@ -125,6 +127,7 @@ func PlayerSheets(_ sheet: PlayerSheet?, nowPlaying: NowPlaying, eventSink: @esc
     case nil: break
     case .settings:
         PlaybackSettingsSheet(nowPlaying, onOpen: { onShow(.choose($0)) }, onOpenStream: { onShow(.stream) },
+                              onOpenQuality: { onShow(.quality) },
                               onReportBadEnding: {
                                   eventSink(.reportBadEnding(position()))
                                   onShow(nil)
@@ -134,6 +137,8 @@ func PlayerSheets(_ sheet: PlayerSheet?, nowPlaying: NowPlaying, eventSink: @esc
         PlaybackOptionsSheet(setting, nowPlaying.settings, onSelect: { eventSink(.optionPicked(setting, $0)) }, onDismiss: { onShow(nil) })
     case .stream:
         StreamPickerSheet(nowPlaying.streamOptions, onPick: { eventSink(.streamSelected($0)) }, onDismiss: { onShow(nil) })
+    case .quality:
+        QualitySheet(nowPlaying.quality?.wish ?? .auto, onPick: { eventSink(.qualityPicked($0)) }, onDismiss: { onShow(nil) })
     }
 }
 
@@ -148,16 +153,40 @@ private func SheetTitle(_ title: String) {
 /// (or reports); BACK closes.
 @Composable
 private func PlaybackSettingsSheet(_ nowPlaying: NowPlaying, onOpen: @escaping (PlaybackSetting) -> Void,
-                                   onOpenStream: @escaping () -> Void, onReportBadEnding: @escaping () -> Void,
+                                   onOpenStream: @escaping () -> Void, onOpenQuality: @escaping () -> Void, onReportBadEnding: @escaping () -> Void,
                                    onDismiss: @escaping () -> Void) {
     HourGlassSheet(onDismiss: onDismiss, spacing: 4) {
         SheetTitle("Playback")
         PlaybackSummary(nowPlaying.settings, onOpen: onOpen)
+        if let quality = nowPlaying.quality {
+            ChoiceLine(name: nil, value: "Quality: \(quality.wish.label)",
+                       detail: statusLine(converted: quality.converted, stats: nowPlaying.player.controller.engine.stats),
+                       onClick: onOpenQuality)
+        }
         if let playing = nowPlaying.streamOptions.first(where: { $0.selected }) {
             ChoiceLine(name: nil, value: "Stream: \(playing.label)", detail: playing.detail, onClick: onOpenStream)
         }
         ChoiceLine(name: nil, value: "Report a bad ending", detail: "It stops too early, or runs on past the end",
                    onClick: onReportBadEnding)
+    }
+}
+
+@Composable
+private func QualitySheet(_ wish: QualityWish, onPick: @escaping (QualityWish) -> Void, onDismiss: @escaping () -> Void) {
+    HourGlassSheet(onDismiss: onDismiss, spacing: 4) {
+        let picked = remember { FocusRequester() }
+        SheetTitle("Quality")
+        for option in QualityWish.allCases {
+            key(option.rawValue) {
+                ChoiceLine(name: nil, value: option.label, detail: option == .auto ? "What this screen and network manage" : "",
+                           onClick: {
+                               onPick(option)
+                               onDismiss()
+                           },
+                           modifier: option == wish ? Modifier.empty.focusRequester(picked) : .empty, picked: option == wish)
+            }
+        }
+        LaunchedEffect(true) { _ in _ = await picked.requestWhenReady() }
     }
 }
 
