@@ -9,13 +9,13 @@ public func runHourGlass() -> Never {
         .option("video", placeholder: "window|terminal", help: "Where Play shows the video: in mpv's window (the default), or drawn in this terminal in coloured blocks. ^T plays the other way.")
     runTerminal(options, fullscreen: true) { options in
         let terminal = LocalTerminal.current
-        let made = remember { makeParts(dataFolder: options["data"], video: options["video"]) }
+        let made = remember { makeWiring(dataFolder: options["data"], video: options["video"]) }
         switch made {
-        case .success(let parts):
+        case .success(let wiring):
             // The command ends only when the player is closed and the server knows where it stopped.
-            LaunchedEffect(0) { _ in terminal.beforeExit { await parts.playing.finished() } }
+            LaunchedEffect(0) { _ in terminal.beforeExit { await wiring.playing.finished() } }
             if terminal.isInteractive {
-                HourGlassTerminal(parts)
+                HourGlassTerminal(wiring)
             } else {
                 LaunchedEffect(0) { _ in terminal.fail("hourglass needs a terminal: it has no output to pipe yet.") }
             }
@@ -26,25 +26,11 @@ public func runHourGlass() -> Never {
 }
 
 /// The folder first: the app's database opens where `TerminalData` says, and nowhere else.
-private func makeParts(dataFolder: String?, video: String?) -> Result<HourGlassParts, any Error> {
+private func makeWiring(dataFolder: String?, video: String?) -> Result<TerminalWiring, any Error> {
     let host = HostComponent()
     guard let picture = pictureNamed(video) else { return .failure(UnknownVideoChoice(given: video ?? "")) }
     do { try TerminalData.use(dataFolder, folders: host.dataFolders) } catch { return .failure(error) }
-    let parts = AppComponent().parts(host: host)
-    parts.playing.picture = picture
-    return .success(parts)
-}
-
-/// `--video`'s word as where the picture goes; nil for a word it does not have.
-func pictureNamed(_ word: String?) -> PlayerPicture? {
-    switch word {
-    case nil, "window": .ownWindow
-    case "terminal": .thisTerminal
-    default: nil
-    }
-}
-
-struct UnknownVideoChoice: Error, CustomStringConvertible {
-    var given: String
-    var description: String { "--video is window or terminal, not “\(given)”." }
+    let wiring = AppComponent().terminalWiring(host: host)
+    wiring.playing.picture = picture
+    return .success(wiring)
 }

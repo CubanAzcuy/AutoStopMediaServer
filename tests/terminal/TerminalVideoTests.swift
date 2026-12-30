@@ -1,3 +1,4 @@
+@testable import CoreOutsidePlayerMpv
 import CoreOutsidePlayerApi
 import Foundation
 import SdkApi

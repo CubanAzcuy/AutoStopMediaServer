@@ -1,3 +1,6 @@
+import SafeDI
+import CoreTerminalUI
+@testable import CoreOutsidePlayerMpv
 import CoreHostApi
 import CoreHostImpl
 import CoreOutsidePlayerApi
@@ -271,7 +274,7 @@ final class World {
     let mpv = FakeMpv()
     let signIns: DefaultSignInManager
     let subAccounts: DefaultSubAccountRepository
-    let parts: HourGlassParts
+    let parts: TerminalWiring
 
     init(folder: String, jellyfin: FakeJellyfin = FakeJellyfin(), plex: FakePlex = FakePlex(), library: FakeLibrary = FakeLibrary(),
          hasMpv: Bool = true, model: any LanguageModel = NoModel(), engines: MpvEngines? = nil) {
@@ -291,19 +294,19 @@ final class World {
         let providers = FakeLibraryProviders(repository: library)
         self.signIns = signIns
         subAccounts = DefaultSubAccountRepository(signInManager: signIns, accountLockStore: locks, pinAttempts: attempts, accountClock: clock)
-        parts = HourGlassParts(
-            signInManager: signIns, links: links,
-            start: { StartPresenter(startupCheck: SavedSessionCheck(serverStore: servers, signInManager: signIns),
-                                    timing: BootTiming(perCharacter: .zero, linePause: .zero, endPause: .zero)) },
-            serverAdd: { ServerAddPresenter(key: $0, mediaApis: apis, serverStore: servers, completeSignIn: complete, pollInterval: .milliseconds(10)) },
-            accounts: { AccountsPresenter(accountRepository: accounts, signInManager: signIns) },
-            main: { MainPresenter(key: $0, signInManager: signIns, libraryProviders: providers) },
-            library: { LibraryPresenter(type: $0, signInManager: signIns, libraryProviders: providers) },
-            details: { MovieDetailsPresenter(arguments: $0, signInManager: signIns, libraryProviders: providers, catalogStore: catalog,
-                                             commonSenseProviders: NoCommonSense()) },
-            search: { SearchPresenter(signInManager: signIns, libraryProviders: providers, languageModel: model) },
-            player: { PlayerPresenter(launch: $0, signInManager: signIns, libraryProviders: providers, endingReportEmails: NoEndingEmails(),
-                                      timings: playerTimings) },
+        parts = TerminalWiring(
+            start: Instantiator { StartPresenter(startupCheck: SavedSessionCheck(serverStore: servers, signInManager: signIns),
+                                                 timing: BootTiming(perCharacter: .zero, linePause: .zero, endPause: .zero)) },
+            serverAdd: Instantiator { ServerAddPresenter(key: $0, mediaApis: apis, serverStore: servers, completeSignIn: complete, pollInterval: .milliseconds(10)) },
+            accounts: Instantiator { AccountsPresenter(accountRepository: accounts, signInManager: signIns) },
+            main: Instantiator { MainPresenter(key: $0, signInManager: signIns, libraryProviders: providers) },
+            library: Instantiator { LibraryPresenter(type: $0, signInManager: signIns, libraryProviders: providers) },
+            details: Instantiator { MovieDetailsPresenter(arguments: $0, signInManager: signIns, libraryProviders: providers, catalogStore: catalog,
+                                                          commonSenseProviders: NoCommonSense()) },
+            search: Instantiator { SearchPresenter(signInManager: signIns, libraryProviders: providers, languageModel: model) },
+            player: Instantiator { PlayerPresenter(launch: $0, signInManager: signIns, libraryProviders: providers, endingReportEmails: NoEndingEmails(),
+                                                   timings: playerTimings) },
+            links: links,
             playing: TerminalPlaying(engines: engines ?? MpvEngines(programs: FakePrograms(installed: hasMpv), processes: mpv, channels: mpv,
                                                                     hints: FakeHints()),
                                      library: { signIns.signedIn.map { providers.library(for: $0).repository } }))

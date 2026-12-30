@@ -1,3 +1,4 @@
+@testable import CoreOutsidePlayerMpv
 import CoreHostImpl
 import CoreOutsidePlayerImpl
 import FeaturePlayerApi
