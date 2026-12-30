@@ -1,0 +1,240 @@
+// The web app's sign-in and Home in a headless Chrome, against local stand-ins for Jellyfin, a Plex server and plex.tv. All data is made up
+// and no call leaves this computer.
+//
+//   SWIFT_MULTIPLATFORM_LOCAL=… deno run -A --unstable-no-legacy-abort tests/web/run.ts --site FOLDER
+//
+// FOLDER is the packaged WebProof (see README.md). The driver for Chrome is the web UI package's.
+const local = Deno.env.get("SWIFT_MULTIPLATFORM_LOCAL");
+const at = Deno.args.indexOf("--site");
+if (!local || at < 0) {
+  console.error("SWIFT_MULTIPLATFORM_LOCAL=… deno run -A tests/web/run.ts --site FOLDER");
+  Deno.exit(2);
+}
+const site = await Deno.realPath(Deno.args[at + 1]);
+const { Chrome } = await import(`file://${local}/swift-multiplatform-web/BrowserTests/lib/chrome.ts`);
+const { serve } = await import(`file://${local}/swift-multiplatform-web/BrowserTests/lib/server.ts`);
+
+const NAME = "viewer", PASSWORD = "made-up-password", TOKEN = "made-up-token-4711", PLEX_TOKEN = "made-up-plex-token-4712";
+const STORAGE = "gives.robert.hourglass.";
+
+// ---- The stand-ins. A real Jellyfin and Plex answer a page's preflight and allow any origin unless set otherwise.
+type Seen = { server: string; method: string; path: string; search: string; authorization: string };
+const seen: Seen[] = [];
+
+function standIn(server: string, answer: (request: Request, url: URL) => Promise<Response | unknown> | Response | unknown) {
+  return Deno.serve({ hostname: "127.0.0.1", port: 0, onListen: () => {} }, async (request: Request) => {
+    const url = new URL(request.url);
+    seen.push({ server, method: request.method, path: url.pathname, search: url.search,
+                authorization: request.headers.get("authorization") ?? request.headers.get("x-plex-token") ?? "" });
+    const cors = { "access-control-allow-origin": "*" };
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: {
+        ...cors,
+        "access-control-allow-headers": request.headers.get("access-control-request-headers") ?? "",
+        "access-control-allow-methods": request.headers.get("access-control-request-method") ?? "",
+      } });
+    }
+    const made = await answer(request, url);
+    if (made instanceof Response) {
+      for (const [name, value] of Object.entries(cors)) made.headers.set(name, value);
+      return made;
+    }
+    return new Response(JSON.stringify(made), { headers: { ...cors, "content-type": "application/json" } });
+  });
+}
+
+const item = (number: number, name: string) => ({
+  Id: `0000000000000000000000000000000${number}`, Name: name, Type: "Movie", ProductionYear: 2011, ImageTags: { Primary: "tag" },
+});
+const jellyfin = standIn("jellyfin", async (request, url) => {
+  const signedIn = (request.headers.get("authorization") ?? "").includes(`Token="${TOKEN}"`);
+  if (url.pathname === "/System/Info/Public") return { ServerName: "Attic", Version: "10.10.0" };
+  if (url.pathname === "/Users/AuthenticateByName") {
+    const body = await request.json();
+    if (body.Username !== NAME || body.Pw !== PASSWORD) return new Response(null, { status: 401 });
+    return { User: { Id: "000000000000000000000000000000aa", Name: NAME }, AccessToken: TOKEN };
+  }
+  if (!signedIn) return new Response(null, { status: 401 });
+  if (url.pathname === "/UserViews") return { Items: [{ Id: "000000000000000000000000000000bb", Name: "Films", CollectionType: "movies" }] };
+  if (url.pathname === "/UserItems/Resume") return { Items: [item(1, "The Paper Lantern")] };
+  if (url.pathname === "/Items/Latest") return [item(2, "Harbour Lights")];
+  if (url.pathname === "/Items") return { Items: [item(3, "Night Ferry")] };
+  return new Response(null, { status: 404 });
+});
+
+const container = (content: Record<string, unknown>) => ({ MediaContainer: content });
+const plexMovie = (key: string, title: string) => ({ ratingKey: key, type: "movie", title, year: 2011, thumb: `/library/metadata/${key}/thumb/1` });
+const plex = standIn("plex", (request, url) => {
+  if (url.pathname === "/identity") return container({ machineIdentifier: "machine-placeholder", version: "1.41.0" });
+  if (request.headers.get("x-plex-token") !== PLEX_TOKEN) return new Response(null, { status: 401 });
+  if (url.pathname === "/library/sections") return container({ Directory: [{ key: "1", title: "Films", type: "movie" }] });
+  if (url.pathname === "/library/onDeck") return container({ Metadata: [plexMovie("101", "Low Tide")] });
+  if (url.pathname === "/library/recentlyAdded") return container({ Metadata: [plexMovie("102", "Glass Orchard")] });
+  if (url.pathname === "/library/sections/1/all") return container({ Metadata: [plexMovie("103", "Quiet Mill")] });
+  return new Response(null, { status: 404 });
+});
+
+let approved = false;
+const plexTv = standIn("plex.tv", (_, url) => {
+  if (url.pathname === "/api/v2/pins") return { id: 42, code: "WXYZ", authToken: null };
+  if (url.pathname === "/api/v2/pins/42") return { id: 42, code: "WXYZ", authToken: approved ? PLEX_TOKEN : null };
+  if (url.pathname === "/api/v2/user") return { id: 7, username: NAME, title: "Viewer" };
+  if (url.pathname === "/api/v2/resources") {
+    return [{ name: "Loft", clientIdentifier: "server-placeholder", provides: "server", owned: true, accessToken: PLEX_TOKEN,
+              connections: [{ protocol: "http", address: "127.0.0.1", port: plex.addr.port, uri: address(plex), local: true, relay: false }] }];
+  }
+  return new Response(null, { status: 404 });
+});
+
+const address = (server: Deno.HttpServer<Deno.NetAddr>) => `http://127.0.0.1:${server.addr.port}`;
+
+// ---- The page.
+const files = serve({ app: site });
+const chrome = await Chrome.launch();
+const page = await chrome.page();
+// plex.tv is a fixed address in the app: in this page it is the stand-in.
+await page.beforeLoad(`{
+  const real = window.fetch.bind(window);
+  window.fetch = (input, init) => real(String(input).replace("https://plex.tv", ${JSON.stringify(address(plexTv))}), init);
+}`);
+
+type Report = { resumed: boolean; signedIn: boolean; panel: string; wentTo: string; home: string; keys: Record<string, boolean> };
+const report = async (): Promise<Report> => JSON.parse(await page.eval("window.hourglass.report()"));
+const run = (command: string, argument = "") => page.eval((c: string, a: string) => (window as any).hourglass.run(c, a), command, argument);
+
+async function until(holds: (report: Report) => boolean, what: string): Promise<Report> {
+  const end = Date.now() + 10000;
+  for (;;) {
+    const now = await report();
+    if (holds(now)) return now;
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}. Last: ${JSON.stringify(now)}`);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+async function visit() {
+  await page.goto(`${files.url}app/index.html`);
+  await page.waitFor("window.hourglass", "the app", 60000);
+  return await until((r) => r.resumed, "the last session to be looked for");
+}
+
+/// Everything the app has in the browser: localStorage, and every record of its IndexedDB databases.
+const stored = () => page.eval(`(async () => {
+  const found = {};
+  for (let i = 0; i < localStorage.length; i++) found[localStorage.key(i)] = localStorage.getItem(localStorage.key(i));
+  for (const { name } of await indexedDB.databases()) {
+    const db = await new Promise((r) => { const open = indexedDB.open(name); open.onsuccess = () => r(open.result); });
+    for (const table of db.objectStoreNames) {
+      const store = db.transaction(table).objectStore(table);
+      const ask = (request) => new Promise((r) => request.onsuccess = () => r(request.result));
+      const [keys, values] = await Promise.all([ask(store.getAllKeys()), ask(store.getAll())]);
+      keys.forEach((key, i) => found[name + "/" + key] = values[i]);
+    }
+    db.close();
+  }
+  return found;
+})()`) as Promise<Record<string, string>>;
+
+const failures: string[] = [];
+let checks = 0;
+function check(holds: boolean, what: string) {
+  checks++;
+  if (!holds) failures.push(what);
+  console.log(`${holds ? "ok  " : "FAIL"} ${what}`);
+}
+
+async function jellyfinSignIn(password: string) {
+  await run("name", NAME);
+  await run("password", password);
+  await run("signIn");
+}
+
+try {
+  let now = await visit();
+  check(!now.signedIn, "a new browser is signed out");
+  check(Object.values(now.keys).every((has) => !has), "no outside service has a key: " + JSON.stringify(now.keys));
+
+  await run("add");
+  await run("kind", "jellyfin");
+  await until((r) => r.panel.startsWith("searching") || r.panel.startsWith("enterAddress") || r.panel.startsWith("serversFound"), "the search");
+  now = await until((r) => r.panel.startsWith("enterAddress"), "the address field, since a page can't find servers");
+  await run("address", "http://127.0.0.1:1");
+  await run("connect");
+  now = await until((r) => r.panel.startsWith("enterAddress") && !r.panel.includes("error: nil"), "a wrong address to be refused");
+  check(/error: Optional\(".+"\)/.test(now.panel), "a wrong address says why: " + now.panel);
+
+  await run("address", address(jellyfin));
+  await run("connect");
+  await until((r) => r.panel.startsWith("signInPassword"), "the name and password");
+  await jellyfinSignIn("wrong");
+  now = await until((r) => r.panel.startsWith("signInPassword") && !r.panel.includes("error: nil"), "a wrong password to be refused");
+  check(!now.signedIn && /error: Optional\(".+"\)/.test(now.panel), "a wrong password says why and signs nobody in");
+  check(!Object.values(await stored()).join().includes(TOKEN), "and nothing is saved for it");
+
+  await jellyfinSignIn(PASSWORD);
+  now = await until((r) => r.signedIn && r.wentTo.includes("goTo"), "to be signed in");
+  check(now.signedIn, "the right password signs in");
+  await run("home");
+  now = await until((r) => r.home.startsWith("rows"), "Home's rows");
+  check(now.home.includes("The Paper Lantern") && now.home.includes("Harbour Lights"), "Home shows the server's rows");
+  const pictures = now.home.match(/http:\/\/[^"]+/g) ?? [];
+  check(pictures.length > 0 && pictures.every((url) => !url.includes(TOKEN) && !url.toLowerCase().includes("api_key")),
+        `no token in ${pictures.length} picture addresses`);
+  let kept = await stored();
+  check(Object.keys(kept).length > 0 && Object.keys(kept).every((key) => key.startsWith(STORAGE)), "what is kept is under the app's name");
+  check(Object.values(kept).join().includes(TOKEN) && !Object.values(kept).join().includes(PASSWORD), "the token is kept, the password is not");
+
+  now = await visit();
+  check(now.signedIn, "a reload stays signed in");
+
+  await run("signOut");
+  await until((r) => !r.signedIn, "to be signed out");
+  await page.waitFor("true");
+  kept = await stored();
+  for (let i = 0; i < 100 && Object.keys(kept).length; i++) kept = await stored();
+  check(Object.keys(kept).length === 0, "signing out clears the browser: " + JSON.stringify(Object.keys(kept)));
+  now = await visit();
+  check(!now.signedIn, "and a reload stays signed out");
+
+  // Plex: the account first (plex.tv), then its servers.
+  await run("add");
+  await run("kind", "plex");
+  now = await until((r) => r.panel.includes("WXYZ"), "the code for plex.tv/link");
+  check(!now.signedIn, "the code is shown before anyone is signed in");
+  approved = true;
+  now = await until((r) => r.panel.startsWith("accountServers") || r.signedIn, "the account's servers");
+  if (!now.signedIn) {
+    await run("tick", "Loft");
+    await run("connectTicked");
+  }
+  now = await until((r) => r.signedIn, "to be signed in to Plex");
+  await run("home");
+  now = await until((r) => r.home.startsWith("rows"), "Home's rows from Plex");
+  check(now.home.includes("Low Tide") && now.home.includes("Glass Orchard"), "Home shows the Plex server's rows");
+  const plexPictures = now.home.match(/http:\/\/[^"]+/g) ?? [];
+  check(plexPictures.every((url) => !url.includes(PLEX_TOKEN)), `no token in ${plexPictures.length} Plex picture addresses`);
+  await run("signOut");
+  await until((r) => !r.signedIn, "to be signed out of Plex");
+  kept = await stored();
+  for (let i = 0; i < 100 && Object.keys(kept).length; i++) kept = await stored();
+  check(Object.keys(kept).length === 0, "signing out of Plex clears the browser: " + JSON.stringify(Object.keys(kept)));
+
+  check(seen.every((one) => !(one.path + one.search).includes(TOKEN) && !(one.path + one.search).includes(PLEX_TOKEN)),
+        `no token in the ${seen.length} addresses asked`);
+  // The refused address and password are the only errors expected in the console.
+  const unexpected = page.errors.filter((text: string) => !/ERR_CONNECTION_REFUSED|ERR_UNSAFE_PORT|status of 401/.test(text));
+  check(unexpected.length === 0, "nothing else went wrong in the page: " + unexpected.join(" | "));
+  const everything = [...page.errors, ...page.warnings, ...page.log].join("\n");
+  check(![TOKEN, PLEX_TOKEN, PASSWORD].some((secret) => everything.includes(secret)), "no token or password in the console");
+} catch (error) {
+  failures.push(String(error));
+  console.log("FAIL", String(error));
+  console.log(page.errors.slice(-10).join("\n"));
+  console.log(JSON.stringify(seen.slice(-10)));
+} finally {
+  await chrome.close();
+  await files.close();
+  await Promise.all([jellyfin.shutdown(), plex.shutdown(), plexTv.shutdown()]);
+}
+console.log(`${checks} checks, ${failures.length} failed`);
+Deno.exit(failures.length ? 1 : 0);

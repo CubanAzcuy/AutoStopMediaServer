@@ -45,6 +45,29 @@ platform/linux/docker-build.sh       # Linux, in a Docker container
 cd platform/ios && xcodegen generate # Apple: then build HourGlass.xcodeproj in Xcode
 ```
 
+### The web app (no screens yet)
+
+`COMPOSE_PLATFORM=web` builds everything below the screens as WebAssembly, served as plain files. There are no screens yet: the product
+`WebProof` runs the real presenters for signing in and Home, and `tests/web/run.ts` drives it in a headless Chrome against stand-ins for
+Jellyfin and Plex. It needs swift.org's toolchain with its Wasm SDK, Deno and Chrome.
+
+```sh
+export COMPOSE_PLATFORM=web PATH=~/.swiftly/bin:$PATH
+# The stack must be larger than Wasm's 64 KB. In a file, because -Xlinker would also reach the tools that are built for this computer.
+echo '{"schemaVersion":"1.0","swiftCompiler":{"extraCLIOptions":["-Xlinker","-z","-Xlinker","stack-size=4194304","-Xlinker","--stack-first","-Xlinker","--global-base=4194304"]}}' > /tmp/wasm-stack.json
+swift package --swift-sdk swift-6.4.4-RELEASE_wasm --toolset /tmp/wasm-stack.json --allow-writing-to-package-directory js --product WebProof -c release --output site
+cp platform/web/index.html site/
+swift package --allow-writing-to-package-directory web-page --output site
+deno run -A --unstable-no-legacy-abort tests/web/run.ts --site site
+```
+
+The stores' tests run against the web's stores with `HG_STORES=web` in front of the test command.
+
+A web build has no keys built in, whatever `local.properties` or the environment holds: everyone who opens the page could read them. So
+AI search, Trakt, Common Sense and the report email are not available there yet. Signing in keeps the server's access token in the
+browser's storage, which any script on the same origin and whoever uses the browser next can read: give the app an origin of its own, and
+sign out when done (that forgets the server).
+
 ### Optional services (`local.properties`)
 
 Everything works without these; each feature says it isn't set up when its key is missing.
