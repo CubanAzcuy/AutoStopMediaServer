@@ -7,6 +7,7 @@ import FeatureLibraryImpl
 import FeatureMainApi
 import FeatureMainImpl
 import FeaturePlayerImpl
+import FeatureSearchImpl
 import FeatureServerAddApi
 import FeatureServerAddImpl
 import FeatureStartImpl
@@ -24,6 +25,7 @@ public struct HourGlassParts {
     public var main: (Main) -> MainPresenter
     public var library: (LibraryType) -> LibraryPresenter
     public var details: (DetailsArguments) -> MovieDetailsPresenter
+    public var search: () -> SearchPresenter
     public var player: (PlayerLaunch) -> PlayerPresenter
     /// The outside player and what must be finished before the command ends.
     public var playing: TerminalPlaying
@@ -32,7 +34,8 @@ public struct HourGlassParts {
     public init(signInManager: any SignInManager, links: any LinkOpener, start: @escaping () -> StartPresenter,
                 serverAdd: @escaping (ServerAdd) -> ServerAddPresenter, accounts: @escaping () -> AccountsPresenter,
                 main: @escaping (Main) -> MainPresenter, library: @escaping (LibraryType) -> LibraryPresenter,
-                details: @escaping (DetailsArguments) -> MovieDetailsPresenter, player: @escaping (PlayerLaunch) -> PlayerPresenter,
+                details: @escaping (DetailsArguments) -> MovieDetailsPresenter, search: @escaping () -> SearchPresenter,
+                player: @escaping (PlayerLaunch) -> PlayerPresenter,
                 playing: TerminalPlaying) {
         self.signInManager = signInManager
         self.links = links
@@ -42,6 +45,7 @@ public struct HourGlassParts {
         self.main = main
         self.library = library
         self.details = details
+        self.search = search
         self.player = player
         self.playing = playing
     }
@@ -64,6 +68,7 @@ extension AppComponent {
                        main: { [mainPresenter] in mainPresenter.instantiate($0) },
                        library: { [libraryPresenter] in libraryPresenter.instantiate($0) },
                        details: { [detailsPresenter] in detailsPresenter.instantiate($0) },
+                       search: { [searchPresenter] in searchPresenter.instantiate() },
                        player: { [playerPresenter] in playerPresenter.instantiate($0) },
                        playing: TerminalPlaying(
                            engines: MpvEngines(programs: host.programs, processes: host.playerProcesses, channels: host.playerChannels,

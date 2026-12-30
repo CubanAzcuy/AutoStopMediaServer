@@ -100,11 +100,15 @@ struct MpvPlayback {
         starved = false
         paused = false
         playWhenReady = true
-        time = 0
+        // Until mpv says where it is, it is where it was asked to start: never a moment at 0 for a report to pick up.
+        time = Double(source.startPositionMs) / 1000
         length = 0
         listed = []
         // A line break would end a header and start another.
-        let headers = source.headers.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)".filter { $0 != "\r" && $0 != "\n" } }
+        // By scalar: a carriage return and a line feed together are one character.
+        let headers = source.headers.sorted { $0.key < $1.key }.map { header in
+            String(String.UnicodeScalarView("\(header.key): \(header.value)".unicodeScalars.filter { $0 != "\r" && $0 != "\n" }))
+        }
         var commands = [
             command(.text("set_property"), .text("http-header-fields"), .list(headers)),
             command(.text("set_property"), .text("start"), .text(startMs > 0 ? "\(Double(startMs) / 1000)" : "none")),

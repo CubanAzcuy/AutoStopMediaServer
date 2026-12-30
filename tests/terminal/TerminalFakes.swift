@@ -11,6 +11,8 @@ import FeatureDetailsImpl
 import FeatureLibraryImpl
 import FeatureMainImpl
 import FeaturePlayerImpl
+import FeatureSearchImpl
+import CoreAiApi
 import FeatureServerAddImpl
 import FeatureStartImpl
 import Foundation
@@ -128,6 +130,7 @@ final class FakeLibrary: LibraryRepository, @unchecked Sendable {
     private var before: [String: MediaItem] = [:]
     /// Reports wait this long on their way, as a slow server would make them; `reportsFinished` waits for them.
     var reportDelay: Duration = .zero
+    var searchFails = false
     private var underway: [Task<Void, Never>] = []
 
     /// Every report that has arrived, in order.
@@ -164,7 +167,12 @@ final class FakeLibrary: LibraryRepository, @unchecked Sendable {
     func favorites() async -> ApiResult<[MediaItem]> { .error(unused) }
     func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> { .error(unused) }
     func randomEpisodes(count: Int) async -> ApiResult<[MediaItem]> { .error(unused) }
-    func search(query: String) async -> ApiResult<[MediaItem]> { .error(unused) }
+    func search(query: String) async -> ApiResult<[MediaItem]> {
+        note("search \(query)")
+        if searchFails { return .error(.timeout()) }
+        let words = query.lowercased()
+        return .content(everything.filter { $0.type != .episode && $0.name.lowercased().contains(words) })
+    }
     func nextEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .content(lock.withLock { after[episodeId] }) }
     func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .content(lock.withLock { before[episodeId] }) }
     func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]> {
@@ -262,7 +270,7 @@ final class World {
     let parts: HourGlassParts
 
     init(folder: String, jellyfin: FakeJellyfin = FakeJellyfin(), plex: FakePlex = FakePlex(), library: FakeLibrary = FakeLibrary(),
-         hasMpv: Bool = true) {
+         hasMpv: Bool = true, model: any LanguageModel = NoModel()) {
         self.jellyfin = jellyfin
         self.plex = plex
         self.library = library
@@ -289,6 +297,7 @@ final class World {
             library: { LibraryPresenter(type: $0, signInManager: signIns, libraryProviders: providers) },
             details: { MovieDetailsPresenter(arguments: $0, signInManager: signIns, libraryProviders: providers, catalogStore: catalog,
                                              commonSenseProviders: NoCommonSense()) },
+            search: { SearchPresenter(signInManager: signIns, libraryProviders: providers, languageModel: model) },
             player: { PlayerPresenter(launch: $0, signInManager: signIns, libraryProviders: providers, endingReportEmails: NoEndingEmails(),
                                       timings: playerTimings) },
             playing: TerminalPlaying(engines: MpvEngines(programs: FakePrograms(installed: hasMpv), processes: mpv, channels: mpv, hints: FakeHints()),
@@ -298,6 +307,25 @@ final class World {
     func open(columns: Int = 100, rows: Int = 24) -> TerminalTest {
         let parts = parts
         return TerminalTest(columns: columns, rows: rows, fullscreen: true) { HourGlassTerminal(parts) }
+    }
+}
+
+extension World {
+    /// Signs Ana in to the Den with her name and password, as a person would.
+    func signedIn(columns: Int = 100, rows: Int = 24) async -> TerminalTest {
+        let screen = open(columns: columns, rows: rows)
+        await screen.untilShows("Which kind of server?")
+        screen.press(.enter)
+        await screen.untilShows("The address of the Jellyfin server")
+        screen.type("den.media.example")
+        screen.press(.enter)
+        await screen.untilShows("Sign in to Den")
+        screen.type("Ana")
+        screen.press(.tab)
+        screen.type(jellyfin.goodPassword)
+        screen.press(.enter)
+        await screen.untilShows("‹Movies›")
+        return screen
     }
 }
 

@@ -114,18 +114,18 @@ final class HourGlassTerminalTests: XCTestCase {
         await screen.untilShows("Arrival (2016)")
         await screen.untilShows("enter  Play")
         XCTAssertEqual(screen.frame, """
-            ‹Movies›   Shows                                                                           Ana · Den
+            ‹Movies›   Shows    Search                                                                 Ana · Den
             ╭─ Movies · 3 ─────────────────────────╮╭─ Arrival ────────────────────────────────────────────────╮
-            │❯   Arrival (2016)                    ││ Arrival                                                  │
+            │❯   Arrival (2016)                    ││ PG-13 · 2016 · 1h 56m · Science Fiction                  │
             │  ◐ Dune (2021)                       ││                                                          │
-            │  ✓ Heat (1995)                       ││ PG-13 · 2016 · 1h 56m · Science Fiction                  │
-            │                                      ││                                                          │
-            │                                      ││ A linguist is asked to speak with visitors whose ships   │
+            │  ✓ Heat (1995)                       ││ A linguist is asked to speak with visitors whose ships   │
             │                                      ││ hang over twelve places on Earth.                        │
             │                                      ││                                                          │
             │                                      ││ enter  Play                                              │
+            │                                      ││ ^B     Restart                                           │
             │                                      ││ ^W     Mark watched                                      │
             │                                      ││ ^F     Add to favourites                                 │
+            │                                      ││                                                          │
             │                                      ││                                                          │
             │                                      ││                                                          │
             │                                      ││                                                          │
@@ -147,14 +147,10 @@ final class HourGlassTerminalTests: XCTestCase {
         XCTAssertTrue(screen.frame.contains("✓ Watched"), screen.frame)
     }
 
-    func testPlayIsNotBuiltAndFavouriteGoesThroughThePresenter() async {
+    func testFavouriteGoesThroughThePresenter() async {
         let world = World(folder: folder, library: filledLibrary())
         let screen = await signedIn(world)
         await screen.untilShows("enter  Play")
-        screen.press(.enter)
-        await screen.untilShows("Playing is not built yet.")
-        XCTAssertNil(screen.exitCode)
-        XCTAssertTrue(screen.frame.contains("‹Movies›"), "still on the list")
         screen.press(.control("f"))
         await screen.until("the favourite is saved") { _ in world.library.asked("setFavorite m1 true") == 1 }
         await screen.untilShows("★")
@@ -177,19 +173,23 @@ final class HourGlassTerminalTests: XCTestCase {
         XCTAssertNil(screen.exitCode)
     }
 
-    func testAShowListsItsEpisodes() async {
+    func testTabGoesRoundTheLists() async {
         let world = World(folder: folder, library: filledLibrary())
         let screen = await signedIn(world)
         await screen.untilShows("Arrival (2016)")
         screen.press(.tab)
         await screen.untilShows("‹Shows›")
         await screen.untilShows("Severance (2022)")
+        // The show's page beside the list still names its episodes.
         await screen.untilShows("Episodes · 2")
-        XCTAssertTrue(screen.frame.contains("Good News About Hell"), screen.frame)
-        XCTAssertTrue(screen.frame.contains("Half Loop"), screen.frame)
+        XCTAssertTrue(screen.frame.contains("enter  Episodes"), screen.frame)
+        screen.press(.tab)
+        await screen.untilShows("‹Search›")
         screen.press(.tab)
         await screen.untilShows("‹Movies›")
         await screen.untilShows("Arrival (2016)")
+        screen.press(.backTab)
+        await screen.untilShows("‹Search›")
     }
 
     func testNarrowLayoutPutsTheListAboveTheTitle() async {

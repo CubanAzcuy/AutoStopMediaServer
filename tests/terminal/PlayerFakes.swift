@@ -1,3 +1,4 @@
+import CoreAiApi
 import CoreHostApi
 import CoreOutsidePlayerApi
 import DataEmailApi
@@ -76,7 +77,11 @@ final class FakeRun: PlayerProcess, PlayerChannel, @unchecked Sendable {
     var commands: [[String]] {
         sentLines.compactMap { line in
             guard let whole = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let words = whole["command"] as? [Any] else { return nil }
-            return words.map { word in (word as? [String]).map { $0.joined(separator: "|") } ?? "\(word)" }
+            return words.map { word in
+                if let list = word as? [String] { return list.joined(separator: "|") }
+                if let number = word as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() { return number.boolValue ? "true" : "false" }
+                return "\(word)"
+            }
         }
     }
 
@@ -175,4 +180,50 @@ struct FakeHints: InstallHints {
 
 struct NoEndingEmails: EndingReportEmails {
     func sendUnsent() {}
+}
+
+/// No model: as a build without a key. The presenters then don't offer it.
+struct NoModel: LanguageModel {
+    var displayName: String { "No model" }
+    var downloadBytes: Int64 { 0 }
+    var status: ModelStatus { .notDownloaded }
+    var canAnswer: Bool { false }
+    func observeStatus() -> AsyncStream<ModelStatus> { AsyncStream { $0.yield(.notDownloaded); $0.finish() } }
+    func startDownload() {}
+    func answer(_ instruction: String, maxTokens: Int, temperature: Double) async -> String? { nil }
+    func unload() async {}
+}
+
+/// A model that says what the test sets; while `hold` it keeps its answer back.
+final class FakeModel: LanguageModel, @unchecked Sendable {
+    private let lock = NSLock()
+    private var held = false
+    private var answerText: String?
+    private var asked: [String] = []
+
+    init(reply: String?) { answerText = reply }
+
+    var reply: String? {
+        get { lock.withLock { answerText } }
+        set { lock.withLock { answerText = newValue } }
+    }
+    var hold: Bool {
+        get { lock.withLock { held } }
+        set { lock.withLock { held = newValue } }
+    }
+    var instructions: [String] { lock.withLock { asked } }
+
+    var displayName: String { "Test model" }
+    var downloadBytes: Int64 { 0 }
+    var status: ModelStatus { .ready }
+    var canAnswer: Bool { true }
+    func observeStatus() -> AsyncStream<ModelStatus> { AsyncStream { $0.yield(.ready); $0.finish() } }
+    func startDownload() {}
+    func unload() async {}
+
+    func answer(_ instruction: String, maxTokens: Int, temperature: Double) async -> String? {
+        lock.withLock { asked.append(instruction) }
+        while hold && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
+        return reply
+    }
 }

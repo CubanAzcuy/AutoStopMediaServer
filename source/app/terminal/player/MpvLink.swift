@@ -116,20 +116,11 @@ final class MpvLink: @unchecked Sendable {
         if let place { channels.remove(place) }
     }
 
+    /// Looks again every few moments: waiting on the program's end itself could not be given up when the time is over.
     private func ends(_ process: any PlayerProcess, within limit: Duration) async -> Bool {
-        if process.hasEnded { return true }
-        return await withTaskGroup(of: Bool.self) { group in
-            group.addTask {
-                _ = await process.ended()
-                return true
-            }
-            group.addTask {
-                try? await Task.sleep(for: limit)
-                return false
-            }
-            let first = await group.next() ?? false
-            group.cancelAll()
-            return first
-        }
+        let clock = ContinuousClock()
+        let until = clock.now.advanced(by: limit)
+        while !process.hasEnded && clock.now < until { try? await Task.sleep(for: .milliseconds(20)) }
+        return process.hasEnded
     }
 }
