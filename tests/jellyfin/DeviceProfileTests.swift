@@ -46,6 +46,21 @@ final class DeviceProfileTests: XCTestCase {
         XCTAssertEqual(vision.codecProfiles[0].conditions.last?.value.contains("DOVI|DOVIWithEL"), true)
     }
 
+    /// What a web page sends: no file is played, H.264 is copied into the stream where the rest of the file isn't playable.
+    func testAPlayerOfStreamsOnly() {
+        let profile = deviceProfile(JellyfinCapabilities(
+            videoDecoders: [JellyfinVideoDecoder(codec: "h264", profiles: ["high"], maxLevel: 52, maxBitDepth: 8)], audioCodecs: ["aac"],
+            containers: [], drawsPictureSubtitles: false, takesHevcStreams: false, textSubtitleFormats: ["vtt", "srt"],
+            playsDolbyVisionFiles: false))
+        XCTAssertEqual(profile.directPlayProfiles.count, 0)
+        XCTAssertEqual(profile.transcodingProfiles[0].videoCodec, "h264")
+        XCTAssertEqual(profile.transcodingProfiles[0].audioCodec, "aac")
+        XCTAssertEqual(profile.codecProfiles[0].conditions.map(\.property), ["VideoProfile", "VideoLevel", "VideoBitDepth", "VideoRangeType"])
+        XCTAssertEqual(profile.codecProfiles[0].conditions.last?.value, "SDR")
+        XCTAssertEqual(profile.subtitleProfiles.map { "\($0.format) \($0.method)" },
+                       ["vtt External", "vtt Embed", "srt External", "srt Embed", "vtt Hls"])
+    }
+
     func testSurroundOnlyWhereTheCableTakesIt() {
         let stereo = deviceProfile(JellyfinCapabilities(DeviceFormats(decoders: [avc, aac])))
         XCTAssertFalse(stereo.directPlayProfiles[0].audioCodec.contains("truehd"))

@@ -22,6 +22,9 @@ let platformCredits: [Credit] = [
            url: "https://github.com/bjorn3/browser_wasi_shim", notice: LicenseTexts.apache2),
     Credit(name: "SwiftMultiplatform Web", detail: "Apache 2.0", url: "https://github.com/CubanAzcuy/swift-multiplatform-web",
            notice: LicenseTexts.apache2),
+    Credit(name: "hls.js", detail: "Dailymotion · Apache 2.0", url: "https://github.com/video-dev/hls.js",
+           notice: "Copyright (c) 2017 Dailymotion. src/remux/mp4-generator.js and src/demux/exp-golomb.ts are derived from "
+               + "videojs-contrib-hls, Copyright (c) 2013-2015 Brightcove, under the same license.\n\n" + LicenseTexts.apache2),
     Credit(name: "Swift runtime and libraries", detail: "Apple Inc. and the Swift project · Apache 2.0 with Runtime Library Exception",
            url: "https://swift.org", notice: LicenseTexts.apache2),
 ]

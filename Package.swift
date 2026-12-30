@@ -59,6 +59,8 @@ let navigationUI = Target.Dependency.product(name: "SwiftMultiplatformNavigation
 let images = Target.Dependency.product(name: "TileUI", package: "tile")
 let imageLoading = Target.Dependency.product(name: "TileCore", package: "tile")
 let video = Target.Dependency.product(name: "SwiftMultiplatformVideo", package: "swift-multiplatform-video")
+// The page's half of the video library: a video element with hls.js.
+let videoBrowser = Target.Dependency.product(name: "SwiftMultiplatformVideoBrowser", package: "swift-multiplatform-video")
 // What a browser has in their place.
 let keyValue = Target.Dependency.product(name: "SwiftMultiplatformKeyValue", package: "swift-multiplatform-storage")
 let web = Target.Dependency.product(name: "SwiftMultiplatformWebBrowser", package: "swift-multiplatform-web")
@@ -84,8 +86,8 @@ let package = Package(
     products: [.library(name: "SharedApp", targets: ["SharedApp"])],        // for the Xcode project in platform/ios
     dependencies: [library("swift-multiplatform"), library("swift-multiplatform-navigation"), library("swift-multiplatform-http"), library("swift-multiplatform-udp"),
                    library("swift-multiplatform-storage"), .package(url: "https://github.com/dfed/SafeDI.git", from: "2.4.6")]
-        // No database, picture loader or video library in a browser.
-        + (isWeb ? [library("swift-multiplatform-web"), .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", .upToNextMinor(from: "0.65.0"))]
+        // No database or picture loader in a browser; the video library has a web half of its own.
+        + (isWeb ? [library("swift-multiplatform-web"), library("swift-multiplatform-video"), .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", .upToNextMinor(from: "0.65.0"))]
                  : [library("grdb-sq"), library("tile"), library("swift-multiplatform-video")]),
     targets: [
         basics,
@@ -136,7 +138,7 @@ let package = Package(
                     + (hasScreens ? [isWeb ? webNavigation : navigationUI] : [])) + [
         // The player: the video library only where its screen is built.
       ] + feature("Player", "source/feature/player", api: ["CoreUILogic", "CorePresenter", "DataLibraryApi", "SdkApi", runtime],
-                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"] + (hasScreens && !isWeb ? [video] : [])) + [
+                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"] + (hasScreens ? (isWeb ? [video, videoBrowser] : [video]) : [])) + [
         module("DataEmailApi", "source/data/email/api"),
         module("DataEmailImpl", "source/data/email/impl", ["DataEmailApi", "CoreStorageApi", "SdkApi", "CoreBasics", di]),
         tests("DataEmailTests", "email", ["DataEmailImpl", "DataEmailApi", "CoreStorageApi", "CoreStorageImpl", "SdkApi"]),
@@ -158,7 +160,7 @@ let package = Package(
                                              "CoreBasics", runtime, http, di, navigation]
                                            + (isWeb ? [keyValue, keyValueIndexedDB, javaScript, web, "CorePictures", "CorePicturesWeb", "CoreUI", ui, webNavigation] : ["CoreUI", ui, tvMaterial, storage, navigationUI, images, imageLoading])
                                            // For what the device plays (`DeviceMedia`).
-                                           + (hasScreens && !isWeb ? [video] : []),
+                                           + (hasScreens ? (isWeb ? [video, videoBrowser] : [video]) : []),
                plugins: isWeb ? [] : [.plugin(name: "BuildKeysPlugin")]),
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
@@ -252,13 +254,6 @@ if isTestingLogic {
     }
     package.targets.removeAll { !needed.contains($0.name) }
     package.products = []
-}
-
-// The player's screen is drawn around the video library, which a browser doesn't have: `ui/web` has its own `PlayerScreen`.
-if isWeb {
-    for target in package.targets where target.name == "FeaturePlayerImpl" {
-        target.exclude += ["PlayerScreen", "PlayerSubtitles", "LibraryVideoEngine", "PlayerControls", "FocusMap", "PlayerKeys"].map { "ui/\($0).swift" }
-    }
 }
 
 // The compiler reads `import SwiftMultiplatform` as `CoreMultiplatformWeb`, and the picture library's modules as the browser's stand-ins. A
