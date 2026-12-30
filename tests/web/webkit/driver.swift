@@ -34,7 +34,9 @@ func isLocal(_ url: URL?) -> Bool { url?.scheme == "about" || url?.host == "127.
         if let made = views[tab] { return made.view }
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = store
-        configuration.mediaTypesRequiringUserActionForPlayback = []
+        // `driver click-to-play` refuses to start anything without a click, as a strict browser does.
+        configuration.mediaTypesRequiringUserActionForPlayback = CommandLine.arguments.contains("click-to-play") ? .all
+            : CommandLine.arguments.contains("click-for-sound") ? .audio : []
         configuration.preferences.isElementFullscreenEnabled = true
         configuration.userContentController.addUserScript(WKUserScript(source: hook, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 1280, height: 760), configuration: configuration)

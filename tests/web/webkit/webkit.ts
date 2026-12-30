@@ -8,18 +8,18 @@ export class WebKit {
   #last = 0;
   #tabs = 0;
 
-  private constructor(binary: string) {
-    this.#process = new Deno.Command(binary, { stdin: "piped", stdout: "piped", stderr: "null" }).spawn();
+  private constructor(binary: string, args: string[]) {
+    this.#process = new Deno.Command(binary, { args, stdin: "piped", stdout: "piped", stderr: "null" }).spawn();
     this.#input = this.#process.stdin.getWriter();
     this.#read();
   }
 
   /** Each one is a browser of its own, with nothing saved; its tabs share what it saves. */
-  static async launch(): Promise<WebKit> {
+  static async launch(args: string[] = []): Promise<WebKit> {
     const binary = await Deno.makeTempFile({ prefix: "webkit-driver-" });
     const built = await new Deno.Command("/usr/bin/swiftc", { args: [source, "-o", binary] }).output();
     if (!built.success) throw new Error(new TextDecoder().decode(built.stderr).slice(0, 2000));
-    return new WebKit(binary);
+    return new WebKit(binary, args);
   }
 
   async #read() {

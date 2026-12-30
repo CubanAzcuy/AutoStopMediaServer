@@ -19,6 +19,10 @@ final class LibraryVideoEngine: VideoEngine {
         return knows ? snapshot.positionMs : requestedMs
     }
 
+    var bufferedMs: Int64 { player.snapshot.value.bufferedMs }
+    var needsTap: Bool { player.snapshot.value.needsTap }
+    var tooSlow: Bool { player.snapshot.value.tooSlow }
+
     var status: VideoStatus {
         switch player.snapshot.value.state {
         case .idle: .idle

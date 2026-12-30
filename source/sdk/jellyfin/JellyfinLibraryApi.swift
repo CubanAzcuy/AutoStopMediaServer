@@ -273,8 +273,20 @@ public struct JellyfinLibraryApi: LibraryApi {
                stream.url != fromServer?.url {
                 stream.converted = true
                 ordered.append(stream)
+                ordered += smaller(stream)
             }
             return ordered.compactMap { $0 }
+        }
+    }
+
+    /// The converted stream again at less than it was made at, by its address: the server makes what the address asks for.
+    private func smaller(_ stream: PlaybackStream) -> [PlaybackStream] {
+        [("1080p, 8 Mbps", 8_000_000, 1920, 1080), ("720p, 4 Mbps", 4_000_000, 1280, 720)].compactMap { quality, bitrate, width, height in
+            guard let url = withPicture(stream.url, bitrate: bitrate, width: width, height: height) else { return nil }
+            var less = stream
+            less.url = url
+            less.quality = quality
+            return less
         }
     }
 
@@ -361,6 +373,21 @@ public struct JellyfinLibraryApi: LibraryApi {
     private func run<Value: Sendable>(_ block: (Session) async throws -> Value) async -> ApiResult<Value> {
         await client.run(sessionProvider, block).onUnauthorized(onUnauthorized)
     }
+}
+
+/// `url` asking for a picture of at most this; nil when it names no bitrate to lower.
+func withPicture(_ url: String, bitrate: Int, width: Int, height: Int) -> String? {
+    let parts = url.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
+    guard parts.count == 2 else { return nil }
+    var named = false
+    var kept: [String] = parts[1].split(separator: "&").compactMap { parameter in
+        let name = parameter.prefix { $0 != "=" }.lowercased()
+        if name == "videobitrate" { named = true }
+        return ["videobitrate", "maxwidth", "maxheight"].contains(name) ? nil : String(parameter)
+    }
+    guard named else { return nil }
+    kept += ["VideoBitrate=\(bitrate)", "MaxWidth=\(width)", "MaxHeight=\(height)"]
+    return "\(parts[0])?\(kept.joined(separator: "&"))"
 }
 
 /// What `possibleStreams` was asked for.

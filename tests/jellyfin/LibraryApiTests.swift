@@ -1,5 +1,5 @@
 import SdkApi
-import SdkJellyfin
+@testable import SdkJellyfin
 import SwiftMultiplatformHttp
 import XCTest
 
@@ -151,6 +151,29 @@ final class LibraryApiTests: XCTestCase {
         XCTAssertEqual(sent["AudioStreamIndex"] as? Int, 1)
         XCTAssertNotNil((sent["DeviceProfile"] as? [String: Any])?["DirectPlayProfiles"])
         assertNoToken(http)
+    }
+
+    func testAPlayerOfStreamsIsOfferedSmallerConvertedOnesToFallBackOn() async throws {
+        // The stand-in answers both askings alike, but for the address, which says what was asked.
+        let http = server(["POST /Items/\(Made.movieUuid)/PlaybackInfo": (200, """
+            {"PlaySessionId":"play1","MediaSources":[{"Id":"src1","Container":"mkv","SupportsDirectPlay":false,
+             "TranscodingUrl":"/videos/x/master.m3u8?VideoBitrate=12000000&MaxWidth=1920&ApiKey=made-up-token",
+             "TranscodingSubProtocol":"hls"}]}
+            """)])
+        let streams = try content(await library(http, capabilities: .streamsOnly())
+            .possibleStreams(itemId: Made.movieUuid, versionId: "src1", audioId: nil, subtitleId: nil))
+        let file = streams.filter { $0.method == .directPlay }
+        XCTAssertEqual(file.count, 1)
+        XCTAssertEqual(http.requests.count, 2)
+        XCTAssertEqual(json(http.requests[1])["AllowVideoStreamCopy"] as? Bool, false)
+        assertNoToken(http)
+    }
+
+    func testASmallerStreamIsTheSameAddressAskingForLess() {
+        XCTAssertEqual(withPicture("https://media.example/v/master.m3u8?a=1&VideoBitrate=12000000&MaxWidth=1920", bitrate: 4_000_000, width: 1280, height: 720),
+                       "https://media.example/v/master.m3u8?a=1&VideoBitrate=4000000&MaxWidth=1280&MaxHeight=720")
+        XCTAssertNil(withPicture("https://media.example/v/master.m3u8?a=1", bitrate: 4_000_000, width: 1280, height: 720))
+        XCTAssertNil(withPicture("https://media.example/v/master.m3u8", bitrate: 4_000_000, width: 1280, height: 720))
     }
 
     func testPlaybackReports() async throws {

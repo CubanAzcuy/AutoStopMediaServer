@@ -3,6 +3,12 @@
 public protocol VideoEngine: AnyObject {
     /// Where it is, in ms. Before a source is ready: where it was asked to start.
     var positionMs: Int64 { get }
+    /// How far it is loaded, in ms; 0 when it doesn't say.
+    var bufferedMs: Int64 { get }
+    /// A web page only: it waits for a click, paused to play at all, playing (muted) to sound.
+    var needsTap: Bool { get }
+    /// The stream comes slower than it plays, and it has had to stop for it.
+    var tooSlow: Bool { get }
     var status: VideoStatus { get }
     /// False once paused (by the app, or by the system: a call, pulled headphones), true once playing or asked to.
     var playWhenReady: Bool { get }
@@ -26,6 +32,12 @@ public protocol VideoEngine: AnyObject {
     func selectSubtitle(_ trackId: String?)
     /// Lets go of the decoders. The engine can't be used after it.
     func release()
+}
+
+public extension VideoEngine {
+    var bufferedMs: Int64 { 0 }
+    var needsTap: Bool { false }
+    var tooSlow: Bool { false }
 }
 
 /// Makes one engine for each showing of the player: it holds a video decoder.

@@ -91,16 +91,78 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
         // Under the controls, always shown (the video's surface draws no subtitles itself).
         PlayerSubtitles(engine: engine, controlsShown: controls != .hidden, controlsHeight: controlsHeight, modifier: Modifier.empty.fillMaxSize())
         TapToShowControls(shown: controls != .hidden, onTap: { send.value($0 ? .hideControls : .showControls(.all)) })
+        BufferingSign(nowPlaying, hazeState: hazeState)
         // The tape running fast: "▶▶ 3×" in the corner, controls up or not (like a VCR's screen).
         if let scan = nowPlaying.scan { TapeScanLabel(scan.label, modifier: Modifier.empty.align(.topEnd).safeDrawingPadding().padding(screenSidePadding())) }
         AnimatedVisibility(controls != .hidden, modifier: Modifier.empty.fillMaxSize()) { _ in
             ControlsOverVideo(nowPlaying, eventSink: eventSink, hazeState: hazeState, position: position,
                               onSettings: { sheet.value = .settings }, onControlsHeight: { controlsHeight.value = $0 }, onBack: onBack)
         }
+        // Over the controls: it must not be missed.
+        WantsAClick(engine, hazeState: hazeState)
     }
 
     PlayerSheets(sheet.value, nowPlaying: nowPlaying, eventSink: eventSink, onShow: { sheet.value = $0 },
                  position: { nowPlaying.player.controller.positionMs })
+}
+
+/// Before the sign shows, so a short wait doesn't flash it; then how long before it says more.
+private let signAfterMs: UInt64 = 300
+private let longWaitMs: UInt64 = 6000
+
+/// While the video is waited for (before the first picture, after a seek, when it runs dry): the board that stands for
+/// loading, in the middle, and after a while what is taking long.
+@Composable
+private func BufferingSign(_ nowPlaying: NowPlaying, hazeState: HazeState) {
+    let engine = nowPlaying.player.controller.engine
+    // Read through these: the position changes several times a second, and only these two facts matter here.
+    let waiting = remember(ObjectIdentifier(engine)) {
+        derivedStateOf { (engine.status == .buffering || engine.status == .idle) && !engine.needsTap }
+    }.value
+    let shown = remember { mutableStateOf(false) }
+    let long = remember { mutableStateOf(false) }
+    LaunchedEffect(waiting) { _ in
+        shown.value = false
+        long.value = false
+        guard waiting else { return }
+        do {
+            try await Task.sleep(nanoseconds: signAfterMs * 1_000_000)
+            shown.value = true
+            try await Task.sleep(nanoseconds: longWaitMs * 1_000_000)
+            long.value = true
+        } catch {}
+    }
+    if waiting && shown.value, let message = nowPlaying.waitMessage {
+        Column(Modifier.empty.fillMaxSize(), verticalArrangement: .center, horizontalAlignment: .center) {
+            LoadingBoard(destination: message.destination, phrases: message.phrases, accent: message.accent.color, size: .small,
+                         frame: .glass, hazeState: hazeState)
+            if long.value {
+                BasicText(nowPlaying.stream.method == .transcode ? "The server is converting this video. It can take a while."
+                            : "Still loading from the server.",
+                          modifier: Modifier.empty.padding(top: 16).background(Color(0, 0, 0, 0.6), shape: .rounded(10))
+                            .padding(horizontal: 16, vertical: 8),
+                          style: LocalAppTypography.current.labelLarge.copy(color: Color(0xFFFFFFFF)))
+            }
+        }
+    }
+}
+
+/// A browser that wants a click: a button to play, or, playing without sound, one to turn the sound on.
+@Composable
+private func WantsAClick(_ engine: any VideoEngine, hazeState: HazeState) {
+    let needs = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.needsTap } }.value
+    let paused = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.status == .paused } }.value
+    if needs {
+        Box(Modifier.empty.fillMaxSize(), contentAlignment: paused ? .center : .topCenter) {
+            HourGlassButton(paused ? "Play" : "Sound off, press to turn on", hazeState: hazeState,
+                            onClick: {
+                                engine.setMuted(false)
+                                engine.play()
+                            },
+                            // Glass alone can't be read over a bright picture.
+                            modifier: Modifier.empty.padding(tvEdge).background(Color(0, 0, 0, 0.7), shape: .rounded(14)))
+        }
+    }
 }
 
 /// A tap (or a click) on the picture shows the controls, and another hides them.
@@ -162,8 +224,9 @@ private func ControlsLaidOut(_ nowPlaying: NowPlaying, eventSink: @escaping (Pla
                verticalArrangement: .spacedBy(phone ? 12 : 16), horizontalAlignment: .center) {
             // The time so far and the length: one view (see `PlaybackTime`).
             PlaybackTime(position: position, durationMs: nowPlaying.durationMs)
+            let loaded = rememberLoaded(nowPlaying.player.controller.engine)
             if !remote, let durationMs = nowPlaying.durationMs {
-                PlaybackTimeline(position: position, durationMs: durationMs, onTouch: { eventSink(.showControls(controls)) },
+                PlaybackTimeline(position: position, loaded: loaded, durationMs: durationMs, onTouch: { eventSink(.showControls(controls)) },
                                  onSeek: {
                                      position.value = nowPlaying.rewindAllowed ? $0 : max($0, position.value)
                                      eventSink(.seekTo($0))
@@ -227,7 +290,12 @@ private func TellPlayback(_ nowPlaying: NowPlaying, eventSink: @escaping (Player
     let send = rememberUpdatedState(eventSink)
     let options = rememberUpdatedState(nowPlaying.streamOptions)
     let hasAudio = nowPlaying.settings[.audio] != nil
+    let tooSlow = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.tooSlow } }.value
 
+    // Behind for good: the server's smaller stream, from where it is.
+    LaunchedEffect(tooSlow) { _ in
+        if tooSlow, let index = smallerStreamOption(options.value) { send.value(.streamSelected(index)) }
+    }
     LaunchedEffect(status) { _ in
         for event in playbackEvents(from: before.value, to: status) { send.value(event) }
         before.value = status

@@ -374,6 +374,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
                 && shownKept.neighbours.previous.map { mayPlay($0, clock: session.watchClock, session: watchSession) } == true
             shown.rewindAllowed = rewindAllowed
             shown.scan = scan
+            shown.waitMessage = phrases.message(.playback, accent: active.kind == .plex ? .plex : .jellyfin)
             shown.ended = held.ended.value
             shown.notice = held.notice.value
             shown.controls = held.controls.value.shown
@@ -606,7 +607,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
             startMs: startMs,
             durationMs: item.runtime.map { milliseconds($0) },
             chapterStartsMs: chapterStartsOf(item),
-            streamOptions: streams.offered.map { StreamOption(label: label(of: $0), detail: detail(of: $0), selected: $0 == playing) },
+            streamOptions: streams.offered.map { StreamOption(label: label(of: $0), detail: detail(of: $0), selected: $0 == playing, smaller: $0.quality != nil) },
             settings: choices,
             audioPosition: audioPosition,
             subtitlePosition: embedded.firstIndex { $0.id == inFile.subtitleId },
@@ -619,7 +620,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
 
     /// "Direct play", "Remux (server)", "Transcode (server)".
     private func label(of stream: PlaybackStream) -> String {
-        if stream.converted { return "Converted (server)" }
+        if stream.converted { return stream.quality.map { "Converted (\($0))" } ?? "Converted (server)" }
         return switch stream.method {
         case .directPlay: "Direct play"
         case .directStream: "Remux (server)"

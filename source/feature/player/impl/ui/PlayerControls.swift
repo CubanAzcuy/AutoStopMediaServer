@@ -25,6 +25,19 @@ func rememberPlayerPosition(_ engine: any VideoEngine) -> MutableState<Int64> {
     return position
 }
 
+/// How far the video is loaded, in ms, read as often as the position.
+@Composable
+func rememberLoaded(_ engine: any VideoEngine) -> MutableState<Int64> {
+    let loaded = remember(ObjectIdentifier(engine)) { mutableStateOf(engine.bufferedMs) }
+    LaunchedEffect(ObjectIdentifier(engine)) { _ in
+        while !Task.isCancelled {
+            loaded.value = engine.bufferedMs
+            try? await Task.sleep(nanoseconds: positionTickMs * 1_000_000)
+        }
+    }
+    return loaded
+}
+
 /// The time, one view: "0:42:10 / 2:10:39", the time so far and the length. `position` is read only here.
 @Composable
 func PlaybackTime(position: MutableState<Int64>, durationMs: Int64?, modifier: Modifier = .empty) {
@@ -35,7 +48,7 @@ func PlaybackTime(position: MutableState<Int64>, durationMs: Int64?, modifier: M
 
 /// The bar a finger or a mouse drags (a remote skips with left and right instead). `onSeek` when let go or tapped.
 @Composable
-func PlaybackTimeline(position: MutableState<Int64>, durationMs: Int64, onTouch: @escaping () -> Void, onSeek: @escaping (Int64) -> Void,
+func PlaybackTimeline(position: MutableState<Int64>, loaded: MutableState<Int64>, durationMs: Int64, onTouch: @escaping () -> Void, onSeek: @escaping (Int64) -> Void,
                       modifier: Modifier = .empty) {
     // Where the finger is, as a part of the bar; below zero while there is none.
     let dragged = remember { mutableStateOf(Float(-1)) }
@@ -69,7 +82,9 @@ func PlaybackTimeline(position: MutableState<Int64>, durationMs: Int64, onTouch:
         let width = scope.size.width
         let middle = scope.size.height / 2
         let played = dragged.value >= 0 ? CGFloat(dragged.value) : min(max(CGFloat(position.value) / CGFloat(max(durationMs, 1)), 0), 1)
-        for (length, color) in [(width, Color(1, 1, 1, 0.25)), (width * played, Color(1, 1, 1, 1))] where length > 0 {
+        let ahead = min(max(CGFloat(loaded.value) / CGFloat(max(durationMs, 1)), 0), 1)
+        for (length, color) in [(width, Color(1, 1, 1, 0.25)), (width * ahead, Color(1, 1, 1, 0.3)),
+                                (width * played, Color(1, 1, 1, 1))] where length > 0 {
             scope.drawRoundRect(color, topLeft: CGPoint(x: 0, y: middle - trackThickness / 2),
                                 size: CGSize(width: length, height: trackThickness), cornerRadius: trackThickness / 2)
         }

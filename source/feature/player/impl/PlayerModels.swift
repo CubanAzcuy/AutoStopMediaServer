@@ -72,6 +72,8 @@ public struct NowPlaying: Hashable, Sendable {
     public var rewindAllowed = true
     /// Rewinding or fast forwarding, like a tape (shown as "▶▶ 3×"); nil when playing normally.
     public var scan: TapeScan?
+    /// What the sign shows while the video is waited for.
+    public var waitMessage: LoadingMessage?
     /// The video player (the presenter makes and closes it): the screen draws it and reads where it is.
     public var player: PlayerHandle
     /// It played to the end: the screen goes black with the controls up, then leaves.
@@ -86,11 +88,14 @@ public struct StreamOption: Hashable, Sendable {
     public var label: String
     public var detail: String
     public var selected: Bool
+    /// Made smaller, for when the streams before it come too slowly.
+    public var smaller: Bool
 
-    public init(label: String, detail: String, selected: Bool) {
+    public init(label: String, detail: String, selected: Bool, smaller: Bool = false) {
         self.label = label
         self.detail = detail
         self.selected = selected
+        self.smaller = smaller
     }
 }
 

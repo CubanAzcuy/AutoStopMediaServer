@@ -107,6 +107,18 @@ final class PlayerLogicTests: XCTestCase {
                        .playbackFailed("ERROR_CODE_DECODER_INIT_FAILED"))
     }
 
+    func testAStreamThatComesTooSlowlyMovesToASmallerOne() {
+        // The copy, the converted one, then two smaller.
+        func options(playing: Int) -> [StreamOption] {
+            (0 ..< 4).map { StreamOption(label: "Stream \($0)", detail: "", selected: $0 == playing, smaller: $0 >= 2) }
+        }
+        XCTAssertEqual(smallerStreamOption(options(playing: 0)), 2)
+        XCTAssertEqual(smallerStreamOption(options(playing: 1)), 2)
+        XCTAssertEqual(smallerStreamOption(options(playing: 2)), 3)
+        XCTAssertNil(smallerStreamOption(options(playing: 3)))
+        XCTAssertNil(smallerStreamOption(self.options(playing: 0)))
+    }
+
     func testAPictureWithoutSoundTriesTheNext() {
         let picture = VideoEngineTrack(id: "0:0", kind: .video, label: "1080p", isSelected: true)
         XCTAssertEqual(fallBack(status: .playing, tracks: [picture], hasAudio: true, options: options(playing: 0)), .streamSelected(1))
