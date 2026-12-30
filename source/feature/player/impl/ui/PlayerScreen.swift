@@ -90,7 +90,7 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
         if nowPlaying.ended { Box(Modifier.empty.fillMaxSize().background(Color(0xFF000000))) {} }
         // Under the controls, always shown (the video's surface draws no subtitles itself).
         PlayerSubtitles(engine: engine, controlsShown: controls != .hidden, controlsHeight: controlsHeight, modifier: Modifier.empty.fillMaxSize())
-        TapToShowControls(shown: controls != .hidden, onTap: { send.value($0 ? .hideControls : .showControls(.all)) })
+        PictureInput(engine, shown: controls != .hidden, send: { send.value($0) })
         BufferingSign(nowPlaying, hazeState: hazeState)
         // The tape running fast: "▶▶ 3×" in the corner, controls up or not (like a VCR's screen).
         if let scan = nowPlaying.scan { TapeScanLabel(scan.label, modifier: Modifier.empty.align(.topEnd).safeDrawingPadding().padding(screenSidePadding())) }
@@ -167,7 +167,7 @@ private func WantsAClick(_ engine: any VideoEngine, hazeState: HazeState) {
 
 /// A tap (or a click) on the picture shows the controls, and another hides them.
 @Composable
-private func TapToShowControls(shown: Bool, onTap: @escaping (_ wasShown: Bool) -> Void) {
+func TapToShowControls(shown: Bool, onTap: @escaping (_ wasShown: Bool) -> Void) {
     let wasShown = rememberUpdatedState(shown)
     let tap = rememberUpdatedState(onTap)
     Box(Modifier.empty.fillMaxSize().pointerInput(true) { scope in

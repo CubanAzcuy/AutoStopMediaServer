@@ -103,6 +103,8 @@ private struct PlayerKept {
     /// Played to the end: leaves in a moment, unless the playback panel is open.
     var ended: MutableState<Bool>
     var optionsOpen: MutableState<Bool>
+    /// A mouse is moving: the controls stay up.
+    var pointerHeld = mutableStateOf(false)
     var notice: MutableState<String?>
     /// Playback failed with no other way to play it: why.
     var failure: MutableState<String?>
@@ -264,9 +266,10 @@ public struct PlayerPresenter: Presenter, Instantiable {
             held.notice.value = nil
         }
         let hideKey = AnyHashable([AnyHashable(held.controls.value), AnyHashable(held.paused.value), AnyHashable(held.optionsOpen.value),
-                                   AnyHashable(held.ended.value)])
+                                   AnyHashable(held.ended.value), AnyHashable(held.pointerHeld.value)])
         StartedEffect(hideKey) {
-            if held.controls.value.shown != .hidden && !held.paused.value && !held.optionsOpen.value && !held.ended.value {
+            if held.controls.value.shown != .hidden && !held.paused.value && !held.optionsOpen.value && !held.ended.value
+                && !held.pointerHeld.value {
                 do { try await Task.sleep(for: timings.controlsFor) } catch { return }
                 held.controls.value.shown = .hidden
             }
@@ -353,6 +356,13 @@ public struct PlayerPresenter: Presenter, Instantiable {
                 }
             case .showControls(let shown): held.controls.value = Controls(shown: shown, presses: held.controls.value.presses + 1)
             case .hideControls: held.controls.value.shown = .hidden
+            case .pointer(let state):
+                held.pointerHeld.value = state == .moving
+                if state == .moving {
+                    held.controls.value = Controls(shown: .all, presses: held.controls.value.presses + 1)
+                } else if state == .still && !held.paused.value && !held.optionsOpen.value && !held.ended.value {
+                    held.controls.value.shown = .hidden
+                }
             case .optionsShown(let open): held.optionsOpen.value = open
             case .reportBadEnding(let positionMs):
                 if let title = kept.item {

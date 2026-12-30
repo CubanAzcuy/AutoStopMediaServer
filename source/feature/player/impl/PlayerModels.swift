@@ -21,6 +21,10 @@ public struct PlayerState: UiState {
 }
 
 /// What's over the video: nothing, the title and the time (while seeking), or those and the buttons.
+/// `moving` shows the controls and holds them, `still` hides them (not while paused or with the panel open), `gone` lets go of them,
+/// to hide after their usual time.
+public enum PointerState: Hashable, Sendable { case moving, still, gone }
+
 public enum ControlsShown: Int, Comparable, Hashable, Sendable {
     case hidden, timeline, all
 
@@ -134,6 +138,8 @@ public enum PlayerEvent: UiEvent {
     /// A key asked for these controls, or was pressed with them up: they stay a while longer.
     case showControls(ControlsShown)
     case hideControls
+    /// A mouse over the picture (a web page): while it moves the controls stay up.
+    case pointer(PointerState)
     /// The playback panel opened or closed.
     case optionsShown(Bool)
     /// "Report a bad ending", seen at this position (ms).
