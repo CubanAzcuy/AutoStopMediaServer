@@ -11,7 +11,7 @@ public struct AccountKey: Codable, Hashable, Sendable {
 
 /// What an account last picked for a title: `versionId` (the file: quality), the audio track (`audioId`, and its `audioLanguage` for another
 /// version), and subtitles (`subtitleId`; nil: off).
-public struct StoredChoice: Hashable, Sendable {
+public struct StoredChoice: Codable, Hashable, Sendable {
     public var versionId: String?
     public var audioId: String?
     public var audioLanguage: String?
@@ -29,7 +29,7 @@ public struct StoredChoice: Hashable, Sendable {
 
 /// How far an account has watched a title: where it stopped (`positionMs`; 0 when done or not started), whether it's watched, and how many times
 /// (`watches`).
-public struct StoredProgress: Hashable, Sendable {
+public struct StoredProgress: Codable, Hashable, Sendable {
     public var itemId: String
     public var positionMs: Int64
     public var played: Bool

@@ -1,5 +1,5 @@
 /// A "bad ending" report as saved: who, which title, where it was (`positionMs`) and its length.
-public struct StoredEndingReport: Hashable, Sendable {
+public struct StoredEndingReport: Codable, Hashable, Sendable {
     public var id: Int64
     public var baseUrl: String
     public var accountId: String
