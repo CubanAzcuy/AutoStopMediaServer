@@ -5,6 +5,15 @@ import CoreImage
 #endif
 
 final class CoreUILogicTests: XCTestCase {
+    func testTheFormIsThePhonesInACompactWindowTheTvsOnATvAndTheDesktopsElsewhere() {
+        XCTAssertEqual(screenForm(device: .phone, window: .compact), .phone)
+        XCTAssertEqual(screenForm(device: .desk, window: .compact), .phone)
+        XCTAssertEqual(screenForm(device: .tv, window: .compact), .tv)
+        XCTAssertEqual(screenForm(device: .tv, window: .expanded), .tv)
+        XCTAssertEqual(screenForm(device: .desk, window: .expanded), .desktop)
+        XCTAssertEqual(screenForm(device: .phone, window: .medium), .desktop)
+    }
+
     func testWindowClassFromWidth() {
         XCTAssertEqual(WindowClass(width: 599), .compact)
         XCTAssertEqual(WindowClass(width: 600), .medium)

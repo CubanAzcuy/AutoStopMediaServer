@@ -44,9 +44,9 @@ func library(_ repo: String) -> Package.Dependency {
     Context.environment["SWIFT_MULTIPLATFORM_LOCAL"].map { .package(path: "\($0)/\(repo)") } ?? .package(url: "https://github.com/CubanAzcuy/\(repo).git", branch: "main")
 }
 /// Writes each screen's chooser between its forms, and fails the build when `replacedFiles` is out of date (tools/swift/screen-fallback).
-/// On the terminal render for now: the native screens have no form folders yet, and their builds stay as they are.
+/// Not for the logic tests, which have no screens.
 func screenFallbackPlugin() -> [Target.PluginUsage] {
-    render == .terminal ? [.plugin(name: "ScreenFallbackPlugin", package: "screen-fallback")] : []
+    render == .none ? [] : [.plugin(name: "ScreenFallbackPlugin", package: "screen-fallback")]
 }
 /// What a module's code for this render depends on: the controls shared by its screens and the library that draws them.
 func renderDependencies() -> [Target.Dependency] {
@@ -63,7 +63,20 @@ func renderDependencies() -> [Target.Dependency] {
 // files here would pass over a new one: the list is written here instead, by `tools/swift/screen-fallback/refresh`, and the plugin
 // fails the build with that instruction when it is out of date. Paths are from this folder.
 // screen-fallback:begin  Written by `screen-fallback refresh`: the files a more specific file replaces, by platform.
-let replacedFiles: [String: [String]] = [:]
+let replacedFiles: [String: [String]] = [
+    "android": [
+        "source/feature/gallery/impl/ui/GalleryList.swift",
+    ],
+    "apple": [
+        "source/feature/gallery/impl/ui/GalleryList.swift",
+    ],
+    "linux": [
+        "source/feature/gallery/impl/ui/GalleryList.swift",
+    ],
+    "windows": [
+        "source/feature/gallery/impl/ui/GalleryList.swift",
+    ],
+]
 // screen-fallback:end
 
 /// The files of the module in `path` that a more specific file replaces on this build's platform, as paths from the module.
@@ -183,7 +196,8 @@ let package = Package(
                    library("swift-multiplatform-storage"), library("grdb-sq"), library("tile"),
                    library("swift-multiplatform-video"),
                    .package(url: "https://github.com/dfed/SafeDI.git", from: "2.4.6")]
-        + (render == .terminal ? [library("swift-multiplatform-terminal"), .package(path: "tools/swift/screen-fallback")] : []),
+        + (render == .terminal ? [library("swift-multiplatform-terminal")] : [])
+        + (render == .none ? [] : [.package(path: "tools/swift/screen-fallback")]),
     targets: [
         module("CoreNavigation", "source/core/navigation", [navigation]),
         module("CorePresenter", "source/core/presenter", ["CoreNavigation", navigation, runtime, di]),

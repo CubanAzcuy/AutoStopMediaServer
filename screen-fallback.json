@@ -3,9 +3,16 @@
   "platforms": ["android", "apple", "linux", "windows"],
   "groups": [
     {
+      "forms": ["phone", "tv", "desktop"],
+      "fallback": { "desktop": "tv" },
+      "current": "LocalScreenForm.current",
+      "imports": ["CoreUILogic"],
+      "module": "CoreUI"
+    },
+    {
       "forms": ["narrow", "wide"],
       "fallback": {},
-      "current": "ScreenForm(columns: LocalTerminal.current.columns)",
+      "current": "WindowForm(columns: LocalTerminal.current.columns)",
       "imports": ["SwiftMultiplatformTerminal"],
       "module": "CoreTerminalUI"
     }

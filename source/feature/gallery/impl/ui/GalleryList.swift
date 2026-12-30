@@ -1,0 +1,55 @@
+import CoreUI
+import CoreUILogic
+import SwiftMultiplatform
+import SwiftMultiplatformRuntime
+
+/// The component test screens as rows of buttons under the top bar: the TV style, and what every form without its own version draws.
+@Composable
+func GalleryList(hazeState: HazeState, lastOpened: MutableState<Int>, onOpen: @escaping (Demo) -> Void, onBack: @escaping () -> Void) {
+    Scaffold(topBar: {
+        CoreUI.TopAppBar(title: { GalleryTitle() }, navigationIcon: { GlassBackButton(hazeState: hazeState, onClick: onBack) })
+    }) { insets in
+        DemoButtons(hazeState: hazeState, top: insets.top, lastOpened: lastOpened, onOpen: onOpen)
+    }
+}
+
+@Composable
+private func GalleryTitle() {
+    BasicText("Components", style: LocalAppTypography.current.titleLarge.copy(color: LocalGlassColors.current.onGlass))
+}
+
+@Composable
+private func DemoButtons(hazeState: HazeState, top: CGFloat, lastOpened: MutableState<Int>, onOpen: @escaping (Demo) -> Void) {
+    let scroll = rememberScrollState()
+    let first = remember { FocusRequester() }
+    let rows = galleryRows(Demo.allCases, of: galleryButtonsPerRow(window: LocalWindowClass.current))
+    let ink = LocalGlassColors.current.onGlass
+    Box(Modifier.empty.fillMaxSize(), contentAlignment: .center) {
+        Column(Modifier.empty
+            .fillMaxWidth()
+            .verticalScroll(scroll)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(.bottom))
+            .padding(top: top, bottom: 24), spacing: 24, horizontalAlignment: .center) {
+            BasicText(galleryIntro + " BACK returns here.", style: LocalAppTypography.current.bodyMedium.copy(color: ink.copy(alpha: 0.75)))
+            for (index, demos) in rows.enumerated() {
+                key(index) {
+                    Row(spacing: 24) {
+                        for demo in demos {
+                            key(demo) {
+                                let place = Demo.allCases.firstIndex(of: demo) ?? 0
+                                HourGlassButton(demo.title, hazeState: hazeState,
+                                                onClick: {
+                                                    lastOpened.value = place
+                                                    onOpen(demo)
+                                                },
+                                                modifier: place == lastOpened.value ? Modifier.empty.focusRequester(first) : .empty)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // Refused in touch mode, so nothing is lit under a finger.
+    LaunchedEffect(true) { _ in _ = await first.requestWhenReady() }
+}
