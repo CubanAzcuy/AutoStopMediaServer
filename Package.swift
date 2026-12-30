@@ -193,9 +193,11 @@ let package = Package(
     platforms: [.iOS("17.4"), .tvOS("17.4"), .macOS("14.4")],          // 17.4 and 14.4 are the video library's
     products: [.library(name: "SharedApp", targets: ["SharedApp"])],        // for the Xcode project in platform/ios
     dependencies: [library("swift-multiplatform"), library("swift-multiplatform-navigation"), library("swift-multiplatform-http"), library("swift-multiplatform-udp"),
-                   library("swift-multiplatform-storage"), library("grdb-sq"), library("tile"),
-                   library("swift-multiplatform-video"),
-                   .package(url: "https://github.com/dfed/SafeDI.git", from: "2.4.6")]
+                   library("swift-multiplatform-storage"), library("grdb-sq")]
+        // Pictures and drawn video are the native render's: the terminal does not ask for libraries that need the UI library, which
+        // is not there on every platform a terminal is (Windows).
+        + (render == .terminal ? [] : [library("tile"), library("swift-multiplatform-video")])
+        + [.package(url: "https://github.com/dfed/SafeDI.git", from: "2.4.6")]
         + (render == .terminal ? [library("swift-multiplatform-terminal")] : [])
         + (render == .none ? [] : [.package(path: "tools/swift/screen-fallback")]),
     targets: [
