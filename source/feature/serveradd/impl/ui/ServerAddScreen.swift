@@ -39,7 +39,7 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>, canLeave:
         try? await Task.sleep(nanoseconds: 350_000_000)
         if !Task.isCancelled { slowSearch.value = true }
     }
-    #if os(Android) || os(Linux) || os(iOS) || os(tvOS)
+    #if os(Android) || os(Linux) || os(iOS) || os(tvOS) || os(WASI)
     BackHandler(enabled: canStepBack) { events(.backPressed) }
     #endif
     PrepareScene(.plex)

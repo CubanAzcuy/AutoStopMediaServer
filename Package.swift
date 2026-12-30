@@ -16,10 +16,7 @@ let platform = Context.environment["COMPOSE_PLATFORM"] ?? {
 /// `swift-multiplatform test` builds the tests and the modules they need on this computer, without the screens.
 let isTestingLogic = Context.environment["COMPOSE_TESTS"] != nil || platform == "none"
 let isWeb = platform == "web"
-/// The web app has only the screens of `webScreens` so far.
-let hasScreens = !isTestingLogic && !isWeb
-let webScreens: Set<String> = ["FeatureGalleryImpl"]
-func buildsScreens(_ module: String) -> Bool { hasScreens || (isWeb && webScreens.contains(module)) }
+let hasScreens = !isTestingLogic
 /// HG_STORES=web runs the tests on the web app's stores, kept in memory, in place of the database's.
 let testsWebStores = isTestingLogic && Context.environment["HG_STORES"] == "web"
 // The libraries come from GitHub; Package.resolved keeps which version, `swift package update` brings the newest. To work on them too, put their
@@ -32,7 +29,7 @@ func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] 
             plugins: [Target.PluginUsage] = []) -> Target {
     let others = ["android", "apple", "linux", "web", "windows"].filter { $0 != platform }.flatMap { [$0, "ui/\($0)"] }
     return .target(name: name, dependencies: dependencies, path: path,
-                   exclude: (buildsScreens(name) ? others : ["ui"] + others).filter { FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(path)/\($0)") },
+                   exclude: (hasScreens ? others : ["ui"] + others).filter { FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(path)/\($0)") },
                    plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")] + (sql ? [.plugin(name: "SQLCodegenPlugin", package: "grdb-sq")] : []) + plugins)
 }
 /// A feature is two modules. `api` is the key that opens it, for other features; `impl` is its presenter, state and events, and its screen in
@@ -40,7 +37,7 @@ func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] 
 func feature(_ name: String, _ path: String, api: [Target.Dependency] = [], impl: [Target.Dependency] = []) -> [Target] {
     [module("Feature\(name)Api", "\(path)/api", [navigation] + api),
      module("Feature\(name)Impl", "\(path)/impl", [.init(stringLiteral: "Feature\(name)Api"), "CorePresenter", "CoreNavigation", "SdkApi", runtime, di]
-        + impl + (buildsScreens("Feature\(name)Impl") ? ["CoreUI", ui] : []))]
+        + impl + (hasScreens ? ["CoreUI", ui] : []))]
 }
 func tests(_ name: String, _ folder: String, _ dependencies: [Target.Dependency]) -> Target {
     .testTarget(name: name, dependencies: dependencies, path: "tests/\(folder)")
@@ -66,6 +63,7 @@ let video = Target.Dependency.product(name: "SwiftMultiplatformVideo", package: 
 let keyValue = Target.Dependency.product(name: "SwiftMultiplatformKeyValue", package: "swift-multiplatform-storage")
 let web = Target.Dependency.product(name: "SwiftMultiplatformWebBrowser", package: "swift-multiplatform-web")
 let keyValueIndexedDB = Target.Dependency.product(name: "SwiftMultiplatformKeyValueIndexedDB", package: "swift-multiplatform-storage")
+let webNavigation = Target.Dependency.product(name: "SwiftMultiplatformWebNavigation", package: "swift-multiplatform-web")
 let javaScript = Target.Dependency.product(name: "JavaScriptKit", package: "JavaScriptKit")
 let javaScriptEvents = Target.Dependency.product(name: "JavaScriptEventLoop", package: "JavaScriptKit")
 /// Foundation as the shared code uses it (`Data`, the JSON coders, dates, locks). A web app can't have all of Foundation, whose ICU data is tens of
@@ -135,10 +133,10 @@ let package = Package(
       + feature("Main", "source/feature/main",
                 api: ["CoreUILogic", "CorePresenter", "SdkApi", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", runtime],
                 impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureSearchApi", "FeatureSettingsApi"]
-                    + (hasScreens ? [navigationUI] : [])) + [
+                    + (hasScreens ? [isWeb ? webNavigation : navigationUI] : [])) + [
         // The player: the video library only where its screen is built.
       ] + feature("Player", "source/feature/player", api: ["CoreUILogic", "CorePresenter", "DataLibraryApi", "SdkApi", runtime],
-                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"] + (hasScreens ? [video] : [])) + [
+                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"] + (hasScreens && !isWeb ? [video] : [])) + [
         module("DataEmailApi", "source/data/email/api"),
         module("DataEmailImpl", "source/data/email/impl", ["DataEmailApi", "CoreStorageApi", "SdkApi", "CoreBasics", di]),
         tests("DataEmailTests", "email", ["DataEmailImpl", "DataEmailApi", "CoreStorageApi", "CoreStorageImpl", "SdkApi"]),
@@ -158,9 +156,9 @@ let package = Package(
                                              "FeatureSettingsApi", "FeatureSettingsImpl", "FeatureCommonSenseApi", "FeatureCommonSenseImpl",
                                              "FeatureGalleryApi", "FeatureGalleryImpl",
                                              "CoreBasics", runtime, http, di, navigation]
-                                           + (isWeb ? [keyValue, keyValueIndexedDB, javaScript, web, "CorePictures", "CorePicturesWeb"] : ["CoreUI", ui, tvMaterial, storage, navigationUI, images, imageLoading])
+                                           + (isWeb ? [keyValue, keyValueIndexedDB, javaScript, web, "CorePictures", "CorePicturesWeb", "CoreUI", ui, webNavigation] : ["CoreUI", ui, tvMaterial, storage, navigationUI, images, imageLoading])
                                            // For what the device plays (`DeviceMedia`).
-                                           + (hasScreens ? [video] : []),
+                                           + (hasScreens && !isWeb ? [video] : []),
                plugins: isWeb ? [] : [.plugin(name: "BuildKeysPlugin")]),
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
@@ -214,11 +212,14 @@ case "web":
     package.targets.append(.target(name: "CoreTileUIWeb", dependencies: ["CoreTileWeb", "CorePictures", "CorePicturesWeb", ui, runtime],
                                    path: "source/core/pictures/tileui/web"))
     for target in package.targets where target.name == "SharedApp" {
-        target.exclude += ["App.swift", "SignedPictures.swift", "SecureMailConnector.swift", "CommonSenseRunsFile.swift"]
+        target.exclude += ["SignedPictures.swift", "SecureMailConnector.swift", "CommonSenseRunsFile.swift"]
     }
     for target in package.targets where target.name == "IntegrationsCommonSenseImpl" { target.exclude += ["PreferencesCommonSenseRunStore.swift"] }
-    package.products = [.executable(name: "WebProof", targets: ["WebProof"]), .executable(name: "WebGallery", targets: ["WebGallery"])]
+    package.products = [.executable(name: "WebProof", targets: ["WebProof"]), .executable(name: "WebGallery", targets: ["WebGallery"]),
+                        .executable(name: "WebApp", targets: ["WebApp"])]
     package.targets += [
+        // The app.
+        .executableTarget(name: "WebApp", dependencies: ["SharedApp", ui, web, runtime], path: "tests/web/main"),
         // The component gallery as a page of its own.
         .executableTarget(name: "WebGallery", dependencies: ["CoreNavigation", "CoreUI", "FeatureGalleryApi", "FeatureGalleryImpl",
                                                              ui, web, runtime, navigation], path: "tests/web/gallery"),
@@ -253,11 +254,19 @@ if isTestingLogic {
     package.products = []
 }
 
+// The player's screen is drawn around the video library, which a browser doesn't have: `ui/web` has its own `PlayerScreen`.
+if isWeb {
+    for target in package.targets where target.name == "FeaturePlayerImpl" {
+        target.exclude += ["PlayerScreen", "PlayerSubtitles", "LibraryVideoEngine", "PlayerControls", "FocusMap", "PlayerKeys"].map { "ui/\($0).swift" }
+    }
+}
+
 // The compiler reads `import SwiftMultiplatform` as `CoreMultiplatformWeb`, and the picture library's modules as the browser's stand-ins. A
 // package's own module aliases don't reach a product's own target.
 if isWeb {
     for target in package.targets where target.type != .plugin {
-        target.swiftSettings = (target.swiftSettings ?? []) + [.unsafeFlags(["SwiftMultiplatform=CoreMultiplatformWeb", "TileCore=CoreTileWeb", "TileUI=CoreTileUIWeb"]
+        target.swiftSettings = (target.swiftSettings ?? []) + [.unsafeFlags(["SwiftMultiplatform=CoreMultiplatformWeb", "TileCore=CoreTileWeb", "TileUI=CoreTileUIWeb",
+            "SwiftMultiplatformNavigationUI=SwiftMultiplatformWebNavigation"]
             .flatMap { ["-module-alias", $0] })]
     }
 }
