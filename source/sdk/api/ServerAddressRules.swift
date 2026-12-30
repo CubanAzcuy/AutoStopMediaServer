@@ -40,6 +40,7 @@ public struct PageServerAddresses: ServerAddressRules {
         if cause == redirectCause {
             return "\(address ?? "That address") redirects to another address. Enter the final address, the one your browser ends up on."
         }
-        return "\(error.message). If that address redirects (from http to https, or to a longer path), enter the final address."
+        return "\(error.message). If that address redirects (from http to https, or to a longer path), enter the final address. "
+            + "The browser or the computer may also be blocking your home network: try the address in a new tab."
     }
 }
