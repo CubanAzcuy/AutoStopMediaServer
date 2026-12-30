@@ -3,11 +3,11 @@ import ScreenFallback
 
 // screen-fallback refresh  --package DIR      writes the list of replaced files into DIR/Package.swift
 // screen-fallback check    --package DIR      fails when that list is not what the sources say
-// screen-fallback choosers --package DIR --module NAME --folder DIR --output FILE [compiled files…]
+// screen-fallback choosers --package DIR --module NAME --folder DIR --output DIR [compiled files…]
 //                                             checks the same, and writes the module's form choosers; the plugin runs this
 // The settings are DIR/screen-fallback.json.
 
-let usage = "usage: screen-fallback refresh|check|choosers --package DIR [--module NAME --folder DIR --output FILE files…]"
+let usage = "usage: screen-fallback refresh|check|choosers --package DIR [--module NAME --folder DIR --output DIR files…]"
 
 func fail(_ words: String) -> Never {
     FileHandle.standardError.write(Data((words + "\n").utf8))
@@ -46,9 +46,10 @@ do {
         guard let module = options["module"], let folder = options["folder"], let output = options["output"] else { fail(usage) }
         try checkManifest(package: package, settings: settings)
         let compiled = files.map { $0.hasPrefix(folder + "/") ? String($0.dropFirst(folder.count + 1)) : $0 }
-        let text = try choosers(module: module, folder: folder, compiled: compiled, settings: settings)
-        // Written only when it differs, so that nothing is compiled again for nothing.
-        if (try? String(contentsOfFile: output, encoding: .utf8)) != text { try text.write(toFile: output, atomically: true, encoding: .utf8) }
+        let written = try choosers(module: module, folder: folder, compiled: compiled, settings: settings)
+        for (name, text) in written.generals.merging([choosersFileName: written.choosers], uniquingKeysWith: { first, _ in first }) {
+            try text.write(toFile: output + "/" + name, atomically: true, encoding: .utf8)
+        }
     default:
         fail(usage)
     }

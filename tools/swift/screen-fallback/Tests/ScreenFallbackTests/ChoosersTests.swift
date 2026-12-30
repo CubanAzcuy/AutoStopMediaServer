@@ -10,8 +10,10 @@ final class ChoosersTests: XCTestCase {
         fixture.write("list/wide/PanelsWide.swift", wide)
         fixture.write("list/narrow/PanelsNarrow.swift", narrow)
         fixture.write("Other.swift", "func other() {}\n")
-        let text = try choosers(module: "Lists", folder: fixture.folder, compiled: ["list/wide/PanelsWide.swift", "list/narrow/PanelsNarrow.swift", "Other.swift"],
-                                settings: fixtureSettings)
+        let written = try choosers(module: "Lists", folder: fixture.folder, compiled: ["list/wide/PanelsWide.swift", "list/narrow/PanelsNarrow.swift", "Other.swift"],
+                                   settings: fixtureSettings)
+        let text = written.choosers
+        XCTAssertEqual(written.generals, ["PanelsGeneral.generated.swift": "// Written by screen-fallback: Panels has no general screen.\n"])
         XCTAssertTrue(text.contains("import Runtime\nimport Text\nimport TextControls\n"), text)
         XCTAssertTrue(text.contains("""
         @Composable
@@ -29,7 +31,7 @@ final class ChoosersTests: XCTestCase {
         let fixture = Fixture()
         fixture.write("wide/PanelsWide.swift", wide)
         fixture.write("narrow/PanelsNarrow.swift", narrow)
-        let text = try choosers(module: "TextControls", folder: fixture.folder, compiled: ["wide/PanelsWide.swift", "narrow/PanelsNarrow.swift"], settings: fixtureSettings)
+        let text = try choosers(module: "TextControls", folder: fixture.folder, compiled: ["wide/PanelsWide.swift", "narrow/PanelsNarrow.swift"], settings: fixtureSettings).choosers
         XCTAssertFalse(text.contains("import TextControls"), text)
     }
 
@@ -37,8 +39,10 @@ final class ChoosersTests: XCTestCase {
         let fixture = Fixture()
         fixture.write("ui/Home.swift", "import UI\n\nfunc Home(_ title: String) -> Int {\n    helper()\n}\n\nprivate func helper() -> Int { 1 }\n")
         fixture.write("ui/tv/HomeTv.swift", "import UI\nfunc HomeTv(_ title: String) -> Int { 2 }\n")
-        let text = try choosers(module: "Feature", folder: fixture.folder, compiled: ["ui/tv/HomeTv.swift"], settings: fixtureSettings)
-        XCTAssertTrue(text.contains("#sourceLocation(file: \"\(fixture.folder)/ui/Home.swift\", line: 1)\n\n\nfunc HomeGeneral(_ title: String) -> Int {\n    helper()\n}"), text)
+        let written = try choosers(module: "Feature", folder: fixture.folder, compiled: ["ui/tv/HomeTv.swift"], settings: fixtureSettings)
+        let text = written.choosers
+        let copy = written.generals["HomeGeneral.generated.swift"] ?? ""
+        XCTAssertTrue(copy.contains("#sourceLocation(file: \"\(fixture.folder)/ui/Home.swift\", line: 1)\nimport UI\n\nfunc HomeGeneral(_ title: String) -> Int {\n    helper()\n}\n\nprivate func helper() -> Int { 1 }\n#sourceLocation()"), copy)
         XCTAssertTrue(text.contains("""
         func Home(_ title: String) -> Int {
             switch LocalForm.current {
@@ -55,8 +59,9 @@ final class ChoosersTests: XCTestCase {
         let fixture = Fixture()
         fixture.write("ui/Home.swift", "func Home() {}\n")
         fixture.write("ui/tv/android/HomeTv.swift", "func HomeTv() {}\n")
-        let text = try choosers(module: "Feature", folder: fixture.folder, compiled: ["ui/Home.swift"], settings: fixtureSettings)
-        XCTAssertFalse(text.contains("func "), text)
+        let written = try choosers(module: "Feature", folder: fixture.folder, compiled: ["ui/Home.swift"], settings: fixtureSettings)
+        XCTAssertFalse(written.choosers.contains("func "), written.choosers)
+        XCTAssertEqual(written.generals, [:])
     }
 
     private func problem(_ files: [String: String], compiled: [String]) -> String {

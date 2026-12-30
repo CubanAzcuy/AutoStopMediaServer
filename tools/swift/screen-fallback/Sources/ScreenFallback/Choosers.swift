@@ -1,25 +1,42 @@
 import Foundation
 
-/// What is written for one module: every screen of it that has form versions gets a chooser with the screen's own name, which calls
-/// the version for the form now. A form without a version falls back as the settings say, and at last to the general screen, which is
-/// copied here as `NameGeneral` (its own file is not compiled: `replacedFiles`).
+/// What is written for one module, by file name.
+public struct Written: Equatable {
+    /// The choosers, in one file.
+    public var choosers: String
+    /// For each screen with form versions, `NameGeneral.generated.swift`: the copy of its general screen, or a line saying it has none.
+    /// A file each, so that what is private in one general screen stays apart from the next.
+    public var generals: [String: String]
+}
+
+public let choosersFileName = "ScreenFallback.generated.swift"
+
+public func generalFileName(of screen: String) -> String { screen + "General.generated.swift" }
+
+/// Every screen of the module that has form versions gets a chooser with the screen's own name, which calls the version for the form
+/// now. A form without a version falls back as the settings say, and at last to the general screen, which is copied as `NameGeneral`
+/// (its own file is not compiled: `replacedFiles`).
 /// `compiled`: the module's files that the build compiles, as paths from `folder`. `module`: its name.
-public func choosers(module: String, folder: String, compiled: [String], settings: Settings) throws -> String {
+public func choosers(module: String, folder: String, compiled: [String], settings: Settings) throws -> Written {
     let onDisk = swiftFiles(under: folder)
     let compiled = Set(compiled)
     var imports: Set<String> = []
     var written: [String] = []
+    var generals: [String: String] = [:]
     for var screen in formedScreens(in: onDisk, settings: settings) {
         screen.versions = screen.versions.filter { compiled.contains($0.file) }
         if screen.versions.isEmpty { continue }
-        written.append(try chooser(for: screen, folder: folder, compiled: compiled, onDisk: Set(onDisk), settings: settings, module: module, imports: &imports))
+        var general = "// Written by screen-fallback: \(screen.name) has no general screen.\n"
+        written.append(try chooser(for: screen, folder: folder, compiled: compiled, onDisk: Set(onDisk), settings: settings, module: module, imports: &imports,
+                                   general: &general))
+        generals[generalFileName(of: screen.name)] = general
     }
     let head = "// Written by screen-fallback: do not edit. Each screen here has versions for forms; its chooser calls the one for the form now.\n"
-    return head + imports.sorted().map { $0 + "\n" }.joined() + written.map { "\n" + $0 }.joined()
+    return Written(choosers: head + imports.sorted().map { $0 + "\n" }.joined() + written.map { "\n" + $0 }.joined(), generals: generals)
 }
 
 private func chooser(for screen: FormedScreen, folder: String, compiled: Set<String>, onDisk: Set<String>, settings: Settings, module: String,
-                     imports: inout Set<String>) throws -> String {
+                     imports: inout Set<String>, general copy: inout String) throws -> String {
     let name = screen.name
     let first = screen.versions[0]
     guard let group = settings.group(of: first.form) else { throw FallbackProblem(folder + "/" + first.file, "no form `\(first.form)` in the settings") }
@@ -43,10 +60,10 @@ private func chooser(for screen: FormedScreen, folder: String, compiled: Set<Str
         let text = try String(contentsOfFile: path, encoding: .utf8)
         guard let found = declaration(of: name, in: text), let at = text.range(of: "func \(name)(") else { throw FallbackProblem(path, "this file is the general \(name): it must declare `func \(name)(…)`") }
         try same(found, as: &shape, name: name, path: path)
-        imports.formUnion(importLines(of: text))
         let renamed = text.replacingCharacters(in: at, with: "func \(name)General(")
         // The copy's errors and breakpoints are the file's own.
-        parts.append("#sourceLocation(file: \"\(path)\", line: 1)\n" + withoutImports(renamed).trimmingTrailingSpace() + "\n#sourceLocation()\n")
+        copy = "// Written by screen-fallback: do not edit. \(general) with its screen named \(name)General, for the chooser to fall back to.\n"
+            + "#sourceLocation(file: \"\(path)\", line: 1)\n" + renamed.trimmingTrailingSpace() + "\n#sourceLocation()\n"
     }
     guard let shape else { return "" }
     if shape.tail.contains("throws") || shape.tail.contains("async") { throw FallbackProblem(folder + "/" + first.file, "\(name) throws or is async: a chooser can't be written for it yet") }
@@ -98,8 +115,3 @@ private func same(_ found: Declaration, as shape: inout Declaration?, name: Stri
 private func isImport(_ line: Substring) -> Bool { line.hasPrefix("import ") || line.hasPrefix("@testable import ") }
 
 private func importLines(of text: String) -> [String] { text.split(separator: "\n").filter(isImport).map(String.init) }
-
-/// The text with its import lines emptied, so that every other line keeps its number.
-private func withoutImports(_ text: String) -> String {
-    text.split(separator: "\n", omittingEmptySubsequences: false).map { isImport($0) ? "" : String($0) }.joined(separator: "\n")
-}
