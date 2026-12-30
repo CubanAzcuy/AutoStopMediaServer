@@ -53,23 +53,82 @@ GitHub as someone who can read them. With the libraries checked out side by side
 | Adding a server | Ctrl-K | Jellyfin: a Quick Connect code instead of a password |
 | Anywhere | Escape twice, Ctrl-C | Quit. mpv is closed and the last report sent before the command ends |
 
+## Render, form and platform
+
+A screen is found from general to specific, **render → form → platform**, each falling back to the one before.
+
+| | What it is | Values | Chosen |
+|---|---|---|---|
+| Render | What draws the screens | `native` (the UI library; folder `ui`), `terminal` (text; folder `terminal`), and later `web` | When building: `Package.swift` leaves the other render's folder out |
+| Form | The shape of the screen | Native: phone, TV, desktop (drawn with the TV layout today). Terminal: a narrow and a wide window | While running, because one build serves several: by the one function that picks a screen's layout |
+| Platform | Where it runs | `android`, `apple` (iPhone, iPad, Apple TV and Mac), `linux`, `windows` | When building: `Package.swift` leaves the other platforms' folders out |
+
+Renders never borrow from each other: the terminal compiles no `ui` folder, and the native render no `terminal` folder. Inside a render,
+the general file is the fallback, and a form or a platform gets a folder only where it really differs:
+
+| Folder in a module | Compiled when |
+|---|---|
+| `ui/`, `terminal/` | The build is that render, for every form and platform |
+| `ui/tv/`, `ui/phone/`, `ui/desktop/` | Always with its render: the form is picked while running, and falls back desktop → TV → the general screen |
+| `ui/linux/`, `ui/tv/android/`, `terminal/windows/` | The build is that render on that platform |
+| `apple/`, `linux/`, … beside them | The build runs on that platform, whatever the render |
+
+`COMPOSE_PLATFORM` says both in one word, as before: `android`, `apple` or `linux` is that platform drawn natively; `terminal` is the
+terminal render on the platform of the computer that builds; `none` (or `COMPOSE_TESTS=1`) is the logic tests, with no screens.
+`COMPOSE_RENDER` sets the render alone. No source file asks which platform or render it is on.
+
+Two things are not settled. A few platform folders outside `ui` are really the native render's (`source/app/{android,apple,linux}`,
+`source/feature/settings/impl/{android,apple,linux}`): the terminal leaves them out by a list in `Package.swift` (`nativeOnly`) until they
+move to `ui/<platform>`. And a web render runs in a browser, not on one of these platforms: it needs a platform value of its own, or
+none. That is for the web work to settle.
+
 ## Where things are
+
+Each feature owns its terminal screens, in `impl/terminal` beside `impl/ui`. A **route** is the only place that makes the presenter;
+under it, screens and panels take the state and an event sink, and only draw.
+
+| Feature | Terminal folder | Route | Presenter it draws |
+|---|---|---|---|
+| Start | `source/feature/start/impl/terminal` | `StartRoute` | `StartPresenter` |
+| Add a server | `source/feature/serveradd/impl/terminal` | `ServerAddRoute` | `ServerAddPresenter` |
+| Accounts | `source/feature/accounts/impl/terminal` | `AccountsRoute` | `AccountsPresenter` |
+| Signed in: the tabs | `source/feature/main/impl/terminal` | `MainRoute` | `MainPresenter` |
+| Movies, Shows | `source/feature/library/impl/terminal` | `LibraryRoute` | `LibraryPresenter` |
+| Search | `source/feature/search/impl/terminal` | `SearchRoute` | `SearchPresenter` |
+| A title's page; a show's episodes | `source/feature/details/impl/terminal` | `TitlePageRoute`, `ShowEpisodesRoute` | `MovieDetailsPresenter` |
+| Playing | `source/feature/player/impl/terminal` | `PlayerRoute` | `PlayerPresenter` |
+| Credits | `source/feature/settings/impl/terminal` | none yet | |
+
+Around them:
 
 | Folder | Module | What's in it |
 |---|---|---|
 | `platform/terminal` | `hourglass` | `main.swift`: starts the command |
-| `source/app/terminal` | `SharedApp` | The wiring, the back stack and every terminal screen |
-| `source/app/terminal/player` | `SharedApp` | The mpv engine (its rules, its link to the program) and the player's screen |
+| `source/app/terminal` | `SharedApp` | What `source/app` is on every platform: the wiring (`TerminalWiring`), the back stack, each key's route (`TerminalEntry`), the command (`Run`) |
+| `source/core/terminalui` | `CoreTerminalUI` | The controls two features share: choices, notices and the key line, the waiting line, and the list of titles with its page and box (`titlelist`) |
 | `source/core/outsideplayer/api` | `CoreOutsidePlayerApi` | A player that is another program, as protocols. No mpv in it |
-| `source/core/outsideplayer/impl/{apple,linux,windows}` | `CoreOutsidePlayerImpl` | Each system's way to start one and talk to it |
-| `source/feature/player/impl/terminal` | `FeaturePlayerImpl` | The two effects every player screen repeats (reports, track picks) |
+| `source/core/outsideplayer/impl/{apple,linux,windows}` | `CoreOutsidePlayerImpl` | Each platform's way to start one and talk to it |
+| `source/core/outsideplayer/mpv` | `CoreOutsidePlayerMpv` | The mpv engine: its rules, its link to the program |
 | `source/core/host/api` | `CoreHostApi` | What the app asks of the computer, as protocols |
-| `source/core/host/impl/{apple,linux,windows}` | `CoreHostImpl` | Each system's answer |
-| `source/feature/settings/impl/terminal` | | The credits for this platform |
+| `source/core/host/impl/{apple,linux,windows}` | `CoreHostImpl` | Each platform's answer |
 | `tests/terminal` | `TerminalTests` | Screens driven as text, with the app's fakes |
+| `tests/outsideplayer-mpv` | `CoreOutsidePlayerMpvTests` | mpv's rules, with no mpv |
 
-`Package.swift` picks the `terminal` folders when `COMPOSE_PLATFORM=terminal`, and in `core/host/impl` the folder of the system it builds
-on. No source file asks which system it is on.
+A list of titles knows cards, not what a title's page is: the app hands the library and search routes the details feature's page and
+episodes (`TitleSlots`, in `TabList.swift`), so no feature depends on another's `impl`.
+
+The terminal's forms are a wide and a narrow window. `ThreePanels` is the one place that chooses, with a file for each
+(`ThreePanelsWide`, `ThreePanelsNarrow`).
+
+## How to add a screen
+
+1. In the feature's `impl/terminal`, write `…Route`: public, takes the presenter's `Instantiator`, its arguments and the navigator, makes
+   the presenter with `rememberPresenter { … }.present(navigator:)`, and calls the screen.
+2. Write the screen beside it: it takes `state` and `eventSink` (or plain values and closures), draws, and sends events. No presenter,
+   no navigator. Shared controls come from `CoreTerminalUI`; what it computes goes in the feature's logic, outside `terminal`, with a test.
+3. In `source/app/terminal`: add the presenter's `Instantiator` to `TerminalWiring`, a case for the key in `TerminalEntry`, and take the
+   key out of `noticeInsteadOf`.
+4. Add a test in `tests/terminal` that drives it as text.
 
 ## Rules
 
@@ -104,6 +163,7 @@ program and drives it over mpv's control channel (JSON lines).
 | `VideoEngine` (`feature/player/api`) | What `PlayerPresenter` talks to; unchanged | No |
 | `MpvPlayback` | The rules: engine calls to mpv commands; mpv's replies and events to position, pause, tracks, end. No process, no channel | No |
 | `MpvEngine`, `MpvLink` | The thin part: owns the started mpv and its channel, passes lines both ways | No |
+| `OutsidePlayer`, `OutsidePlayers` | What the player's screen asks of the engine besides `VideoEngine`: where the picture is, whether the viewer closed it | No |
 | `PlayerChannel` | Send a line, receive lines, close | Unix socket on Mac and Linux; named pipe on Windows |
 | `PlayerProcess` | Start the player, know when it ends, stop it | One small file per system |
 

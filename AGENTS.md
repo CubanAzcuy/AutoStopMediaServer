@@ -12,8 +12,10 @@ Follow what's here; when unsure, copy how the search feature (`source/feature/se
 
 ## Modules
 
-Declared in `Package.swift`. A folder `ui` holds screens and is left out of the logic tests; `android`, `apple` and `linux` hold what
-only that platform needs.
+Declared in `Package.swift`. A build is a render on a platform. The render is what draws: `native` (a folder `ui`), `terminal` (a
+folder `terminal`), later `web`; both folders are left out of the logic tests. The platform is where it runs: `android`, `apple`,
+`linux` and `windows` hold what only that platform needs, also inside a render's folder (`ui/linux`). A form (phone, TV, desktop) is
+picked while running, by one chooser per screen, falling back to the general screen. `platform/terminal/README.md` has the table.
 
 | Folder under `source/` | Module | What's in it |
 |---|---|---|
@@ -23,6 +25,9 @@ only that platform needs.
 | `core/navigation`, `core/presenter` | `CoreNavigation`, `CorePresenter` | Screens, moving between them, presenters and their effects |
 | `core/uilogic` | `CoreUILogic` | UI values and plain functions, tested without a screen |
 | `core/ui` | `CoreUI` | Glass, controls, shelves, theme, icons drawn by hand |
+| `core/terminalui` | `CoreTerminalUI` | The terminal render's shared controls: choices, notices, the list of titles with its page |
+| `core/host/api`, `impl` | `CoreHostApi`, `CoreHostImpl` | Terminal: what the app asks of the computer (data folder, browser, programs), per platform in impl |
+| `core/outsideplayer/api`, `impl`, `mpv` | `CoreOutsidePlayerApi`, `…Impl`, `…Mpv` | Terminal: a player that is another program; starting it per platform in impl; the mpv engine |
 | `core/storage/api`, `impl` | `CoreStorageApi`, `CoreStorageImpl` | The stores; the database in impl (GRDBSq, `.sq` files) |
 | `core/ai/api`, `impl` | `CoreAiApi`, `CoreAiImpl` | `LanguageModel`; Gemini in impl |
 | `data/account/api`, `impl` | `DataAccountApi`, `DataAccountImpl` | Accounts, PINs, sub accounts |
@@ -68,7 +73,7 @@ The logic tests leave out every `ui` folder and `CoreUI`: build for a platform t
 - Structs for data, `Equatable, Sendable`. What other modules need is `public` with a `public init`.
 - Dependencies by SafeDI (`@Instantiable`, `@Received`).
 - Time is `Duration` and injected clocks or closures, so tests can set it.
-- Platform by compile conditions or folders (`android`, `apple`, `linux`), never run-time checks. Everything must compile for Android,
+- Platform and render by compile conditions or folders (platform: `android`, `apple`, `linux`, `windows`; render: `ui`, `terminal`), never run-time checks. Everything must compile for Android,
   Apple and Linux: Foundation only where the module already uses it, no one-platform API outside those folders.
 - HTTP only through `SwiftMultiplatformHttp`. `ApiResult` calls never throw; store and account calls are `async throws`.
 - Stream URLs carry the server's own identity headers (Jellyfin's `AuthorizationHeaderBuilder`,
