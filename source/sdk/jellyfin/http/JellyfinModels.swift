@@ -226,6 +226,14 @@ struct PlaybackInfoDto: Encodable, Sendable {
     }
 }
 
+struct EndpointInfo: Decodable, Sendable {
+    var isInNetwork: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case isInNetwork = "IsInNetwork"
+    }
+}
+
 struct PlaybackInfoResponse: Decodable, Sendable {
     var mediaSources: [MediaSourceInfo]?
     var playSessionId: String?
@@ -280,11 +288,12 @@ struct DeviceProfile: Encodable, Sendable {
     var transcodingProfiles: [TranscodingProfile]
     var codecProfiles: [CodecProfile]
     var subtitleProfiles: [SubtitleProfile]
+    var responseProfiles: [ResponseProfile] = []
 
     enum CodingKeys: String, CodingKey {
         case name = "Name", maxStreamingBitrate = "MaxStreamingBitrate", maxStaticBitrate = "MaxStaticBitrate"
         case directPlayProfiles = "DirectPlayProfiles", transcodingProfiles = "TranscodingProfiles", codecProfiles = "CodecProfiles"
-        case subtitleProfiles = "SubtitleProfiles"
+        case subtitleProfiles = "SubtitleProfiles", responseProfiles = "ResponseProfiles"
     }
 }
 
@@ -309,8 +318,13 @@ struct TranscodingProfile: Encodable, Sendable {
     var maxAudioChannels: String
     /// Limits on what has to be encoded anew for the sake of the picture; a picture that is copied is left alone.
     var conditions: [ProfileCondition] = []
+    /// When the profile counts at all.
+    var applyConditions: [ProfileCondition] = []
+    var minSegments: String? = nil
+    var breakOnNonKeyFrames: Bool? = nil
 
     enum CodingKeys: String, CodingKey {
+        case applyConditions = "ApplyConditions", minSegments = "MinSegments", breakOnNonKeyFrames = "BreakOnNonKeyFrames"
         case type = "Type", context = "Context", streamingProtocol = "Protocol", container = "Container", videoCodec = "VideoCodec"
         case audioCodec = "AudioCodec", maxAudioChannels = "MaxAudioChannels", conditions = "Conditions"
     }
@@ -318,7 +332,8 @@ struct TranscodingProfile: Encodable, Sendable {
 
 struct CodecProfile: Encodable, Sendable {
     var type: String
-    var codec: String
+    /// Nil: every codec.
+    var codec: String?
     var conditions: [ProfileCondition]
     var applyConditions: [ProfileCondition] = []
 
@@ -335,6 +350,16 @@ struct ProfileCondition: Encodable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case condition = "Condition", property = "Property", value = "Value", isRequired = "IsRequired"
+    }
+}
+
+struct ResponseProfile: Encodable, Sendable {
+    var type: String
+    var container: String
+    var mimeType: String
+
+    enum CodingKeys: String, CodingKey {
+        case type = "Type", container = "Container", mimeType = "MimeType"
     }
 }
 

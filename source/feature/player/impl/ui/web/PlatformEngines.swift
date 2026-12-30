@@ -15,14 +15,12 @@ final class PlatformEngines: VideoEngineFactory, @unchecked Sendable {
     /// The server puts picture subtitles into the video.
     var drawsPictureSubtitles: Bool { false }
     /// A video element sends no login with a file.
-    var playsFiles: Bool { false }
-    /// A browser doesn't say whether the server was away or refused to talk to this page.
-    @MainActor
-    func decodesWell(codec: String, tenBit: Bool, width: Int, height: Int, bitrate: Int) async -> Bool {
-        await BrowserMediaDriver.decodesWell(codec: codec, tenBit: tenBit, width: width, height: height, bitrate: bitrate)
-    }
+    var sendsLoginWithFiles: Bool { false }
+    /// Few browsers let a page pick among a file's sound tracks, and the player doesn't.
+    var switchesFileSound: Bool { false }
     func savedQuality(server: String) -> String? { BrowserKeyValueStore(prefix: qualityKey).string(forKey: server) }
     func saveQuality(_ code: String, server: String) { BrowserKeyValueStore(prefix: qualityKey).set(code, forKey: server) }
+    /// A browser doesn't say whether the server was away or refused to talk to this page.
     var unansweredText: String { "The server didn't answer. Check that it is running and lets this web page in." }
 }
 

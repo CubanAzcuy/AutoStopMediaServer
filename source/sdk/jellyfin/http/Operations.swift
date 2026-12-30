@@ -80,6 +80,11 @@ struct Operations: Sendable {
         try await post(url(["Items", itemId, "PlaybackInfo"]), body: data)
     }
 
+    /// Whether the server sees this device on its own network.
+    func getEndpointInfo() async throws -> EndpointInfo {
+        try await get(url(["System", "Endpoint"]))
+    }
+
     func reportPlaybackStart(_ info: PlaybackStateInfo) async throws {
         _ = try await send(url(["Sessions", "Playing"]), method: "POST", body: encode(info))
     }

@@ -12,6 +12,9 @@ private let latestRequestSize = 100
 /// Titles asked for at a time by `fetchAll`.
 private let pageSize = 200
 
+/// The bitrate asked for on the server's own network.
+private let ownNetworkBitrate = 140_000_000
+
 /// Titles a search gives at most.
 private let searchSize = 50
 
@@ -256,27 +259,29 @@ public struct JellyfinLibraryApi: LibraryApi {
         await run { session in
             let headers = client.requestHeaders(accessToken: session.accessToken)
             let asked = StreamRequest(itemId: try itemId.toUUIDString(), versionId: versionId, audioId: audioId, subtitleId: subtitleId)
-            let (source, playSessionId) = try await playbackInfo(session, asked, directPlay: true)
+            let browser = await client.capabilities().browser != nil
+            // A web page asks for no more than the network carries, as Jellyfin's own web client does.
+            let limit = browser ? await bitrateLimit(session) : nil
+            let (source, playSessionId) = try await playbackInfo(session, asked, directPlay: true, limit: limit)
             let asItIs = directPlay(source, session: session, itemId: asked.itemId, playSessionId: playSessionId, headers: headers)
             // When the file plays as it is, Jellyfin offers nothing else: ask again without direct play for its HLS stream too (repackaged,
             // re-encoded only where it must), so it can be picked.
             var fromServer = serverStream(source, session: session, playSessionId: playSessionId, headers: headers)
-            if fromServer == nil, let (hlsSource, hlsSession) = try? await playbackInfo(session, asked, directPlay: false) {
+            if fromServer == nil, let (hlsSource, hlsSession) = try? await playbackInfo(session, asked, directPlay: false, limit: limit) {
                 fromServer = serverStream(hlsSource, session: session, playSessionId: hlsSession, headers: headers)
             }
             // Both, always, so either can be picked; whichever Jellyfin expects to work first (it plays first).
             var ordered = source.supportsDirectPlay == true ? [asItIs, fromServer] : [fromServer, asItIs]
-            // Where only the server's stream plays, one more to fall back on: everything encoded anew.
-            if await client.capabilities().containers.isEmpty,
-               let (converted, convertedSession) = try? await playbackInfo(session, asked, directPlay: true, converting: true),
+            // For a browser one more to fall back on, as Jellyfin's web client asks after an error: everything encoded anew.
+            if browser,
+               let (converted, convertedSession) = try? await playbackInfo(session, asked, directPlay: false, converting: true, limit: limit),
                var stream = serverStream(converted, session: session, playSessionId: convertedSession, headers: headers),
                stream.url != fromServer?.url {
                 stream.converted = true
                 ordered.append(stream)
             }
-            // And the same made smaller, of whichever stream is encoded anew.
-            if await client.capabilities().containers.isEmpty,
-               let anew = ordered.compactMap({ $0 }).last(where: { $0.method != .directPlay }) {
+            // And the same made smaller, to pick by hand or step down to, of whichever stream is encoded anew.
+            if browser, let anew = ordered.compactMap({ $0 }).last(where: { $0.method != .directPlay }) {
                 ordered += smaller(anew)
             }
             return ordered.compactMap { $0 }
@@ -306,10 +311,27 @@ public struct JellyfinLibraryApi: LibraryApi {
         try? await client.operations(sessionProvider()).stopEncoding(deviceId: client.deviceId, playSessionId: playSessionId)
     }
 
+    /// What the network to the server carries, in bits a second; nil where it isn't measured: on the other platforms, and on the
+    /// server's own network, which Jellyfin's web client takes to carry anything.
     public func downloadSpeed() async -> Int? {
-        // Only where only the server's stream plays is it chosen by speed.
-        guard await client.capabilities().containers.isEmpty else { return nil }
+        guard await client.capabilities().browser != nil else { return nil }
         let session = sessionProvider()
+        if await isInNetwork(session) { return nil }
+        return await measuredSpeed(session)
+    }
+
+    /// The most bits a second to ask for, as Jellyfin's web client (`detectBitrate` in its API client): 140 Mbps on the server's
+    /// own network, else 0.7 of what a test download measured; nil: it couldn't be measured.
+    private func bitrateLimit(_ session: Session) async -> Int? {
+        if await isInNetwork(session) { return ownNetworkBitrate }
+        return await measuredSpeed(session).map { $0 / 10 * 7 }
+    }
+
+    private func isInNetwork(_ session: Session) async -> Bool {
+        (try? await client.operations(session).getEndpointInfo())?.isInNetwork == true
+    }
+
+    private func measuredSpeed(_ session: Session) async -> Int? {
         let http = client.http, headers = client.requestHeaders(accessToken: session.accessToken)
         return await client.speeds.speed(of: session.baseUrl) { await measureSpeed(http, baseUrl: session.baseUrl, headers: headers) }
     }
@@ -317,16 +339,13 @@ public struct JellyfinLibraryApi: LibraryApi {
     /// Jellyfin's plan for playing an item on this box: the version's media source and the play session. Without `directPlay`, it plans a stream
     /// from the server even for a file the box could play as it is.
     private func playbackInfo(_ session: Session, _ asked: StreamRequest, directPlay: Bool,
-                              converting: Bool = false) async throws -> (MediaSourceInfo, String?) {
-        let capabilities = await client.capabilities()
-        let profile = deviceProfile(capabilities, converting: converting)
-        // Where no file is played, asking about one still matters: only then does Jellyfin say why it encodes, and keep to the limits.
-        let asksAboutTheFile = directPlay || capabilities.containers.isEmpty
+                              converting: Bool = false, limit: Int? = nil) async throws -> (MediaSourceInfo, String?) {
+        let profile = deviceProfile(await client.capabilities())
         let info = try await client.operations(session).getPostedPlaybackInfo(
             itemId: asked.itemId,
             data: PlaybackInfoDto(userId: userUuid(session), mediaSourceId: asked.versionId,
                                   audioStreamIndex: asked.audioId.flatMap { Int($0) }, subtitleStreamIndex: asked.subtitleId.flatMap { Int($0) },
-                                  deviceProfile: profile, maxStreamingBitrate: profile.maxStreamingBitrate, enableDirectPlay: asksAboutTheFile,
+                                  deviceProfile: profile, maxStreamingBitrate: limit ?? profile.maxStreamingBitrate, enableDirectPlay: directPlay,
                                   allowVideoStreamCopy: !converting, allowAudioStreamCopy: !converting))
         let source = (info.mediaSources ?? []).first { asked.versionId == nil || $0.id == asked.versionId }
         guard let source else { throw ApiError.notFound(what: "A version of \(asked.itemId)") }

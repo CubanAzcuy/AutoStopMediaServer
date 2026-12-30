@@ -160,8 +160,8 @@ private func PlaybackSettingsSheet(_ nowPlaying: NowPlaying, onOpen: @escaping (
         PlaybackSummary(nowPlaying.settings, onOpen: onOpen)
         if let quality = nowPlaying.quality {
             ChoiceLine(name: nil, value: "Quality: \(quality.wish.label)",
-                       detail: statusLine(converted: quality.converted, stats: nowPlaying.player.controller.engine.stats),
-                       onClick: onOpenQuality)
+                       detail: statusLine(how: quality.how, stats: nowPlaying.player.controller.engine.stats),
+                       onClick: onOpenQuality, detailLines: 2)
         }
         if let playing = nowPlaying.streamOptions.first(where: { $0.selected }) {
             ChoiceLine(name: nil, value: "Stream: \(playing.label)", detail: playing.detail, onClick: onOpenStream)

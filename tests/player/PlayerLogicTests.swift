@@ -109,78 +109,63 @@ final class PlayerLogicTests: XCTestCase {
 
     private let all: Set<Rung> = [.original, .p1080, .p720, .p480]
 
-    func testAutoStartsCarefully() {
-        func start(film: Int?, measured: Int?, decodes: Bool = true, offered: Set<Rung>? = nil) -> Rung? {
-            chooseQuality(Situation(offered: offered ?? all, filmBitrate: film, decodesWell: decodes, measured: measured))
-        }
-        // An ordinary film on a network that carries it, and one that doesn't.
-        XCTAssertEqual(start(film: 10_000_000, measured: 100_000_000), .original)
-        XCTAssertEqual(start(film: 10_000_000, measured: nil), .original)
-        XCTAssertEqual(start(film: 10_000_000, measured: 12_000_000), .p1080)
-        XCTAssertEqual(start(film: 10_000_000, measured: 7_000_000), .p720)
-        XCTAssertEqual(start(film: 10_000_000, measured: 1_000_000), .p480)
-        // 80 Mbps: only on three times that.
-        XCTAssertEqual(start(film: 80_000_000, measured: 300_000_000), .original)
-        XCTAssertEqual(start(film: 80_000_000, measured: 200_000_000), .p1080)
-        XCTAssertEqual(start(film: 80_000_000, measured: nil), .p1080)
-        // Not decoded smoothly: converted, however fast the network. Unknown size: converted.
-        XCTAssertEqual(start(film: 80_000_000, measured: 900_000_000, decodes: false), .p1080)
-        XCTAssertEqual(start(film: nil, measured: 900_000_000), .p1080)
-        XCTAssertEqual(start(film: 80_000_000, measured: nil, offered: [.original]), .original)
+    func testAutoTakesTheServersOrder() {
+        XCTAssertNil(chooseQuality(Situation(offered: all, filmBitrate: 80_000_000)))
+        XCTAssertNil(chooseQuality(Situation(offered: [.p1080, .p720], filmBitrate: nil)))
     }
 
-    func testAutoGoesDownInTrouble() {
-        func next(_ playing: Rung, _ trouble: StreamTrouble?, film: Int = 30_000_000, measured: Int? = 200_000_000,
-                  decodes: Bool = true, failed: Set<Rung> = []) -> Rung? {
-            chooseQuality(Situation(playing: playing, offered: all, filmBitrate: film, decodesWell: decodes, measured: measured,
-                                    trouble: trouble, failed: failed.union([playing])))
+    func testAutoGoesDownOnlyForTheNetwork() {
+        func next(_ playing: Rung, _ trouble: StreamTrouble?, film: Int? = 30_000_000) -> Rung? {
+            chooseQuality(Situation(playing: playing, offered: all, filmBitrate: film, trouble: trouble))
         }
-        XCTAssertNil(next(.p1080, nil))
-        // A slow server and a fast network: copying costs the server little.
-        XCTAssertEqual(next(.p1080, .server), .original)
-        XCTAssertEqual(next(.p720, .server), .original)
-        XCTAssertEqual(next(.p1080, .server, decodes: false), .p720)
-        XCTAssertEqual(next(.p1080, .server, measured: 20_000_000), .p720, "the network wouldn't carry the film")
-        XCTAssertEqual(next(.p1080, .server, failed: [.original]), .p720, "not back to what was in trouble")
-        // A fast server and a slow network.
-        XCTAssertEqual(next(.original, .network, measured: 30_000_000), .p1080)
-        XCTAssertEqual(next(.p1080, .network, measured: 9_000_000), .p720)
-        XCTAssertEqual(next(.p720, .network), .p480)
+        XCTAssertNil(next(.original, nil))
+        XCTAssertNil(next(.original, .server))
+        XCTAssertNil(next(.original, .frames))
+        XCTAssertEqual(next(.original, .network), .p1080)
+        XCTAssertEqual(next(.p1080, .network), .p720)
         XCTAssertNil(next(.p480, .network))
-        // Frames dropped only, and frames with the others.
-        XCTAssertEqual(next(.original, .frames), .p1080)
-        XCTAssertEqual(next(.p1080, .frames), .p720)
-        XCTAssertEqual(next(.p720, .frames, failed: [.original, .p1080]), .p480)
+        // Only to less than the film itself.
+        XCTAssertEqual(next(.original, .network, film: 3_000_000), .p480)
+        XCTAssertNil(next(.original, .network, film: 1_500_000))
+        XCTAssertEqual(next(.original, .network, film: nil), .p1080)
     }
 
     func testAQualityPickedByHandStays() {
         func pick(_ wish: QualityWish, playing: Rung?, offered: Set<Rung>? = nil) -> Rung? {
-            chooseQuality(Situation(wish: wish, playing: playing, offered: offered ?? all, filmBitrate: 80_000_000, decodesWell: false,
-                                    measured: 1_000_000, trouble: .network))
+            chooseQuality(Situation(wish: wish, playing: playing, offered: offered ?? all, filmBitrate: 80_000_000, trouble: .network))
         }
         XCTAssertEqual(pick(.original, playing: nil), .original)
         XCTAssertEqual(pick(.p1080, playing: .original), .p1080)
         XCTAssertEqual(pick(.p480, playing: .p1080), .p480)
         XCTAssertNil(pick(.p720, playing: .p720))
-        XCTAssertEqual(pick(.original, playing: nil, offered: [.p1080, .p720]), .p720)
+        XCTAssertEqual(pick(.original, playing: nil, offered: [.p1080, .p720]), .p1080)
     }
 
     func testWhereAStreamStandsAndTheLineAboutIt() {
         var stream = PlaybackStream(method: .directStream, format: .hls, url: "https://media.example/m.m3u8?TranscodeReasons=ContainerNotSupported")
         XCTAssertEqual(rung(of: stream), .original)
+        XCTAssertEqual(how(stream), "Repackaged")
         stream.url = "https://media.example/m.m3u8?TranscodeReasons=VideoCodecNotSupported"
         XCTAssertEqual(rung(of: stream), .p1080)
+        XCTAssertEqual(how(stream), "Converted (video codec)")
+        stream.url = "https://media.example/m.m3u8?TranscodeReasons=ContainerBitrateExceedsLimit"
+        XCTAssertEqual(how(stream), "Converted (network too slow for it)")
         stream.url = "https://media.example/m.m3u8?a=1&AllowVideoStreamCopy=false"
         XCTAssertEqual(rung(of: stream), .p1080)
+        XCTAssertEqual(how(stream), "Converted (after an error)")
         stream.height = 480
         XCTAssertEqual(rung(of: stream), .p480)
         XCTAssertEqual(index(of: .p480, in: [stream]), 0)
         XCTAssertNil(index(of: .original, in: [stream]))
-        XCTAssertNil(rung(of: PlaybackStream(method: .directPlay, format: .file, url: "")))
+        let file = PlaybackStream(method: .directPlay, format: .file, url: "")
+        XCTAssertEqual(rung(of: file), .original)
+        XCTAssertEqual(how(file), "Direct")
+        XCTAssertEqual(index(of: .original, in: [file, stream]), 0)
+        XCTAssertNil(index(of: .original, in: [stream, file]), "the file only where the server puts it first")
         let stats = StreamStats(width: 1280, height: 720, bitrate: 4_100_000, speed: 1.44, frames: 1200, droppedFrames: 3, loadedSeconds: 32.6)
-        XCTAssertEqual(statusLine(converted: true, stats: stats),
-                       "Converted · 1280x720 · 4.1 Mbps · server 1.4x · 3 of 1200 frames dropped · 32 s loaded")
-        XCTAssertEqual(statusLine(converted: false, stats: nil), "Original")
+        XCTAssertEqual(statusLine(how: "Repackaged", stats: stats),
+                       "Repackaged · 1280x720 · 4.1 Mbps · server 1.4x · 3 of 1200 frames dropped · 32 s loaded")
+        XCTAssertEqual(statusLine(how: "Direct", stats: nil), "Direct")
     }
 
     func testAPictureWithoutSoundTriesTheNext() {

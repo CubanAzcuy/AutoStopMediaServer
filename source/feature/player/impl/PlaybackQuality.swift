@@ -30,9 +30,6 @@ enum Rung: Int, CaseIterable, Comparable {
     }
 }
 
-/// A film up to this is copied on any network that carries it.
-private let ordinaryBitrate = 20_000_000
-
 /// What the choice is made from.
 struct Situation {
     var wish = QualityWish.auto
@@ -41,55 +38,28 @@ struct Situation {
     var offered: Set<Rung>
     /// The film's own bitrate; nil: unknown.
     var filmBitrate: Int?
-    var decodesWell = true
-    /// What the network carries; nil: not measured.
-    var measured: Int?
     var trouble: StreamTrouble?
-    /// Tried for this film, and in trouble: not gone back to.
-    var failed: Set<Rung> = []
 
-    /// Within 70 % of what was measured, or nothing was.
-    func fits(_ bitrate: Int) -> Bool { measured.map { bitrate <= $0 / 10 * 7 } ?? true }
-
-    /// Copying the picture would be seen smoothly.
-    var copyWell: Bool { offered.contains(.original) && decodesWell && !failed.contains(.original) }
-
-    /// The best converted stream from `rung` down that the network carries; else the smallest there is.
-    func converted(from rung: Rung) -> Rung? {
-        let there = Rung.allCases.filter { $0 >= max(rung, .p1080) && offered.contains($0) && !failed.contains($0) }
-        return there.first { fits($0.bitrate) } ?? there.last
-    }
+    /// The first rung from `rung` down that there is.
+    func first(from rung: Rung) -> Rung? { Rung.allCases.first { $0 >= rung && offered.contains($0) } }
 }
 
 /// What to stream; nil: stay as it is.
 ///
-/// Auto starts carefully: the film's own picture only when this device decodes it well and it is of an ordinary size the network
-/// carries, or the network carries three times it. In trouble it goes down at once, except that a server too slow to convert is
-/// relieved by copying, where that would be seen smoothly. It never goes back up to a way that was in trouble.
+/// Auto takes the server's order and chooses nothing in front of it: the file as it is, else repackaged, else converted, asked
+/// for at no more than the network carries. It steps down only when the player says the network keeps stalling (see
+/// `repeatedStalls` in video.js), one rung, and only to less than the film itself. It never goes back up by itself.
 func chooseQuality(_ s: Situation) -> Rung? {
     var choice: Rung?
     switch s.wish {
     case .original:
-        choice = s.offered.contains(.original) ? .original : s.converted(from: .p1080)
+        choice = s.first(from: .original)
     case .p1080, .p720, .p480:
-        let wanted: Rung = s.wish == .p1080 ? .p1080 : s.wish == .p720 ? .p720 : .p480
-        choice = Rung.allCases.first { $0 >= wanted && s.offered.contains($0) }
+        choice = s.first(from: s.wish == .p1080 ? .p1080 : s.wish == .p720 ? .p720 : .p480)
     case .auto:
-        if let playing = s.playing {
-            guard let trouble = s.trouble else { return nil }
-            if playing != .original, trouble == .server, s.copyWell, let film = s.filmBitrate, s.fits(film) {
-                choice = .original
-            } else if let lower = Rung(rawValue: playing.rawValue + 1) {
-                let there = Rung.allCases.filter { $0 >= lower && s.offered.contains($0) && !s.failed.contains($0) }
-                // Frames dropped from the film's own picture say nothing of the network.
-                choice = playing == .original ? s.converted(from: lower) : there.first
-            }
-        } else {
-            let carried = s.filmBitrate.map { film in
-                film <= ordinaryBitrate && s.fits(film) || s.measured.map { $0 / 3 >= film } == true
-            } ?? false
-            choice = s.copyWell && carried ? .original : s.converted(from: .p1080) ?? (s.offered.contains(.original) ? .original : nil)
-        }
+        guard let playing = s.playing, s.trouble == .network else { return nil }
+        let film = s.filmBitrate ?? .max
+        choice = Rung.allCases.first { $0 > playing && s.offered.contains($0) && $0.bitrate < film }
     }
     return choice == s.playing ? nil : choice
 }
@@ -102,19 +72,21 @@ func copiesPicture(_ url: String) -> Bool {
     return !reasons.contains("video") && !reasons.contains("bitrate")
 }
 
-/// Where `stream` stands; nil for a file played as it is, which a web page can't.
+/// Where `stream` stands.
 func rung(of stream: PlaybackStream) -> Rung? {
     switch stream.height {
     case 1080: .p1080
     case 720: .p720
     case 480: .p480
-    default: stream.method == .directPlay ? nil : !stream.converted && copiesPicture(stream.url) ? .original : .p1080
+    default: stream.method == .directPlay || (!stream.converted && copiesPicture(stream.url)) ? .original : .p1080
     }
 }
 
-/// The stream of a rung: the smaller ones by their size, so that the plain converted one is only for when something fails.
+/// The stream of a rung: the smaller ones by their size, so that the plain converted one is only for when something fails. The
+/// film's own picture is the file only where the server puts it first.
 func index(of rung: Rung, in streams: [PlaybackStream]) -> Int? {
-    streams.firstIndex { stream in
+    if rung == .original && streams.first?.method == .directPlay { return 0 }
+    return streams.firstIndex { stream in
         switch rung {
         case .original: stream.method != .directPlay && !stream.converted && copiesPicture(stream.url)
         case .p1080: stream.height == 1080
@@ -127,9 +99,31 @@ func index(of rung: Rung, in streams: [PlaybackStream]) -> Int? {
 /// Whether there is anything to choose between: only the server of a web page offers smaller streams.
 func hasQualities(_ streams: [PlaybackStream]) -> Bool { streams.contains { $0.height != nil } }
 
-/// One line on what is happening, for the menu (and for a picture of it sent to whoever looks into a stutter): no address.
-func statusLine(converted: Bool, stats: StreamStats?) -> String {
-    var parts = [converted ? "Converted" : "Original"]
+/// How `stream` reaches the player, in a word: the file as it is, the film's picture in the server's stream, or converted, and
+/// why.
+func how(_ stream: PlaybackStream) -> String {
+    if stream.method == .directPlay { return "Direct" }
+    if !stream.converted && copiesPicture(stream.url) { return "Repackaged" }
+    return "Converted (\(stream.quality ?? conversionReason(stream.url)))"
+}
+
+/// Why the server converts the picture, from the reasons it writes into its address.
+private func conversionReason(_ url: String) -> String {
+    let parts = url.lowercased().split(whereSeparator: { $0 == "?" || $0 == "&" })
+    let reasons = parts.first { $0.hasPrefix("transcodereasons=") }?.dropFirst("transcodereasons=".count) ?? ""
+    let words: [(reason: String, word: String)] = [
+        ("containerbitrate", "network too slow for it"), ("videocodec", "video codec"), ("videorange", "HDR kind"),
+        ("videoprofile", "video profile"), ("videolevel", "video level"), ("subtitle", "subtitles"), ("interlaced", "interlaced"),
+        ("anamorphic", "anamorphic"), ("videobitrate", "bitrate"),
+    ]
+    if let found = words.first(where: { reasons.contains($0.reason) }) { return found.word }
+    // Asked again after it didn't play.
+    return parts.contains("allowvideostreamcopy=false") ? "after an error" : "by the server"
+}
+
+/// What is happening, for the menu (and for a picture of it sent to whoever looks into a stutter): no address.
+func statusLine(how: String, stats: StreamStats?) -> String {
+    var parts = [how]
     if let stats {
         if stats.width > 0 { parts.append("\(stats.width)x\(stats.height)") }
         if stats.bitrate > 0 { parts.append("\(oneDecimal(Double(stats.bitrate) / 1_000_000)) Mbps") }

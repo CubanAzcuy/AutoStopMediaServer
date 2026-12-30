@@ -95,9 +95,6 @@ private struct Kept {
     var neighbours = Neighbours()
     /// What quality is chosen from (see `chooseQuality`).
     var wish = QualityWish.auto
-    var measured: Int?
-    var decodesWell = true
-    var failed: Set<Rung> = []
 }
 
 /// The values kept while the player is on the back stack.
@@ -312,13 +309,13 @@ public struct PlayerPresenter: Presenter, Instantiable {
             case .streamTrouble(let trouble):
                 guard kept.wish == .auto, let playing = kept.streams.playing, let now = rung(of: playing) else { break }
                 var next = kept
-                next.failed.insert(now)
                 if choose(&next, playing: now, trouble: trouble) { held.kept.value = next }
             case .qualityPicked(let wish):
                 launch.engines.saveQuality(wish.rawValue, server: active.baseUrl)
                 var next = kept
                 next.wish = wish
-                next.failed = []
+                // Auto is the server's order: its first.
+                if wish == .auto { next.streams.selected = 0 }
                 _ = choose(&next, playing: nil, trouble: nil)
                 held.kept.value = next
             case .streamSelected(let index):
@@ -410,7 +407,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
             shown.notice = held.notice.value
             shown.controls = held.controls.value.shown
             if hasQualities(shownKept.streams.offered) {
-                shown.quality = QualityShown(wish: shownKept.wish, converted: rung(of: playing) != .original)
+                shown.quality = QualityShown(wish: shownKept.wish, how: how(playing))
             }
             nowPlaying = shown
         }
@@ -423,8 +420,6 @@ public struct PlayerPresenter: Presenter, Instantiable {
     @MainActor
     private func load(_ opened: TitlePlayer, loader: LoadPlayback, held: PlayerKept, tracks: TrackPicks, kind: ServerKind,
                       server: String) async {
-        // Beside the rest, so that it costs no time; the title's page has usually asked already.
-        async let speed = loader.library.downloadSpeed()
         let loaded = await loader(opened)
         guard !Task.isCancelled else { return }
         switch loaded {
@@ -436,15 +431,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
             kept.error = problemOf(playback.streams)
             kept.streams = streamsOf(playback.streams, playback.item, playback.picks, kind: kind)
             if hasQualities(kept.streams.offered) {
-                let version = versionOf(playback.item, playback.picks)
-                if let video = version?.video {
-                    kept.decodesWell = await launch.engines.decodesWell(
-                        codec: video.codec?.lowercased() ?? "", tenBit: video.isHdr, width: video.width ?? 0, height: video.height ?? 0,
-                        bitrate: Int(version?.bitrateBps ?? 0))
-                }
-                kept.measured = await speed
                 kept.wish = launch.engines.savedQuality(server: server).flatMap { QualityWish(rawValue: $0) } ?? .auto
-                guard !Task.isCancelled else { return }
                 _ = choose(&kept, playing: nil, trouble: nil)
             }
             held.kept.value = kept
@@ -458,8 +445,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
     private func choose(_ kept: inout Kept, playing: Rung?, trouble: StreamTrouble?) -> Bool {
         let offered = Set(Rung.allCases.filter { index(of: $0, in: kept.streams.offered) != nil })
         let film = kept.item.flatMap { versionOf($0, kept.streams.picks)?.bitrateBps }.map { Int($0) }
-        let situation = Situation(wish: kept.wish, playing: playing, offered: offered, filmBitrate: film, decodesWell: kept.decodesWell,
-                                  measured: kept.measured, trouble: trouble, failed: kept.failed)
+        let situation = Situation(wish: kept.wish, playing: playing, offered: offered, filmBitrate: film, trouble: trouble)
         guard let choice = chooseQuality(situation), let at = index(of: choice, in: kept.streams.offered) else { return false }
         kept.streams.selected = at
         return true
@@ -561,14 +547,19 @@ public struct PlayerPresenter: Presenter, Instantiable {
                            keep: PlaybackStream? = nil) -> Streams {
         let fromServer = needsServerStream(title, picks, kind: kind)
         var offered = streams(in: answer)
-        if !launch.engines.playsFiles {
-            // The file as it is can't be asked for with the login. With nothing else it stays, and the player says it can't.
-            let playable = offered.filter { $0.method != .directPlay || $0.headers.isEmpty }
+        let page = !launch.engines.sendsLoginWithFiles
+        if page {
+            // A page sends no login with a file: it is played where the server needs none (Jellyfin) and puts the file first,
+            // which says this browser plays it. With nothing else it stays, and the player says it can't.
+            let playable = offered.enumerated().filter {
+                $0.element.method != .directPlay || $0.element.headers.isEmpty || (kind == .jellyfin && $0.offset == 0)
+            }.map(\.element)
             if !playable.isEmpty { offered = playable }
         }
         if fromServer { offered = offered.filter { $0.method != .directPlay } + offered.filter { $0.method == .directPlay } }
         let wanted = fromServer && keep?.method == .directPlay ? nil : keep
-        let same = offered.firstIndex { $0.method == wanted?.method && $0.format == wanted?.format }
+        // On a page always the server's order: what it puts first depends on the picks.
+        let same = page ? nil : offered.firstIndex { $0.method == wanted?.method && $0.format == wanted?.format }
         return Streams(offered: offered, selected: same ?? 0, picks: picks)
     }
 
@@ -585,7 +576,8 @@ public struct PlayerPresenter: Presenter, Instantiable {
 
     /// Whether the playing file can simply play `picks` after `setting` changed: the same version, directly played.
     private func switchesInPlace(_ title: MediaItem, _ setting: PlaybackSetting, _ picks: Picks, _ streams: Streams, kind: ServerKind) -> Bool {
-        setting != .version && streams.playing?.method == .directPlay && streams.picks.versionId == picks.versionId
+        setting != .version && (setting != .audio || launch.engines.switchesFileSound)
+            && streams.playing?.method == .directPlay && streams.picks.versionId == picks.versionId
             && !needsServerStream(title, picks, kind: kind)
     }
 
@@ -610,7 +602,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
     /// (a web page), a Jellyfin stream gets the file beside it: for that device it sends text subtitles as files.
     private func sidecarOf(_ title: MediaItem?, _ streams: Streams, kind: ServerKind) -> SidecarSubtitle? {
         guard let title, let playing = streams.playing else { return nil }
-        let beside = !launch.engines.playsFiles && kind == .jellyfin && subtitlesOf(title, streams.picks)?.isPicture != true
+        let beside = !launch.engines.sendsLoginWithFiles && kind == .jellyfin && subtitlesOf(title, streams.picks)?.isPicture != true
         guard playing.method == .directPlay || beside else { return nil }
         return subtitlesOf(title, streams.picks)?.toSidecar()
     }

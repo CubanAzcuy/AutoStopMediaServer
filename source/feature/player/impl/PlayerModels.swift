@@ -88,11 +88,12 @@ public struct NowPlaying: Hashable, Sendable {
 /// One way to stream it, as the picker shows it: `label` "Direct play", `detail` "MKV, as it is".
 public struct QualityShown: Hashable, Sendable {
     public var wish: QualityWish
-    public var converted: Bool
+    /// "Direct", "Repackaged" or "Converted (why)".
+    public var how: String
 
-    public init(wish: QualityWish, converted: Bool) {
+    public init(wish: QualityWish, how: String) {
         self.wish = wish
-        self.converted = converted
+        self.how = how
     }
 }
 

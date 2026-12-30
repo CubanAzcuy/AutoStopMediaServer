@@ -48,13 +48,14 @@ public protocol VideoEngineFactory: AnyObject, Sendable {
     func makeEngine(options: VideoEngineOptions) -> any VideoEngine
     /// Whether picture subtitles (PGS, DVD, DVB) in a file played as it is are seen; false: the server has to put them in the video.
     var drawsPictureSubtitles: Bool { get }
-    /// Whether a file can be played as it is with the login sent along; false (a web page): only the server's HLS stream, and a
-    /// subtitle file is loaded beside that too.
-    var playsFiles: Bool { get }
+    /// Whether the login goes with a file played as it is; false (a web page): such a file is offered only where the server
+    /// gives it without one (Jellyfin does) and says this browser plays it, and a subtitle file is loaded beside the server's
+    /// stream too.
+    var sendsLoginWithFiles: Bool { get }
+    /// Whether another sound track can be picked in a file that is playing; false: the server is asked again.
+    var switchesFileSound: Bool { get }
     /// What is shown when the video's server can't be reached.
     var unansweredText: String { get }
-    /// Whether this device decodes such a film smoothly, without draining the battery.
-    @MainActor func decodesWell(codec: String, tenBit: Bool, width: Int, height: Int, bitrate: Int) async -> Bool
     /// The quality picked for a server, as `saveQuality` kept it on this device.
     func savedQuality(server: String) -> String?
     func saveQuality(_ code: String, server: String)
@@ -62,9 +63,9 @@ public protocol VideoEngineFactory: AnyObject, Sendable {
 
 public extension VideoEngineFactory {
     var drawsPictureSubtitles: Bool { true }
-    var playsFiles: Bool { true }
+    var sendsLoginWithFiles: Bool { true }
+    var switchesFileSound: Bool { true }
     var unansweredText: String { "The server stopped answering" }
-    @MainActor func decodesWell(codec: String, tenBit: Bool, width: Int, height: Int, bitrate: Int) async -> Bool { true }
     func savedQuality(server: String) -> String? { nil }
     func saveQuality(_ code: String, server: String) {}
 }

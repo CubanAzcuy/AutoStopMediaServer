@@ -1,11 +1,11 @@
 /// 120 Mbps: enough for 4K remuxes on the local network.
 private let maxBitrate = 120_000_000
 
-/// A container no file is in.
-private let noContainer = "none"
-
 /// Uncompressed sound, which the player plays with no decoder.
 private let pcmCodecs = ["pcm_s16le", "pcm_s24le", "pcm_s32le", "pcm_s16be", "pcm_s24be", "pcm_f32le"]
+
+/// Text subtitles: as their own file, or in the HLS manifest when transcoding.
+private let textSubtitleFormats = ["srt", "subrip", "vtt", "webvtt", "ass", "ssa"]
 
 /// Image subtitles stay in the video; the player draws PGS and DVD subtitles itself.
 private let imageSubtitleFormats = ["pgssub", "dvdsub", "dvbsub"]
@@ -21,40 +21,25 @@ private let imageSubtitleFormats = ["pgssub", "dvdsub", "dvbsub"]
 /// - Transcoding: HLS in MPEG-TS, to HEVC if this box decodes it (keeps HDR), else H.264. Not fragmented MP4: Jellyfin's fMP4 segments can start
 ///   at a negative time (the AAC encoder's lead-in), which ExoPlayer refuses ("Top bit not zero").
 /// - Subtitles: text as separate files or in the HLS manifest, image ones (PGS, DVD, DVB) left in the file where the player draws them.
-///
-/// `converting`: the profile to ask with when a stream didn't play: nothing is copied, everything is encoded anew.
-func deviceProfile(_ capabilities: JellyfinCapabilities, converting: Bool = false) -> DeviceProfile {
+func deviceProfile(_ capabilities: JellyfinCapabilities) -> DeviceProfile {
+    if let browser = capabilities.browser { return browserProfile(browser) }
     let video = capabilities.videoDecoders.map(\.codec)
     let audio = distinct(capabilities.audioCodecs + pcmCodecs + capabilities.passthroughCodecs)
     let dolbyVision = capabilities.dolbyVisionDecoder && capabilities.hdrTypes.contains(.dolbyVision)
     let ranges = videoRanges(capabilities.hdrTypes, dolbyVision: dolbyVision)
-    let hevc = video.contains("hevc") && capabilities.takesHevcStreams ? ["hevc"] : []
-    // AV1 and VP9 only travel in fragmented MP4.
-    let others = capabilities.hlsContainer == "mp4" ? video.filter { $0 == "av1" || $0 == "vp9" } : []
-    let transcodeVideo = converting ? ["h264"] : (capabilities.encodesH264First ? ["h264"] + hevc : hevc + ["h264"]) + others
-    // A stream-only player: what it takes is copied, and what has to be encoded is made AAC (the first), which all of them play.
-    let streamsOnly = capabilities.containers.isEmpty
-    let carried = capabilities.hlsContainer == "mp4" ? ["aac", "mp3", "ac3", "eac3", "flac", "opus"] : ["aac", "mp3", "ac3", "eac3"]
-    let transcodeAudio = converting ? ["aac"]
-        : (streamsOnly ? carried : ["eac3", "ac3", "aac"]).filter { audio.contains($0) || $0 == "aac" }
-    let textSubtitles = capabilities.textSubtitleFormats.flatMap { [SubtitleProfile(format: $0, method: "External"), SubtitleProfile(format: $0, method: "Embed")] }
+    let transcodeVideo = (video.contains("hevc") && capabilities.takesHevcStreams ? ["hevc"] : []) + ["h264"]
+    let transcodeAudio = ["eac3", "ac3", "aac"].filter { audio.contains($0) || $0 == "aac" }
+    let textSubtitles = textSubtitleFormats.flatMap { [SubtitleProfile(format: $0, method: "External"), SubtitleProfile(format: $0, method: "Embed")] }
     return DeviceProfile(
         name: "Hour Glass TV",
         maxStreamingBitrate: maxBitrate,
         maxStaticBitrate: maxBitrate,
-        // Where no file is played, a container no file has: with no profile at all Jellyfin finds no reason against a file, and
-        // the limits for encoding anew never apply. (An empty name would mean every container.)
-        directPlayProfiles: [DirectPlayProfile(
-            type: "Video", container: streamsOnly ? noContainer : capabilities.containers.joined(separator: ","),
-            // Converting: no picture passes, which is what makes Jellyfin keep to the limits for encoding anew.
-            videoCodec: converting ? noContainer : video.joined(separator: ","), audioCodec: audio.joined(separator: ","))],
-        transcodingProfiles: [TranscodingProfile(type: "Video", context: "Streaming", streamingProtocol: "hls", container: capabilities.hlsContainer,
+        directPlayProfiles: [DirectPlayProfile(type: "Video", container: capabilities.containers.joined(separator: ","),
+                                               videoCodec: video.joined(separator: ","), audioCodec: audio.joined(separator: ","))],
+        transcodingProfiles: [TranscodingProfile(type: "Video", context: "Streaming", streamingProtocol: "hls", container: "ts",
                                                  videoCodec: transcodeVideo.joined(separator: ","),
-                                                 audioCodec: transcodeAudio.joined(separator: ","),
-                                                 maxAudioChannels: String(capabilities.maxAudioChannels),
-                                                 conditions: conditions(capabilities.reencodeLimit))],
-        codecProfiles: converting ? []
-            : capabilities.videoDecoders.map { codecProfile($0, ranges: ranges, interlaced: capabilities.playsInterlaced) },
+                                                 audioCodec: transcodeAudio.joined(separator: ","), maxAudioChannels: "6")],
+        codecProfiles: capabilities.videoDecoders.map { codecProfile($0, ranges: ranges) },
         subtitleProfiles: textSubtitles + [SubtitleProfile(format: "vtt", method: "Hls")]
             + (capabilities.drawsPictureSubtitles ? imageSubtitleFormats.map { SubtitleProfile(format: $0, method: "Embed") } : []))
 }
@@ -78,7 +63,7 @@ func videoRanges(_ hdrTypes: Set<JellyfinHdrType>, dolbyVision: Bool) -> [String
 }
 
 /// The limits for one codec: the decoder's size, profiles and highest level; the screen's video `ranges`.
-private func codecProfile(_ decoder: JellyfinVideoDecoder, ranges: [String], interlaced: Bool) -> CodecProfile {
+private func codecProfile(_ decoder: JellyfinVideoDecoder, ranges: [String]) -> CodecProfile {
     let width = decoder.maxWidth.map { [atMost("Width", $0)] } ?? []
     let height = decoder.maxHeight.map { [atMost("Height", $0)] } ?? []
     let profiles = distinct(decoder.profiles.flatMap(withConstrained))
@@ -87,10 +72,7 @@ private func codecProfile(_ decoder: JellyfinVideoDecoder, ranges: [String], int
                                                                     value: profiles.joined(separator: "|"))]
     let level = decoder.maxLevel.map { [atMost("VideoLevel", $0)] } ?? []
     let allowedRanges = ProfileCondition(condition: "EqualsAny", property: "VideoRangeType", value: ranges.joined(separator: "|"))
-    let depth = decoder.maxBitDepth.map { [atMost("VideoBitDepth", $0)] } ?? []
-    let progressive = interlaced ? [] : [ProfileCondition(condition: "NotEquals", property: "IsInterlaced", value: "true")]
-    return CodecProfile(type: "Video", codec: decoder.codec,
-                        conditions: width + height + allowedProfiles + level + depth + progressive + [allowedRanges])
+    return CodecProfile(type: "Video", codec: decoder.codec, conditions: width + height + allowedProfiles + level + [allowedRanges])
 }
 
 /// A box that decodes baseline or high decodes the constrained kind of it, which Jellyfin names apart.
@@ -99,10 +81,6 @@ private func withConstrained(_ profile: String) -> [String] {
     case "baseline", "high": [profile, "constrained \(profile)"]
     default: [profile]
     }
-}
-
-private func conditions(_ limit: JellyfinReencodeLimit?) -> [ProfileCondition] {
-    limit.map { [atMost("Width", $0.width), atMost("Height", $0.height), atMost("VideoBitrate", $0.bitrate)] } ?? []
 }
 
 private func atMost(_ property: String, _ value: Int) -> ProfileCondition {
