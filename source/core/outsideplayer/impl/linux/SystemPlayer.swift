@@ -71,7 +71,7 @@ public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
 
         let words: [UnsafeMutablePointer<CChar>?] = ([program] + arguments).map { strdup($0) } + [nil]
         defer { for word in words { free(word) } }
-        let variables: [UnsafeMutablePointer<CChar>?] = ProcessInfo.processInfo.variablesment.map { strdup("\($0.key)=\($0.value)") } + [nil]
+        let variables: [UnsafeMutablePointer<CChar>?] = ProcessInfo.processInfo.environment.map { strdup("\($0.key)=\($0.value)") } + [nil]
         defer { for variable in variables { free(variable) } }
         var processId: pid_t = 0
         guard posix_spawn(&processId, program, &files, &attributes, words, variables) == 0 else {
@@ -140,7 +140,7 @@ public struct SystemPlayerChannels: PlayerChannels, Instantiable {
     /// temporary folder.
     public func makePlace() throws -> ChannelPlace {
         let name = unguessableName()
-        let runtime = ProcessInfo.processInfo.variablesment["XDG_RUNTIME_DIR"].flatMap { $0.isEmpty ? nil : $0 }
+        let runtime = ProcessInfo.processInfo.environment["XDG_RUNTIME_DIR"].flatMap { $0.isEmpty ? nil : $0 }
         var folder = (runtime ?? NSTemporaryDirectory()) + "/" + name
         if (folder + "/player").utf8.count > longestSocketPath { folder = "/tmp/" + name }
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
