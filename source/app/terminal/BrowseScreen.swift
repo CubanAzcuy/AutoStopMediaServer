@@ -41,7 +41,7 @@ func BrowseScreen(_ parts: HourGlassParts, key: Main, navigator: any Navigator) 
         } else {
             Box(Modifier.weight(1))
         }
-        StatusLine(parts.notices, keys: "↑↓ title · tab \(tab.other.label) · enter play · ^F favourite · ^W watched · ^D ^U page · ^L accounts · ^O sign out")
+        StatusLine(parts.notices, keys: "↑↓ title · tab \(tab.other.label) · enter play · ^F favourite · ^W watched · ^D ^U page · ^L who · ^O sign out")
     }
     Shortcut(.control("o"), "sign out") { main.eventSink(.signOutClicked) }
     Shortcut(.control("l"), "accounts") { main.eventSink(.switchAccountClicked) }

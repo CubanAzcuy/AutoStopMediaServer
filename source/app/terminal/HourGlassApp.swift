@@ -23,9 +23,20 @@ public func HourGlassTerminal(_ parts: HourGlassParts, startingAt first: any Nav
                 case let serverAdd as ServerAdd: ServerAddScreen(parts, key: serverAdd, navigator: navigator, canLeave: !isFirst)
                 case is Accounts: AccountsScreen(parts, navigator: navigator, canLeave: !isFirst)
                 case let main as Main: BrowseScreen(parts, key: main, navigator: navigator)
-                default: Text("")
+                default: NoScreen(parts, navigator: navigator, canLeave: !isFirst)
                 }
             }
         }
     }
+}
+
+/// A key with no screen here. The navigator never opens one, so this shows only if the command is started at one.
+@Composable
+private func NoScreen(_ parts: HourGlassParts, navigator: any Navigator, canLeave: Bool) {
+    Column(Modifier.fillMaxSize()) {
+        Text("This screen is not in the terminal yet.", modifier: Modifier.weight(1))
+        StatusLine(parts.notices, keys: canLeave ? "esc back" : "esc esc quit")
+    }
+    if !canLeave { QuitsOnSecondEscape(parts.notices) }
+    BackHandler(enabled: canLeave) { navigator.back() }
 }

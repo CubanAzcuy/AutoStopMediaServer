@@ -49,7 +49,8 @@ private func keysOf(_ panel: ServerAddPanel, canLeave: Bool) -> String {
     case .searching: return "^E enter an address · \(back)"
     case .enterAddress: return "enter connect · \(back)"
     case .signInCode(let code):
-        return (code.url == nil ? "" : "^O open the page · ") + "^N new code" + (code.offersPassword ? " · ^P name and password" : "") + " · \(back)"
+        return (code.url == nil ? "" : "^O open the page · ") + (code.error == nil ? "" : "^N new code · ")
+            + (code.offersPassword ? "^P name and password · " : "") + back
     case .signInPassword: return "tab next field · enter sign in · ^K a code instead · \(back)"
     case .connecting, .connectedPartly: return back
     }
@@ -132,7 +133,8 @@ private func SignInCode(_ code: SignInCodePanelState, send: EventSink<ServerAddE
         }
     }
     if let error = code.error { Text(error, color: .red) }
-    Shortcut(.control("n"), "new code") { send(.newCodeClicked) }
+    // The presenter gives a new code only after one that can no longer be used.
+    Shortcut(.control("n"), "new code", enabled: code.error != nil) { send(.newCodeClicked) }
     Shortcut(.control("p"), "name and password", enabled: code.offersPassword) { send(.methodPicked(.password)) }
     Shortcut(.control("o"), "open the page", enabled: code.url != nil) {
         if let url = code.url, !parts.links.open(url) { parts.notices.show("Couldn't open a browser. The address is \(url)") }
