@@ -1,9 +1,10 @@
 # Hour Glass in a terminal
 
-The command `hourglass`: sign in to a Jellyfin or Plex server, browse Movies and Shows, and (being built) play a title in mpv. It is the
-same app as on a phone or TV with other screens: the presenters, state, events, repositories, stores and sign-in are the app's own,
-unchanged. Only the screens are written for a terminal, with `SwiftMultiplatformTerminal` (the `swift-multiplatform-terminal` repo), which
-runs on the Compose runtime alone: no UI library, no pictures, no video library.
+The command `hourglass`: sign in to a Jellyfin or Plex server, browse Movies and Shows, search (with Ask AI when built with a key), and
+play a title in mpv, in mpv's own window or drawn in the terminal. It is the same app as on a phone or TV with other screens: the
+presenters, state, events, repositories, stores and sign-in are the app's own, unchanged. Only the screens are written for a terminal,
+with `SwiftMultiplatformTerminal` (the `swift-multiplatform-terminal` repo), which runs on the Compose runtime alone: no UI library, no
+pictures, no video library.
 
 It lives in this repository as the platform `terminal`, beside `android`, `apple` and `linux`.
 
@@ -16,16 +17,30 @@ lockf -k ~/Library/Caches/sm-build.lock swift build -j 3 --product hourglass
 lockf -k ~/Library/Caches/sm-build.lock swift test -j 3      # the terminal tests
 ```
 
-| Key | Does |
-|---|---|
-| Arrows, typing | Move in the list; find |
-| Tab | Movies / Shows |
-| Enter | Play |
-| Ctrl-F, Ctrl-W | Favourite, watched |
-| Ctrl-D, Ctrl-U | Page the title's text |
-| Ctrl-L, Ctrl-O | Accounts, sign out |
-| Ctrl-K | When adding a Jellyfin server: a Quick Connect code instead of a password |
-| Escape twice, Ctrl-C | Quit |
+`platform/terminal/build.sh` does the build and puts a copy of the command in `~/.local/bin`; it can take keys from a properties file
+(see its first lines). `hourglass --video terminal` makes the terminal the place Play shows the video; `--help` lists the options.
+
+| Where | Key | Does |
+|---|---|---|
+| Lists | Arrows, typing | Move in the list; find (on Search: what to search for) |
+| | Tab, Shift-Tab | Movies / Shows / Search |
+| | Enter | Movies: play. Shows: open the show's episodes. Search: search what was just typed, else as Movies or Shows |
+| | Ctrl-P | On a show: play what the app picks (the next episode) |
+| | Ctrl-T | Play the other way (in the terminal, or in mpv's window); Enter then plays that way too |
+| | Ctrl-B | Play from the beginning, when the title has a place to resume |
+| | Ctrl-F, Ctrl-W | Favourite, watched |
+| | Ctrl-D, Ctrl-U | Page the title's text |
+| | Ctrl-A | On Search, when the app offers it: Ask AI what the words describe |
+| | Ctrl-L, Ctrl-O | Accounts, sign out |
+| Inside a show | Arrows, typing, Enter | Move among the episodes; find one; play it |
+| | Escape, Left | Back to the list, at the row it was on |
+| Playing | Space | Pause, play |
+| | Left, Right | 10 seconds back, forward |
+| | n, p | Next, previous episode |
+| | a, s | The next audio track, the next subtitles |
+| | q, Escape | Stop: mpv closes, where it stopped is reported, back to the list |
+| Adding a server | Ctrl-K | Jellyfin: a Quick Connect code instead of a password |
+| Anywhere | Escape twice, Ctrl-C | Quit. mpv is closed and the last report sent before the command ends |
 
 ## Where things are
 
@@ -33,6 +48,10 @@ lockf -k ~/Library/Caches/sm-build.lock swift test -j 3      # the terminal test
 |---|---|---|
 | `platform/terminal` | `hourglass` | `main.swift`: starts the command |
 | `source/app/terminal` | `SharedApp` | The wiring, the back stack and every terminal screen |
+| `source/app/terminal/player` | `SharedApp` | The mpv engine (its rules, its link to the program) and the player's screen |
+| `source/core/outsideplayer/api` | `CoreOutsidePlayerApi` | A player that is another program, as protocols. No mpv in it |
+| `source/core/outsideplayer/impl/{apple,linux,windows}` | `CoreOutsidePlayerImpl` | Each system's way to start one and talk to it |
+| `source/feature/player/impl/terminal` | `FeaturePlayerImpl` | The two effects every player screen repeats (reports, track picks) |
 | `source/core/host/api` | `CoreHostApi` | What the app asks of the computer, as protocols |
 | `source/core/host/impl/{apple,linux,windows}` | `CoreHostImpl` | Each system's answer |
 | `source/feature/settings/impl/terminal` | | The credits for this platform |
@@ -45,7 +64,7 @@ on. No source file asks which system it is on.
 
 1. **Logic stays in the app.** A terminal screen draws a presenter's state and sends its events, like any other screen. If a screen needs
    to decide something, that belongs in a presenter or `core/uilogic`, shared with the other platforms.
-2. **What differs by system is behind a protocol** in `CoreHostApi`, handed in by SafeDI (`HostComponent`); tests hand in fakes.
+2. **What differs by system is behind a protocol** in `CoreHostApi` or `CoreOutsidePlayerApi`, handed in by SafeDI (`HostComponent`); tests hand in fakes.
 
    | Protocol | Job | Mac | Linux | Windows |
    |---|---|---|---|---|
@@ -53,6 +72,9 @@ on. No source file asks which system it is on.
    | `LinkOpener` | Open a web page | `open` | `xdg-open` | `start` |
    | `HostDevice` | The name and id the server sees | | | |
    | `ProgramFinder` | Find an installed program, such as mpv | | | |
+   | `InstallHints` | How to get a program that is missing | `brew install` | the package manager | scoop or choco |
+   | `PlayerProcesses`, `PlayerProcess` | Start a player (in a window of its own, or drawing on this terminal), know when it ends, stop it | `posix_spawn` | `posix_spawn` | `Process` |
+   | `PlayerChannels`, `PlayerChannel` | A private place for the control channel; send a line, receive lines, close | Unix socket in a 0700 folder | the same, under `XDG_RUNTIME_DIR` | named pipe |
 
    The Linux and Windows files are written but not yet built or run there.
 3. **Its own data.** The command keeps its database in `gives.robert.hourglass.terminal` and refuses the desktop app's folder, also when
@@ -61,26 +83,41 @@ on. No source file asks which system it is on.
    and an outside player's own keys get around the rules until they are switched off for those profiles.
 5. **Tokens never leave the app in an address, an argument or a log.** They reach the player over its control channel.
 
-## Playing: mpv, as a program (being built)
+## Playing: mpv, as a program
 
 The desktop Linux app links mpv in (libmpv, in `swift-multiplatform-video`) and draws the picture itself. The terminal starts the mpv
-program, which shows the video in its own window, and drives it over mpv's control socket.
+program and drives it over mpv's control channel (JSON lines).
 
 | Layer | What it is | Differs by system |
 |---|---|---|
 | `VideoEngine` (`feature/player/api`) | What `PlayerPresenter` talks to; unchanged | No |
-| The mpv engine | Engine calls to mpv commands; mpv's events to position, pause, tracks, end | No |
-| Player channel | Send a line, receive lines, close | Unix socket on Mac and Linux; named pipe on Windows |
-| Player process | Start the player, know when it ends, stop it | One small file per system |
+| `MpvPlayback` | The rules: engine calls to mpv commands; mpv's replies and events to position, pause, tracks, end. No process, no channel | No |
+| `MpvEngine`, `MpvLink` | The thin part: owns the started mpv and its channel, passes lines both ways | No |
+| `PlayerChannel` | Send a line, receive lines, close | Unix socket on Mac and Linux; named pipe on Windows |
+| `PlayerProcess` | Start the player, know when it ends, stop it | One small file per system |
 
-Because `PlayerPresenter` stays in charge, resume, progress reports, watched marks and next episode work as in the app. The mpv engine
-is tested with a fake channel, without mpv. Another player would be another engine on the same channel and process protocols.
+Because `PlayerPresenter` stays in charge, resume, progress reports, watched marks and next episode work as in the app. The rules are
+tested without mpv, the screens with a fake process and channel. Another player would be another engine on the same two protocols.
+
+**Where the video is shown.** In mpv's own window (the default), where mpv's keys and seek bar work too; or in the terminal, drawn by
+the same mpv in coloured half blocks (`--vo=tct`). Then the app lends its screen to mpv (`terminal.lendScreen()`), draws nothing, and
+still takes every key; mpv reads none. Stop takes the screen back once mpv has left it. `--video window|terminal` sets where Enter
+plays, Ctrl-T plays the other way, and the last way used is kept until the command ends. About 24 frames a second of a 24-frame clip
+were measured, 1.6 to 1.9 MB a second written at 100x30 and 7.8 MB at 200x60, so over ssh it wants a fast line or a small window.
+
+**The sign-in.** A stream's headers go to mpv over the control channel only: never in its arguments, the address or a log. The channel
+is in a folder only the user can open, made for that one mpv and removed with it. mpv is started without the user's `mpv.conf` and
+scripts, and without youtube-dl, so nothing else is handed the address.
+
+**Ending.** Stop, the end of the video, sign-out, quitting, Ctrl-C and a terminate signal all close mpv (asked first, stopped if it
+does not go) and wait for the last report before the command ends. Closing mpv's window is a stop. If the command itself is killed
+outright, mpv is left running.
 
 ## What it needs
 
 | | To build | To run |
 |---|---|---|
-| Mac | Swift 6 toolchain, the library repos | mpv to play (`brew install mpv`) |
+| Mac | Swift 6 toolchain, the library repos | mpv to play (`brew install mpv`); a true-colour terminal for video in the terminal |
 | Linux | The same | mpv from the package manager; `xdg-utils` for opening links |
 | Windows | Swift for Windows, Visual Studio Build Tools | mpv |
 
@@ -88,5 +125,8 @@ No keys are needed: built with `HG_NO_GEMINI_KEY=1`, "Ask AI", Trakt and Common 
 
 ## Not there yet
 
-Home and continue watching, the Search tab, Settings, parental controls, timed profiles. The wrong-PIN count is kept in memory, as in
+Home and continue watching, Settings, parental controls, timed profiles. A show's episodes are one list (no season headings or
+watched marks: the app's episode shelf has none). The way to show the video is not remembered between runs. Moving a playing title
+between the window and the terminal means stopping and playing again. Sharper pictures for terminals with a graphics protocol
+(`--vo=kitty`) are not chosen automatically. The wrong-PIN count is kept in memory, as in
 the app, so starting the command again resets it; holding it needs a saved count in shared code.
