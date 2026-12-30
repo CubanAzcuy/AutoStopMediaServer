@@ -8,13 +8,19 @@ public struct ForgetsSignedOutServer: SignOutCleanup {
     /// Run when that left no server: whatever else the app keeps goes.
     private let forgetEverything: @Sendable () async -> Void
 
-    public init(serverStore: any ServerStore, forgetEverything: @escaping @Sendable () async -> Void) {
+    /// Run whenever a server has gone: what was kept of it outside the stores goes too.
+    private let removed: @Sendable () async -> Void
+
+    public init(serverStore: any ServerStore, removed: @escaping @Sendable () async -> Void = {},
+                forgetEverything: @escaping @Sendable () async -> Void) {
         self.serverStore = serverStore
+        self.removed = removed
         self.forgetEverything = forgetEverything
     }
 
     public func ownerSignedOut(baseUrl: String) async {
         try? await serverStore.removeServer(baseUrl: baseUrl)
+        await removed()
         if (try? await serverStore.hasServers()) == false { await forgetEverything() }
     }
 }

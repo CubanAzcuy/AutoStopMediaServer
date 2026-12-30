@@ -8,11 +8,14 @@ import XCTest
 final class SignOutCleanupTests: XCTestCase {
     private let other = "http://attic.media.example"
 
-    /// Set when the app is told to forget the rest.
-    private final class Forgotten: @unchecked Sendable { var all = false }
+    /// Set when the app is told to forget the rest; `removed` counts the servers that went.
+    private final class Forgotten: @unchecked Sendable {
+        var all = false
+        var removed = 0
+    }
 
     private func forgetting(_ forgotten: Forgotten) throws -> SessionSetup {
-        try SessionSetup(cleanup: { servers in ForgetsSignedOutServer(serverStore: servers) { forgotten.all = true } })
+        try SessionSetup(cleanup: { servers in ForgetsSignedOutServer(serverStore: servers, removed: { forgotten.removed += 1 }) { forgotten.all = true } })
     }
 
     func testAnOwnerSigningOutForgetsTheServerAndWithTheLastOneEverything() async throws {
@@ -28,6 +31,7 @@ final class SignOutCleanupTests: XCTestCase {
         XCTAssertFalse(hasServers)
         XCTAssertEqual(users, [])
         XCTAssertTrue(forgotten.all)
+        XCTAssertEqual(forgotten.removed, 1)
     }
 
     func testAnotherServerKeepsTheRest() async throws {
@@ -42,6 +46,7 @@ final class SignOutCleanupTests: XCTestCase {
         let left = try await setup.servers.servers().map(\.baseUrl)
         XCTAssertEqual(left, [other])
         XCTAssertFalse(forgotten.all)
+        XCTAssertEqual(forgotten.removed, 1, "what was kept of the removed server goes, though another stays")
     }
 
     func testASessionTheAppEndsKeepsTheServer() async throws {
@@ -55,6 +60,7 @@ final class SignOutCleanupTests: XCTestCase {
         let users = try await setup.userIds()
         XCTAssertEqual(users, ["u1", "u2"])
         XCTAssertFalse(forgotten.all)
+        XCTAssertEqual(forgotten.removed, 0)
     }
 
     func testAnAppOfItsOwnKeepsSavedSignIns() async throws {
