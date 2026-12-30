@@ -123,7 +123,7 @@ let package = Package(
       + feature("Search", "source/feature/search",
                 impl: ["CoreUILogic", "CoreBasics", "SdkSession", "DataLibraryApi", "CoreAiApi", "FeatureMainApi"])
       + feature("Details", "source/feature/details",
-                impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "CoreStorageApi", "FeatureMainApi", "FeaturePlayerApi", "IntegrationsCommonSenseApi"])
+                impl: ["CoreUILogic", "CoreBasics", "SdkSession", "DataLibraryApi", "CoreStorageApi", "FeatureMainApi", "FeaturePlayerApi", "IntegrationsCommonSenseApi"])
       + feature("Settings", "source/feature/settings", impl: ["CoreUILogic", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureMainApi", "IntegrationsTraktApi"])
       + feature("Gallery", "source/feature/gallery", impl: ["CoreUILogic", "CoreBasics"])
       + feature("Start", "source/feature/start", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureServerAddApi", "FeatureMainApi"])
