@@ -15,6 +15,12 @@ final class MpvLink: @unchecked Sendable {
     /// nothing of theirs keeps a position of its own, hands the address to another program or writes it down.
     static let options = ["--idle=yes", "--no-terminal", "--no-config", "--keep-open=yes", "--ytdl=no", "--save-position-on-quit=no",
                           "--resume-playback=no"]
+    /// The same mpv drawing the video on the terminal in coloured half blocks. It reads no keys there (they are the command's) and writes
+    /// no messages of its own over the picture.
+    static let terminalOptions = ["--idle=yes", "--no-config", "--keep-open=yes", "--ytdl=no", "--save-position-on-quit=no", "--resume-playback=no",
+                                  "--vo=tct", "--really-quiet", "--input-terminal=no", "--term-osd=no", "--osd-level=0"]
+
+    static func options(for picture: PlayerPicture) -> [String] { picture == .thisTerminal ? terminalOptions : options }
 
     private let processes: any PlayerProcesses
     private let channels: any PlayerChannels
@@ -34,31 +40,37 @@ final class MpvLink: @unchecked Sendable {
     /// The process, once started: for a test that looks at it.
     var started: (any PlayerProcess)? { lock.withLock { process } }
 
-    /// Starts `program`. `onLine`: each line mpv writes; `onEnd`: the program is gone (`asked`: because of `close`), or `failure` says why
-    /// it never played. Both on the main thread.
-    func start(program: String, extraOptions: [String], onLine: @escaping @MainActor (String) -> Void,
-               onEnd: @escaping @MainActor (_ asked: Bool, _ failure: String?) -> Void) {
-        let made: (ChannelPlace, any PlayerProcess)
-        do {
-            let place = try channels.makePlace()
-            do {
-                made = (place, try processes.start(program: program, arguments: Self.options + extraOptions + ["--input-ipc-server=" + place.address]))
-            } catch {
-                channels.remove(place)
-                throw error
-            }
-        } catch {
+    /// Starts `program` once every task of `after` is done (an mpv before it that is still leaving the terminal). `onLine`: each line
+    /// mpv writes; `onEnd`: the program is gone (`asked`: because of `close`), or `failure` says why it never played. Both on the main
+    /// thread.
+    func start(program: String, extraOptions: [String], picture: PlayerPicture = .ownWindow, after: [Task<Void, Never>] = [],
+               onLine: @escaping @MainActor (String) -> Void, onEnd: @escaping @MainActor (_ asked: Bool, _ failure: String?) -> Void) {
+        let arguments = Self.options(for: picture) + extraOptions
+        // With nothing to wait for it is started before this returns.
+        let first = after.isEmpty ? begin(program, arguments, picture) : nil
+        if after.isEmpty && first == nil {
             Task { @MainActor in onEnd(false, "mpv could not be started") }
             return
         }
-        lock.withLock {
-            place = made.0
-            process = made.1
-        }
         let task = Task { [self] in
+            var begun = first
+            if begun == nil {
+                for task in after { await task.value }
+                if lock.withLock({ closing }) {
+                    await MainActor.run { onEnd(true, nil) }
+                    return
+                }
+                begun = begin(program, arguments, picture)
+            }
+            guard let made = begun else {
+                await MainActor.run { onEnd(false, "mpv could not be started") }
+                return
+            }
             guard let channel = await opened(made.0, made.1) else {
                 let asked = lock.withLock { closing }
-                if !asked { made.1.stop() }
+                // Also when it was asked to close: `close` may have looked before there was a program to stop.
+                made.1.stop()
+                if asked { channels.remove(made.0) }
                 await MainActor.run { onEnd(asked, asked ? nil : "mpv did not open its control channel") }
                 return
             }
@@ -75,6 +87,21 @@ final class MpvLink: @unchecked Sendable {
             await MainActor.run { onEnd(asked, nil) }
         }
         lock.withLock { reading = task }
+    }
+
+    /// A place for the channel and the program told to listen there; nil when it can't be started.
+    private func begin(_ program: String, _ arguments: [String], _ picture: PlayerPicture) -> (ChannelPlace, any PlayerProcess)? {
+        guard let place = try? channels.makePlace() else { return nil }
+        guard let started = try? processes.start(program: program, arguments: arguments + ["--input-ipc-server=" + place.address], picture: picture)
+        else {
+            channels.remove(place)
+            return nil
+        }
+        lock.withLock {
+            self.place = place
+            process = started
+        }
+        return (place, started)
     }
 
     /// Nil when mpv ended, was closed, or did not listen in time.

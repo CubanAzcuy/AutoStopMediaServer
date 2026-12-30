@@ -136,6 +136,10 @@ func BrowsePanels(_ parts: HourGlassParts, tab: BrowseTab, kept: BrowseKept, row
         case .control("u"): scroll.handle(.pageUp)
         // The page's own Play: for a show, the episode its presenter picks.
         case .control("p"): titleKeys.play()
+        // The same Play with the video shown the other way, which is then the way Enter plays.
+        case .control("t"):
+            parts.playing.useOtherPicture()
+            titleKeys.play()
         // Into a show, when there is nothing in the box for the arrow to move in.
         case .right: return find.text.isEmpty && open()
         case .escape:

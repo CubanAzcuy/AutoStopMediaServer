@@ -38,6 +38,10 @@ func ShowPanels(_ parts: HourGlassParts, show: ShelfCard, kept: BrowseKept, rows
         switch event.key {
         case .control("d"): scroll.handle(.pageDown)
         case .control("u"): scroll.handle(.pageUp)
+        case .control("t"):
+            guard let selected else { return true }
+            parts.playing.useOtherPicture()
+            page.eventSink(.cardClicked(.episodes, index: selected.place, id: selected.still.id))
         case .left:
             guard found.value.isEmpty else { return false }
             onLeave()

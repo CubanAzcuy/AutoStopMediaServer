@@ -22,9 +22,12 @@ final class FakeMpv: PlayerProcesses, PlayerChannels, @unchecked Sendable {
     /// The folders made for channels that are still there.
     private(set) var placesLeft: Set<String> = []
 
-    func start(program: String, arguments: [String]) throws -> any PlayerProcess {
-        let run = FakeRun(mpv: self, program: program, arguments: arguments)
-        lock.withLock { runs.append(run) }
+    func start(program: String, arguments: [String], picture: PlayerPicture) throws -> any PlayerProcess {
+        let run = FakeRun(mpv: self, program: program, arguments: arguments, picture: picture)
+        lock.withLock {
+            run.startedBeside = runs.filter { !$0.hasEnded }.count
+            runs.append(run)
+        }
         return run
     }
 
@@ -61,8 +64,13 @@ final class FakeRun: PlayerProcess, PlayerChannel, @unchecked Sendable {
     private(set) var channelClosed = false
     private var entries = 0
 
-    init(mpv: FakeMpv, program: String, arguments: [String]) {
+    let picture: PlayerPicture
+    /// How many other players were still running when this one started.
+    var startedBeside = 0
+
+    init(mpv: FakeMpv, program: String, arguments: [String], picture: PlayerPicture) {
         self.mpv = mpv
+        self.picture = picture
         self.program = program
         self.arguments = arguments
         var made: AsyncStream<String>.Continuation!

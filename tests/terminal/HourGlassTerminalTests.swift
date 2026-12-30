@@ -122,10 +122,10 @@ final class HourGlassTerminalTests: XCTestCase {
             │                                      ││ hang over twelve places on Earth.                        │
             │                                      ││                                                          │
             │                                      ││ enter  Play                                              │
+            │                                      ││ ^T     Play in the terminal                              │
             │                                      ││ ^B     Restart                                           │
             │                                      ││ ^W     Mark watched                                      │
             │                                      ││ ^F     Add to favourites                                 │
-            │                                      ││                                                          │
             │                                      ││                                                          │
             │                                      ││                                                          │
             │                                      ││                                                          │

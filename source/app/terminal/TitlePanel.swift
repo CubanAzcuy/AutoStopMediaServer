@@ -60,7 +60,7 @@ func TitlePanel(_ parts: HourGlassParts, card: ShelfCard, scroll: ScrollState, k
                 CardStatus(card)
                 if let tagline = info.tagline, !tagline.isEmpty { Text(tagline, style: .dim) }
                 if let overview = info.overview, !overview.isEmpty { Text(overview) }
-                Buttons(state.actions, opensEpisodes: hasEpisodes && keys != nil)
+                Buttons(state.actions, opensEpisodes: hasEpisodes && keys != nil, otherPicture: parts.playing.otherPictureLabel)
                 // Chapters are left out: a long list of times that nothing here goes to.
                 for row in state.shelves where row.shelf != .chapters {
                     key(row.shelf) { Shelf(row) }
@@ -94,13 +94,15 @@ private func ageOf(_ badges: [MediaBadge]) -> String {
 
 /// The buttons of the page that the terminal has keys for, with what each would do now.
 @Composable
-private func Buttons(_ actions: DetailsActions, opensEpisodes: Bool) {
+private func Buttons(_ actions: DetailsActions, opensEpisodes: Bool, otherPicture: String) {
     Column {
         if opensEpisodes { Text("enter  Episodes") }
         for button in actions.buttons {
             key(button.action) {
                 switch button.action {
-                case .play: Text((opensEpisodes ? "^P     " : "enter  ") + button.label)
+                case .play:
+                    Text((opensEpisodes ? "^P     " : "enter  ") + button.label)
+                    Text("^T     \(otherPicture)")
                 case .watched: Text("^W     \(button.label)" + (button.on ? " ✓" : ""))
                 case .favorite: Text("^F     \(button.label)" + (button.on ? " ★" : ""))
                 case .restart: Text("^B     \(button.label)")

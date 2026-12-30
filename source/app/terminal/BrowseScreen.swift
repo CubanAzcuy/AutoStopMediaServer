@@ -49,12 +49,13 @@ func BrowseScreen(_ parts: HourGlassParts, key: Main, navigator: any Navigator) 
 }
 
 private func browseKeys(_ tab: BrowseTab, insideShow: Bool) -> String {
-    if insideShow { return "esc back · ↑↓ episode · enter play · ^F favourite · ^W watched · ^D ^U page" }
+    if insideShow { return "esc back · ↑↓ episode · enter play · ^T other way · ^F favourite · ^W watched · ^D ^U page" }
     let enter = switch tab {
     case .movies: "enter play"
     case .shows: "enter episodes · ^P play"
     case .search: "enter search, then open"
     }
+    // ^T (play the other way) is on the title's page, with what it would do now: the line has no room for it.
     return "↑↓ title · tab \(tab.next.label) · \(enter) · ^F favourite · ^W watched · ^D ^U page · ^L who · ^O sign out"
 }
 

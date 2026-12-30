@@ -4,7 +4,7 @@ import FeaturePlayerApi
 import Foundation
 import SwiftMultiplatformRuntime
 
-/// A video engine that is mpv in a window of its own, told what to do over its control channel. The thin part: it owns the link and
+/// A video engine that is mpv, in a window of its own or drawing on the terminal, told what to do over its control channel. The thin part: it owns the link and
 /// passes commands and lines between it and `MpvPlayback`, which has the rules. Main thread only, as every `VideoEngine`.
 final class MpvEngine: VideoEngine, @unchecked Sendable {
     /// The place is told this often at most: mpv says it with every frame.
@@ -21,13 +21,20 @@ final class MpvEngine: VideoEngine, @unchecked Sendable {
     private let shownTracks = mutableStateOf([VideoEngineTrack]())
     private let away = mutableStateOf(false)
 
-    /// `onRelease`: the work of taking mpv down, for whoever must wait for it before the command ends.
-    init(program: String, extraOptions: [String], processes: any PlayerProcesses, channels: any PlayerChannels,
-         onRelease: @escaping (Task<Void, Never>) -> Void) {
+    /// Where this mpv shows the video.
+    let picture: PlayerPicture
+    /// Let go of: mpv is being taken down, or is gone.
+    var isReleased: Bool { released }
+
+    /// `after`: what must be done before mpv starts. `onRelease`: the work of taking mpv down, for whoever must wait for it before the
+    /// command ends.
+    init(program: String, extraOptions: [String], picture: PlayerPicture, after: [Task<Void, Never>], processes: any PlayerProcesses,
+         channels: any PlayerChannels, onRelease: @escaping (Task<Void, Never>) -> Void) {
         link = MpvLink(processes: processes, channels: channels)
+        self.picture = picture
         self.onRelease = onRelease
         send(playback.connected())
-        link.start(program: program, extraOptions: extraOptions,
+        link.start(program: program, extraOptions: extraOptions, picture: picture, after: after,
                    onLine: { [weak self] line in self?.took(line) },
                    onEnd: { [weak self] asked, failure in self?.ended(asked: asked, failure: failure) })
     }
@@ -113,6 +120,13 @@ final class MpvEngines: VideoEngineFactory, @unchecked Sendable {
     private let lock = NSLock()
     private var closing: [Task<Void, Never>] = []
     private var made: [MpvEngine] = []
+    private var wanted = PlayerPicture.ownWindow
+
+    /// Where the next engine shows its video.
+    var picture: PlayerPicture {
+        get { lock.withLock { wanted } }
+        set { lock.withLock { wanted = newValue } }
+    }
 
     /// `extraOptions`: more words for mpv, for a test that wants no window or sound.
     init(programs: any ProgramFinder, processes: any PlayerProcesses, channels: any PlayerChannels, hints: any InstallHints,
@@ -134,8 +148,11 @@ final class MpvEngines: VideoEngineFactory, @unchecked Sendable {
 
     func makeEngine(options: VideoEngineOptions) -> any VideoEngine {
         // Without mpv the engine says it failed; Play is refused before it comes to that.
-        let engine = MpvEngine(program: programs.path(of: Self.program) ?? Self.program, extraOptions: extraOptions, processes: processes,
-                               channels: channels, onRelease: { [weak self] task in self?.lock.withLock { self?.closing.append(task) } })
+        // On the terminal only one mpv at a time: the one before must have left the screen before the next draws on it.
+        let (picture, before) = lock.withLock { (wanted, wanted == .thisTerminal ? closing : []) }
+        let engine = MpvEngine(program: programs.path(of: Self.program) ?? Self.program, extraOptions: extraOptions, picture: picture,
+                               after: before, processes: processes, channels: channels,
+                               onRelease: { [weak self] task in self?.lock.withLock { self?.closing.append(task) } })
         lock.withLock { made.append(engine) }
         return engine
     }

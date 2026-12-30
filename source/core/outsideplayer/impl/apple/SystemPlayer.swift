@@ -44,9 +44,12 @@ final class SpawnedPlayer: PlayerProcess, @unchecked Sendable {
 public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
     public init() {}
 
-    /// In a process group of its own, so that a Ctrl-C or a hang-up meant for the terminal's command is not also the player's; with every
-    /// signal as a new program has it (the command ignores some for itself); and with nothing of the terminal to read or write.
-    public func start(program: String, arguments: [String]) throws -> any PlayerProcess {
+    /// With every signal as a new program has it (the command ignores some for itself), and nothing of the terminal to read.
+    /// For a window of its own: in a process group of its own, so that a Ctrl-C or a hang-up meant for the terminal's command is not also
+    /// the player's, and with nothing of the terminal to write. For this terminal: writing to the terminal the command is on (not to
+    /// where the command's own output goes, which may be a file), and left in the command's group, which is the one the terminal tells
+    /// of a new size. The command reads its keys one by one there, so Ctrl-C is a key of the command's and no signal to either.
+    public func start(program: String, arguments: [String], picture: PlayerPicture) throws -> any PlayerProcess {
         var attributes: posix_spawnattr_t?
         posix_spawnattr_init(&attributes)
         defer { posix_spawnattr_destroy(&attributes) }
@@ -56,13 +59,14 @@ public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
         posix_spawnattr_setsigdefault(&attributes, &everySignal)
         posix_spawnattr_setsigmask(&attributes, &noSignal)
         posix_spawnattr_setpgroup(&attributes, 0)
-        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK))
+        let ownGroup = picture == .ownWindow ? POSIX_SPAWN_SETPGROUP : 0
+        posix_spawnattr_setflags(&attributes, Int16(ownGroup | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK))
 
         var files: posix_spawn_file_actions_t?
         posix_spawn_file_actions_init(&files)
         defer { posix_spawn_file_actions_destroy(&files) }
         posix_spawn_file_actions_addopen(&files, 0, "/dev/null", O_RDONLY, 0)
-        posix_spawn_file_actions_addopen(&files, 1, "/dev/null", O_WRONLY, 0)
+        posix_spawn_file_actions_addopen(&files, 1, picture == .thisTerminal ? "/dev/tty" : "/dev/null", O_WRONLY, 0)
         posix_spawn_file_actions_addopen(&files, 2, "/dev/null", O_WRONLY, 0)
 
         let words: [UnsafeMutablePointer<CChar>?] = ([program] + arguments).map { strdup($0) } + [nil]

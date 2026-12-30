@@ -1,3 +1,4 @@
+import CoreOutsidePlayerApi
 import CoreNavigation
 import CorePresenter
 import CoreUILogic
@@ -26,7 +27,8 @@ func barText(_ positionMs: Int64, of durationMs: Int64, cells: Int) -> String {
     return String(repeating: "━", count: done) + String(repeating: "─", count: cells - done)
 }
 
-/// The player: mpv shows the video in a window of its own; here are its title, where it is, and the keys. Every key goes through the
+/// The player: mpv shows the video in a window of its own, and here are its title, where it is, and the keys; or mpv draws the video
+/// on the terminal, and only the keys are here. Every key goes through the
 /// presenter, so its rules hold; leaving the screen closes mpv.
 @Composable
 func PlayerScreen(_ parts: HourGlassParts, key: TitlePlayer, navigator: any Navigator) {
@@ -39,7 +41,7 @@ func PlayerScreen(_ parts: HourGlassParts, key: TitlePlayer, navigator: any Navi
         Panel(state.nowPlaying?.title ?? "Playing", modifier: Modifier.weight(1).fillMaxWidth()) {
             Column(Modifier.fillMaxSize().padding(horizontal: 1), spacing: 1) {
                 if let nowPlaying = state.nowPlaying {
-                    NowPlayingPanel(nowPlaying, send: send, onStop: { navigator.back() })
+                    NowPlayingPanel(nowPlaying, playing: parts.playing, send: send, onStop: { navigator.back() })
                 } else if let error = state.error {
                     Text("Couldn't play: \(error)", color: .red)
                     if state.canRetry { Shortcut(.character("r"), "retry") { send(.retry) } }
@@ -74,7 +76,8 @@ private func nextOption(_ choice: PlaybackChoice) -> PlaybackOption? {
 }
 
 @Composable
-private func NowPlayingPanel(_ nowPlaying: NowPlaying, send: EventSink<PlayerEvent>, onStop: @escaping () -> Void) {
+private func NowPlayingPanel(_ nowPlaying: NowPlaying, playing: TerminalPlaying, send: EventSink<PlayerEvent>, onStop: @escaping () -> Void) {
+    let terminal = LocalTerminal.current
     let engine = nowPlaying.player.controller.engine
     let outside = engine as? MpvEngine
     let positionMs = engine.positionMs
@@ -84,6 +87,13 @@ private func NowPlayingPanel(_ nowPlaying: NowPlaying, send: EventSink<PlayerEve
 
     TellPlayback(nowPlaying, eventSink: { send($0) })
     ApplyTrackPicks(nowPlaying)
+    // The video on the terminal: the screen is mpv's while this is here. Nothing below is seen then, and every key still works.
+    if let outside, outside.picture == .thisTerminal {
+        DisposableEffect(ObjectIdentifier(outside)) {
+            playing.lend(terminal)
+            return { playing.giveBack(terminal, from: outside) }
+        }
+    }
     // The viewer closed mpv's window: that is a stop, and leaving reports it as one.
     let wentAway = outside?.wentAway ?? false
     LaunchedEffect(wentAway) { _ in if wentAway { onStop() } }
@@ -101,7 +111,7 @@ private func NowPlayingPanel(_ nowPlaying: NowPlaying, send: EventSink<PlayerEve
         Text(durationMs > 0 ? clockText(durationMs) : "--:--")
     }
     if let notice = nowPlaying.notice { Text(notice, color: .yellow) }
-    Text("The video is in mpv's window. Its own keys work there too.", style: .dim)
+    if outside?.picture != .thisTerminal { Text("The video is in mpv's window. Its own keys work there too.", style: .dim) }
     if let audio = nowPlaying.settings.audio?.selected { Text("Audio      \(audio.short)", style: .dim) }
     if let subtitles = nowPlaying.settings.subtitles?.selected { Text("Subtitles  \(subtitles.short)", style: .dim) }
 

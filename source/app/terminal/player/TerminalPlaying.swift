@@ -1,6 +1,9 @@
+import CoreOutsidePlayerApi
 import DataLibraryApi
 import FeatureMainApi
 import SwiftMultiplatformNavigation
+import SwiftMultiplatformRuntime
+import SwiftMultiplatformTerminal
 
 /// What the terminal plays with, and what has to be finished before the command ends: the player closed, and the last report (where it
 /// stopped) with the server.
@@ -15,6 +18,46 @@ public final class TerminalPlaying: @unchecked Sendable {
         self.engines = engines
         self.library = library
     }
+
+    // MARK: Where the video is shown
+
+    private let chosen = mutableStateOf(PlayerPicture.ownWindow)
+    /// How many player screens have the terminal's screen, or are still giving it back.
+    private var lent = 0
+
+    /// Where Play shows the video: the way last used. State; main thread.
+    var picture: PlayerPicture {
+        get { chosen.value }
+        set {
+            chosen.value = newValue
+            engines.picture = newValue
+        }
+    }
+
+    /// From now on the other way.
+    func useOtherPicture() { picture = picture == .ownWindow ? .thisTerminal : .ownWindow }
+
+    /// What the key for the other way says.
+    var otherPictureLabel: String { picture == .ownWindow ? "Play in the terminal" : "Play in mpv's window" }
+
+    /// The screen is mpv's to draw the video on. Main thread.
+    func lend(_ terminal: Terminal) {
+        lent += 1
+        terminal.lendScreen()
+    }
+
+    /// The player's screen is done with the terminal's screen. It is taken back once the mpv of `engine`, if it was let go of, has left
+    /// it (it leaves the alternate screen as it ends, which would take the app's screen with it), and no other player has it.
+    func giveBack(_ terminal: Terminal, from engine: MpvEngine) {
+        // After this turn: by then whatever is leaving the screen has let go of its engine.
+        Task { @MainActor in
+            if engine.isReleased { await engines.allClosed() }
+            lent -= 1
+            if lent == 0 { terminal.takeBackScreen() }
+        }
+    }
+
+    // MARK: Playing
 
     /// Why `key` can't open now, for the navigator: playing with no player installed. Nil when it can.
     func refusal(_ key: any NavKey) -> String? { key is TitlePlayer ? engines.missing : nil }

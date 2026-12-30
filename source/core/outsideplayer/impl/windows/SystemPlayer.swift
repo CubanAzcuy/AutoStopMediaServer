@@ -33,13 +33,15 @@ final class StartedPlayer: PlayerProcess, @unchecked Sendable {
 public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
     public init() {}
 
-    /// A window program has no console, so the console's Ctrl-C is not sent to it.
-    public func start(program: String, arguments: [String]) throws -> any PlayerProcess {
+    /// A window program has no console, so the console's Ctrl-C is not sent to it. For this terminal the player writes to the console
+    /// the command is on (`CONOUT$`: not to where the command's own output goes, which may be a file); the command reads its keys
+    /// without the console's Ctrl-C handling, so that key is the command's.
+    public func start(program: String, arguments: [String], picture: PlayerPicture) throws -> any PlayerProcess {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: program)
         process.arguments = arguments
         process.standardInput = FileHandle.nullDevice
-        process.standardOutput = FileHandle.nullDevice
+        process.standardOutput = picture == .thisTerminal ? FileHandle(forWritingAtPath: "CONOUT$") ?? FileHandle.nullDevice : FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         let started = StartedPlayer(process: process)
         do { try process.run() } catch { throw PlayerNotStarted(program: program) }

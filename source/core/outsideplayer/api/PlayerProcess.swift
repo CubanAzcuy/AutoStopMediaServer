@@ -1,5 +1,4 @@
-/// A program started to play something, in a window of its own. Stopping the terminal's command with Ctrl-C does not reach it: whoever
-/// started it stops it.
+/// A program started to play something. Stopping the terminal's command with Ctrl-C does not reach it: whoever started it stops it.
 public protocol PlayerProcess: AnyObject, Sendable {
     /// The system's number for it.
     var processId: Int32 { get }
@@ -10,10 +9,25 @@ public protocol PlayerProcess: AnyObject, Sendable {
     func stop()
 }
 
+/// Where a started player shows what it plays.
+public enum PlayerPicture: Sendable, Equatable {
+    /// A window of its own. Nothing it prints reaches the terminal.
+    case ownWindow
+    /// The terminal the command runs in: what the player writes is drawn there, and it hears when the terminal changes size. It still
+    /// reads nothing from the terminal: keys stay the command's.
+    case thisTerminal
+}
+
 /// Starts players.
 public protocol PlayerProcesses: Sendable {
-    /// `program`: the whole path. Nothing it prints reaches the terminal. Throws when it can't be started.
-    func start(program: String, arguments: [String]) throws -> any PlayerProcess
+    /// `program`: the whole path. Throws when it can't be started.
+    func start(program: String, arguments: [String], picture: PlayerPicture) throws -> any PlayerProcess
+}
+
+public extension PlayerProcesses {
+    func start(program: String, arguments: [String]) throws -> any PlayerProcess {
+        try start(program: program, arguments: arguments, picture: .ownWindow)
+    }
 }
 
 public struct PlayerNotStarted: Error, Equatable {

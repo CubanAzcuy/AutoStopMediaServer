@@ -43,10 +43,10 @@ final class EpisodesTests: XCTestCase {
             │                                      ││ Someone new arrives on the severed floor.                │
             │                                      ││                                                          │
             │                                      ││ enter  Play                                              │
+            │                                      ││ ^T     Play in the terminal                              │
             │                                      ││ ^B     Restart                                           │
             │                                      ││ ^W     Mark watched                                      │
             │                                      ││ ^F     Add to favourites                                 │
-            │                                      ││                                                          │
             │                                      ││                                                          │
             │                                      ││                                                          │
             │                                      ││                                                          │
@@ -57,7 +57,7 @@ final class EpisodesTests: XCTestCase {
             ╭─ Find in Severance ──────────────────────────────────────────────────────────────────────────────╮
             │ type to find an episode                                                                          │
             ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
-            esc back · ↑↓ episode · enter play · ^F favourite · ^W watched · ^D ^U page
+            esc back · ↑↓ episode · enter play · ^T other way · ^F favourite · ^W watched · ^D ^U page
             """)
         screen.press(.down)
         XCTAssertTrue(screen.frame.contains("│❯ S1 · E2 · 53m Half Loop"), screen.frame)
