@@ -131,6 +131,9 @@ final class FakeLibrary: LibraryRepository, @unchecked Sendable {
     /// Reports wait this long on their way, as a slow server would make them; `reportsFinished` waits for them.
     var reportDelay: Duration = .zero
     var searchFails = false
+    /// One address and its headers for every title, for a run against a real local server.
+    var streamAddress: String?
+    var streamHeaders: [String: String]?
     private var underway: [Task<Void, Never>] = []
 
     /// Every report that has arrived, in order.
@@ -176,7 +179,8 @@ final class FakeLibrary: LibraryRepository, @unchecked Sendable {
     func nextEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .content(lock.withLock { after[episodeId] }) }
     func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .content(lock.withLock { before[episodeId] }) }
     func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]> {
-        .content([PlaybackStream(method: .directPlay, format: .file, url: "http://den.media.example/stream/\(itemId)", headers: [streamHeader: streamHeaderValue])])
+        .content([PlaybackStream(method: .directPlay, format: .file, url: streamAddress ?? "http://den.media.example/stream/\(itemId)",
+                                 headers: streamHeaders ?? [streamHeader: streamHeaderValue])])
     }
     func reportPlayback(report: PlaybackReport) {
         let delay = reportDelay
@@ -270,7 +274,7 @@ final class World {
     let parts: HourGlassParts
 
     init(folder: String, jellyfin: FakeJellyfin = FakeJellyfin(), plex: FakePlex = FakePlex(), library: FakeLibrary = FakeLibrary(),
-         hasMpv: Bool = true, model: any LanguageModel = NoModel()) {
+         hasMpv: Bool = true, model: any LanguageModel = NoModel(), engines: MpvEngines? = nil) {
         self.jellyfin = jellyfin
         self.plex = plex
         self.library = library
@@ -300,7 +304,8 @@ final class World {
             search: { SearchPresenter(signInManager: signIns, libraryProviders: providers, languageModel: model) },
             player: { PlayerPresenter(launch: $0, signInManager: signIns, libraryProviders: providers, endingReportEmails: NoEndingEmails(),
                                       timings: playerTimings) },
-            playing: TerminalPlaying(engines: MpvEngines(programs: FakePrograms(installed: hasMpv), processes: mpv, channels: mpv, hints: FakeHints()),
+            playing: TerminalPlaying(engines: engines ?? MpvEngines(programs: FakePrograms(installed: hasMpv), processes: mpv, channels: mpv,
+                                                                    hints: FakeHints()),
                                      library: { signIns.signedIn.map { providers.library(for: $0).repository } }))
     }
 
