@@ -2,8 +2,9 @@
 import Foundation
 import PackageDescription
 
-// Hour Glass in Swift, for phones, TVs, Mac and Linux, with Swift Multiplatform. source/ is the app: every module is a folder, and what only one
-// platform needs is in the module's folder android, apple or linux. platform/ has each platform's own project and start.
+// Hour Glass in Swift, for phones, TVs, Mac, Linux and the browser, with Swift Multiplatform. source/ is the app: every module is a folder, and what
+// only one platform needs is in the module's folder android, apple, linux or web. platform/ has each platform's own project and start. The web app is
+// built with COMPOSE_PLATFORM=web.
 // The Kotlin app (androidTvApp, core, data, feature, integrations, sdk) stays beside it until this one can replace it.
 let platform = Context.environment["COMPOSE_PLATFORM"] ?? {
     #if os(Linux)
@@ -14,6 +15,11 @@ let platform = Context.environment["COMPOSE_PLATFORM"] ?? {
 }()
 /// `swift-multiplatform test` builds the tests and the modules they need on this computer, without the screens.
 let isTestingLogic = Context.environment["COMPOSE_TESTS"] != nil || platform == "none"
+let isWeb = platform == "web"
+/// The web app has no screens yet.
+let hasScreens = !isTestingLogic && !isWeb
+/// HG_STORES=web runs the tests on the web app's stores, kept in memory, in place of the database's.
+let testsWebStores = isTestingLogic && Context.environment["HG_STORES"] == "web"
 // The libraries come from GitHub; Package.resolved keeps which version, `swift package update` brings the newest. To work on them too, put their
 // repos side by side and set SWIFT_MULTIPLATFORM_LOCAL to that folder.
 func library(_ repo: String) -> Package.Dependency {
@@ -22,9 +28,9 @@ func library(_ repo: String) -> Package.Dependency {
 /// `sql`: the folder has .sq and .sqm files, which GRDBSq's plugin turns into Swift. A module's folder `ui` holds its screens and is left out of the logic tests.
 func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] = [], sql: Bool = false,
             plugins: [Target.PluginUsage] = []) -> Target {
-    let others = ["android", "apple", "linux", "windows"].filter { $0 != platform }.flatMap { [$0, "ui/\($0)"] }
+    let others = ["android", "apple", "linux", "web", "windows"].filter { $0 != platform }.flatMap { [$0, "ui/\($0)"] }
     return .target(name: name, dependencies: dependencies, path: path,
-                   exclude: (isTestingLogic ? ["ui"] + others : others).filter { FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(path)/\($0)") },
+                   exclude: (hasScreens ? others : ["ui"] + others).filter { FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(path)/\($0)") },
                    plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")] + (sql ? [.plugin(name: "SQLCodegenPlugin", package: "grdb-sq")] : []) + plugins)
 }
 /// A feature is two modules. `api` is the key that opens it, for other features; `impl` is its presenter, state and events, and its screen in
@@ -32,7 +38,7 @@ func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] 
 func feature(_ name: String, _ path: String, api: [Target.Dependency] = [], impl: [Target.Dependency] = []) -> [Target] {
     [module("Feature\(name)Api", "\(path)/api", [navigation] + api),
      module("Feature\(name)Impl", "\(path)/impl", [.init(stringLiteral: "Feature\(name)Api"), "CorePresenter", "CoreNavigation", "SdkApi", runtime, di]
-        + impl + (isTestingLogic ? [] : ["CoreUI", ui]))]
+        + impl + (hasScreens ? ["CoreUI", ui] : []))]
 }
 func tests(_ name: String, _ folder: String, _ dependencies: [Target.Dependency]) -> Target {
     .testTarget(name: name, dependencies: dependencies, path: "tests/\(folder)")
@@ -52,48 +58,68 @@ let navigationUI = Target.Dependency.product(name: "SwiftMultiplatformNavigation
 let images = Target.Dependency.product(name: "TileUI", package: "tile")
 let imageLoading = Target.Dependency.product(name: "TileCore", package: "tile")
 let video = Target.Dependency.product(name: "SwiftMultiplatformVideo", package: "swift-multiplatform-video")
+// What a browser has in their place.
+let keyValue = Target.Dependency.product(name: "SwiftMultiplatformKeyValue", package: "swift-multiplatform-storage")
+let web = Target.Dependency.product(name: "SwiftMultiplatformWebBrowser", package: "swift-multiplatform-web")
+let keyValueIndexedDB = Target.Dependency.product(name: "SwiftMultiplatformKeyValueIndexedDB", package: "swift-multiplatform-storage")
+let javaScript = Target.Dependency.product(name: "JavaScriptKit", package: "JavaScriptKit")
+let javaScriptEvents = Target.Dependency.product(name: "JavaScriptEventLoop", package: "JavaScriptKit")
+/// Foundation as the shared code uses it (`Data`, the JSON coders, dates, locks). A web app can't have all of Foundation, whose ICU data is tens of
+/// MB: the folder web has FoundationEssentials and the browser's own `Intl`.
+let basics = Target.target(name: "CoreBasics", dependencies: isWeb ? [javaScript, keyValue] : [], path: "source/core/basics",
+                           exclude: [isWeb ? "foundation" : "web"])
+/// The stores without a database: in a web page the browser keeps them.
+let webStoresDependencies: [Target.Dependency] = ["CoreStorageApi", "SdkApi", "CoreBasics", keyValue, di]
+/// The database's stores, or the web's: the same module name, so that the app above them is the same.
+let storageImpl: Target = isWeb ? module("CoreStorageImpl", "source/core/storage/web", webStoresDependencies)
+    : testsWebStores ? .target(name: "CoreStorageImpl", dependencies: webStoresDependencies, path: "source/core/storage", exclude: ["api", "impl"],
+                               sources: ["web", "web-test-names"], plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")])
+    : module("CoreStorageImpl", "source/core/storage/impl", ["CoreStorageApi", "SdkApi", "CoreBasics", database, storage, runtime, di], sql: true)
 
 let package = Package(
     name: "HourGlass",
     platforms: [.iOS("17.4"), .tvOS("17.4"), .macOS("14.4")],          // 17.4 and 14.4 are the video library's
     products: [.library(name: "SharedApp", targets: ["SharedApp"])],        // for the Xcode project in platform/ios
     dependencies: [library("swift-multiplatform"), library("swift-multiplatform-navigation"), library("swift-multiplatform-http"), library("swift-multiplatform-udp"),
-                   library("swift-multiplatform-storage"), library("grdb-sq"), library("tile"),
-                   library("swift-multiplatform-video"),
-                   .package(url: "https://github.com/dfed/SafeDI.git", from: "2.4.6")],
+                   library("swift-multiplatform-storage"), .package(url: "https://github.com/dfed/SafeDI.git", from: "2.4.6")]
+        // No database, picture loader or video library in a browser.
+        + (isWeb ? [library("swift-multiplatform-web"), .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", .upToNextMinor(from: "0.65.0"))]
+                 : [library("grdb-sq"), library("tile"), library("swift-multiplatform-video")]),
     targets: [
+        basics,
         module("CoreNavigation", "source/core/navigation", [navigation]),
-        module("CorePresenter", "source/core/presenter", ["CoreNavigation", navigation, runtime, di]),
-        module("CoreUILogic", "source/core/uilogic", ["SdkApi"]),
+        module("CorePresenter", "source/core/presenter", ["CoreNavigation", "CoreBasics", navigation, runtime, di]),
+        module("CoreUILogic", "source/core/uilogic", ["SdkApi", "CoreBasics"]),
         module("CoreUI", "source/core/ui", ["CoreUILogic", "CorePresenter", "SdkApi", ui, tvMaterial, runtime, images]),
         module("SdkApi", "source/sdk/api"),
-        module("SdkPlex", "source/sdk/plex", ["SdkApi", http, di]),
-        module("SdkJellyfin", "source/sdk/jellyfin", ["SdkApi", http, udp, di]),
+        module("SdkPlex", "source/sdk/plex", ["SdkApi", "CoreBasics", http, di]),
+        module("SdkJellyfin", "source/sdk/jellyfin", ["SdkApi", "CoreBasics", http, udp, di]),
         module("CoreStorageApi", "source/core/storage/api", ["SdkApi"]),
-        module("CoreStorageImpl", "source/core/storage/impl", ["CoreStorageApi", "SdkApi", database, storage, runtime, di], sql: true),
+        storageImpl,
         module("SdkSession", "source/sdk/session", ["SdkApi", "SdkPlex", "SdkJellyfin", "CoreStorageApi", http, di]),
         module("DataAccountApi", "source/data/account/api", ["SdkApi", "CoreStorageApi"]),
-        module("DataAccountImpl", "source/data/account/impl", ["DataAccountApi", "CoreStorageApi", "SdkApi", "SdkSession", di]),
+        module("DataAccountImpl", "source/data/account/impl", ["DataAccountApi", "CoreStorageApi", "SdkApi", "SdkSession", "CoreBasics", di]),
         module("DataLibraryApi", "source/data/library/api", ["SdkApi", "CoreStorageApi", "SdkSession"]),
-        module("DataLibraryImpl", "source/data/library/impl", ["DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", di]),
+        module("DataLibraryImpl", "source/data/library/impl", ["DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", "CoreBasics", di]),
         module("CoreAiApi", "source/core/ai/api"),
-        module("CoreAiImpl", "source/core/ai/impl", ["CoreAiApi", "SdkApi", http, di], plugins: [.plugin(name: "GeminiKeyPlugin")]),
+        // A web build gets no key from the computer that builds it: no plugin writes one in (see the folder web).
+        module("CoreAiImpl", "source/core/ai/impl", ["CoreAiApi", "SdkApi", "CoreBasics", http, di], plugins: isWeb ? [] : [.plugin(name: "GeminiKeyPlugin")]),
         module("IntegrationsTraktApi", "source/integrations/trakt/api", ["CoreStorageApi"]),
-        module("IntegrationsTraktImpl", "source/integrations/trakt/impl", ["IntegrationsTraktApi", "DataLibraryApi", "CoreStorageApi", "SdkApi", http, di]),
-        module("IntegrationsCommonSenseApi", "source/integrations/commonsense/api", ["SdkApi", "CoreStorageApi", "SdkSession"]),
-        module("IntegrationsCommonSenseImpl", "source/integrations/commonsense/impl", ["IntegrationsCommonSenseApi", "CoreStorageApi", "SdkApi", "SdkSession", "DataLibraryApi", "CoreAiApi", http, storage, di]),
+        module("IntegrationsTraktImpl", "source/integrations/trakt/impl", ["IntegrationsTraktApi", "DataLibraryApi", "CoreStorageApi", "SdkApi", "CoreBasics", http, di]),
+        module("IntegrationsCommonSenseApi", "source/integrations/commonsense/api", ["SdkApi", "CoreStorageApi", "SdkSession", "CoreBasics"]),
+        module("IntegrationsCommonSenseImpl", "source/integrations/commonsense/impl", ["IntegrationsCommonSenseApi", "CoreStorageApi", "SdkApi", "SdkSession", "DataLibraryApi", "CoreAiApi", "CoreBasics", http, di] + (isWeb ? [] : [storage])),
         // Writes the Gemini key from local.properties or GEMINI_API_KEY into the build folder.
         .plugin(name: "GeminiKeyPlugin", capability: .buildTool(), path: "tools/swift/GeminiKeyPlugin", exclude: ["write-key.sh"]),
         // Writes the Trakt keys and the Apify token from local.properties or the environment into the build folder.
         .plugin(name: "BuildKeysPlugin", capability: .buildTool(), path: "tools/swift/BuildKeysPlugin", exclude: ["write-keys.sh"]),
     ] + feature("Music", "source/feature/music")
-      + feature("CommonSense", "source/feature/commonsense", impl: ["CoreUILogic", "SdkSession", "IntegrationsCommonSenseApi", "FeatureMainApi"])
+      + feature("CommonSense", "source/feature/commonsense", impl: ["CoreUILogic", "CoreBasics", "SdkSession", "IntegrationsCommonSenseApi", "FeatureMainApi"])
       + feature("Search", "source/feature/search",
-                impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "CoreAiApi", "FeatureMainApi"])
+                impl: ["CoreUILogic", "CoreBasics", "SdkSession", "DataLibraryApi", "CoreAiApi", "FeatureMainApi"])
       + feature("Details", "source/feature/details",
                 impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "CoreStorageApi", "FeatureMainApi", "FeaturePlayerApi", "IntegrationsCommonSenseApi"])
       + feature("Settings", "source/feature/settings", impl: ["CoreUILogic", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureMainApi", "IntegrationsTraktApi"])
-      + feature("Gallery", "source/feature/gallery", impl: ["CoreUILogic"])
+      + feature("Gallery", "source/feature/gallery", impl: ["CoreUILogic", "CoreBasics"])
       + feature("Start", "source/feature/start", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureServerAddApi", "FeatureMainApi"])
       + feature("Accounts", "source/feature/accounts", impl: ["CoreUILogic", "DataAccountApi", "CoreStorageApi", "SdkSession", "FeatureServerAddApi", "FeatureMainApi", "IntegrationsTraktApi"])
       + feature("ServerAdd", "source/feature/serveradd", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureMainApi", "FeatureAccountsApi", "FeatureSettingsApi"])
@@ -102,17 +128,17 @@ let package = Package(
       + feature("Main", "source/feature/main",
                 api: ["CoreUILogic", "CorePresenter", "SdkApi", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", runtime],
                 impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureSearchApi", "FeatureSettingsApi"]
-                    + (isTestingLogic ? [] : [navigationUI])) + [
+                    + (hasScreens ? [navigationUI] : [])) + [
         // The player: the video library only where its screen is built.
       ] + feature("Player", "source/feature/player", api: ["CoreUILogic", "CorePresenter", "DataLibraryApi", "SdkApi", runtime],
-                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"] + (isTestingLogic ? [] : [video])) + [
+                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"] + (hasScreens ? [video] : [])) + [
         module("DataEmailApi", "source/data/email/api"),
-        module("DataEmailImpl", "source/data/email/impl", ["DataEmailApi", "CoreStorageApi", "SdkApi", di]),
+        module("DataEmailImpl", "source/data/email/impl", ["DataEmailApi", "CoreStorageApi", "SdkApi", "CoreBasics", di]),
         tests("DataEmailTests", "email", ["DataEmailImpl", "DataEmailApi", "CoreStorageApi", "CoreStorageImpl", "SdkApi"]),
         tests("FeatureMusicTests", "music", ["FeatureShellFakes", "FeatureMusicImpl", "FeatureMusicApi"]),
         tests("FeaturePlayerTests", "player", ["DataEmailApi", "FeatureShellFakes", "FeaturePlayerImpl", "FeaturePlayerApi", "FeatureMainApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
         // swift-multiplatform module: new ones come above this line
-        module("SharedApp", "source/app", ["CoreNavigation", "CorePresenter", "CoreUI", "CoreUILogic", "SdkApi", "SdkPlex", "SdkJellyfin", "SdkSession",
+        module("SharedApp", "source/app", ["CoreNavigation", "CorePresenter", "CoreUILogic", "SdkApi", "SdkPlex", "SdkJellyfin", "SdkSession",
                                              "CoreStorageApi", "CoreStorageImpl", "DataAccountApi", "DataAccountImpl", "DataLibraryApi", "DataLibraryImpl",
                                              "FeatureStartApi", "FeatureStartImpl", "FeatureAccountsApi", "FeatureAccountsImpl",
                                              "FeatureServerAddApi", "FeatureServerAddImpl", "FeatureHomeApi", "FeatureHomeImpl",
@@ -124,10 +150,11 @@ let package = Package(
                                              "IntegrationsTraktApi", "IntegrationsTraktImpl", "IntegrationsCommonSenseApi", "IntegrationsCommonSenseImpl",
                                              "FeatureSettingsApi", "FeatureSettingsImpl", "FeatureCommonSenseApi", "FeatureCommonSenseImpl",
                                              "FeatureGalleryApi", "FeatureGalleryImpl",
-                                             ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI, images, imageLoading]
+                                             "CoreBasics", runtime, http, di, navigation]
+                                           + (isWeb ? [keyValue, keyValueIndexedDB, javaScript, web] : ["CoreUI", ui, tvMaterial, storage, navigationUI, images, imageLoading])
                                            // For what the device plays (`DeviceMedia`).
-                                           + (isTestingLogic ? [] : [video]),
-               plugins: [.plugin(name: "BuildKeysPlugin")]),
+                                           + (hasScreens ? [video] : []),
+               plugins: isWeb ? [] : [.plugin(name: "BuildKeysPlugin")]),
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
         tests("CoreUILogicTests", "ui", ["CoreUILogic", "SdkApi"]),
@@ -158,8 +185,29 @@ let package = Package(
     swiftLanguageModes: [.v5]
 )
 
+// What only the database's tests need, or only the web stores'.
+for target in package.targets where target.name == "CoreStorageTests" && testsWebStores {
+    target.exclude += ["sql"]
+}
+
 // The starts. On Apple platforms that is the Xcode project.
 switch platform {
+case "web":
+    // The screens come next; what draws them is left out until then.
+    package.targets.removeAll { $0.type == .test || ["CoreUI", "FeatureShellFakes", "GeminiKeyPlugin", "BuildKeysPlugin"].contains($0.name) }
+    for target in package.targets where target.name == "SharedApp" {
+        target.exclude += ["App.swift", "SignedPictures.swift", "SecureMailConnector.swift", "CommonSenseRunsFile.swift"]
+    }
+    for target in package.targets where target.name == "IntegrationsCommonSenseImpl" { target.exclude += ["PreferencesCommonSenseRunStore.swift"] }
+    package.products = [.executable(name: "WebProof", targets: ["WebProof"])]
+    package.targets += [
+        // tests/web/run.ts: signing in and Home, in a headless browser.
+        .executableTarget(name: "WebProof", dependencies: ["SharedApp", "CoreBasics", "CoreNavigation", "CorePresenter", "CoreStorageApi", "CoreStorageImpl", "CoreUILogic",
+                                                           "SdkApi", "SdkSession", "DataLibraryApi", "DataAccountApi", "CoreAiApi", "DataEmailImpl",
+                                                           "FeatureServerAddApi", "FeatureServerAddImpl", "FeatureHomeImpl", "FeatureMainApi", "FeatureMainImpl",
+                                                           "IntegrationsTraktImpl", "IntegrationsCommonSenseImpl",
+                                                           http, keyValue, web, javaScript, javaScriptEvents, headless, runtime, navigation], path: "tests/web/app"),
+    ]
 case "android":
     package.products = [.library(name: "HourGlass", type: .dynamic, targets: ["AndroidApp"])]
     package.targets.append(.target(name: "AndroidApp", dependencies: ["SharedApp", ui], path: "platform/android/swift"))

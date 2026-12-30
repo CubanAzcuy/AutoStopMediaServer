@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 import SdkApi
 
 extension Array where Element == MediaItem {
@@ -8,10 +8,7 @@ extension Array where Element == MediaItem {
         let locale = Locale.current
         var merged = self
         for title in added {
-            let after = merged.firstIndex { listed in
-                listed.sortName.compare(title.sortName, options: [.caseInsensitive, .diacriticInsensitive], range: nil,
-                                        locale: locale) == .orderedDescending
-            }
+            let after = merged.firstIndex { titleComesBefore(title.sortName, $0.sortName, locale: locale) }
             merged.insert(title, at: after ?? merged.count)
         }
         return merged

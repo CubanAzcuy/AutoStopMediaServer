@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 import SwiftMultiplatformHttp
 
 /// Server endpoints wrap their payload in "MediaContainer"; plex.tv endpoints do not.

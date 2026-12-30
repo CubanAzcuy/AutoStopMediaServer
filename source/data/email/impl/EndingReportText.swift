@@ -1,5 +1,5 @@
 import CoreStorageApi
-import Foundation
+import CoreBasics
 import SdkApi
 
 /// The email for `report`, from a server of `kind` (nil: the server's gone), reported at `whenReported`.
@@ -29,5 +29,9 @@ func webLinkOf(_ kind: ServerKind?, baseUrl: String, itemId: String) -> String? 
 /// "1:02:03".
 private func hoursMinutesSeconds(_ milliseconds: Int64) -> String {
     let seconds = milliseconds / 1000
-    return String(format: "%d:%02d:%02d", Int(seconds / 3600), Int(seconds / 60 % 60), Int(seconds % 60))
+    return "\(seconds / 3600):\(twoDigits(seconds / 60 % 60)):\(twoDigits(seconds % 60))"
+}
+
+private func twoDigits(_ number: Int64) -> String {
+    number < 10 ? "0\(number)" : "\(number)"
 }

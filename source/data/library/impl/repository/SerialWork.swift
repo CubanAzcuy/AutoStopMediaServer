@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 
 /// Work done one at a time, in the order asked. Each runs in its own task, so it finishes even when whoever asked is cancelled (Kotlin's
 /// `launchToFinish` behind a mutex).

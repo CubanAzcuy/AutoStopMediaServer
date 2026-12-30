@@ -1,5 +1,5 @@
 import DataLibraryApi
-import Foundation
+import CoreBasics
 import SafeDI
 import SwiftMultiplatformHttp
 

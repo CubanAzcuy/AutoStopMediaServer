@@ -4,6 +4,8 @@ import Darwin
 import Android
 #elseif canImport(Glibc)
 import Glibc
+#elseif canImport(WASILibc)
+import WASILibc                // a web page's: it has one thread, and the mutex calls do nothing
 #endif
 
 /// A value that can be read now and followed as it changes, as Kotlin's `StateFlow`. Setting a value equal to the current one does nothing. Safe

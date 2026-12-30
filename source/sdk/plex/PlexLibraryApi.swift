@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 import SdkApi
 
 /// Browsing a Plex server, as `sessionProvider`'s user.

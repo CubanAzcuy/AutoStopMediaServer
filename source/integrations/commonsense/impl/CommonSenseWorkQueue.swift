@@ -1,5 +1,5 @@
 import CoreStorageApi
-import Foundation
+import CoreBasics
 import IntegrationsCommonSenseApi
 import SdkApi
 

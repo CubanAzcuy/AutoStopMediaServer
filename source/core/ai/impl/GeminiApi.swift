@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 import SwiftMultiplatformHttp
 
 /// The model's generateContent address. A screen check points it at a made-up server; never committed that way.

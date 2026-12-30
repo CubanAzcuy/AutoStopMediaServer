@@ -1,5 +1,5 @@
 import DataEmailApi
-import Foundation
+import CoreBasics
 import SafeDI
 
 private let gmailHost = "smtp.gmail.com"

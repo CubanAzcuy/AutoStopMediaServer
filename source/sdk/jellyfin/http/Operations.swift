@@ -1,5 +1,5 @@
 import SdkApi
-import Foundation
+import CoreBasics
 import SwiftMultiplatformHttp
 
 /// The server's REST calls this app makes, one function each, as one client on one server (signed in when the headers carry a token). The same
