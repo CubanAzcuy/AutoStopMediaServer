@@ -76,7 +76,7 @@ private func VhsCard(_ item: ShelfCard, width: CGFloat, spot: ShelfSpot, filler:
     let filled = remember { mutableStateOf(!wallUsesStubs) }
     if wallUsesStubs && !filled.value {
         DisposableEffect(index) {
-            filler.wait(index) { filled.value = true }
+            filler.wait(index, fill: { filled.value = true }, empty: { filled.value = false })
             return { filler.leave(index) }
         }
     }

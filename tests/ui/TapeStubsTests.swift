@@ -29,6 +29,10 @@ struct TapeStubsTests {
         #expect(TapeStubRules.fillNow(waiting: waiting, middle: 20, reach: 100, rowsPerSecond: 30).isEmpty)
         #expect(TapeStubRules.fillNow(waiting: waiting, middle: 20, reach: 100, rowsPerSecond: nil).isEmpty)
         #expect(TapeStubRules.fillNow(waiting: [], middle: 0, reach: 100, rowsPerSecond: 0).isEmpty)
+        // Filled tapes far away go back to stubs, a few at a time; nothing does before the window is known.
+        #expect(TapeStubRules.emptyNow(filled: [0, 79, 81, 500], middle: 0, reach: 40) == [81, 500])
+        #expect(TapeStubRules.emptyNow(filled: Array(100..<120), middle: 0, reach: 40) == [100, 101, 102, 103])
+        #expect(TapeStubRules.emptyNow(filled: [500], middle: 0, reach: 0).isEmpty)
         // Stubs far from the window stay stubs.
         #expect(TapeStubRules.fillNow(waiting: [0, 500], middle: 0, reach: 40, rowsPerSecond: 0) == [0])
     }

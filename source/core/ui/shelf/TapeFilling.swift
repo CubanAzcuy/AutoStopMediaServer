@@ -2,35 +2,55 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The stubs of one wall that wait to be filled in, by their index.
+/// The tapes of one wall, by their index: those that are stubs and wait, and those filled in.
 final class TapeFiller {
-    private var waiting: [Int: () -> Void] = [:]
-    /// Whether any wait: `TapeFillLoop` runs while they do.
+    /// A tape's two ways: filled in, and back to a stub.
+    struct Tape {
+        let fill: () -> Void
+        let empty: () -> Void
+    }
+
+    private var waiting: [Int: Tape] = [:]
+    private var filled: [Int: Tape] = [:]
+    /// Whether there may be something to do: `TapeFillLoop` runs while so.
     let busy = mutableStateOf(false)
 
-    func wait(_ index: Int, fill: @escaping () -> Void) {
-        waiting[index] = fill
+    func wait(_ index: Int, fill: @escaping () -> Void, empty: @escaping () -> Void) {
+        waiting[index] = Tape(fill: fill, empty: empty)
         if !busy.value { busy.value = true }
     }
 
-    func leave(_ index: Int) { waiting[index] = nil }
+    func leave(_ index: Int) {
+        waiting[index] = nil
+        filled[index] = nil
+    }
 
-    /// The wall moved: stubs composed ahead may be within reach now.
-    func wake() { if !waiting.isEmpty && !busy.value { busy.value = true } }
+    /// The wall moved: stubs composed ahead may be within reach now, and filled tapes out of it.
+    func wake() { if !busy.value && !(waiting.isEmpty && filled.isEmpty) { busy.value = true } }
 
-    /// Each frame while any wait: fills in what `TapeStubRules` says, by how fast the wall moves.
+    /// Each frame while there is something to do: what `TapeStubRules` says, by how fast the wall moves.
     @MainActor
     func run(_ state: LazyGridState, pitch: CGFloat) async {
         var speed = ScrollSpeed()
-        while !waiting.isEmpty {
+        while !(waiting.isEmpty && filled.isEmpty) {
             guard let time = try? await withFrameNanos({ $0 }) else { return }
             let at = wallPosition(state, pitch: pitch)
             speed.add(rows: at.rows, at: Double(time) / 1_000_000_000)
             let due = TapeStubRules.fillNow(waiting: Array(waiting.keys), middle: at.middle, reach: at.reach,
                                             rowsPerSecond: speed.rowsPerSecond)
-            for index in due { waiting.removeValue(forKey: index)?() }
-            // What is left is out of reach: nothing to do until the wall moves or another stub arrives.
-            if due.isEmpty, let speeds = speed.rowsPerSecond, speeds == 0 { break }
+            for index in due {
+                guard let tape = waiting.removeValue(forKey: index) else { continue }
+                filled[index] = tape
+                tape.fill()
+            }
+            let gone = TapeStubRules.emptyNow(filled: Array(filled.keys), middle: at.middle, reach: at.reach)
+            for index in gone {
+                guard let tape = filled.removeValue(forKey: index) else { continue }
+                waiting[index] = tape
+                tape.empty()
+            }
+            // Nothing to do until the wall moves or another stub arrives.
+            if due.isEmpty, gone.isEmpty, let speeds = speed.rowsPerSecond, speeds == 0 { break }
         }
         busy.value = false
     }

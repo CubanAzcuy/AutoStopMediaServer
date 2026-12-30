@@ -5,9 +5,8 @@ import SwiftMultiplatformRuntime
 /// A tape is a few dozen elements in a browser, too many to make while a wall is thrown past: it is a stub first.
 let wallUsesStubs = true
 
-/// Room for a cache window (`state.cacheWindow`). None yet: with three windows ahead and two behind, the tapes kept filled made
-/// each scroll compose twice as slowly.
-func keepTapesReady(_ state: LazyGridState) {}
+/// A resting wall composes two windows ahead and one behind, as stubs, so that a scroll finds them there.
+func keepTapesReady(_ state: LazyGridState) { state.cacheWindow = LazyLayoutCacheWindow(aheadFraction: 2, behindFraction: 1) }
 
 /// How far a wall has scrolled, in rows of `pitch`, and the index of the item in the middle of the window.
 func wallPosition(_ state: LazyGridState, pitch: CGFloat) -> (rows: Double, middle: Int, reach: Int) {

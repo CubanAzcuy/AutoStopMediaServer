@@ -30,6 +30,13 @@ public enum TapeStubRules {
 
     /// Of the stubs that wait (by their index in the wall), those to fill in this frame: from the middle of the window out, and no
     /// further from it than `reach`. None while the wall moves fast, or before its speed is known.
+    /// Of the filled tapes, those so far from the window that they go back to stubs: what a stub doesn't have, its pictures and
+    /// badges, is let go with it.
+    public static func emptyNow(filled: [Int], middle: Int, reach: Int) -> [Int] {
+        guard reach > 0 else { return [] }
+        return Array(filled.filter { abs($0 - middle) > reach * 2 }.sorted().prefix(fillsPerFrame))
+    }
+
     public static func fillNow(waiting: [Int], middle: Int, reach: Int, rowsPerSecond: Double?) -> [Int] {
         guard let rowsPerSecond, rowsPerSecond <= fastRowsPerSecond else { return [] }
         return Array(waiting.filter { abs($0 - middle) <= reach }.sorted { (abs($0 - middle), $0) < (abs($1 - middle), $1) }.prefix(fillsPerFrame))
