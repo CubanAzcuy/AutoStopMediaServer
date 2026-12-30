@@ -123,6 +123,12 @@ const passwordMoves = standIn("password-moves", (_, url) => {
   return new Response(null, { status: signInStatus, headers: { location: address(passwordTarget) + url.pathname } });
 });
 
+// ---- The program. ICU comes only with the whole of Foundation, and is most of the download: see tests/ui/WebImportsTests.swift for the file.
+if (new TextDecoder("latin1").decode(await Deno.readFile(`${site}/WebApp.wasm`)).includes("_FoundationICU")) {
+  console.error("FAILED: the web build links the whole of Foundation (ICU). Some file or package it compiles says `import Foundation`.");
+  Deno.exit(1);
+}
+
 // ---- The page.
 const files = serve({ app: site });
 const chrome = await Chrome.launch();
@@ -177,6 +183,14 @@ function check(holds: boolean, what: string) {
   if (!holds) failures.push(what);
   console.log(`${holds ? "ok  " : "FAIL"} ${what}`);
 }
+
+// The page's icons are there and are pictures.
+await visit();
+const icons = await page.eval(`Promise.all([...document.querySelectorAll('link[rel$="icon"]')].map(async (link) => {
+  const answer = await fetch(link.href);
+  return answer.ok && (await createImageBitmap(await answer.blob())).width > 0;
+}))`) as boolean[];
+check(icons.length === 3 && icons.every(Boolean), "the page's three icon links load pictures");
 
 async function jellyfinSignIn(password: string) {
   await run("name", NAME);
