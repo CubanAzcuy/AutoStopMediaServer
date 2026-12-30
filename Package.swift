@@ -14,6 +14,11 @@ let platform = Context.environment["COMPOSE_PLATFORM"] ?? {
 }()
 /// `swift-multiplatform test` builds the tests and the modules they need on this computer, without the screens.
 let isTestingLogic = Context.environment["COMPOSE_TESTS"] != nil || platform == "none"
+/// COMPOSE_PLATFORM=terminal: the same presenters and stores behind screens of text, as the command `hourglass`. Like the logic tests it has none
+/// of the `ui` folders, CoreUI, pictures or video; its own screens and start are in source/app/terminal and platform/terminal.
+let isTerminal = platform == "terminal"
+/// Without the screens that SwiftMultiplatform's UI library draws.
+let hasNoScreens = isTestingLogic || isTerminal
 // The libraries come from GitHub; Package.resolved keeps which version, `swift package update` brings the newest. To work on them too, put their
 // repos side by side and set SWIFT_MULTIPLATFORM_LOCAL to that folder.
 func library(_ repo: String) -> Package.Dependency {
@@ -22,9 +27,9 @@ func library(_ repo: String) -> Package.Dependency {
 /// `sql`: the folder has .sq and .sqm files, which GRDBSq's plugin turns into Swift. A module's folder `ui` holds its screens and is left out of the logic tests.
 func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] = [], sql: Bool = false,
             plugins: [Target.PluginUsage] = []) -> Target {
-    let others = ["android", "apple", "linux", "windows"].filter { $0 != platform }.flatMap { [$0, "ui/\($0)"] }
+    let others = ["android", "apple", "linux", "windows", "terminal"].filter { $0 != platform }.flatMap { [$0, "ui/\($0)"] }
     return .target(name: name, dependencies: dependencies, path: path,
-                   exclude: (isTestingLogic ? ["ui"] + others : others).filter { FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(path)/\($0)") },
+                   exclude: (hasNoScreens ? ["ui"] + others : others).filter { FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(path)/\($0)") },
                    plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")] + (sql ? [.plugin(name: "SQLCodegenPlugin", package: "grdb-sq")] : []) + plugins)
 }
 /// A feature is two modules. `api` is the key that opens it, for other features; `impl` is its presenter, state and events, and its screen in
@@ -32,7 +37,7 @@ func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] 
 func feature(_ name: String, _ path: String, api: [Target.Dependency] = [], impl: [Target.Dependency] = []) -> [Target] {
     [module("Feature\(name)Api", "\(path)/api", [navigation] + api),
      module("Feature\(name)Impl", "\(path)/impl", [.init(stringLiteral: "Feature\(name)Api"), "CorePresenter", "CoreNavigation", "SdkApi", runtime, di]
-        + impl + (isTestingLogic ? [] : ["CoreUI", ui]))]
+        + impl + (hasNoScreens ? [] : ["CoreUI", ui]))]
 }
 func tests(_ name: String, _ folder: String, _ dependencies: [Target.Dependency]) -> Target {
     .testTarget(name: name, dependencies: dependencies, path: "tests/\(folder)")
@@ -102,10 +107,10 @@ let package = Package(
       + feature("Main", "source/feature/main",
                 api: ["CoreUILogic", "CorePresenter", "SdkApi", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", runtime],
                 impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureSearchApi", "FeatureSettingsApi"]
-                    + (isTestingLogic ? [] : [navigationUI])) + [
+                    + (hasNoScreens ? [] : [navigationUI])) + [
         // The player: the video library only where its screen is built.
       ] + feature("Player", "source/feature/player", api: ["CoreUILogic", "CorePresenter", "DataLibraryApi", "SdkApi", runtime],
-                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"] + (isTestingLogic ? [] : [video])) + [
+                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"] + (hasNoScreens ? [] : [video])) + [
         module("DataEmailApi", "source/data/email/api"),
         module("DataEmailImpl", "source/data/email/impl", ["DataEmailApi", "CoreStorageApi", "SdkApi", di]),
         tests("DataEmailTests", "email", ["DataEmailImpl", "DataEmailApi", "CoreStorageApi", "CoreStorageImpl", "SdkApi"]),
@@ -126,7 +131,7 @@ let package = Package(
                                              "FeatureGalleryApi", "FeatureGalleryImpl",
                                              ui, tvMaterial, runtime, http, storage, di, navigation, navigationUI, images, imageLoading]
                                            // For what the device plays (`DeviceMedia`).
-                                           + (isTestingLogic ? [] : [video]),
+                                           + (hasNoScreens ? [] : [video]),
                plugins: [.plugin(name: "BuildKeysPlugin")]),
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
@@ -166,6 +171,42 @@ case "android":
 case "linux":
     package.products = [.executable(name: "HourGlass-linux", targets: ["LinuxApp"])]
     package.targets.append(.executableTarget(name: "LinuxApp", dependencies: ["SharedApp", ui], path: "platform/linux"))
+case "terminal":
+    // `hourglass`: the app in a terminal. SharedApp is the same tree of dependencies with the terminal's own screens over it; what draws with
+    // the UI library (App.swift, the pictures) and the desktop app's place for its database (Dependencies.swift) are left out.
+    let terminal = Target.Dependency.product(name: "SwiftMultiplatformTerminal", package: "swift-multiplatform-terminal")
+    let drawn: Set<String> = ["CoreUI", "SwiftMultiplatform", "SwiftMultiplatformTvMaterial", "SwiftMultiplatformNavigationUI", "TileUI", "TileCore"]
+    package.dependencies.append(library("swift-multiplatform-terminal"))
+    package.products = [.executable(name: "hourglass", targets: ["hourglass"])]
+    let shared = package.targets.first { $0.name == "SharedApp" }!
+    shared.dependencies = shared.dependencies.filter { dependency in
+        switch dependency {
+        case .byNameItem(let name, _): !drawn.contains(name)
+        case .productItem(let name, _, _, _): !drawn.contains(name)
+        default: true
+        }
+    } + [terminal]
+    shared.exclude += ["App.swift", "Dependencies.swift", "SignedPictures.swift"]
+    package.targets.removeAll { $0.type == .test || ["CoreUI", "FeatureShellFakes"].contains($0.name) }
+    // What differs between a Mac, Linux and Windows is behind CoreHostApi's protocols; CoreHostImpl has one folder for each system and the
+    // build takes this computer's.
+    #if os(Linux)
+    let hostSystem = "linux"
+    #elseif os(Windows)
+    let hostSystem = "windows"
+    #else
+    let hostSystem = "apple"
+    #endif
+    shared.dependencies += ["CoreHostApi", "CoreHostImpl"]
+    package.targets += [
+        .target(name: "CoreHostApi", path: "source/core/host/api"),
+        .target(name: "CoreHostImpl", dependencies: ["CoreHostApi", di], path: "source/core/host/impl",
+                exclude: ["apple", "linux", "windows"].filter { $0 != hostSystem },
+                plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")]),
+        .executableTarget(name: "hourglass", dependencies: ["SharedApp"], path: "platform/terminal"),
+        .testTarget(name: "TerminalTests", dependencies: shared.dependencies.filter { if case .byNameItem(let name, _) = $0 { !name.hasSuffix("Plugin") } else { true } } + ["SharedApp"],
+                    path: "tests/terminal"),
+    ]
 default: break
 }
 
