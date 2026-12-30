@@ -39,7 +39,7 @@ public final class AppComponent: Instantiable {
     @Instantiated let devicePlayback: DevicePlayback
     @Instantiated let serverAddressRules: any ServerAddressRules
     @Instantiated let signOutCleanup: any SignOutCleanup
-    @Instantiated(fulfilledByType: "PlatformHttp") let http: any HttpClient
+    @Instantiated(fulfilledByType: "AppHttp") let http: any HttpClient
     @Instantiated let databaseFile: DatabaseFile
     @Instantiated let storageDatabase: StorageDatabase
     @Instantiated let serverStore: any ServerStore
