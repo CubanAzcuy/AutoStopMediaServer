@@ -219,7 +219,7 @@ case "web":
                         .executable(name: "WebApp", targets: ["WebApp"])]
     package.targets += [
         // The app.
-        .executableTarget(name: "WebApp", dependencies: ["SharedApp", ui, web, runtime], path: "tests/web/main"),
+        .executableTarget(name: "WebApp", dependencies: ["SharedApp", ui, web, webNavigation, runtime], path: "tests/web/main"),
         // The component gallery as a page of its own.
         .executableTarget(name: "WebGallery", dependencies: ["CoreNavigation", "CoreUI", "FeatureGalleryApi", "FeatureGalleryImpl",
                                                              ui, web, runtime, navigation], path: "tests/web/gallery"),
