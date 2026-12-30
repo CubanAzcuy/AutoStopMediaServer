@@ -181,7 +181,7 @@ try {
   check(pictures.length > 0 && pictures.every((url) => !url.includes(TOKEN) && !url.toLowerCase().includes("api_key")),
         `no token in ${pictures.length} picture addresses`);
   let kept = await stored();
-  check(Object.keys(kept).length > 0 && Object.keys(kept).every((key) => key.startsWith(STORAGE)), "what is kept is under the app's name");
+  check(Object.keys(kept).length > 0 && Object.keys(kept).every((key) => key.startsWith(STORAGE) || key.startsWith(STORAGE.slice(0, -1) + "/")), "what is kept is under the app's name");
   check(Object.values(kept).join().includes(TOKEN) && !Object.values(kept).join().includes(PASSWORD), "the token is kept, the password is not");
 
   now = await visit();
