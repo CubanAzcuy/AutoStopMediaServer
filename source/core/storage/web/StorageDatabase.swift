@@ -32,6 +32,8 @@ enum SmallValue: String, CaseIterable {
 /// The records that are one list or table for the whole app.
 enum SharedRecord: String {
     case servers, users, pins, subAccounts, traktLinks, reports
+    /// The age each review recommends, by its address: a library's ages are one read, not one per title.
+    case reviewAges
     var key: [String] { [rawValue] }
 }
 
