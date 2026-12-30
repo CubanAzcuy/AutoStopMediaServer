@@ -9,7 +9,7 @@ private let browserStoragePrefix = "gives.robert.hourglass."
 
 /// The stores' home in a browser: `localStorage` and IndexedDB, under the app's own name.
 @Instantiable
-extension StorageDatabase: @retroactive Instantiable {
+extension StorageDatabase: Instantiable {
     public static func instantiate(databaseFile: DatabaseFile) -> StorageDatabase {
         StorageDatabase(databaseFile: databaseFile, small: BrowserKeyValueStore(prefix: browserStoragePrefix),
                         records: IndexedDBRecordStore(name: databaseFile.path))

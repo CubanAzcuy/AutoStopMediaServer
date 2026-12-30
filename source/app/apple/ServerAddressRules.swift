@@ -2,6 +2,6 @@ import SafeDI
 import SdkApi
 
 @Instantiable(fulfillingAdditionalTypes: [ServerAddressRules.self])
-extension EveryServerAddress: @retroactive Instantiable {
+extension EveryServerAddress: Instantiable {
     public static func instantiate() -> EveryServerAddress { EveryServerAddress() }
 }
