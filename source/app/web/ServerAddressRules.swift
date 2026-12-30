@@ -3,7 +3,7 @@ import SafeDI
 import SdkApi
 
 @Instantiable(fulfillingAdditionalTypes: [ServerAddressRules.self])
-extension PageServerAddresses: @retroactive Instantiable {
+extension PageServerAddresses: Instantiable {
     public static func instantiate() -> PageServerAddresses {
         PageServerAddresses(isHttpsPage: JSObject.global.location.object?.protocol.string == "https:")
     }
