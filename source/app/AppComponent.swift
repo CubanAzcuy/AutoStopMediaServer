@@ -26,6 +26,7 @@ import IntegrationsCommonSenseImpl
 import IntegrationsTraktApi
 import IntegrationsTraktImpl
 import SafeDI
+import SdkApi
 import SdkSession
 import SwiftMultiplatformHttp
 import SwiftMultiplatformRuntime
