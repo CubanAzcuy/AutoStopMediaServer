@@ -12,6 +12,8 @@ public struct PlaybackStream: Hashable, Sendable {
     public var headers: [String: String]
     public var container: String?
     public var playSessionId: String?
+    /// Everything in it encoded anew, for when the other stream doesn't play.
+    public var converted = false
 
     public init(method: PlayMethod, format: StreamFormat, url: String, headers: [String: String] = [:], container: String? = nil,
                 playSessionId: String? = nil) {

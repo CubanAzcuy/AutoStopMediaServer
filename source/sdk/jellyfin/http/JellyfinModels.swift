@@ -307,10 +307,12 @@ struct TranscodingProfile: Encodable, Sendable {
     var videoCodec: String
     var audioCodec: String
     var maxAudioChannels: String
+    /// Limits on what has to be encoded anew for the sake of the picture; a picture that is copied is left alone.
+    var conditions: [ProfileCondition] = []
 
     enum CodingKeys: String, CodingKey {
         case type = "Type", context = "Context", streamingProtocol = "Protocol", container = "Container", videoCodec = "VideoCodec"
-        case audioCodec = "AudioCodec", maxAudioChannels = "MaxAudioChannels"
+        case audioCodec = "AudioCodec", maxAudioChannels = "MaxAudioChannels", conditions = "Conditions"
     }
 }
 

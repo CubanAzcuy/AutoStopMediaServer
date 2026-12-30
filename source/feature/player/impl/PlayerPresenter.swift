@@ -619,7 +619,8 @@ public struct PlayerPresenter: Presenter, Instantiable {
 
     /// "Direct play", "Remux (server)", "Transcode (server)".
     private func label(of stream: PlaybackStream) -> String {
-        switch stream.method {
+        if stream.converted { return "Converted (server)" }
+        return switch stream.method {
         case .directPlay: "Direct play"
         case .directStream: "Remux (server)"
         case .transcode: "Transcode (server)"

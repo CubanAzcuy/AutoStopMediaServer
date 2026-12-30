@@ -199,6 +199,11 @@ private func ControlButtons(_ nowPlaying: NowPlaying, eventSink: @escaping (Play
                     onNext: { eventSink(.tapePressed(.fastForward)) }, modifier: Modifier.empty.align(.center),
                     isPlaying: nowPlaying.scan == nil && playing && !nowPlaying.ended, onPreviousChapter: previousChapter,
                     onNextChapter: nextChapter, playPauseRequester: focusMap.requester(.playPause))
+        // Volume and full screen at the near end, where the platform has no buttons of its own; not on a phone.
+        if withSettings {
+            ScreenAndSound(engine, hazeState: hazeState, onUse: { eventSink(.showControls(nowPlaying.controls)) },
+                           modifier: Modifier.empty.align(.centerStart))
+        }
         // Playback settings (version, audio, subtitles, stream), at the far end.
         if withSettings {
             PlaybackSettingsButton(hazeState: hazeState, onClick: onSettings,
@@ -228,7 +233,8 @@ private func TellPlayback(_ nowPlaying: NowPlaying, eventSink: @escaping (Player
         before.value = status
     }
     let silent = tracks.contains { $0.kind == .video } && !tracks.contains { $0.kind == .audio }
-    LaunchedEffect(status, silent) { _ in
+    let opened = nowPlaying.player.controller.opened
+    LaunchedEffect(status, silent, opened) { _ in
         if let event = fallBack(status: status, tracks: tracks, hasAudio: hasAudio, options: options.value) { send.value(event) }
     }
 }

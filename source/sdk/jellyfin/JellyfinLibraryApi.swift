@@ -265,20 +265,33 @@ public struct JellyfinLibraryApi: LibraryApi {
                 fromServer = serverStream(hlsSource, session: session, playSessionId: hlsSession, headers: headers)
             }
             // Both, always, so either can be picked; whichever Jellyfin expects to work first (it plays first).
-            let ordered = source.supportsDirectPlay == true ? [asItIs, fromServer] : [fromServer, asItIs]
+            var ordered = source.supportsDirectPlay == true ? [asItIs, fromServer] : [fromServer, asItIs]
+            // Where only the server's stream plays, one more to fall back on: everything encoded anew.
+            if await client.capabilities().containers.isEmpty,
+               let (converted, convertedSession) = try? await playbackInfo(session, asked, directPlay: true, converting: true),
+               var stream = serverStream(converted, session: session, playSessionId: convertedSession, headers: headers),
+               stream.url != fromServer?.url {
+                stream.converted = true
+                ordered.append(stream)
+            }
             return ordered.compactMap { $0 }
         }
     }
 
     /// Jellyfin's plan for playing an item on this box: the version's media source and the play session. Without `directPlay`, it plans a stream
     /// from the server even for a file the box could play as it is.
-    private func playbackInfo(_ session: Session, _ asked: StreamRequest, directPlay: Bool) async throws -> (MediaSourceInfo, String?) {
-        let profile = deviceProfile(await client.capabilities())
+    private func playbackInfo(_ session: Session, _ asked: StreamRequest, directPlay: Bool,
+                              converting: Bool = false) async throws -> (MediaSourceInfo, String?) {
+        let capabilities = await client.capabilities()
+        let profile = deviceProfile(capabilities, converting: converting)
+        // Where no file is played, asking about one still matters: only then does Jellyfin say why it encodes, and keep to the limits.
+        let asksAboutTheFile = directPlay || capabilities.containers.isEmpty
         let info = try await client.operations(session).getPostedPlaybackInfo(
             itemId: asked.itemId,
             data: PlaybackInfoDto(userId: userUuid(session), mediaSourceId: asked.versionId,
                                   audioStreamIndex: asked.audioId.flatMap { Int($0) }, subtitleStreamIndex: asked.subtitleId.flatMap { Int($0) },
-                                  deviceProfile: profile, maxStreamingBitrate: profile.maxStreamingBitrate, enableDirectPlay: directPlay))
+                                  deviceProfile: profile, maxStreamingBitrate: profile.maxStreamingBitrate, enableDirectPlay: asksAboutTheFile,
+                                  allowVideoStreamCopy: !converting, allowAudioStreamCopy: !converting))
         let source = (info.mediaSources ?? []).first { asked.versionId == nil || $0.id == asked.versionId }
         guard let source else { throw ApiError.notFound(what: "A version of \(asked.itemId)") }
         return (source, info.playSessionId)

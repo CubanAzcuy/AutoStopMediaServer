@@ -1,8 +1,9 @@
 // The whole web app in a headless Chrome: every screen is still there after the page is reloaded, or its address is opened in a
 // new tab. A local stand-in for Jellyfin with made-up films; no call leaves this computer.
 //
-//   SWIFT_MULTIPLATFORM_LOCAL=… deno run -A tests/web/routes.ts --site FOLDER
+//   SWIFT_MULTIPLATFORM_LOCAL=… deno run -A tests/web/routes.ts --site FOLDER [--webkit]
 //
+// --webkit: in Apple's web engine (Safari's) instead of Chrome.
 // FOLDER is the packaged WebApp (`swift package js --product WebApp`, platform/web/index.html and fonts beside it, `web-page`,
 // `web-video-page`). The driver for Chrome is the web UI package's.
 const local = Deno.env.get("SWIFT_MULTIPLATFORM_LOCAL");
@@ -13,6 +14,8 @@ if (!local || at < 0) {
 }
 const site = await Deno.realPath(Deno.args[at + 1]);
 const { Chrome } = await import(`file://${local}/swift-multiplatform-web/BrowserTests/lib/chrome.ts`);
+const { WebKit } = await import("./webkit/webkit.ts");
+const inWebKit = Deno.args.includes("--webkit");
 const { serve } = await import(`file://${local}/swift-multiplatform-web/BrowserTests/lib/server.ts`);
 
 const NAME = "viewer", PASSWORD = "made-up-password", TOKEN = "made-up-token-4711";
@@ -23,10 +26,12 @@ const films = ["The Paper Lantern", "Harbour Lights", "Night Ferry"].map((name, 
     { Type: "Audio", Codec: "aac", Channels: 2, Language: "eng", Index: 1, IsDefault: true }] }],
   UserData: {},
 }));
+const show = { Id: id(20), Name: "The Long Way Home", Type: "Series", ProductionYear: 2014, ImageTags: {}, UserData: {} };
 const result = (items: unknown[]) => ({ Items: items, TotalRecordCount: items.length });
 
 const cors = { "access-control-allow-origin": "*" };
 const json = (value: unknown) => new Response(JSON.stringify(value), { headers: { ...cors, "content-type": "application/json" } });
+const asked = new Set<string>();
 const jellyfin = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen: () => {} }, async (request) => {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") {
@@ -42,18 +47,22 @@ const jellyfin = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen: () => {}
     return json({ User: { Id: "000000000000000000000000000000aa", Name: NAME }, AccessToken: TOKEN });
   }
   if (!(request.headers.get("authorization") ?? "").includes(`Token="${TOKEN}"`)) return new Response(null, { status: 401, headers: cors });
-  if (path === "/UserViews") return json(result([{ Id: id(60), Name: "Films", CollectionType: "movies" }]));
+  if (path === "/UserViews") {
+    return json(result([{ Id: id(60), Name: "Films", CollectionType: "movies" }, { Id: id(61), Name: "Series", CollectionType: "tvshows" }]));
+  }
   if (path === "/UserItems/Resume") return json(result(films.slice(0, 1)));
   if (path === "/Items/Latest") return json(films.slice(1));
-  if (path === "/Items") return json(result(films));
+  if (path === "/Items") return json(result((url.searchParams.get("includeItemTypes") ?? "").includes("Series") ? [show] : films));
   const one = films.find((film) => path === `/Items/${film.Id}`);
   if (one) return json(one);
-  // Playback: a stream that isn't there, so the player says it couldn't play.
+  // Playback: streams that aren't there (the copying one, then the converted one), so the player says it couldn't play.
   if (path.endsWith("/PlaybackInfo")) {
+    const copies = (await request.json()).AllowVideoStreamCopy !== false;
     return json({ PlaySessionId: "made-up", MediaSources: [{ Id: id(0), Container: "mkv", SupportsDirectPlay: false,
-      SupportsTranscoding: true, TranscodingUrl: "/videos/missing/master.m3u8", TranscodingSubProtocol: "hls",
+      SupportsTranscoding: true, TranscodingUrl: `/videos/${copies ? "missing" : "missing-too"}/master.m3u8`, TranscodingSubProtocol: "hls",
       MediaStreams: films[0].MediaSources[0].MediaStreams }] });
   }
+  if (path.startsWith("/videos/")) asked.add(path);
   if (path.startsWith("/Sessions/")) return new Response(null, { status: 204, headers: cors });
   return new Response(null, { status: 404, headers: cors });
 });
@@ -95,7 +104,7 @@ async function shows(page: Page, text: string, what: string) {
 }
 async function reload(page: Page) {
   // Marked, to know the new page from the old one.
-  await page.eval("window.old = true; setTimeout(() => location.reload(), 0)");
+  await page.eval("window.old = true, setTimeout(() => location.reload(), 0)");
   await sleep(500);
   await page.waitFor("!window.old && document.querySelector('.smw-root')", "the page again", 60000);
 }
@@ -114,8 +123,9 @@ async function signIn(page: Page) {
   await click(page, "Sign in");
 }
 
-const chrome = await Chrome.launch();
-const fresh = await Chrome.launch();
+const launch = () => inWebKit ? WebKit.launch() : Chrome.launch();
+const chrome = await launch();
+const fresh = await launch();
 const end = setTimeout(async () => {
   console.log("FAIL the run took too long");
   await Promise.all([chrome.close(), fresh.close()]);
@@ -137,7 +147,8 @@ try {
   await shows(page, "2011", "and Forward the film again");
 
   await click(page, "Play");
-  await shows(page, "Couldn't play", "the player (its stream is missing)");
+  await shows(page, "Couldn't play", "the player (its streams are missing)");
+  check(asked.size === 2, `it tried the stream that copies, then the converted one (${[...asked].join(", ")})`);
   await reload(page);
   await shows(page, "Couldn't play", "the player after a reload");
   await click(page, "Back");
@@ -165,6 +176,15 @@ try {
   await reload(page);
   await shows(page, "Jellyfin", "adding a server after a reload");
 
+  // The tabs along the top of Home.
+  await page.goto(app);
+  for (const [name, text] of [["Movies", "Night Ferry"], ["Shows", "The Long Way Home"], ["Search", "Type a title"]]) {
+    await click(page, name);
+    await shows(page, text, `the ${name} tab`);
+    await reload(page);
+    await shows(page, text, `the ${name} tab after a reload`);
+  }
+
   // Another tab, same browser: the saved sign-in is there.
   for (const [address, text, what] of [
     [titleAddress, "The Paper Lantern", "a film's address in a new tab"],
@@ -185,6 +205,7 @@ try {
     check(!String(await stranger.eval("document.body.innerText")).includes("Paper Lantern"), "and nothing of the library");
     await stranger.send("Page.close").catch(() => {});
   }
+  if (inWebKit) await page.readErrors();
   check(page.errors.every((error: string) => !error.includes(TOKEN)), "no token in the console");
 } catch (error) {
   check(false, `${error instanceof Error ? error.message : error}`);

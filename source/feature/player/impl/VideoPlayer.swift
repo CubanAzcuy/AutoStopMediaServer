@@ -1,5 +1,6 @@
 import FeaturePlayerApi
 import SdkApi
+import SwiftMultiplatformRuntime
 
 /// One showing's video player: what is opened on the engine, and the tape's moves on it. Made and released by the `PlaybackController`.
 final class VideoPlayer: Tape {
@@ -13,6 +14,10 @@ final class VideoPlayer: Tape {
     private var loadedSubtitle: String?
     /// The source last opened, to open again after an error.
     private var source: VideoSource?
+    /// How many sources have been opened. State: a failure of one is not the failure of the one before, even when the two read
+    /// the same and nothing was seen in between.
+    let opened = mutableStateOf(0)
+    private var count = 0
 
     init(engine: any VideoEngine) { self.engine = engine }
 
@@ -30,6 +35,7 @@ final class VideoPlayer: Tape {
         loadedSubtitle = subtitle?.id
         source = next
         engine.open(next)
+        countOpened()
         if paused { engine.pause() }
     }
 
@@ -38,6 +44,13 @@ final class VideoPlayer: Tape {
         guard var again = source else { return }
         again.startPositionMs = engine.positionMs
         engine.open(again)
+        countOpened()
+    }
+
+    /// The count is kept apart, so that whoever opens isn't composed again by having read it.
+    private func countOpened() {
+        count += 1
+        opened.value = count
     }
 
     var positionMs: Int64 { engine.positionMs }
