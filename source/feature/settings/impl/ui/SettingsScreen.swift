@@ -53,11 +53,11 @@ private func SettingsRows(_ rows: [SettingsRow], top: CGFloat, onPick: @escaping
     let side = screenSidePadding()
     let scroll = rememberScrollState()
     let firstRow = remember { FocusRequester() }
-    Box(Modifier.empty.fillMaxSize(), contentAlignment: .topCenter) {
+    // The window's whole width scrolls, so the scrollbar is at its edge; the rows stand in the middle.
+    Column(Modifier.empty.fillMaxSize().verticalScroll(scroll), horizontalAlignment: .center) {
         Column(Modifier.empty
             .widthIn(max: rowsWidth)
             .fillMaxWidth()
-            .verticalScroll(scroll)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(.bottom))
             .padding(start: side, top: top, end: side, bottom: rowSpacing), spacing: rowSpacing) {
             for (index, row) in rows.enumerated() {

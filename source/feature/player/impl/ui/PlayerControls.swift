@@ -42,6 +42,7 @@ func PlaybackTimeline(position: MutableState<Int64>, durationMs: Int64, onTouch:
     let seek = rememberUpdatedState(onSeek)
     let touch = rememberUpdatedState(onTouch)
     let drawn = modifier.fillMaxWidth().height(barHeight)
+        .semantics { $0.contentDescription = "Timeline" }
         .pointerInput(durationMs) { scope in
             try await scope.detectTapGestures(onTap: { point in
                 let fraction = min(max(point.x / CGFloat(max(scope.size.width, 1)) * 1, 0), 1)

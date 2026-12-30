@@ -20,6 +20,7 @@ final class ServerAddressRulesTests: XCTestCase {
         XCTAssertEqual(redirected, "http://den.media.example redirects to another address. Enter the final address, the one your browser ends up on.")
         let silent = rules.explanation(of: .unreachable(address: "http://den.media.example", cause: "no answer"))
         XCTAssertTrue(silent.hasPrefix("Couldn't reach http://den.media.example. If that address redirects"), silent)
+        XCTAssertTrue(silent.hasSuffix("may also be blocking your home network: try the address in a new tab."), silent)
         XCTAssertEqual(rules.explanation(of: .unauthorized), ApiError.unauthorized.message)
     }
 

@@ -59,13 +59,17 @@ private func WideDemoPage(_ demo: Demo, hazeState: HazeState, onBack: @escaping 
     Box(Modifier.empty.fillMaxSize()) {
         Column(Modifier.empty.fillMaxSize().windowInsetsPadding(.safeDrawing).padding(bottom: 16)) {
             ScreenHeader(demo.title, hint: demo.hint, top: 24, back: { GlassBackButton(hazeState: hazeState, onClick: onBack) })
-            Box(Modifier.empty.fillMaxWidth().weight(1), contentAlignment: .center) {
-                Column(Modifier.empty
-                    .verticalScroll(scroll)
-                    .padding(horizontal: side, vertical: 12)
-                    .focusRequester(first)
-                    .focusGroup(), spacing: spacing, horizontalAlignment: .center) {
-                    content()
+            BoxWithConstraints(Modifier.empty.fillMaxWidth().weight(1)) { constraints in
+                Column(Modifier.empty.fillMaxSize().verticalScroll(scroll)) {
+                    // In the middle while it fits.
+                    Box(Modifier.empty.fillMaxWidth().heightIn(min: constraints.maxHeight), contentAlignment: .center) {
+                        Column(Modifier.empty
+                            .padding(horizontal: side, vertical: 12)
+                            .focusRequester(first)
+                            .focusGroup(), spacing: spacing, horizontalAlignment: .center) {
+                            content()
+                        }
+                    }
                 }
             }
         }

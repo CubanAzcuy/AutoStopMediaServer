@@ -29,7 +29,9 @@ public func PlaybackBar(hazeState: HazeState, onPrevious: (() -> Void)?, onPlayP
             }
         }
         CircleGlassButton(label: "", hazeState: hazeState, onClick: onPlayPause,
-                          modifier: Modifier.empty.focusRequester(playPauseRequester ?? ownRequester)) {
+                          // Icon only, so its name is said here.
+                          modifier: Modifier.empty.focusRequester(playPauseRequester ?? ownRequester)
+                              .semantics { $0.contentDescription = isPlaying ? "Pause" : "Play" }) {
             PlayPauseIcon(morph: { CGFloat(morph.value) })
         }
         CircleGlassButton(label: "Fast forward", hazeState: hazeState, onClick: onNext, labelBeforeIcon: true) {
