@@ -180,6 +180,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
         let rewindAllowed = TimeGrace.canRewind(watchSession)
         let tracks = rememberTrackPicks()
         let reporter = rememberRetained { PlaybackReporter(library: session.repository) }
+        let conversions = rememberRetained { Conversions() }
         let loader = LoadPlayback(library: session.repository)
 
         StartedEffect(0) {
@@ -212,6 +213,11 @@ public struct PlayerPresenter: Presenter, Instantiable {
                     held.paused.value = made.scan == nil && !made.engine.playWhenReady
                 }
                 reporter.stop(position: .milliseconds(position))
+                if let left = conversions.leaving(for: nil) {
+                    let library = session.repository
+                    // Goes even as the screen does.
+                    Task { await library.endConversion(playSessionId: left) }
+                }
                 session.watchClock.stopped()
                 held.failure.value = nil
                 controller.value = nil
@@ -228,6 +234,14 @@ public struct PlayerPresenter: Presenter, Instantiable {
             let kept = held.kept.value
             if let made = controller.value, let playing = kept.streams.playing, let title = kept.item {
                 reporter.switching(to: playing, position: .milliseconds(made.positionMs))
+                // The server stops making the stream that is left before it is asked for the next. In a task of its own: another
+                // switch meanwhile must not cut the asking off.
+                if let left = conversions.leaving(for: playing) {
+                    let library = session.repository
+                    await Task { await library.endConversion(playSessionId: left) }.value
+                    guard !Task.isCancelled else { return }
+                }
+                conversions.opened(playing)
                 made.play(playing, startMs: held.startMs.value, title: title.name, startPaused: held.paused.value,
                           subtitle: sidecarOf(title, kept.streams, kind: active.kind))
             }

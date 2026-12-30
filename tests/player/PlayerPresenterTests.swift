@@ -87,6 +87,28 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(now(screen).stream, transcode)
     }
 
+    func testAStreamThatIsLeftHasItsConversionEndedOnceBeforeTheNextOpens() async throws {
+        let copy = PlaybackStream(method: .directStream, format: .hls, url: "http://den.media.example/copy", playSessionId: "one")
+        var converted = PlaybackStream(method: .transcode, format: .hls, url: "http://den.media.example/converted", playSessionId: "two")
+        converted.converted = true
+        let library = repository(streams: .content([copy, converted]))
+        // How many streams had been opened at each ending.
+        var openedWhenEnded: [Int] = []
+        library.onEnd = { openedWhenEnded.append(self.engine.opened.count) }
+        let screen = open(library)
+        try await playing(screen)
+        XCTAssertEqual(library.ended, [])
+
+        try await send(screen, .streamSelected(1), until: { self.engine.opened.last?.url == converted.url })
+        XCTAssertEqual(library.ended, ["one"])
+        XCTAssertEqual(openedWhenEnded, [1], "before the next one is opened")
+
+        // Leaving.
+        screen.cover()
+        try await waitUntil { library.ended.count == 2 }
+        XCTAssertEqual(library.ended, ["one", "two"])
+    }
+
     func testOpenedWithoutPicksUsesTheAccountsLastOnes() async throws {
         let library = repository()
         library.choices["m1"] = ItemChoice(versionId: "v1", audioId: "2", audioLanguage: "jpn", subtitleId: nil, subtitleLanguage: nil)

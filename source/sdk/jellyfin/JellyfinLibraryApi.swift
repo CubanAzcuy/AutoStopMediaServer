@@ -300,6 +300,12 @@ public struct JellyfinLibraryApi: LibraryApi {
         }
     }
 
+    /// Jellyfin's DELETE /Videos/ActiveEncodings: ends the session's ffmpeg, which repackaging has too, and deletes what it made.
+    /// The "stopped" report would end it as well, but says the viewer stopped.
+    public func endConversion(playSessionId: String) async {
+        try? await client.operations(sessionProvider()).stopEncoding(deviceId: client.deviceId, playSessionId: playSessionId)
+    }
+
     public func downloadSpeed() async -> Int? {
         // Only where only the server's stream plays is it chosen by speed.
         guard await client.capabilities().containers.isEmpty else { return nil }

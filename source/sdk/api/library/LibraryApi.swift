@@ -61,10 +61,15 @@ public protocol LibraryApi: Sendable {
     /// How fast the server sends to here, in bits a second; nil where it isn't measured. Takes two seconds at most, and the
     /// answer is kept for some minutes.
     func downloadSpeed() async -> Int?
+
+    /// Ends the server's converting (or repackaging) for a play session whose stream is left, so that it doesn't go on beside the
+    /// next one. Says nothing about where playback is. Waits about a second at most; a failure is left.
+    func endConversion(playSessionId: String) async
 }
 
 extension LibraryApi {
     public func downloadSpeed() async -> Int? { nil }
+    public func endConversion(playSessionId: String) async {}
 
     /// The twenty best matches.
     public func similar(itemId: String) async -> ApiResult<[MediaItem]> { await similar(itemId: itemId, limit: 20) }

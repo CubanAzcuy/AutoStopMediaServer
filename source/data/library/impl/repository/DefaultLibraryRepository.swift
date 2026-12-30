@@ -196,6 +196,7 @@ final class DefaultLibraryRepository: LibraryRepository, @unchecked Sendable {
     }
 
     func downloadSpeed() async -> Int? { await server.downloadSpeed() }
+    func endConversion(playSessionId: String) async { await server.endConversion(playSessionId: playSessionId) }
 
     // MARK: - Changes
 

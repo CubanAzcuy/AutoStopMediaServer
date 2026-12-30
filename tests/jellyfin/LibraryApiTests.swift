@@ -194,6 +194,15 @@ final class LibraryApiTests: XCTestCase {
         XCTAssertLessThanOrEqual(http.requests.count, 2, "one measuring, of one or two downloads")
     }
 
+    func testEndingAConversionNamesThisDeviceAndTheSession() async {
+        let http = server(["DELETE /Videos/ActiveEncodings": (204, "")])
+        await library(http).endConversion(playSessionId: "one-720")
+        XCTAssertEqual(http.requests.map(\.method), ["DELETE"])
+        XCTAssertEqual(http.requests[0].url, "\(Made.address)/Videos/ActiveEncodings?deviceId=device-1&playSessionId=one-720")
+        XCTAssertLessThanOrEqual(http.requests[0].callTimeout ?? 99, 1, "not waited for longer")
+        assertNoToken(http)
+    }
+
     func testPlaybackReports() async throws {
         let http = server(["POST /Sessions/Playing": (204, ""), "POST /Sessions/Playing/Progress": (204, ""),
                            "POST /Sessions/Playing/Stopped": (204, "")])

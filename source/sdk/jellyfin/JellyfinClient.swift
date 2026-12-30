@@ -9,6 +9,7 @@ public final class JellyfinClient: Sendable {
     let capabilities: @Sendable () async -> JellyfinCapabilities
     private let authorization: AuthorizationHeader
     let speeds = DownloadSpeeds()
+    let deviceId: String
 
     /// - `clientVersion`: the app's version as Jellyfin's dashboard shows it.
     /// - `deviceId`: this box's own id (one per install): Jellyfin keeps one sign-in per device id.
@@ -17,6 +18,7 @@ public final class JellyfinClient: Sendable {
                 deviceName: String = "Android TV", capabilities: @escaping @Sendable () async -> JellyfinCapabilities = { .basic }) {
         self.http = http
         self.capabilities = capabilities
+        self.deviceId = deviceId
         authorization = AuthorizationHeader(clientName: clientName, clientVersion: clientVersion, deviceId: deviceId, deviceName: deviceName)
     }
 

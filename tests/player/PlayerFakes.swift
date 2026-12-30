@@ -72,6 +72,9 @@ final class PlayerRepository: LibraryRepository, @unchecked Sendable {
     var choices: [String: ItemChoice] = [:]
     var reports: [PlaybackReport] = []
     var asked: [Picks] = []
+    /// The play sessions whose conversion was ended.
+    var ended: [String] = []
+    var onEnd: (@MainActor () -> Void)?
 
     init(item: MediaItem, streams: ApiResult<[PlaybackStream]>, next: MediaItem? = nil, previous: MediaItem? = nil) {
         self.item = .content(item)
@@ -90,6 +93,12 @@ final class PlayerRepository: LibraryRepository, @unchecked Sendable {
     func nextEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .content(next) }
     func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .content(previous) }
     func reportPlayback(report: PlaybackReport) { reports.append(report) }
+    func endConversion(playSessionId: String) async {
+        await MainActor.run {
+            ended.append(playSessionId)
+            onEnd?()
+        }
+    }
     func choice(itemId: String) async throws -> ItemChoice? { choices[itemId] }
     func saveChoice(itemId: String, choice: ItemChoice) async throws { choices[itemId] = choice }
 
