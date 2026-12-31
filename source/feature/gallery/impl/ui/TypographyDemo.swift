@@ -23,18 +23,15 @@ private let fontWeights: [FontWeight?] = [nil, .Light, .Normal, .Medium, .SemiBo
 
 private let panelShape = Shape.rounded(20)
 private let rowShape = Shape.rounded(12)
-/// The menu's width in the TV style and its height in the phone style.
-private let menuWidth: CGFloat = 270
-private let menuHeight: CGFloat = 360
 
 /// The level of the menu.
-private enum TypeEditing: Equatable {
+enum TypeEditing: Equatable {
     case menu, all
     case category(TypeCategory)
 }
 
 /// What the playground has been set to.
-private struct TypographyState: Equatable {
+struct TypographyState: Equatable {
     /// One per category, in order.
     var styles: [TypeStyle]
     var editing = TypeEditing.menu
@@ -98,39 +95,21 @@ private func textSpec(_ style: TypeStyle) -> TextSpec {
 /// Level 1 lists All and the five categories with their current settings; OK opens one.
 /// Level 2 has the category's size, weight, letter spacing and line height (LEFT/RIGHT change them), then its font list (focus previews a
 /// font, OK picks it). BACK returns to level 1. "All" sets one font for every category. The code for the result is shown under the sample.
+///
+/// `TypographyBody` is the one for the form now (the general one beside this file, the phone's in the folder `phone`; the build writes the
+/// chooser).
 @Composable
 func TypographyDemo(onBack: @escaping () -> Void) {
     let state = remember { mutableStateOf(TypographyState(styles: startingStyles())) }
     BackHandler(enabled: state.value.editing != .menu) { state.value = state.value.closing() }
     GeometricBackground(modifier: underPlatformTopBar()) { hazeState in
-        if LocalLayoutStyle.current == .phone {
-            DemoPage(.typography, hazeState: hazeState, onBack: onBack, spacing: 16) {
-                TypePanel(state: state, hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth().height(menuHeight))
-                TypeResult(state: state.value, hazeState: hazeState)
-            }
-        } else {
-            WideTypography(state: state, hazeState: hazeState)
-        }
-    }
-}
-
-@Composable
-private func WideTypography(state: MutableState<TypographyState>, hazeState: HazeState) {
-    let scroll = rememberScrollState()
-    Row(Modifier.empty.fillMaxSize().windowInsetsPadding(.safeDrawing).padding(horizontal: screenSidePadding(), vertical: 27),
-        spacing: 20) {
-        TypePanel(state: state, hazeState: hazeState, modifier: Modifier.empty.width(menuWidth).fillMaxHeight())
-        Box(Modifier.empty.weight(1).fillMaxHeight(), contentAlignment: .centerStart) {
-            Column(Modifier.empty.verticalScroll(scroll)) {
-                TypeResult(state: state.value, hazeState: hazeState)
-            }
-        }
+        TypographyBody(state: state, hazeState: hazeState, onBack: onBack)
     }
 }
 
 /// The sample in the picked styles, and the code that would set them.
 @Composable
-private func TypeResult(state: TypographyState, hazeState: HazeState) {
+func TypeResult(state: TypographyState, hazeState: HazeState) {
     let typography = appTypography(device: LocalDeviceKind.current,
                                    title: textSpec(state.shown(.title)), subtitle: textSpec(state.shown(.subtitle)),
                                    body: textSpec(state.shown(.body)), buttons: textSpec(state.shown(.buttons)),
@@ -150,7 +129,7 @@ private func TypeResult(state: TypographyState, hazeState: HazeState) {
 
 /// The glass panel with the menu.
 @Composable
-private func TypePanel(state: MutableState<TypographyState>, hazeState: HazeState, modifier: Modifier) {
+func TypePanel(state: MutableState<TypographyState>, hazeState: HazeState, modifier: Modifier) {
     let colors = LocalGlassColors.current
     Column(modifier
         .hourGlass(hazeState, shape: panelShape, tint: colors.tint(0.12), blurRadius: 12, borderAlpha: 0.2)

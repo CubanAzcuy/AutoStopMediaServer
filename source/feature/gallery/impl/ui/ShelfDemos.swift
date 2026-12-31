@@ -30,24 +30,6 @@ private func CardsBackground(content: @escaping (HazeState) -> Void) {
     }
 }
 
-/// A demo whose content fills the screen and scrolls itself; `content` gets the room to leave at its top.
-@Composable
-private func DemoFullScreen(_ demo: Demo, hazeState: HazeState, onBack: @escaping () -> Void, content: @escaping (CGFloat) -> Void) {
-    if LocalLayoutStyle.current == .phone {
-        Box(Modifier.empty.fillMaxSize()) {
-            content(glassTopBarHeight())
-            GlassTopBar(demo.title, hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-                HourGlassButton("Back", hazeState: hazeState, onClick: onBack)
-            })
-        }
-    } else {
-        Column(Modifier.empty.fillMaxSize().windowInsetsPadding(.safeDrawing)) {
-            ScreenHeader(demo.title, hint: demo.hint, top: 24, back: { GlassBackButton(hazeState: hazeState, onClick: onBack) })
-            Box(Modifier.empty.fillMaxWidth().weight(1)) { content(8) }
-        }
-    }
-}
-
 @Composable
 func SampleShelves(top: CGFloat, bottom: CGFloat) {
     let scroll = rememberScrollState()

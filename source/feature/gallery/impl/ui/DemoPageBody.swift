@@ -1,0 +1,29 @@
+import CoreUI
+import CoreUILogic
+import SwiftMultiplatform
+import SwiftMultiplatformRuntime
+
+/// A demo's page under its header, the first control focused: the TV style, and what every form without its own version draws.
+@Composable
+func DemoPageBody(_ demo: Demo, hazeState: HazeState, onBack: @escaping () -> Void, spacing: CGFloat,
+                          overlay: @escaping () -> Void, content: @escaping () -> Void) {
+    let side = screenSidePadding()
+    let scroll = rememberScrollState()
+    let first = remember { FocusRequester() }
+    Box(Modifier.empty.fillMaxSize()) {
+        Column(Modifier.empty.fillMaxSize().windowInsetsPadding(.safeDrawing).padding(bottom: 16)) {
+            ScreenHeader(demo.title, hint: demo.hint, top: 24, back: { GlassBackButton(hazeState: hazeState, onClick: onBack) })
+            Box(Modifier.empty.fillMaxWidth().weight(1), contentAlignment: .center) {
+                Column(Modifier.empty
+                    .verticalScroll(scroll)
+                    .padding(horizontal: side, vertical: 12)
+                    .focusRequester(first)
+                    .focusGroup(), spacing: spacing, horizontalAlignment: .center) {
+                    content()
+                }
+            }
+        }
+        overlay()
+    }
+    LaunchedEffect(true) { _ in _ = await first.requestWhenReady() }
+}
