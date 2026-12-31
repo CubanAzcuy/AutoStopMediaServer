@@ -76,8 +76,13 @@ enum ParentalText {
         case .timed: PickOption("Time limit")
         case .age: PickOption("Age limit")
         case .trakt: PickOption(TraktText.rowLabel, TraktText.rowDetail(traktLink))
-        case .remove: PickOption("Remove account", "And its favourites, watch progress and Trakt link")
+        case .remove: PickOption("Remove account", removeDetail(traktLink: traktLink))
         }
+    }
+
+    /// What goes with a removed account; a build without a Trakt key has no Trakt link to speak of.
+    private static func removeDetail(traktLink: TraktLink) -> String {
+        traktLink == .unavailable ? "And its favourites and watch progress" : "And its favourites, watch progress and Trakt link"
     }
 
     private static func name(of subAccountId: String, in subAccounts: [SubAccount]) -> String {

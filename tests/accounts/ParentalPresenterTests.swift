@@ -262,6 +262,7 @@ final class ParentalPresenterTests: XCTestCase {
         let screen = try await open()
         screen.send(.subAccountClicked(subAccountId: mia.id))
         try await wait(screen) { $0.picker?.options.map(\.label) == ["Look", "Time limit", "Age limit", "Remove account"] }
+        XCTAssertEqual(screen.current.picker?.options.last?.detail, "And its favourites and watch progress")
         try await pick(3, screen) { $0.picker?.title == "Remove Mia's account?" }
         XCTAssertTrue(trakt.calls.isEmpty)
     }
