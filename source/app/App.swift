@@ -38,6 +38,7 @@ import SwiftMultiplatformRuntime
 @Composable
 public func App(_ component: AppComponent, startingAt first: AnyNavKey = AnyNavKey(Start())) {
     HourGlassTheme {
+        PassesTitleBarClicks()
         TrimsPicturesWhenShort()
         KnowsWhatThisDevicePlays()
         CarriesOnCommonSenseSync(component: component)

@@ -223,7 +223,6 @@ public func underPlatformTopBar() -> Modifier { .empty }
 private let macWindowButtonsWidth: CGFloat = 84
 /// The strip at the window's top that the buttons stand in the middle of (the window has a unified toolbar, as Xcode's and Safari's).
 private let macToolbarHeight: CGFloat = 52
-private let macBarOnButtonsLine = false
 #endif
 
 /// The room a Mac window's buttons take at its top left: what starts there goes right of `leading` or below `top`. Always on, in full
@@ -237,14 +236,19 @@ public func windowButtonsInset() -> (leading: CGFloat, top: CGFloat) {
     #endif
 }
 
+/// Call once beside the app's screens. A Mac window's title bar lies over the line of its buttons and takes every click there; this hands
+/// the clicks on controls (up to 50 points high) on to the app, and a press beside them still moves the window. Nothing elsewhere.
+@Composable
+public func PassesTitleBarClicks() {
+    MacTitlebar()
+}
+
 /// On a Mac a screen's top bar stands on the line of the window's buttons: the height of that line, from the window's top. Nil: the
 /// window has no such line, and a bar keeps its own place.
 @Composable
 public func windowButtonsLine() -> CGFloat? {
     #if targetEnvironment(macCatalyst)
-    // Off for now: the window's title bar takes every click on that line, so a bar there is dead. The library's `MacTitlebar` hands the
-    // clicks on; when it is public, return `macToolbarHeight` here and call it beside the app's content.
-    return macBarOnButtonsLine ? macToolbarHeight : nil
+    return macToolbarHeight
     #else
     return nil
     #endif

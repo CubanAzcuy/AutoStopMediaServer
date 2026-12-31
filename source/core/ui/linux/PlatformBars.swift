@@ -42,3 +42,7 @@ public func windowButtonsInset() -> (leading: CGFloat, top: CGFloat) { (0, 0) }
 
 @Composable
 public func windowButtonsLine() -> CGFloat? { nil }
+
+/// Only a Mac window's title bar takes clicks from the app's top bar.
+@Composable
+public func PassesTitleBarClicks() {}

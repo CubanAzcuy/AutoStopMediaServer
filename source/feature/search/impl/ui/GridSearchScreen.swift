@@ -17,17 +17,22 @@ public func GridSearchScreen(screen: Screen<GridSearchState, GridSearchEvent>) {
     let state = screen.state
     let phone = LocalLayoutStyle.current == .phone
     let side = screenSidePadding()
-    let top = phone ? glassTopBarHeight() : 32 + WindowInsets.statusBars.asPaddingValues().top
+    // On a Mac the field and Back stand on the line of the window's buttons.
+    let line = phone ? nil : windowButtonsLine()
+    let top = phone ? glassTopBarHeight() : line != nil ? 0 : max(32 + WindowInsets.statusBars.asPaddingValues().top, windowButtonsInset().top)
     let bottom = WindowInsets.navigationBars.asPaddingValues().bottom + 48
     // Room beside the field for the TV style's Back button.
-    let backShown = showsBackButton(layout: LocalLayoutStyle.current, input: LocalInputStyle.current)
+    let backShown = line == nil && showsBackButton(layout: LocalLayoutStyle.current, input: LocalInputStyle.current)
     // The phone's page starts under the platform's bar, where it has one: this takes it back up, so the title stands once.
     Box(underPlatformTopBar().fillMaxSize()) {
         Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1).windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
             Column(Modifier.empty.fillMaxSize().padding(top: top), spacing: 16) {
-                Box(Modifier.empty.fillMaxWidth().padding(horizontal: side), contentAlignment: .center) {
-                    GlassBackButton(hazeState: hazeState, onClick: { screen.eventSink(.backClicked) },
-                                    modifier: Modifier.empty.align(.centerStart))
+                Box(Modifier.empty.fillMaxWidth().padding(horizontal: side).then(line.map { Modifier.empty.height($0) } ?? .empty),
+                    contentAlignment: .center) {
+                    if line == nil {
+                        GlassBackButton(hazeState: hazeState, onClick: { screen.eventSink(.backClicked) },
+                                        modifier: Modifier.empty.align(.centerStart))
+                    }
                     HourGlassSearchField(hazeState: hazeState, query: state.query,
                                          onQueryChange: { screen.eventSink(.queryChanged($0)) },
                                          modifier: Modifier.empty.padding(horizontal: backShown ? backRoom : 0),
@@ -48,6 +53,8 @@ public func GridSearchScreen(screen: Screen<GridSearchState, GridSearchEvent>) {
             GlassTopBar("Search", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
                 HourGlassButton("Back", hazeState: hazeState, onClick: { screen.eventSink(.backClicked) })
             })
+        } else if line != nil {
+            CornerBackButton(hazeState: hazeState, onClick: { screen.eventSink(.backClicked) })
         }
     }
     if let notice = state.notice {
