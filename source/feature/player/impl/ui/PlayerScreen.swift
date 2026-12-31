@@ -92,7 +92,8 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
         if nowPlaying.ended { Box(Modifier.empty.fillMaxSize().background(Color(0xFF000000))) {} }
         TapToShowControls(shown: controls != .hidden, onTap: { send.value($0 ? .hideControls : .showControls(.all)) })
         if let facts = nowPlaying.stats {
-            StatsPanel(facts, engine: engine, top: controls != .hidden ? titleHeight.value + 8 : 16,
+            // Under the buttons of a Mac's window too, which stay when the controls go.
+            StatsPanel(facts, engine: engine, top: max(controls != .hidden ? titleHeight.value + 8 : 16, windowButtonsInset().top),
                        onClose: { send.value(.statsShown(false)) })
         }
         // Under the controls and over the stats, always shown (the video's surface draws no subtitles itself).
