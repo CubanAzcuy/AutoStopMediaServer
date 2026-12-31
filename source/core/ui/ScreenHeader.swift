@@ -14,8 +14,12 @@ public func ScreenHeader(_ title: String, modifier: Modifier = .empty, hint: Str
     // Below a Mac window's buttons, which stand over the top left.
     let above: CGFloat = max(top ?? (television ? 72 : LocalWindowClass.current == .compact ? 16 : 24), windowButtonsInset().top)
     // TV: as far in again as the safe margin, as in the Kotlin app.
-    Column(modifier.padding(start: television ? 96 : side, top: above, end: side), spacing: 4) {
-        back()
+    let line = windowButtonsLine()
+    let start: CGFloat = television ? 96 : side
+    Column(modifier.padding(start: start, top: line == nil ? above : 0, end: side), spacing: 4) {
+        // On a Mac, Back stands on the line of the window's buttons; what is asked for above that line comes after it.
+        HeaderBackSlot(columnStart: start, content: back)
+        if let line, above > line { Spacer(Modifier.empty.height(above - line)) }
         BasicText(title, style: typography.headlineMedium.copy(color: color))
         if let hint {
             BasicText(hint, style: typography.bodyMedium.copy(color: color.copy(alpha: 0.75)))

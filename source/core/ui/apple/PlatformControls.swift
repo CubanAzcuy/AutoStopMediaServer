@@ -20,6 +20,10 @@ private let fieldAir: CGFloat = 11
 /// A sheet: the library's, holding the app's content, as high as that content.
 @Composable
 func PlatformSheet(onDismiss: @escaping () -> Void, spacing: CGFloat, content: @escaping () -> Void, own: () -> Void) {
+    #if targetEnvironment(macCatalyst)
+    // The library's sheet covers a Mac's whole window. The app's own panel lies over the page (or the video), which stays in view.
+    own()
+    #else
     let shown = remember { mutableStateOf(true) }
     let height = remember { mutableStateOf(CGFloat(0)) }
     let detent: SheetDetent = height.value > 0 ? .height(height.value) : .medium
@@ -29,13 +33,12 @@ func PlatformSheet(onDismiss: @escaping () -> Void, spacing: CGFloat, content: @
             Column(Modifier.empty.fillMaxWidth()
                 .onSizeChanged { height.value = $0.height }
                 .imePadding()
-                // A Mac shows the sheet over the whole window: its content starts below the window's buttons.
-                .padding(top: windowButtonsInset().top)
                 .padding(sheetPadding), spacing: spacing) {
                 content()
             }
         }
     }
+    #endif
 }
 
 /// A question or a notice: the library's alert. `cancel` alone is a notice's OK.
@@ -52,6 +55,10 @@ func PlatformAlert(title: String, message: String, cancel: PlatformChoice, confi
 /// A few things to do, listed in a sheet of the app's: the library's rows in one group, those that undo or end something in red.
 @Composable
 public func PlatformSheetRows(_ choices: [PlatformChoice], own: () -> Void) {
+    #if targetEnvironment(macCatalyst)
+    // In the app's own panel, the app's own rows.
+    own()
+    #else
     Section {
         for choice in choices {
             key(choice.label) {
@@ -60,6 +67,7 @@ public func PlatformSheetRows(_ choices: [PlatformChoice], own: () -> Void) {
             }
         }
     }
+    #endif
 }
 
 /// A labelled text field: the library's `TextField`, or its `SecureField` for a password.

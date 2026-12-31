@@ -14,6 +14,19 @@ public func GlassBackButton(hazeState: HazeState, onClick: @escaping () -> Void,
     }
 }
 
+/// The place of the Back button that is first in a header's column. On a Mac it stands on the line of the window's buttons and right of
+/// them: the column must begin at the window's top then, `columnStart` from its left edge. Elsewhere the button stands as it is.
+@Composable
+public func HeaderBackSlot(columnStart: CGFloat, content: @escaping () -> Void) {
+    if let line = windowButtonsLine() {
+        Box(Modifier.empty.padding(start: max(windowButtonsInset().leading - columnStart, 0)).height(line), contentAlignment: .centerStart) {
+            content()
+        }
+    } else {
+        content()
+    }
+}
+
 /// `GlassBackButton` at the window's top left, where the one in a top bar stands, for a screen without a bar. Put it over the content.
 @Composable
 public func CornerBackButton(hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier = .empty) {
@@ -26,6 +39,7 @@ public func CornerBackButton(hazeState: HazeState, onClick: @escaping () -> Void
     } else {
         GlassBackButton(hazeState: hazeState, onClick: onClick, modifier: modifier
             .windowInsetsPadding(.statusBars)
+            .windowInsetsPadding(WindowInsets(top: windowButtonsInset().top))
             .padding(start: side, top: TopAppBarDefaults.topPadding + 6))
     }
 }
