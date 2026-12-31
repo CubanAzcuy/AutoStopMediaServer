@@ -11,7 +11,8 @@ import SwiftMultiplatformRuntime
 /// Presentational only: the Movies or the Shows tab's content, under the shell's bar. A VHS shelf wall in the TV style, posters in the phone style.
 ///
 /// To jump quickly: in the phone style a find field under the bar and a thumb's A–Z rail; in the TV style type-ahead on a keyboard, and, where
-/// there is no remote, a find field (Ctrl or Cmd with F, or "/", goes to it).
+/// there is no remote, a find field (Ctrl or Cmd with F, or "/", goes to it). `LibraryGrid` is the one for the form now (the general one
+/// beside this file, the phone's in the folder `phone`; the build writes the chooser).
 @Composable
 public func LibraryScreen(screen: Screen<LibraryState, LibraryEvent>, type: LibraryType) {
     let hazeState = LocalHazeState.current
@@ -40,120 +41,6 @@ private func nameOf(_ type: LibraryType) -> String {
     case .movies: "Movies"
     case .shows: "Shows"
     }
-}
-
-/// The titles, scrolling behind the shell's bars, and the ways to jump in them.
-@Composable
-private func LibraryGrid(cards: [ShelfCard], letters: LetterIndex, type: LibraryType, find: String, jump: LibraryJump?,
-                         onEvent: @escaping (LibraryEvent) -> Void) {
-    if LocalLayoutStyle.current == .phone {
-        PhoneGrid(cards: cards, letters: letters, type: type, find: find, onEvent: onEvent)
-    } else {
-        WideWall(cards: cards, letters: letters, type: type, find: find, jump: jump, onEvent: onEvent)
-    }
-}
-
-/// Posters three across, the find field over them and the A–Z rail at the right.
-@Composable
-private func PhoneGrid(cards: [ShelfCard], letters: LetterIndex, type: LibraryType, find: String,
-                       onEvent: @escaping (LibraryEvent) -> Void) {
-    let hazeState = LocalHazeState.current
-    let side = screenSidePadding()
-    let top = glassTopBarHeight()
-    let bottom = glassTabBarHeight()
-    let gridState = rememberLazyGridState()
-    // Another search starts at its best match.
-    let shownFor = remember { mutableStateOf(find) }
-    LaunchedEffect(find) { _ in
-        if shownFor.value == find { return }
-        shownFor.value = find
-        gridState.scrollToItem(0)
-    }
-    Box(Modifier.empty.fillMaxSize()) {
-        if cards.isEmpty {
-            NothingFound(find: find)
-        } else {
-            // Focus stays on the tray when the tab is picked there, so the grid doesn't take it.
-            PosterGrid(cards, onClick: { onEvent(.itemClicked($0.id)) },
-                       contentPadding: EdgeInsets(left: side, top: top, right: letters.isEmpty ? side : thumbRailWidth + 6,
-                                                  bottom: bottom),
-                       focusFirst: false, state: gridState)
-        }
-        if !letters.isEmpty {
-            ThumbLetterRail(letters, onJump: { index in gridState.scrollToItem(cards.prefix(index).map { $0 }.oncePerTitle().count) },
-                            modifier: Modifier.empty.align(.centerEnd).padding(top: top, bottom: bottom))
-        }
-    }
-}
-
-/// The VHS wall with its rail. A keyboard's letters jump to the first title that starts with them.
-@Composable
-private func WideWall(cards: [ShelfCard], letters: LetterIndex, type: LibraryType, find: String, jump: LibraryJump?,
-                      onEvent: @escaping (LibraryEvent) -> Void) {
-    let hazeState = LocalHazeState.current
-    // With a remote the rail is the way; there is no field to get in the D-pad's way.
-    let remote = LocalInputStyle.current == .remote
-    let listKeys = LocalListKeys.current
-    let findRequester = remember { FocusRequester() }
-    // Holds the focus while nothing else has it, so a keyboard is heard at all.
-    let keyCatcher = remember { FocusRequester() }
-    let finding = remember { mutableStateOf(false) }
-    let owner = remember { KeyOwner() }
-    owner.finding = finding
-    // The wide wall has no field of its own: the tray's Search is the search, and the rail and a keyboard's letters jump.
-    owner.hasField = false
-    owner.findRequester = findRequester
-    owner.onEvent = onEvent
-    // Listens while this list is the one in front; again if the screen gets other list keys.
-    DisposableEffect(listKeys) {
-        listKeys.listen(owner) { character, command, otherModifier in owner.pressed(character, command: command, otherModifier: otherModifier) }
-        return { listKeys.stopListening(owner) }
-    }
-    LaunchedEffect(remote) { _ in
-        if !remote { _ = await keyCatcher.requestWhenReady() }
-    }
-    Box(Modifier.empty.fillMaxSize()) {
-        Box(Modifier.empty.size(1).focusRequester(keyCatcher).focusProperties { $0.canFocus = !remote }.focusTarget()) {}
-        if cards.isEmpty {
-            NothingFound(find: find)
-        } else {
-            VhsWall(cards, letters: letters, onClick: { onEvent(.itemClicked($0.id)) }, modifier: Modifier.empty.fillMaxSize(),
-                    topInset: tabBarHeight(), bottomInset: navigationBarHeight(),
-                    jumpIndex: jump?.index, jumpNumber: jump?.number ?? 0)
-        }
-    }
-}
-
-/// What the shell's keys do to the wall, as the screen last had it.
-private final class KeyOwner {
-    var finding: MutableState<Bool>?
-    var hasField = false
-    var findRequester: FocusRequester?
-    var onEvent: (LibraryEvent) -> Void = { _ in }
-    /// When the last letter of a word came, so a space can go on with it.
-    var typedAt: ContinuousClock.Instant?
-
-    func pressed(_ character: Character, command: Bool, otherModifier: Bool) -> Bool {
-        // The field has its own letters.
-        if finding?.value == true { return false }
-        let typing = typedAt.map { ContinuousClock.now - $0 < typeAheadPause } ?? false
-        switch listKeyOf(character, command: command, otherModifier: otherModifier, typing: typing) {
-        case .find:
-            guard hasField, let findRequester else { return false }
-            return findRequester.requestFocus()
-        case .typed(let typed):
-            typedAt = ContinuousClock.now
-            onEvent(.typed(typed))
-            return true
-        case nil:
-            return false
-        }
-    }
-}
-
-@Composable
-private func NothingFound(find: String) {
-    ScreenError("Nothing called “\(find)”", modifier: Modifier.empty.fillMaxSize())
 }
 
 /// Why the titles didn't load, and another try.

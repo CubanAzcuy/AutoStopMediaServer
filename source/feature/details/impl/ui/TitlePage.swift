@@ -4,10 +4,10 @@ import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 /// The frame of a title's page: `content` fills the window as the page's glass source, clear of the insets at the sides, and Back stands
-/// over it: a phone's bar, or else the corner button (`cornerBack` false: the content has a Back of its own).
+/// over it, as `TitleBack` has it for the form now: a phone's bar, or else the corner button (`cornerBack` false: in the TV style the
+/// content has a Back of its own).
 @Composable
 func TitlePage(hazeState: HazeState, cornerBack: Bool = true, onBack: @escaping () -> Void, content: @escaping () -> Void) {
-    let phone = LocalLayoutStyle.current == .phone
     let topBarScroll = remember { TopBarScroll() }
     CompositionLocalProvider(LocalTopBarScroll.provides(topBarScroll)) {
         Box(Modifier.empty.fillMaxSize()) {
@@ -16,11 +16,7 @@ func TitlePage(hazeState: HazeState, cornerBack: Bool = true, onBack: @escaping 
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
                 content()
             }
-            if phone {
-                PhoneBackBar(hazeState: hazeState, onBack: onBack, modifier: Modifier.empty.align(.topCenter))
-            } else if cornerBack {
-                CornerBackButton(hazeState: hazeState, onClick: onBack)
-            }
+            TitleBack(hazeState: hazeState, pageHasBack: !cornerBack, onBack: onBack)
         }
     }
 }

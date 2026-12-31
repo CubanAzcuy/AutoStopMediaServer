@@ -6,6 +6,8 @@ public let LocalWindowClass = compositionLocalOf { WindowClass.compact }
 public let LocalInputStyle = compositionLocalOf { InputStyle.touch }
 /// Which of the app's two layouts to draw.
 public let LocalLayoutStyle = compositionLocalOf { LayoutStyle.phone }
+/// The form a screen with a layout for each form draws (`screen-fallback.json`).
+public let LocalScreenForm = compositionLocalOf { ScreenForm.phone }
 
 /// What every screen of the app stands in: it works out the device, the window and what moves the app, and provides them with the glass
 /// colours and the typography. Screens ask these, never the platform.
@@ -18,6 +20,7 @@ public func HourGlassTheme(colors: GlassColors = GlassColors(), content: @escapi
     CompositionLocalProvider(LocalDeviceKind.provides(device),
                              LocalWindowClass.provides(windowClass),
                              LocalLayoutStyle.provides(layoutStyle(device: device, window: windowClass)),
+                             LocalScreenForm.provides(screenForm(device: device, window: windowClass)),
                              LocalInputStyle.provides(inputStyle(device: device, lastPointer: lastPointer.value)),
                              LocalGlassColors.provides(colors),
                              LocalAppTypography.provides(typography)) {

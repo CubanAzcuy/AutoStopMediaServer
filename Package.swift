@@ -2,43 +2,204 @@
 import Foundation
 import PackageDescription
 
-// Hour Glass in Swift, for phones, TVs, Mac, Linux and the browser, with Swift Multiplatform. source/ is the app: every module is a folder, and what
-// only one platform needs is in the module's folder android, apple, linux or web. platform/ has each platform's own project and start. The web app is
-// built with COMPOSE_PLATFORM=web.
+// Hour Glass in Swift, for phones, TVs, Mac, Linux and the browser, with Swift Multiplatform. source/ is the app: every module is a folder. platform/
+// has each platform's own project and start. The web app is built with COMPOSE_PLATFORM=web.
 // The Kotlin app (androidTvApp, core, data, feature, integrations, sdk) stays beside it until this one can replace it.
-let platform = Context.environment["COMPOSE_PLATFORM"] ?? {
+//
+// A screen is found from general to specific, render -> form -> platform, each falling back to the one before:
+//   render     what draws the screens: native (Swift Multiplatform's UI library; a module's folder `ui`), terminal (text, as the command
+//              `hourglass`; a module's folder `terminal`), or none (the logic tests).
+//   form       phone, tv or desktop. One build serves several (an Android build is a phone and a TV), so the form is chosen while the
+//              app runs, by the one function that picks a screen's layout; a form's folder is never left out here.
+//   platform   where it runs: android, apple (iPhone, iPad, Apple TV and Mac), linux, web (the native screens in a browser), windows.
+// Render and platform are chosen when building, by leaving the other folders out: that is this file's job.
+// COMPOSE_PLATFORM says both in one word, as it always has: android, apple, linux or web is that platform drawn natively; terminal is the
+// terminal render on the platform of the computer that builds; none is no screens and no platform. COMPOSE_TESTS, on any platform, is
+// the logic tests. COMPOSE_RENDER sets the render alone.
+enum Render: String { case native, terminal, none }
+
+let platformNames = ["android", "apple", "linux", "web", "windows"]
+let formNames = ["phone", "tv", "desktop"]
+/// The folder of each render that has screens.
+let renderFolders = ["ui", "terminal"]
+let thisComputer: String = {
     #if os(Linux)
     "linux"
+    #elseif os(Windows)
+    "windows"
     #else
     "apple"
     #endif
 }()
+let asked = Context.environment["COMPOSE_PLATFORM"] ?? thisComputer
 /// `swift-multiplatform test` builds the tests and the modules they need on this computer, without the screens.
-let isTestingLogic = Context.environment["COMPOSE_TESTS"] != nil || platform == "none"
+let isTestingLogic = Context.environment["COMPOSE_TESTS"] != nil || asked == "none" || Context.environment["COMPOSE_RENDER"] == "none"
+let render: Render = isTestingLogic ? .none : Context.environment["COMPOSE_RENDER"].flatMap(Render.init) ?? (asked == "terminal" ? .terminal : .native)
+/// Nil for `none`: no platform's folder is built.
+let platform: String? = platformNames.contains(asked) ? asked : asked == "terminal" ? thisComputer : nil
 let isWeb = platform == "web"
-let hasScreens = !isTestingLogic
 /// HG_STORES=web runs the tests on the web app's stores, kept in memory, in place of the database's.
 let testsWebStores = isTestingLogic && Context.environment["HG_STORES"] == "web"
+
 // The libraries come from GitHub; Package.resolved keeps which version, `swift package update` brings the newest. To work on them too, put their
 // repos side by side and set SWIFT_MULTIPLATFORM_LOCAL to that folder.
 func library(_ repo: String) -> Package.Dependency {
     Context.environment["SWIFT_MULTIPLATFORM_LOCAL"].map { .package(path: "\($0)/\(repo)") } ?? .package(url: "https://github.com/CubanAzcuy/\(repo).git", branch: "main")
 }
-/// `sql`: the folder has .sq and .sqm files, which GRDBSq's plugin turns into Swift. A module's folder `ui` holds its screens and is left out of the logic tests.
-func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] = [], sql: Bool = false,
-            plugins: [Target.PluginUsage] = []) -> Target {
-    let others = ["android", "apple", "linux", "web", "windows"].filter { $0 != platform }.flatMap { [$0, "ui/\($0)"] }
-    return .target(name: name, dependencies: dependencies, path: path,
-                   exclude: (hasScreens ? others : ["ui"] + others).filter { FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(path)/\($0)") },
-                   plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")] + (sql ? [.plugin(name: "SQLCodegenPlugin", package: "grdb-sq")] : []) + plugins)
+/// Writes each screen's chooser between its forms, and fails the build when `replacedFiles` is out of date (tools/swift/screen-fallback).
+/// Not for the logic tests, which have no screens.
+func screenFallbackPlugin() -> [Target.PluginUsage] {
+    render == .none ? [] : [.plugin(name: "ScreenFallbackPlugin", package: "screen-fallback")]
 }
-/// A feature is two modules. `api` is the key that opens it, for other features; `impl` is its presenter, state and events, and its screen in
-/// the folder ui. Only the app depends on an `impl`.
-func feature(_ name: String, _ path: String, api: [Target.Dependency] = [], impl: [Target.Dependency] = []) -> [Target] {
+/// What a module's code for this render depends on: the controls shared by its screens and the library that draws them.
+func renderDependencies() -> [Target.Dependency] {
+    switch render {
+    case .native: ["CoreUI", ui]
+    case .terminal: ["CoreTerminalUI", terminal]
+    case .none: []
+    }
+}
+
+// Inside a render, a more specific file replaces the general one: a platform's own version of a file (`ui/linux/Bar.swift` for
+// `ui/Bar.swift`), and a form's version of a screen (`ui/tv/HomeTv.swift`, for which a chooser `Home` is written by the plugin, with
+// the general `ui/Home.swift` as its fallback). SwiftPM keeps a manifest's result while its text stays the same, so looking for those
+// files here would pass over a new one: the list is written here instead, by `tools/swift/screen-fallback/refresh`, and the plugin
+// fails the build with that instruction when it is out of date. Paths are from this folder.
+// screen-fallback:begin  Written by `screen-fallback refresh`: the files a more specific file replaces, by platform.
+let replacedFiles: [String: [String]] = [
+    "android": [
+        "source/feature/accounts/impl/ui/parental/ParentalPage.swift",
+        "source/feature/commonsense/impl/ui/CommonSenseList.swift",
+        "source/feature/details/impl/ui/DetailsBody.swift",
+        "source/feature/details/impl/ui/OverviewContent.swift",
+        "source/feature/details/impl/ui/TitleBack.swift",
+        "source/feature/gallery/impl/ui/BoardDemoBody.swift",
+        "source/feature/gallery/impl/ui/DemoFullScreen.swift",
+        "source/feature/gallery/impl/ui/DemoPageBody.swift",
+        "source/feature/gallery/impl/ui/GalleryList.swift",
+        "source/feature/gallery/impl/ui/TopBarDemoBody.swift",
+        "source/feature/gallery/impl/ui/TypographyBody.swift",
+        "source/feature/library/impl/ui/LibraryGrid.swift",
+        "source/feature/search/impl/ui/SearchBody.swift",
+        "source/feature/settings/impl/ui/AttributionsPage.swift",
+        "source/feature/settings/impl/ui/CreditPane.swift",
+        "source/feature/settings/impl/ui/SettingsList.swift",
+    ],
+    "apple": [
+        "source/feature/accounts/impl/ui/parental/ParentalPage.swift",
+        "source/feature/commonsense/impl/ui/CommonSenseList.swift",
+        "source/feature/details/impl/ui/DetailsBody.swift",
+        "source/feature/details/impl/ui/OverviewContent.swift",
+        "source/feature/details/impl/ui/TitleBack.swift",
+        "source/feature/gallery/impl/ui/BoardDemoBody.swift",
+        "source/feature/gallery/impl/ui/DemoFullScreen.swift",
+        "source/feature/gallery/impl/ui/DemoPageBody.swift",
+        "source/feature/gallery/impl/ui/GalleryList.swift",
+        "source/feature/gallery/impl/ui/TopBarDemoBody.swift",
+        "source/feature/gallery/impl/ui/TypographyBody.swift",
+        "source/feature/library/impl/ui/LibraryGrid.swift",
+        "source/feature/search/impl/ui/SearchBody.swift",
+        "source/feature/settings/impl/ui/AttributionsPage.swift",
+        "source/feature/settings/impl/ui/CreditPane.swift",
+        "source/feature/settings/impl/ui/SettingsList.swift",
+    ],
+    "linux": [
+        "source/feature/accounts/impl/ui/parental/ParentalPage.swift",
+        "source/feature/commonsense/impl/ui/CommonSenseList.swift",
+        "source/feature/details/impl/ui/DetailsBody.swift",
+        "source/feature/details/impl/ui/OverviewContent.swift",
+        "source/feature/details/impl/ui/TitleBack.swift",
+        "source/feature/gallery/impl/ui/BoardDemoBody.swift",
+        "source/feature/gallery/impl/ui/DemoFullScreen.swift",
+        "source/feature/gallery/impl/ui/DemoPageBody.swift",
+        "source/feature/gallery/impl/ui/GalleryList.swift",
+        "source/feature/gallery/impl/ui/TopBarDemoBody.swift",
+        "source/feature/gallery/impl/ui/TypographyBody.swift",
+        "source/feature/library/impl/ui/LibraryGrid.swift",
+        "source/feature/search/impl/ui/SearchBody.swift",
+        "source/feature/settings/impl/ui/AttributionsPage.swift",
+        "source/feature/settings/impl/ui/CreditPane.swift",
+        "source/feature/settings/impl/ui/SettingsList.swift",
+    ],
+    "web": [
+        "source/feature/accounts/impl/ui/parental/ParentalPage.swift",
+        "source/feature/commonsense/impl/ui/CommonSenseList.swift",
+        "source/feature/details/impl/ui/DetailsBody.swift",
+        "source/feature/details/impl/ui/OverviewContent.swift",
+        "source/feature/details/impl/ui/TitleBack.swift",
+        "source/feature/gallery/impl/ui/BoardDemoBody.swift",
+        "source/feature/gallery/impl/ui/DemoFullScreen.swift",
+        "source/feature/gallery/impl/ui/DemoPageBody.swift",
+        "source/feature/gallery/impl/ui/GalleryList.swift",
+        "source/feature/gallery/impl/ui/TopBarDemoBody.swift",
+        "source/feature/gallery/impl/ui/TypographyBody.swift",
+        "source/feature/library/impl/ui/LibraryGrid.swift",
+        "source/feature/search/impl/ui/SearchBody.swift",
+        "source/feature/settings/impl/ui/AttributionsPage.swift",
+        "source/feature/settings/impl/ui/CreditPane.swift",
+        "source/feature/settings/impl/ui/SettingsList.swift",
+    ],
+    "windows": [
+        "source/feature/accounts/impl/ui/parental/ParentalPage.swift",
+        "source/feature/commonsense/impl/ui/CommonSenseList.swift",
+        "source/feature/details/impl/ui/DetailsBody.swift",
+        "source/feature/details/impl/ui/OverviewContent.swift",
+        "source/feature/details/impl/ui/TitleBack.swift",
+        "source/feature/gallery/impl/ui/BoardDemoBody.swift",
+        "source/feature/gallery/impl/ui/DemoFullScreen.swift",
+        "source/feature/gallery/impl/ui/DemoPageBody.swift",
+        "source/feature/gallery/impl/ui/GalleryList.swift",
+        "source/feature/gallery/impl/ui/TopBarDemoBody.swift",
+        "source/feature/gallery/impl/ui/TypographyBody.swift",
+        "source/feature/library/impl/ui/LibraryGrid.swift",
+        "source/feature/search/impl/ui/SearchBody.swift",
+        "source/feature/settings/impl/ui/AttributionsPage.swift",
+        "source/feature/settings/impl/ui/CreditPane.swift",
+        "source/feature/settings/impl/ui/SettingsList.swift",
+    ],
+]
+// screen-fallback:end
+
+/// The files of the module in `path` that a more specific file replaces on this build's platform, as paths from the module.
+func replaced(in path: String) -> [String] {
+    (platform.flatMap { replacedFiles[$0] } ?? []).filter { $0.hasPrefix(path + "/") }.map { String($0.dropFirst(path.count + 1)) }
+}
+
+/// Where a folder for `platform` can be in a module: by itself, in a render's folder, or in a form's folder in a render's.
+func foldersOf(platform name: String) -> [String] {
+    [name] + renderFolders.flatMap { render in ["\(render)/\(name)"] + formNames.map { "\(render)/\($0)/\(name)" } }
+}
+
+/// A module is a folder. Of the folders inside it, it keeps this build's render and platform and leaves the others out:
+///   ui, terminal                           the render's screens; the other render's folder is left out
+///   ui/tv, ui/desktop ...                  a form's own layouts, where they differ; always kept (the form is chosen while running,
+///                                          by a chooser the plugin writes)
+///   android, apple, linux, web, windows    what only that platform needs; the other platforms' are left out, wherever they are:
+///   ui/linux, ui/tv/android, terminal/windows ...
+/// `nativeOnly`: files and folders that are really the native render's but are not in `ui` yet; the terminal leaves them out.
+/// `sql`: the folder has .sq and .sqm files, which GRDBSq's plugin turns into Swift.
+func module(_ name: String, _ path: String, _ dependencies: [Target.Dependency] = [], sql: Bool = false,
+            plugins: [Target.PluginUsage] = [], nativeOnly: [String] = []) -> Target {
+    var leftOut = render == .native ? [] : ["ui"]
+    leftOut += platformNames.filter { $0 != platform }.flatMap(foldersOf)
+    leftOut += render == .terminal ? nativeOnly.filter { !leftOut.contains($0) } : ["terminal"]
+    // A replaced file in a folder that is left out anyway is not named again.
+    leftOut += replaced(in: path).filter { file in !leftOut.contains { file.hasPrefix($0 + "/") } }
+    return .target(name: name, dependencies: dependencies, path: path,
+                   exclude: leftOut.filter { FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\(path)/\($0)") },
+                   plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")] + (sql ? [.plugin(name: "SQLCodegenPlugin", package: "grdb-sq")] : []) + plugins
+                       + screenFallbackPlugin())
+}
+/// A feature is two modules. `api` is the key that opens it, for other features; `impl` is its presenter, state and events, and its screens:
+/// in the folder `ui` for the native render, in `terminal` for the terminal. Only the app depends on an `impl`.
+/// `terminal`: what only its terminal screens depend on.
+func feature(_ name: String, _ path: String, api: [Target.Dependency] = [], impl: [Target.Dependency] = [], terminal: [Target.Dependency] = [],
+             nativeOnly: [String] = []) -> [Target] {
     [module("Feature\(name)Api", "\(path)/api", [navigation] + api),
      module("Feature\(name)Impl", "\(path)/impl", [.init(stringLiteral: "Feature\(name)Api"), "CorePresenter", "CoreNavigation", "SdkApi", runtime, di]
-        + impl + (hasScreens ? ["CoreUI", ui] : []))]
+        + impl + renderDependencies() + (render == .terminal ? terminal : []), nativeOnly: nativeOnly)]
 }
+/// The logic tests of one module. The terminal build leaves them out and has its own (`terminalTargets`).
 func tests(_ name: String, _ folder: String, _ dependencies: [Target.Dependency]) -> Target {
     .testTarget(name: name, dependencies: dependencies, path: "tests/\(folder)")
 }
@@ -80,6 +241,59 @@ let storageImpl: Target = isWeb ? module("CoreStorageImpl", "source/core/storage
                                sources: ["web", "web-test-names"], plugins: [.plugin(name: "SafeDIGenerator", package: "SafeDI")])
     : module("CoreStorageImpl", "source/core/storage/impl", ["CoreStorageApi", "SdkApi", "CoreBasics", database, storage, runtime, di], sql: true)
 
+let terminal = Target.Dependency.product(name: "SwiftMultiplatformTerminal", package: "swift-multiplatform-terminal")
+
+/// What the app is wired from, whatever draws it.
+let appModules: [Target.Dependency] = [
+    "CoreUILogic", "SdkApi", "SdkPlex", "SdkJellyfin", "SdkSession",
+    "CoreStorageApi", "CoreStorageImpl", "DataAccountApi", "DataAccountImpl", "DataLibraryApi", "DataLibraryImpl",
+    "FeatureStartApi", "FeatureStartImpl", "FeatureAccountsApi", "FeatureAccountsImpl",
+    "FeatureServerAddApi", "FeatureServerAddImpl", "FeatureHomeApi", "FeatureHomeImpl",
+    "FeatureLibraryApi", "FeatureLibraryImpl", "FeatureMainApi", "FeatureMainImpl",
+    "FeatureDetailsApi", "FeatureDetailsImpl",
+    "FeatureSearchApi", "FeatureSearchImpl", "CoreAiApi", "CoreAiImpl",
+    "FeaturePlayerApi", "FeaturePlayerImpl",
+    "DataEmailApi", "DataEmailImpl", "FeatureMusicApi", "FeatureMusicImpl",
+    "IntegrationsTraktApi", "IntegrationsTraktImpl", "IntegrationsCommonSenseApi", "IntegrationsCommonSenseImpl",
+    "FeatureSettingsApi", "FeatureSettingsImpl", "FeatureCommonSenseApi", "FeatureCommonSenseImpl",
+    "FeatureGalleryApi", "FeatureGalleryImpl",
+]
+/// The app module `SharedApp` (source/app): the wiring, the back stack, and each navigation key's route. By render:
+///   native     App.swift and the platform's folder, over CoreUI, the UI library, pictures and video
+///   terminal   the folder `terminal`, over CoreTerminalUI and the terminal library, with the computer behind CoreHost's protocols and mpv
+///              as the player
+let appDependencies: [Target.Dependency] = {
+    switch render {
+    case .terminal:
+        ["CoreNavigation", "CorePresenter", "CoreTerminalUI", "CoreBasics"] + appModules
+            + ["CoreHostApi", "CoreHostImpl", "CoreOutsidePlayerApi", "CoreOutsidePlayerImpl", "CoreOutsidePlayerMpv",
+               terminal, runtime, http, storage, di, navigation]
+    case .native, .none:
+        ["CoreNavigation", "CorePresenter", "CoreUI", "CoreBasics"] + appModules
+            + [ui, runtime, http, di, navigation]
+            + (isWeb ? [keyValue, keyValueIndexedDB, javaScript, web, "CorePictures", "CorePicturesWeb", webNavigation]
+                     : [tvMaterial, storage, navigationUI, images, imageLoading])
+            // For what the device plays (`DeviceMedia`).
+            + (render == .native ? (isWeb ? [video, videoBrowser] : [video]) : [])
+    }
+}()
+
+/// What the terminal render adds to the modules every render has. Its shared controls are `CoreTerminalUI`, the counterpart of `CoreUI`.
+/// What differs between a Mac, Linux and Windows is behind protocols (`CoreHostApi`, `CoreOutsidePlayerApi`), with a folder for each
+/// platform in the `impl` beside them. mpv, driven as a program, is the video engine.
+let terminalTargets: [Target] = render != .terminal ? [] : [
+    module("CoreTerminalUI", "source/core/terminalui", ["CoreUILogic", "SdkApi", terminal, runtime]),
+    module("CoreHostApi", "source/core/host/api"),
+    module("CoreHostImpl", "source/core/host/impl", ["CoreHostApi", di]),
+    module("CoreOutsidePlayerApi", "source/core/outsideplayer/api"),
+    module("CoreOutsidePlayerImpl", "source/core/outsideplayer/impl", ["CoreOutsidePlayerApi", di]),
+    module("CoreOutsidePlayerMpv", "source/core/outsideplayer/mpv", ["CoreOutsidePlayerApi", "CoreHostApi", "FeaturePlayerApi", runtime]),
+    .executableTarget(name: "hourglass", dependencies: ["SharedApp"], path: "platform/terminal", exclude: ["README.md", "WINDOWS.md", "build.sh", "windows"]),
+    tests("CoreOutsidePlayerMpvTests", "outsideplayer-mpv", ["CoreOutsidePlayerMpv", "CoreOutsidePlayerApi", "FeaturePlayerApi"]),
+    // The screens driven as text, with the app's presenters over servers that are not real.
+    tests("TerminalTests", "terminal", appDependencies + ["SharedApp"]),
+]
+
 let package = Package(
     name: "HourGlass",
     platforms: [.iOS("17.4"), .tvOS("17.4"), .macOS("14.4")],          // 17.4 and 14.4 are the video library's
@@ -88,16 +302,21 @@ let package = Package(
                    library("swift-multiplatform-storage"), .package(url: "https://github.com/dfed/SafeDI.git", from: "2.4.6")]
         // No database or picture loader in a browser; the video library has a web half of its own.
         + (isWeb ? [library("swift-multiplatform-web"), library("swift-multiplatform-video"), .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", .upToNextMinor(from: "0.65.0"))]
-                 : [library("grdb-sq"), library("tile"), library("swift-multiplatform-video")]),
+                 : [library("grdb-sq")]
+                    // Pictures and drawn video are the native render's: the terminal does not ask for libraries that need the UI library,
+                    // which is not there on every platform a terminal is (Windows).
+                    + (render == .terminal ? [] : [library("tile"), library("swift-multiplatform-video")]))
+        + (render == .terminal ? [library("swift-multiplatform-terminal")] : [])
+        + (render == .none ? [] : [.package(path: "tools/swift/screen-fallback")]),
     targets: [
         basics,
         module("CoreNavigation", "source/core/navigation", [navigation]),
         module("CorePresenter", "source/core/presenter", ["CoreNavigation", "CoreBasics", navigation, runtime, di]),
         module("CoreUILogic", "source/core/uilogic", ["SdkApi", "CoreBasics"]),
-        // In a browser there is no TV material, and no picture loader: `CorePictures` has the browser fetch them.
-        module("CoreUI", "source/core/ui", ["CoreBasics", "CoreUILogic", "CorePresenter", "SdkApi", ui, runtime]
-            + (isWeb ? ["CorePictures", "CorePicturesWeb", "CoreDeviceWeb", "CoreFontsWeb", "CoreTileWeb", "CoreTileUIWeb"] : [tvMaterial, images])),
         .target(name: "CorePictures", path: "source/core/pictures/api"),
+        // In a browser there is no TV material, and no picture loader: `CorePictures` has the browser fetch them.
+    ] + (render == .terminal ? [] : [module("CoreUI", "source/core/ui", ["CoreBasics", "CoreUILogic", "CorePresenter", "SdkApi", ui, runtime]
+            + (isWeb ? ["CorePictures", "CorePicturesWeb", "CoreDeviceWeb", "CoreFontsWeb", "CoreTileWeb", "CoreTileUIWeb"] : [tvMaterial, images]))]) + [
         module("SdkApi", "source/sdk/api"),
         module("SdkPlex", "source/sdk/plex", ["SdkApi", "CoreBasics", http, di]),
         module("SdkJellyfin", "source/sdk/jellyfin", ["SdkApi", "CoreBasics", http, udp, di]),
@@ -125,7 +344,9 @@ let package = Package(
                 impl: ["CoreUILogic", "CoreBasics", "SdkSession", "DataLibraryApi", "CoreAiApi", "FeatureMainApi"])
       + feature("Details", "source/feature/details",
                 impl: ["CoreUILogic", "CoreBasics", "SdkSession", "DataLibraryApi", "CoreStorageApi", "FeatureMainApi", "FeaturePlayerApi", "IntegrationsCommonSenseApi"])
-      + feature("Settings", "source/feature/settings", impl: ["CoreUILogic", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureMainApi", "IntegrationsTraktApi"])
+      // Its platform folders are the credits of what the native render is built from: the terminal has its own.
+      + feature("Settings", "source/feature/settings", impl: ["CoreUILogic", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureMainApi", "IntegrationsTraktApi"],
+                nativeOnly: platformNames)
       + feature("Gallery", "source/feature/gallery", impl: ["CoreUILogic", "CoreBasics"])
       + feature("Start", "source/feature/start", impl: ["CoreUILogic", "DataAccountApi", "SdkSession", "CoreStorageApi", "FeatureAccountsApi", "FeatureServerAddApi", "FeatureMainApi"])
       + feature("Accounts", "source/feature/accounts", impl: ["CoreUILogic", "DataAccountApi", "CoreStorageApi", "SdkSession", "FeatureServerAddApi", "FeatureMainApi", "IntegrationsTraktApi"])
@@ -135,33 +356,23 @@ let package = Package(
       + feature("Main", "source/feature/main",
                 api: ["CoreUILogic", "CorePresenter", "SdkApi", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", runtime],
                 impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "FeatureAccountsApi", "FeatureHomeApi", "FeatureLibraryApi", "FeatureSearchApi", "FeatureSettingsApi"]
-                    + (hasScreens ? [isWeb ? webNavigation : navigationUI] : [])) + [
+                    + (render == .native ? [isWeb ? webNavigation : navigationUI] : [])) + [
         // The player: the video library only where its screen is built.
       ] + feature("Player", "source/feature/player", api: ["CoreUILogic", "CorePresenter", "DataLibraryApi", "SdkApi", runtime],
-                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"] + (hasScreens ? (isWeb ? [video, videoBrowser, keyValue] : [video]) : [])) + [
+                  impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"]
+                    + (render == .native ? (isWeb ? [video, videoBrowser, keyValue] : [video]) : []),
+                  // Its terminal screen knows a player that is another program by its protocols, not which program.
+                  terminal: ["CoreOutsidePlayerApi"]) + [
         module("DataEmailApi", "source/data/email/api"),
         module("DataEmailImpl", "source/data/email/impl", ["DataEmailApi", "CoreStorageApi", "SdkApi", "CoreBasics", di]),
         tests("DataEmailTests", "email", ["DataEmailImpl", "DataEmailApi", "CoreStorageApi", "CoreStorageImpl", "SdkApi"]),
         tests("FeatureMusicTests", "music", ["FeatureShellFakes", "FeatureMusicImpl", "FeatureMusicApi"]),
         tests("FeaturePlayerTests", "player", ["DataEmailApi", "FeatureShellFakes", "FeaturePlayerImpl", "FeaturePlayerApi", "FeatureMainApi", "DataLibraryApi", "CoreUILogic", "CoreStorageApi", "CorePresenter", "CoreNavigation", "SdkApi", "SdkSession", runtime, headless, navigation]),
         // swift-multiplatform module: new ones come above this line
-        module("SharedApp", "source/app", ["CoreNavigation", "CorePresenter", "CoreUILogic", "SdkApi", "SdkPlex", "SdkJellyfin", "SdkSession",
-                                             "CoreStorageApi", "CoreStorageImpl", "DataAccountApi", "DataAccountImpl", "DataLibraryApi", "DataLibraryImpl",
-                                             "FeatureStartApi", "FeatureStartImpl", "FeatureAccountsApi", "FeatureAccountsImpl",
-                                             "FeatureServerAddApi", "FeatureServerAddImpl", "FeatureHomeApi", "FeatureHomeImpl",
-                                             "FeatureLibraryApi", "FeatureLibraryImpl", "FeatureMainApi", "FeatureMainImpl",
-                                             "FeatureDetailsApi", "FeatureDetailsImpl",
-                                             "FeatureSearchApi", "FeatureSearchImpl", "CoreAiApi", "CoreAiImpl",
-                                             "FeaturePlayerApi", "FeaturePlayerImpl",
-                                             "DataEmailApi", "DataEmailImpl", "FeatureMusicApi", "FeatureMusicImpl",
-                                             "IntegrationsTraktApi", "IntegrationsTraktImpl", "IntegrationsCommonSenseApi", "IntegrationsCommonSenseImpl",
-                                             "FeatureSettingsApi", "FeatureSettingsImpl", "FeatureCommonSenseApi", "FeatureCommonSenseImpl",
-                                             "FeatureGalleryApi", "FeatureGalleryImpl",
-                                             "CoreBasics", runtime, http, di, navigation]
-                                           + (isWeb ? [keyValue, keyValueIndexedDB, javaScript, web, "CorePictures", "CorePicturesWeb", "CoreUI", ui, webNavigation] : ["CoreUI", ui, tvMaterial, storage, navigationUI, images, imageLoading])
-                                           // For what the device plays (`DeviceMedia`).
-                                           + (hasScreens ? (isWeb ? [video, videoBrowser] : [video]) : []),
-               plugins: isWeb ? [] : [.plugin(name: "BuildKeysPlugin")]),
+        // The platform's folder there is what the native render hands in (pictures, what the device plays, its name): the terminal has
+        // its own in the folder `terminal`.
+        module("SharedApp", "source/app", appDependencies, plugins: isWeb ? [] : [.plugin(name: "BuildKeysPlugin")],
+               nativeOnly: ["App.swift", "Dependencies.swift", "SignedPictures.swift"] + platformNames),
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
         tests("CoreUILogicTests", "ui", ["CoreUILogic", "SdkApi"]),
@@ -194,13 +405,15 @@ let package = Package(
     swiftLanguageModes: [.v5]
 )
 
-// What only the database's tests need, or only the web stores'.
-for target in package.targets where target.name == "CoreStorageTests" && testsWebStores {
-    target.exclude += ["sql"]
+// The terminal's own modules, start and tests, in place of the logic tests.
+if render == .terminal {
+    package.targets.removeAll { $0.type == .test || $0.name == "FeatureShellFakes" }
+    package.targets += terminalTargets
+    package.products = [.executable(name: "hourglass", targets: ["hourglass"])]
 }
 
-// The starts. On Apple platforms that is the Xcode project.
-switch platform {
+// The native starts. On Apple platforms that is the Xcode project.
+switch render == .native ? platform : nil {
 case "web":
     // The screens come next: the component gallery is the first of them, and the app's own logic doesn't depend on them yet.
     package.targets.removeAll { $0.type == .test || ["FeatureShellFakes", "GeminiKeyPlugin", "BuildKeysPlugin"].contains($0.name) }

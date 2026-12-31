@@ -5,3 +5,7 @@ extension DefaultLibraryRepository {
     func downloadSpeed() async -> Int? { await server.downloadSpeed() }
     func endConversion(playSessionId: String) async { await server.endConversion(playSessionId: playSessionId) }
 }
+
+extension DefaultLibraryRepository {
+    func reportsFinished() async { await reporting.finished() }
+}

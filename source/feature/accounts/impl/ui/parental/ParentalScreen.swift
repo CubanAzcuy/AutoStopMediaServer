@@ -4,13 +4,8 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The lines' width on a TV, as in the Kotlin app.
-private let televisionLineWidth: CGFloat = 520
-/// The widest the column gets in a tablet's or computer's window.
-private let columnWidth: CGFloat = 560
-private let title = "Parental controls"
-
-/// Presentational only: the PIN and sub-account lines, and the sheet for the step showing.
+/// Presentational only: the PIN and sub-account lines, and the sheet for the step showing. `ParentalPage` is the one for the form now (the
+/// general one beside this file, the phone's in the folder `phone`; the build writes the chooser).
 @Composable
 public func ParentalScreen(screen: Screen<ParentalState, ParentalEvent>) {
     let state = screen.state
@@ -36,79 +31,6 @@ public func ParentalScreen(screen: Screen<ParentalState, ParentalEvent>) {
             }
         }
     }
-}
-
-/// Phone style: the lines scroll under a top bar with Back. TV style: the header, then the lines on a glass card.
-@Composable
-private func ParentalPage(state: ParentalState, eventSink: EventSink<ParentalEvent>, hazeState: HazeState) {
-    let hint = state.notice ?? (state.loading ? nil : "For \(state.userName). Forgot the PIN? Remove the server and add it again.")
-    let side = screenSidePadding()
-    let scroll = rememberScrollState()
-    if LocalLayoutStyle.current == .phone {
-        let ink = onBackgroundColor()
-        let top = glassTopBarHeight()
-        Box(Modifier.empty.fillMaxSize()) {
-            Column(Modifier.empty
-                .fillMaxSize()
-                .verticalScroll(scroll)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(.bottom))
-                .padding(start: side, top: top, end: side, bottom: 24), spacing: 16) {
-                if let hint {
-                    BasicText(hint, style: LocalAppTypography.current.bodyMedium.copy(color: ink.copy(alpha: 0.75)))
-                }
-                if !state.loading {
-                    HourGlassCard(hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth(), spacing: 10, contentPadding: 12) {
-                        ParentalLines(lines: state.lines, eventSink: eventSink)
-                    }
-                }
-            }
-            GlassTopBar(title, hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-                HourGlassButton("Back", hazeState: hazeState, onClick: { eventSink(.backPressed) })
-            })
-        }
-    } else {
-        let television = LocalDeviceKind.current == .tv
-        Box(Modifier.empty.fillMaxSize().safeDrawingPadding().verticalScroll(scroll),
-            contentAlignment: television ? .topStart : .topCenter) {
-            Column(television ? Modifier.empty : Modifier.empty.widthIn(max: columnWidth + side * 2).fillMaxWidth(), spacing: 24) {
-                ScreenHeader(title, hint: hint, back: {
-                    GlassBackButton(hazeState: hazeState, onClick: { eventSink(.backPressed) })
-                })
-                if !state.loading {
-                    HourGlassCard(hazeState: hazeState,
-                                  modifier: television
-                                    ? Modifier.empty.padding(start: 96, bottom: 24).width(televisionLineWidth + 56)
-                                    : Modifier.empty.padding(start: side, end: side, bottom: 24).fillMaxWidth(),
-                                  spacing: 10, contentPadding: television ? 28 : 12) {
-                        ParentalLines(lines: state.lines, eventSink: eventSink)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// The lines, the first focused for a remote.
-@Composable
-private func ParentalLines(lines: [ParentalLine], eventSink: EventSink<ParentalEvent>) {
-    let typography = LocalAppTypography.current
-    let first = remember { FocusRequester() }
-    for (index, line) in lines.enumerated() {
-        key(line.onOk) {
-            HourGlassRow(onClick: { eventSink(line.onOk) },
-                         modifier: index == 0 ? Modifier.empty.focusRequester(first).fillMaxWidth() : Modifier.empty.fillMaxWidth(),
-                         liftedScale: 1.03) { ink in
-                Column(spacing: 4) {
-                    BasicText(line.label, style: typography.titleMedium.copy(color: ink))
-                    if let detail = line.detail {
-                        BasicText(detail, style: typography.bodyMedium.copy(color: ink.copy(alpha: 0.75)))
-                    }
-                }
-            }
-        }
-    }
-    // Refused in touch mode, so nothing is lit under a finger.
-    LaunchedEffect(true) { _ in _ = await first.requestWhenReady() }
 }
 
 /// The new sub account's name, then Next (its PIN).

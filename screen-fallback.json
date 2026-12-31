@@ -1,0 +1,20 @@
+{
+  "roots": ["source"],
+  "platforms": ["android", "apple", "linux", "web", "windows"],
+  "groups": [
+    {
+      "forms": ["phone", "tv", "desktop"],
+      "fallback": { "desktop": "tv" },
+      "current": "LocalScreenForm.current",
+      "imports": ["CoreUILogic"],
+      "module": "CoreUI"
+    },
+    {
+      "forms": ["narrow", "wide"],
+      "fallback": {},
+      "current": "WindowForm(columns: LocalTerminal.current.columns)",
+      "imports": ["SwiftMultiplatformTerminal"],
+      "module": "CoreTerminalUI"
+    }
+  ]
+}

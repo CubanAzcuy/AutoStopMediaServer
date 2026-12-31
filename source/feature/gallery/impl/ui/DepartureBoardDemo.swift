@@ -3,8 +3,6 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Board width as a fraction of the screen: 2x to 2.75x the original fifth.
-private let boardSizes: [CGFloat] = [0.4, 0.45, 0.5, 0.55]
 private let sizeNames = ["Size 2×", "Size 2.25×", "Size 2.5×", "Size 2.75×"]
 private let looks: [(name: String, style: BoardStyle)] = [("Flip", .flap), ("LED", .led)]
 private let frames: [BoardFrame] = [.solid, .glass]
@@ -12,7 +10,7 @@ private let badgeStyles: [BadgeStyle] = [.filled, .outline, .plain]
 private let destinations: [Destination] = [.loading, .addServer, .selectUser, .home, .settings]
 
 /// What the board demo has been set to.
-private struct BoardDemoState: Equatable {
+struct BoardDemoState: Equatable {
     var size = 2
     var look = 0
     var frame = 1
@@ -26,49 +24,23 @@ private struct BoardDemoState: Equatable {
 
 /// The loading departure board as it will sit in the app: in the bottom-right corner, 32dp from the edges, half the screen wide by default
 /// (the size row tries 40%, 45%, 50% and 55%). The rows in the middle switch its look, frame, platform badge, server colour and
-/// destination; the message line loops on its own. In the phone style the board is under the rows, the screen wide.
+/// destination; the message line loops on its own. In the phone style the board is under the rows, the screen wide: `BoardDemoBody` is
+/// the one for the form now (the general one beside this file, the phone's in the folder `phone`; the build writes the chooser).
 @Composable
 func DepartureBoardDemo(onBack: @escaping () -> Void) {
     let state = remember { mutableStateOf(BoardDemoState()) }
     PrepareScene(.plex)
     GeometricBackground(palette: state.value.plex ? .plex : .purple, modifier: underPlatformTopBar()) { hazeState in
-        if LocalLayoutStyle.current == .phone {
-            DemoPage(.departureBoard, hazeState: hazeState, onBack: onBack, spacing: 14) {
-                BoardOptions(state: state, hazeState: hazeState)
-                BoardShown(settings: state.value, hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth())
-            }
-        } else {
-            WideBoardDemo(state: state, hazeState: hazeState)
-        }
+        BoardDemoBody(state: state, hazeState: hazeState, onBack: onBack)
     }
 }
 
+/// The rows of choices. `withSize`: the row that sets the board's width too.
 @Composable
-private func WideBoardDemo(state: MutableState<BoardDemoState>, hazeState: HazeState) {
-    let scroll = rememberScrollState()
-    let first = remember { FocusRequester() }
-    Box(Modifier.empty.fillMaxSize(), contentAlignment: .center) {
-        BoxWithConstraints(Modifier.empty.fillMaxSize()) { constraints in
-            Column(Modifier.empty.fillMaxSize().verticalScroll(scroll)) {
-                Box(Modifier.empty.fillMaxWidth().heightIn(min: constraints.maxHeight), contentAlignment: .center) {
-                    Column(Modifier.empty.padding(24).focusRequester(first).focusGroup(), spacing: 14, horizontalAlignment: .center) {
-                        BoardOptions(state: state, hazeState: hazeState)
-                    }
-                }
-            }
-        }
-        // The loading board: bottom right, 32dp in, at the picked width (half the screen by default).
-        BoardShown(settings: state.value, hazeState: hazeState,
-                   modifier: Modifier.empty.align(.bottomEnd).padding(32).fillMaxWidth(boardSizes[state.value.size]))
-    }
-    LaunchedEffect(true) { _ in _ = await first.requestWhenReady() }
-}
-
-@Composable
-private func BoardOptions(state: MutableState<BoardDemoState>, hazeState: HazeState) {
+func BoardOptions(state: MutableState<BoardDemoState>, hazeState: HazeState, withSize: Bool) {
     let settings = state.value
     let phrases = DefaultLoadingPhrases()
-    if LocalLayoutStyle.current != .phone {
+    if withSize {
         BoardChoice(sizeNames, selected: settings.size, hazeState: hazeState) { state.value.size = $0 }
     }
     BoardChoice(looks.map(\.name), selected: settings.look, hazeState: hazeState) { state.value.look = $0 }
@@ -82,7 +54,7 @@ private func BoardOptions(state: MutableState<BoardDemoState>, hazeState: HazeSt
 }
 
 @Composable
-private func BoardShown(settings: BoardDemoState, hazeState: HazeState, modifier: Modifier) {
+func BoardShown(settings: BoardDemoState, hazeState: HazeState, modifier: Modifier) {
     let phrases = DefaultLoadingPhrases()
     let lines = remember(settings.english) { phrases.phrases(settings.language).shuffled() }
     LoadingBoard(destination: phrases.destination(destinations[settings.destination], settings.language), phrases: lines,

@@ -60,7 +60,10 @@ export COPYFILE_DISABLE=1
 docker exec "$container" sh -c 'rm -rf /build/repos /build/app/source /build/app/platform /build/app/tests /build/app/tools /build/app/assets /build/app/fonts && mkdir -p /build/repos /build/app /build/cache && ln -sfn /build/cache /root/.cache'
 tar --no-xattrs -C "$REPOS" --exclude .build --exclude .git --exclude .gradle --exclude jniLibs --exclude .DS_Store -cf - . | docker exec -i "$container" tar -xf - --no-same-owner -C /build/repos
 [ -z "$LIBRARY_PATCH" ] || docker exec -i -w /build/repos/swift-multiplatform "$container" git apply - <"$LIBRARY_PATCH"
-tar --no-xattrs -C "$APP" --exclude .DS_Store -cf - Package.swift Package.resolved .swift-version compose.properties source platform/linux tests tools/swift assets fonts \
+# A platform's own file, or a form's version of a screen, may have been added or removed: the list in Package.swift is brought up to date
+# here, on this computer, so the build in the container never stops to ask for it.
+"$APP/tools/swift/screen-fallback/refresh" "$APP" >/dev/null || { echo "tools/swift/screen-fallback/refresh failed" >&2; exit 1; }
+tar --no-xattrs -C "$APP" --exclude .DS_Store --exclude .build -cf - Package.swift Package.resolved .swift-version compose.properties screen-fallback.json source platform/linux tests tools/swift assets fonts \
   | docker exec -i "$container" tar -xf - --no-same-owner -C /build/app
 # The libraries are folders here, so their pins are left out: with them Swift tries to fetch the libraries from GitHub first.
 python3 -c 'import json, sys
