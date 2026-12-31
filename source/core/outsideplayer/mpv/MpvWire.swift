@@ -88,14 +88,23 @@ func mpvMessage(_ line: String) -> MpvMessage? {
     return nil
 }
 
+/// The properties mpv sends as true or false. JSON's true is also a number to Foundation, and Linux's Foundation has no CFBoolean to
+/// tell the two apart, so a property is a flag by its name.
+private let mpvFlags: Set<String> = ["pause", "eof-reached", "paused-for-cache", "seeking", "mute", "idle-active", "core-idle"]
+
 private func mpvProperty(_ name: String, _ data: Any?) -> MpvProperty {
     if name == "track-list" { return .tracks((data as? [[String: Any]] ?? []).compactMap(mpvTrack)) }
-    // A number in JSON is also a flag to Foundation: ask by the property's kind.
-    switch data {
-    case let text as String: return .text(text)
-    case let number as NSNumber: return CFGetTypeID(number) == CFBooleanGetTypeID() ? .flag(number.boolValue) : .number(number.doubleValue)
-    default: return .none
-    }
+    if let text = data as? String { return .text(text) }
+    if mpvFlags.contains(name) { return mpvFlag(data) }
+    if let number = data as? NSNumber { return .number(number.doubleValue) }
+    if let number = data as? Double { return .number(number) }
+    return .none
+}
+
+private func mpvFlag(_ data: Any?) -> MpvProperty {
+    if let flag = data as? Bool { return .flag(flag) }
+    if let number = data as? NSNumber { return .flag(number.boolValue) }
+    return .none
 }
 
 private func mpvTrack(_ fields: [String: Any]) -> MpvTrack? {
