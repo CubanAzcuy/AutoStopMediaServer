@@ -148,7 +148,7 @@ public struct ParentalPresenter: Presenter, Instantiable {
             let result: ParentalAnswerResult
             switch event {
             case .pinEntered(let pin): result = try await answerPin(asked, pin: pin)
-            case .optionPicked(let index): result = try await answerOption(asked, index: index)
+            case .optionPicked(let index): result = try await answerOption(asked, index: index, traktLinks: traktLinks)
             default: result = .ignored
             }
             try await apply(result, asked: asked, baseUrl: baseUrl, progress: progress, traktLinks: traktLinks)
@@ -242,7 +242,7 @@ public struct ParentalPresenter: Presenter, Instantiable {
     }
 
     /// Saves once the last step is answered. An index that isn't one of the step's options is ignored.
-    private func answerOption(_ step: Step, index: Int) async throws -> ParentalAnswerResult {
+    private func answerOption(_ step: Step, index: Int, traktLinks: [String: TraktLink]) async throws -> ParentalAnswerResult {
         let look: SubAccountLook? = SubAccountLook.allCases.indices.contains(index) ? SubAccountLook.allCases[index] : nil
         switch step {
         case .subLook(let name, let pin):
@@ -255,14 +255,7 @@ public struct ParentalPresenter: Presenter, Instantiable {
             _ = try await subAccountRepository.addSubAccount(name: name, pin: pin, maxAge: ParentalText.ages[index], look: picked, timed: timed)
             return .done(notice: "\(name)'s account added: pick it on the Accounts screen")
         case .change(let subAccountId):
-            return switch index {
-            case 0: .askNext(.changeLook(subAccountId: subAccountId))
-            case 1: .askNext(.changeTimed(subAccountId: subAccountId))
-            case 2: .askNext(.changeAge(subAccountId: subAccountId))
-            case 3: .changeTrakt(subAccountId: subAccountId)
-            case 4: .askNext(.confirmRemove(subAccountId: subAccountId))
-            default: .ignored
-            }
+            return .ofChange(subAccountId: subAccountId, index: index, traktLink: traktLinks[subAccountId] ?? .notLinked)
         case .changeLook(let subAccountId):
             guard let look else { return .ignored }
             try await subAccountRepository.setLook(id: subAccountId, look: look)

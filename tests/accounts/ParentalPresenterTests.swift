@@ -256,14 +256,14 @@ final class ParentalPresenterTests: XCTestCase {
         XCTAssertNil(screen.current.picker)
     }
 
-    func testTraktThatIsNotSetUp_onlySaysSo() async throws {
+    func testTraktThatIsNotSetUp_isNotOffered() async throws {
         let mia = try await addMia()
         trakt.set(mia.id, .unavailable)
         let screen = try await open()
         screen.send(.subAccountClicked(subAccountId: mia.id))
-        let words = TraktText.rowDetail(TraktLink.unavailable)
-        try await wait(screen) { $0.picker?.options[3].detail == words }
-        try await pick(3, screen) { $0.notice == words }
+        try await wait(screen) { $0.picker?.options.map(\.label) == ["Look", "Time limit", "Age limit", "Remove account"] }
+        XCTAssertEqual(screen.current.picker?.options.last?.detail, "And its favourites and watch progress")
+        try await pick(3, screen) { $0.picker?.title == "Remove Mia's account?" }
         XCTAssertTrue(trakt.calls.isEmpty)
     }
 
