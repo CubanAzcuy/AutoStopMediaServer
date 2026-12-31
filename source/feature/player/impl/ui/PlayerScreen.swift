@@ -60,6 +60,8 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
     let sheet = remember { mutableStateOf(PlayerSheet?.none) }
     // How much of the bottom the controls take, for the subtitles to stay above them.
     let controlsHeight = remember { mutableStateOf(CGFloat(0)) }
+    // How much of the top the title takes, for the stats to stay below it.
+    let titleHeight = remember { mutableStateOf(CGFloat(0)) }
 
     TellPlayback(nowPlaying, eventSink: eventSink)
     ApplyTrackPicks(nowPlaying)
@@ -87,15 +89,20 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
         }
         // Ended: black over the last frame, under the controls.
         if nowPlaying.ended { Box(Modifier.empty.fillMaxSize().background(Color(0xFF000000))) {} }
-        // Under the controls, always shown (the video's surface draws no subtitles itself).
-        PlayerSubtitles(engine: engine, controlsShown: controls != .hidden, controlsHeight: controlsHeight, modifier: Modifier.empty.fillMaxSize())
         TapToShowControls(shown: controls != .hidden, onTap: { send.value($0 ? .hideControls : .showControls(.all)) })
+        if let facts = nowPlaying.stats {
+            StatsPanel(facts, engine: engine, top: controls != .hidden ? titleHeight.value + 8 : 16,
+                       onClose: { send.value(.statsShown(false)) })
+        }
+        // Under the controls and over the stats, always shown (the video's surface draws no subtitles itself).
+        PlayerSubtitles(engine: engine, controlsShown: controls != .hidden, controlsHeight: controlsHeight, modifier: Modifier.empty.fillMaxSize())
         BufferingSign(nowPlaying, hazeState: hazeState)
         // The tape running fast: "▶▶ 3×" in the corner, controls up or not (like a VCR's screen).
         if let scan = nowPlaying.scan { TapeScanLabel(scan.label, modifier: Modifier.empty.align(.topEnd).safeDrawingPadding().padding(screenSidePadding())) }
         AnimatedVisibility(controls != .hidden, modifier: Modifier.empty.fillMaxSize()) { _ in
             ControlsOverVideo(nowPlaying, eventSink: eventSink, hazeState: hazeState,
-                              onSettings: { sheet.value = .settings }, onControlsHeight: { controlsHeight.value = $0 }, onBack: onBack)
+                              onSettings: { sheet.value = .settings }, onControlsHeight: { controlsHeight.value = $0 },
+                              onTitleHeight: { titleHeight.value = $0 }, onBack: onBack)
         }
         // Over the controls: it must not be missed.
         WantsAClick(engine, hazeState: hazeState)
@@ -182,7 +189,8 @@ private func TapToShowControls(shown: Bool, onTap: @escaping (_ wasShown: Bool) 
 @Composable
 private func ControlsOverVideo(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void, hazeState: HazeState,
                                onSettings: @escaping () -> Void,
-                               onControlsHeight: @escaping (CGFloat) -> Void, onBack: @escaping () -> Void) {
+                               onControlsHeight: @escaping (CGFloat) -> Void, onTitleHeight: @escaping (CGFloat) -> Void,
+                               onBack: @escaping () -> Void) {
     // Read only while there are controls to draw it: nothing wakes for it while they are hidden.
     let position = rememberPlayerPosition(nowPlaying.player.controller.engine)
     let average = (LocalBackdrop.current?.shown?.glassColors ?? LocalGlassColors.current).average
@@ -190,7 +198,7 @@ private func ControlsOverVideo(_ nowPlaying: NowPlaying, eventSink: @escaping (P
     CompositionLocalProvider(LocalGlassColors.provides(colors)) {
         Box(Modifier.empty.fillMaxSize().hazeSource(hazeState).background(controlsShade(colors))) {}
         ControlsLaidOut(nowPlaying, eventSink: eventSink, hazeState: hazeState, position: position, onSettings: onSettings,
-                        onControlsHeight: onControlsHeight, onBack: onBack)
+                        onControlsHeight: onControlsHeight, onTitleHeight: onTitleHeight, onBack: onBack)
     }
 }
 
@@ -204,7 +212,8 @@ private func controlsShade(_ colors: GlassColors) -> Brush {
 @Composable
 private func ControlsLaidOut(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void, hazeState: HazeState,
                                position: MutableState<Int64>, onSettings: @escaping () -> Void,
-                               onControlsHeight: @escaping (CGFloat) -> Void, onBack: @escaping () -> Void) {
+                               onControlsHeight: @escaping (CGFloat) -> Void, onTitleHeight: @escaping (CGFloat) -> Void,
+                               onBack: @escaping () -> Void) {
     let phone = LocalLayoutStyle.current == .phone
     let remote = LocalInputStyle.current == .remote
     let edge = screenSidePadding()
@@ -215,7 +224,8 @@ private func ControlsLaidOut(_ nowPlaying: NowPlaying, eventSink: @escaping (Pla
     let notes = [nowPlaying.picks, nowPlaying.notice].compactMap { $0 }.joined(separator: "\n")
 
     Box(Modifier.empty.fillMaxSize().safeDrawingPadding()) {
-        Column(Modifier.empty.align(.topStart).padding(start: edge, top: edge, end: phone ? edge + 56 : edge), spacing: 12) {
+        Column(Modifier.empty.align(.topStart).onSizeChanged { onTitleHeight($0.height) }
+                   .padding(start: edge, top: edge, end: phone ? edge + 56 : edge), spacing: 12) {
             GlassBackButton(hazeState: hazeState, onClick: onBack)
             TitleBlock(nowPlaying.title, notes, modifier: .empty)
         }

@@ -196,8 +196,12 @@ struct MediaStream: Decodable, Sendable {
     var isDefault: Bool?
     var isForced: Bool?
     var isExternal: Bool?
+    var profile: String?
+    var bitDepth: Int?
+    var realFrameRate: Double?
 
     enum CodingKeys: String, CodingKey {
+        case profile = "Profile", bitDepth = "BitDepth", realFrameRate = "RealFrameRate"
         case type = "Type", index = "Index", codec = "Codec", width = "Width", height = "Height", videoRangeType = "VideoRangeType"
         case dvProfile = "DvProfile", dvLevel = "DvLevel", language = "Language", title = "Title", displayTitle = "DisplayTitle"
         case channels = "Channels", channelLayout = "ChannelLayout", audioSpatialFormat = "AudioSpatialFormat", isDefault = "IsDefault"

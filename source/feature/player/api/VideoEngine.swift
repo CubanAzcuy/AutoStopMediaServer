@@ -131,6 +131,20 @@ public struct StreamStats: Hashable, Sendable {
     public var speed: Double
     public var frames, droppedFrames: Int
     public var loadedSeconds: Double
+    /// The rest are nil where the player doesn't say.
+    public var videoCodec, audioCodec: String?
+    /// The last segment: how long for its first byte, and then for the rest.
+    public var waitMs, loadMs: Int?
+    /// Bits a second while segments were arriving.
+    public var arrivalBitrate: Int?
+    /// The stream's playlists and segments being asked for.
+    public var openRequests: Int?
+    /// From the source being opened to knowing what it is, and from then to the first picture.
+    public var loadingMs, firstPictureMs: Int?
+    /// Screen pixels to a point.
+    public var pixelRatio: Double?
+    /// The pauses for want of data, in order.
+    public var pauses: [StreamPause]?
 
     public init(width: Int = 0, height: Int = 0, bitrate: Int = 0, speed: Double = 0, frames: Int = 0, droppedFrames: Int = 0,
                 loadedSeconds: Double = 0) {
@@ -141,6 +155,24 @@ public struct StreamStats: Hashable, Sendable {
         self.frames = frames
         self.droppedFrames = droppedFrames
         self.loadedSeconds = loadedSeconds
+    }
+}
+
+/// Playback stopped by itself: where in the video, for how long (nil: it still is), how much was loaded ahead a few seconds
+/// before, and what it waited for.
+public struct StreamPause: Hashable, Sendable {
+    public enum Cause: String, Hashable, Sendable { case server, network, decoder }
+
+    public var atSeconds: Double
+    public var lengthMs: Int?
+    public var aheadBeforeSeconds: Double
+    public var waitedFor: Cause
+
+    public init(atSeconds: Double, lengthMs: Int?, aheadBeforeSeconds: Double, waitedFor: Cause) {
+        self.atSeconds = atSeconds
+        self.lengthMs = lengthMs
+        self.aheadBeforeSeconds = aheadBeforeSeconds
+        self.waitedFor = waitedFor
     }
 }
 

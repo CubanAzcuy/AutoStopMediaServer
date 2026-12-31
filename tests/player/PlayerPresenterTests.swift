@@ -129,6 +129,17 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(library.choices["m1"]?.audioId, "2")
     }
 
+    func testTheStatsAreOpenedAndClosedAndStayOpenForTheNextVideo() async throws {
+        StatsMemory.visit.open = false
+        let screen = open(repository())
+        try await playing(screen)
+        XCTAssertNil(now(screen).stats)
+        try await send(screen, .statsShown(true), until: { screen.current.nowPlaying?.stats != nil })
+        XCTAssertTrue(StatsMemory.visit.open)
+        try await send(screen, .statsShown(false), until: { screen.current.nowPlaying?.stats == nil })
+        XCTAssertFalse(StatsMemory.visit.open)
+    }
+
     func testNoStreamsSaysWhy() async throws {
         let screen = open(repository(streams: .content([])))
         let state = try await screen.state { $0.error != nil }

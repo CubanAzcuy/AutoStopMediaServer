@@ -95,6 +95,10 @@ private struct Kept {
     var neighbours = Neighbours()
     /// What quality is chosen from (see `chooseQuality`).
     var wish = QualityWish.auto
+    /// From opening to the server's answer, for the stats.
+    var answerMs: Int?
+    /// The quality steps taken by themselves and the retries after errors, for the stats.
+    var steps: [String] = []
 }
 
 /// The values kept while the player is on the back stack.
@@ -130,15 +134,18 @@ public struct PlayerPresenter: Presenter, Instantiable {
     @Received private let endingReportEmails: any EndingReportEmails
     private let phrases: any LoadingPhrases
     private let timings: PlayerTimings
+    private let statsMemory: StatsMemory
 
     public init(launch: PlayerLaunch, signInManager: any SignInManager, libraryProviders: any LibraryProviders,
-                endingReportEmails: any EndingReportEmails, phrases: any LoadingPhrases = DefaultLoadingPhrases(), timings: PlayerTimings = PlayerTimings()) {
+                endingReportEmails: any EndingReportEmails, phrases: any LoadingPhrases = DefaultLoadingPhrases(), timings: PlayerTimings = PlayerTimings(),
+                statsMemory: StatsMemory = .visit) {
         self.launch = launch
         self.signInManager = signInManager
         self.libraryProviders = libraryProviders
         self.endingReportEmails = endingReportEmails
         self.phrases = phrases
         self.timings = timings
+        self.statsMemory = statsMemory
     }
 
     @Composable
@@ -167,6 +174,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
         let failure = rememberRetained { mutableStateOf(String?.none) }
         let controls = rememberRetained { mutableStateOf(Controls()) }
         let startMs = rememberRetained { mutableStateOf(opened.startMs) }
+        let statsOpen = rememberRetained { mutableStateOf(statsMemory.open) }
         let paused = rememberRetained { mutableStateOf(false) }
         let held = PlayerKept(kept: kept, asking: asking, ended: ended, optionsOpen: optionsOpen, notice: notice, failure: failure,
                               controls: controls, startMs: startMs, paused: paused)
@@ -309,7 +317,10 @@ public struct PlayerPresenter: Presenter, Instantiable {
             case .streamTrouble(let trouble):
                 guard kept.wish == .auto, let playing = kept.streams.playing, let now = rung(of: playing) else { break }
                 var next = kept
-                if choose(&next, playing: now, trouble: trouble) { held.kept.value = next }
+                if choose(&next, playing: now, trouble: trouble) {
+                    next.steps.append(stepLine(from: now, to: rung(of: next.streams.playing ?? playing), trouble))
+                    held.kept.value = next
+                }
             case .qualityPicked(let wish):
                 launch.engines.saveQuality(wish.rawValue, server: active.baseUrl)
                 var next = kept
@@ -320,6 +331,9 @@ public struct PlayerPresenter: Presenter, Instantiable {
                 held.kept.value = next
             case .streamSelected(let index):
                 if kept.streams.offered.indices.contains(index) {
+                    if case .failed(let error)? = player?.engine.status {
+                        held.kept.value.steps.append("After an error\(errorCode(error)): another stream")
+                    }
                     held.failure.value = nil
                     held.kept.value.streams.selected = index
                 }
@@ -375,6 +389,7 @@ public struct PlayerPresenter: Presenter, Instantiable {
                 session.watchClock.stopped()
             case .retry:
                 if held.failure.value != nil {
+                    held.kept.value.steps.append("Tried again after an error")
                     held.failure.value = nil
                     held.paused.value = false
                     player?.retry()
@@ -382,6 +397,9 @@ public struct PlayerPresenter: Presenter, Instantiable {
             case .showControls(let shown): held.controls.value = Controls(shown: shown, presses: held.controls.value.presses + 1)
             case .hideControls: held.controls.value.shown = .hidden
             case .optionsShown(let open): held.optionsOpen.value = open
+            case .statsShown(let open):
+                statsMemory.open = open
+                statsOpen.value = open
             case .reportBadEnding(let positionMs):
                 if let title = kept.item {
                     // Saved even if the screen goes; the email follows in the background.
@@ -410,6 +428,10 @@ public struct PlayerPresenter: Presenter, Instantiable {
                 let format = fileFormat(versionOf(item, shownKept.streams.picks), audioId: shownKept.streams.picks.audioId)
                 shown.quality = QualityShown(wish: shownKept.wish, how: how(playing, format: format))
             }
+            if statsOpen.value {
+                shown.stats = StatsFacts(stream: playing, version: versionOf(item, shownKept.streams.picks),
+                                         audioId: shownKept.streams.picks.audioId, answerMs: shownKept.answerMs, steps: shownKept.steps)
+            }
             nowPlaying = shown
         }
         let loading = shownKept.item == nil && error == nil
@@ -421,14 +443,17 @@ public struct PlayerPresenter: Presenter, Instantiable {
     @MainActor
     private func load(_ opened: TitlePlayer, loader: LoadPlayback, held: PlayerKept, tracks: TrackPicks, kind: ServerKind,
                       server: String) async {
+        let began = ContinuousClock.now
         let loaded = await loader(opened)
         guard !Task.isCancelled else { return }
+        let took = began.duration(to: .now)
         switch loaded {
         case .error(let error): held.kept.value.error = error.message
         case .content(let playback):
             tracks.start(playback.picks)
             var kept = held.kept.value
             kept.item = playback.item
+            kept.answerMs = Int(milliseconds(took))
             kept.error = problemOf(playback.streams)
             kept.streams = streamsOf(playback.streams, playback.item, playback.picks, kind: kind)
             if hasQualities(kept.streams.offered) {
@@ -440,6 +465,32 @@ public struct PlayerPresenter: Presenter, Instantiable {
             guard !Task.isCancelled else { return }
             held.kept.value.neighbours = neighbours
         }
+    }
+
+    private func stepLine(from: Rung, to: Rung?, _ trouble: StreamTrouble) -> String {
+        "Auto: \(rungName(from)) to \(to.map { rungName($0) } ?? "?"), \(troubleName(trouble))"
+    }
+
+    private func rungName(_ rung: Rung) -> String {
+        switch rung {
+        case .original: "original"
+        case .p1080: "1080p"
+        case .p720: "720p"
+        case .p480: "480p"
+        }
+    }
+
+    private func troubleName(_ trouble: StreamTrouble) -> String {
+        switch trouble {
+        case .network: "network too slow"
+        case .server: "server too slow"
+        case .frames: "frames dropped"
+        }
+    }
+
+    /// The player's own code, when the error is one: its words may name the server.
+    private func errorCode(_ error: String) -> String {
+        error.hasPrefix("ERROR_CODE_") && error.allSatisfy { $0.isUppercase || $0 == "_" } ? " (\(error))" : ""
     }
 
     /// Selects the stream `chooseQuality` picks; false: it stays.

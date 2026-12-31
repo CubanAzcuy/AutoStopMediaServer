@@ -132,6 +132,10 @@ func PlayerSheets(_ sheet: PlayerSheet?, nowPlaying: NowPlaying, eventSink: @esc
                                   eventSink(.reportBadEnding(position()))
                                   onShow(nil)
                               },
+                              onStats: {
+                                  eventSink(.statsShown(nowPlaying.stats == nil))
+                                  onShow(nil)
+                              },
                               onDismiss: { onShow(nil) })
     case .choose(let setting):
         PlaybackOptionsSheet(setting, nowPlaying.settings, onSelect: { eventSink(.optionPicked(setting, $0)) }, onDismiss: { onShow(nil) })
@@ -154,7 +158,7 @@ private func SheetTitle(_ title: String) {
 @Composable
 private func PlaybackSettingsSheet(_ nowPlaying: NowPlaying, onOpen: @escaping (PlaybackSetting) -> Void,
                                    onOpenStream: @escaping () -> Void, onOpenQuality: @escaping () -> Void, onReportBadEnding: @escaping () -> Void,
-                                   onDismiss: @escaping () -> Void) {
+                                   onStats: @escaping () -> Void, onDismiss: @escaping () -> Void) {
     HourGlassSheet(onDismiss: onDismiss, spacing: 4) {
         SheetTitle("Playback")
         PlaybackSummary(nowPlaying.settings, onOpen: onOpen)
@@ -166,6 +170,7 @@ private func PlaybackSettingsSheet(_ nowPlaying: NowPlaying, onOpen: @escaping (
         if let playing = nowPlaying.streamOptions.first(where: { $0.selected }) {
             ChoiceLine(name: nil, value: "Stream: \(playing.label)", detail: playing.detail, onClick: onOpenStream)
         }
+        ChoiceLine(name: nil, value: "Stats for nerds", detail: nowPlaying.stats == nil ? "Off" : "On", onClick: onStats)
         ChoiceLine(name: nil, value: "Report a bad ending", detail: "It stops too early, or runs on past the end",
                    onClick: onReportBadEnding)
     }

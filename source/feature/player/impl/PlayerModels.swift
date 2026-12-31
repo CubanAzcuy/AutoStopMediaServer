@@ -76,6 +76,8 @@ public struct NowPlaying: Hashable, Sendable {
     public var waitMessage: LoadingMessage?
     /// The quality picked, and whether the stream playing is converted; nil: there is nothing to choose.
     public var quality: QualityShown?
+    /// What the stats panel is made from; nil while it is closed.
+    public var stats: StatsFacts?
     /// The video player (the presenter makes and closes it): the screen draws it and reads where it is.
     public var player: PlayerHandle
     /// It played to the end: the screen goes black with the controls up, then leaves.
@@ -149,6 +151,8 @@ public enum PlayerEvent: UiEvent {
     case qualityPicked(QualityWish)
     /// The playback panel opened or closed.
     case optionsShown(Bool)
+    /// The stats panel opened or closed.
+    case statsShown(Bool)
     /// "Report a bad ending", seen at this position (ms).
     case reportBadEnding(Int64)
 }

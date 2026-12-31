@@ -29,11 +29,27 @@ final class LibraryVideoEngine: VideoEngine {
         case .frames: .frames
         }
     }
-    var stats: StreamStats? {
-        player.snapshot.value.stats.map {
-            StreamStats(width: $0.width, height: $0.height, bitrate: $0.bitrate, speed: $0.speed, frames: $0.frames,
-                        droppedFrames: $0.droppedFrames, loadedSeconds: $0.loadedSeconds)
+    var stats: StreamStats? { player.snapshot.value.stats.map { streamStats($0) } }
+
+    private func streamStats(_ from: PlaybackStats) -> StreamStats {
+        var stats = StreamStats(width: from.width, height: from.height, bitrate: from.bitrate, speed: from.speed, frames: from.frames,
+                                droppedFrames: from.droppedFrames, loadedSeconds: from.loadedSeconds)
+        stats.videoCodec = from.videoCodec
+        stats.audioCodec = from.audioCodec
+        stats.waitMs = from.waitMs
+        stats.loadMs = from.loadMs
+        stats.arrivalBitrate = from.arrivalBitrate
+        stats.openRequests = from.openRequests
+        stats.loadingMs = from.loadingMs
+        stats.firstPictureMs = from.firstPictureMs
+        stats.pixelRatio = from.pixelRatio
+        stats.pauses = from.pauses.map { pauses in
+            pauses.map {
+                StreamPause(atSeconds: $0.atSeconds, lengthMs: $0.lengthMs, aheadBeforeSeconds: $0.aheadBeforeSeconds,
+                            waitedFor: StreamPause.Cause(rawValue: $0.waitedFor.rawValue) ?? .network)
+            }
         }
+        return stats
     }
 
     var status: VideoStatus {
