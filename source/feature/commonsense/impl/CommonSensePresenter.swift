@@ -36,93 +36,81 @@ public struct CommonSensePresenter: Presenter, Instantiable {
         let progress = remember(session) { mutableStateOf(commonSense?.sync.progress ?? .idle) }
 
         if let commonSense {
-            StartedEffect([AnyHashable("titles"), AnyHashable(session)]) {
-                for await rated in commonSense.ratings.library() {
-                    guard !Task.isCancelled else { return }
-                    kept.value.titles = rated
-                }
-            }
-            StartedEffect([AnyHashable("progress"), AnyHashable(session)]) {
-                for await now in commonSense.sync.observeProgress() {
-                    guard !Task.isCancelled else { return }
-                    progress.value = now
-                }
-            }
-            let reading = kept.value.pendingPage.map { [AnyHashable($0.itemId), AnyHashable($0.request)] }
-            WhileSetEffect(reading, key: session) { _ in
-                guard let itemId = kept.value.pendingPage?.itemId else { return }
-                for await lookup in commonSense.sync.pageLookup(itemId: itemId) {
-                    guard !Task.isCancelled else { return }
-                    kept.value = heard(lookup, kept: kept.value)
-                }
-            }
+            self.FollowsSync(commonSense, session: session, kept: kept, progress: progress)
         }
 
         let eventSink = rememberEventSink { (event: CommonSenseEvent) in
-            if event == .backPressed {
-                navigator.back()
-                return
-            }
-            guard let graph, let commonSense else { return }
-            if case .subAccount = graph.active, changesRatings(event) { return }
-            switch event {
-            case .syncClicked: commonSense.sync.start()
-            case .queryChanged(let query): kept.value.query = query
-            case .kindPicked(let kind): kept.value.kind = kind
-            case .titleClicked(let itemId): kept.value.sheet = .actions(itemId: itemId)
-            // The review it's linked to, or the likeliest page.
-            case .linkReviewClicked:
-                if let title = openTitle(kept.value) {
-                    let address = title.reviewUrl ?? commonSenseReviewUrl(title.title, show: title.isShow)
-                    kept.value.sheet = .address(itemId: title.itemId, address: address, notice: nil)
-                }
-            case .setAgeClicked:
-                if let open = kept.value.sheet { kept.value.sheet = .age(itemId: open.itemId) }
-            // Sets (or clears) the open title's own age, and closes the sheet.
-            case .clearAgeClicked, .agePicked:
-                guard let open = kept.value.sheet else { return }
-                let age: Int? = if case .agePicked(let picked) = event { picked } else { nil }
-                let name = openTitle(kept.value)?.title ?? "It"
-                Task { @MainActor in
-                    let saved: Void? = try? await commonSense.ratings.setOwnAge(itemId: open.itemId, age: age)
-                    var next = kept.value
-                    next.sheet = nil
-                    next.notice = saved == nil ? "Couldn't save the age"
-                        : age.map { "\(name) is set to \($0)+" } ?? "\(name) uses Common Sense's age again"
-                    kept.value = next
-                }
-            case .addressChanged(let address):
-                if case .address(let itemId, _, _) = kept.value.sheet {
-                    kept.value.sheet = .address(itemId: itemId, address: address, notice: nil)
-                }
-            // A review address is read in the background; anything else says what's wanted.
-            case .lookUpClicked:
-                guard case .address(let itemId, let typed, _) = kept.value.sheet else { return }
-                if let address = normalizedReviewUrl(typed) {
-                    commonSense.sync.linkPage(itemId: itemId, pageUrl: address)
-                    var next = kept.value
-                    let name = openTitle(next)?.title ?? "it"
-                    next.requests += 1
-                    next.pendingPage = CommonSensePendingPage(itemId: itemId, request: next.requests)
-                    next.sheet = nil
-                    next.notice = "Looking up \(name)'s review: it updates here when it's read"
-                    kept.value = next
-                } else {
-                    kept.value.sheet = .address(itemId: itemId, address: typed,
-                                                notice: "That isn't a review page: it looks like commonsensemedia.org/movie-reviews/…")
-                }
-            case .sheetClosed: kept.value.sheet = nil
-            case .backPressed: break
-            }
+            self.handle(event, navigator: navigator, graph: graph, commonSense: commonSense, kept: kept)
         }
 
         return Screen(stateOf(kept.value, progress: progress.value), eventSink)
     }
 
+    @Composable
+    private func FollowsSync(_ commonSense: SessionCommonSense, session: ObjectIdentifier?, kept: MutableState<CommonSenseKept>,
+                             progress: MutableState<SyncProgress>) {
+        StartedEffect([AnyHashable("titles"), AnyHashable(session)]) {
+            for await rated in commonSense.ratings.library() {
+                guard !Task.isCancelled else { return }
+                kept.value.titles = rated
+            }
+        }
+        StartedEffect([AnyHashable("progress"), AnyHashable(session)]) {
+            for await now in commonSense.sync.observeProgress() {
+                guard !Task.isCancelled else { return }
+                progress.value = now
+            }
+        }
+        let reading = kept.value.pendingPage.map { [AnyHashable($0.itemId), AnyHashable($0.request)] }
+        WhileSetEffect(reading, key: session) { _ in
+            guard let itemId = kept.value.pendingPage?.itemId else { return }
+            for await lookup in commonSense.sync.pageLookup(itemId: itemId) {
+                guard !Task.isCancelled else { return }
+                kept.value = self.heard(lookup, kept: kept.value)
+            }
+        }
+    }
+
+    private func handle(_ event: CommonSenseEvent, navigator: any Navigator, graph: SessionGraph?, commonSense: SessionCommonSense?,
+                        kept: MutableState<CommonSenseKept>) {
+        if event == .backPressed {
+            navigator.back()
+            return
+        }
+        guard let graph, let commonSense else { return }
+        if case .subAccount = graph.active, changesRatings(event) { return }
+        switch event {
+        case .syncClicked: commonSense.sync.start()
+        // Sets (or clears) the open title's own age, and closes the sheet.
+        case .clearAgeClicked, .agePicked: saveAge(event, ratings: commonSense.ratings, kept: kept)
+        // A review address is read in the background; anything else says what's wanted.
+        case .lookUpClicked:
+            guard case .address(let itemId, let typed, _) = kept.value.sheet else { return }
+            if let address = normalizedReviewUrl(typed) { commonSense.sync.linkPage(itemId: itemId, pageUrl: address) }
+            kept.value = kept.value.after(event)
+        case .queryChanged, .kindPicked, .titleClicked, .linkReviewClicked, .setAgeClicked, .addressChanged, .sheetClosed, .backPressed:
+            kept.value = kept.value.after(event)
+        }
+    }
+
+    private func saveAge(_ event: CommonSenseEvent, ratings: any CommonSenseRatings, kept: MutableState<CommonSenseKept>) {
+        guard let open = kept.value.sheet else { return }
+        let age: Int? = if case .agePicked(let picked) = event { picked } else { nil }
+        let name = kept.value.openTitle?.title ?? "It"
+        Task { @MainActor in
+            let saved: Void? = try? await ratings.setOwnAge(itemId: open.itemId, age: age)
+            var next = kept.value
+            next.sheet = nil
+            next.notice = saved == nil ? "Couldn't save the age"
+                : age.map { "\(name) is set to \($0)+" } ?? "\(name) uses Common Sense's age again"
+            kept.value = next
+        }
+    }
+
     private func stateOf(_ kept: CommonSenseKept, progress: SyncProgress) -> CommonSenseState {
         let titles = kept.titles ?? []
         let shown = titles.filter { matches($0, query: kept.query, kind: kept.kind) }
-        let open = openTitle(kept)
+        let open = kept.openTitle
         var state = CommonSenseState(loading: kept.titles == nil, syncDetail: syncDetailOf(progress, titles: titles), query: kept.query,
                                      kind: kept.kind, couldNotFind: shown.filter { $0.state == .notFound }.map(lineOf),
                                      allTitles: shown.map(lineOf), sortNames: shown.map(\.sortName), notice: kept.notice)
@@ -156,11 +144,6 @@ public struct CommonSensePresenter: Presenter, Instantiable {
             if case .failed(let reason) = lookup { next.notice = "Couldn't read that page: \(reason)" }
         }
         return next
-    }
-
-    private func openTitle(_ kept: CommonSenseKept) -> RatedTitle? {
-        guard let itemId = kept.sheet?.itemId else { return nil }
-        return kept.titles?.first { $0.itemId == itemId }
     }
 
     /// Whether it's of `kind` and its title has `query` in it (any case, accents ignored).

@@ -1,20 +1,8 @@
 # What was over the limits of SourceSizeTests when the rule came (300 lines a file, 60 a function), with the size each may not pass.
 # Lower or remove a line when its file or function gets smaller. Never raise one.
-76 source/app/App.swift#AppScreens
 312 source/data/library/impl/repository/DefaultLibraryRepository.swift
-101 source/feature/accounts/impl/AccountsPresenter.swift#present
-318 source/feature/accounts/impl/parental/ParentalPresenter.swift
-110 source/feature/accounts/impl/parental/ParentalPresenter.swift#present
-90 source/feature/commonsense/impl/CommonSensePresenter.swift#present
-302 source/feature/details/impl/details/MovieDetailsPresenter.swift
-116 source/feature/details/impl/details/MovieDetailsPresenter.swift#present
-81 source/feature/details/impl/overview/TitleOverviewPresenter.swift#present
 346 source/feature/gallery/impl/ui/TypographyDemo.swift
 633 source/feature/player/impl/PlayerPresenter.swift
 232 source/feature/player/impl/PlayerPresenter.swift#playing
-71 source/feature/search/impl/GridSearchPresenter.swift#present
-101 source/feature/search/impl/SearchPresenter.swift#present
-86 source/feature/serveradd/impl/ServerAddPresenter.swift#present
 1585 source/feature/settings/impl/LicenseTexts.swift
-74 source/feature/settings/impl/SettingsPresenter.swift#present
 332 source/integrations/trakt/impl/DefaultTrakt.swift

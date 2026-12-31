@@ -58,10 +58,42 @@ public struct ServerAddPresenter: Presenter, Instantiable {
         // Back out of the screen: its work stops now, not once it has animated away.
         let leaving = remember { mutableStateOf(false) }
 
-        // The current step's work. It stops when the step changes, and starts again when the screen is back.
-        // (Read before the effect: it starts a moment later, when the step may already be the next one.)
+        // Read before the effect: it starts a moment later, when the step may already be the next one.
         let now = step.value
-        let isLeaving = leaving.value
+        self.WorksOnStep(now, isLeaving: leaving.value, steps: steps, navigator: navigator, step: step, background: background,
+                         addingTo: addingTo, found: found, device: device)
+
+        let eventSink = rememberEventSink { (event: ServerAddEvent) in
+            switch event {
+            case .shownOn(let kindOfDevice): device.value = kindOfDevice
+            case .typeHovered(let kind): background.value = kind
+            case .typePicked(let kind):
+                guard step.value == .chooseType else { return }
+                background.value = kind
+                found.value = []
+                step.value = steps.first(kind)
+            case .settingsClicked: navigator.push(Settings())
+            case .backPressed:
+                if addingTo.value == nil, let back = steps.back(step.value) {
+                    step.value = back
+                } else {
+                    leaving.value = true
+                    navigator.back()
+                }
+            case .serverPicked, .serverToggled, .connectSelectedClicked, .enterAddressClicked, .addressChanged, .connectClicked,
+                 .methodPicked, .nameChanged, .passwordChanged, .signInClicked, .newCodeClicked:
+                step.value = step.value.after(event, steps: steps)
+            }
+        }
+
+        return Screen(ServerAddState(background: background.value, panel: steps.panel(now, found: found.value)), eventSink)
+    }
+
+    /// The current step's work. It stops when the step changes, and starts again when the screen is back.
+    @Composable
+    private func WorksOnStep(_ now: Step, isLeaving: Bool, steps: SignInSteps, navigator: any Navigator, step: MutableState<Step>,
+                             background: MutableState<ServerKind>, addingTo: MutableState<String?>,
+                             found: MutableState<[DiscoveredServer]>, device: MutableState<ServerAddDevice>) {
         StartedEffect([AnyHashable(now), AnyHashable(isLeaving)]) {
             if isLeaving { return }
             if case .signedIn(_, let shown) = now {
@@ -82,59 +114,5 @@ public struct ServerAddPresenter: Presenter, Instantiable {
             if let kind = next.kind { background.value = kind }
             step.value = next
         }
-
-        let eventSink = rememberEventSink { (event: ServerAddEvent) in
-            switch event {
-            case .shownOn(let kindOfDevice): device.value = kindOfDevice
-            case .typeHovered(let kind): background.value = kind
-            case .typePicked(let kind):
-                guard step.value == .chooseType else { return }
-                background.value = kind
-                found.value = []
-                step.value = steps.first(kind)
-            case .serverPicked(let server): step.value = steps.picked(step.value, server: server)
-            case .serverToggled(let server): step.value = steps.toggled(step.value, server: server)
-            case .connectSelectedClicked: step.value = steps.connectTicked(step.value)
-            case .enterAddressClicked: step.value = steps.enterAddress(step.value)
-            case .addressChanged(let address):
-                if case .enterAddress(let kind, _, _, let account) = step.value {
-                    step.value = .enterAddress(kind, address: address, error: nil, account: account)
-                }
-            case .connectClicked:
-                if case .enterAddress(let kind, let address, _, let account) = step.value, !isBlank(address) {
-                    step.value = .connecting(kind, address: normalizeServerAddress(address), account: account)
-                }
-            case .methodPicked(let method): step.value = steps.switched(step.value, to: method)
-            case .nameChanged(let name):
-                if case .password(let kind, let server, _, let password, _) = step.value {
-                    step.value = .password(kind, server: server, name: name, password: password, error: nil)
-                }
-            case .passwordChanged(let password):
-                if case .password(let kind, let server, let name, _, _) = step.value {
-                    step.value = .password(kind, server: server, name: name, password: password, error: nil)
-                }
-            case .signInClicked:
-                if case .password(let kind, let server, let name, let password, _) = step.value, !isBlank(name) {
-                    step.value = .signingIn(kind, server: server, name: trimmedName(name), password: password)
-                }
-            case .newCodeClicked: step.value = steps.newCode(step.value)
-            case .settingsClicked: navigator.push(Settings())
-            case .backPressed:
-                if addingTo.value == nil, let back = steps.back(step.value) {
-                    step.value = back
-                } else {
-                    leaving.value = true
-                    navigator.back()
-                }
-            }
-        }
-
-        return Screen(ServerAddState(background: background.value, panel: steps.panel(now, found: found.value)), eventSink)
     }
-}
-
-private func isBlank(_ text: String) -> Bool { text.allSatisfy(\.isWhitespace) }
-
-private func trimmedName(_ name: String) -> String {
-    String(name.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
 }
