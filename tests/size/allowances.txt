@@ -5,7 +5,7 @@
 108 source/core/ui/GlassTextField.swift#OwnTextField
 65 source/core/ui/PinSheet.swift#PinPad
 353 source/core/ui/shelf/MediaRows.swift
-313 source/data/library/impl/repository/DefaultLibraryRepository.swift
+312 source/data/library/impl/repository/DefaultLibraryRepository.swift
 101 source/feature/accounts/impl/AccountsPresenter.swift#present
 318 source/feature/accounts/impl/parental/ParentalPresenter.swift
 110 source/feature/accounts/impl/parental/ParentalPresenter.swift#present
@@ -23,6 +23,6 @@
 301 source/feature/serveradd/impl/ui/ServerAddScreen.swift
 1585 source/feature/settings/impl/LicenseTexts.swift
 74 source/feature/settings/impl/SettingsPresenter.swift#present
-350 source/integrations/trakt/impl/DefaultTrakt.swift
+332 source/integrations/trakt/impl/DefaultTrakt.swift
 380 source/sdk/jellyfin/JellyfinLibraryApi.swift
 346 source/sdk/jellyfin/http/JellyfinModels.swift
