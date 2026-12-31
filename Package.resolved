@@ -97,7 +97,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-http.git",
       "state" : {
         "branch" : "main",
-        "revision" : "7a90b5999a3655dcc48e3e0a9d9d8780475fb43f"
+        "revision" : "e09b2ce97fdc917cbf74f50fabd7f719fa0637d4"
       }
     },
     {
@@ -106,7 +106,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-navigation.git",
       "state" : {
         "branch" : "main",
-        "revision" : "a5998dd1820f3a15aca96dd07994449784455975"
+        "revision" : "f64ca115807a1124c30a34b69f06f121f090a756"
       }
     },
     {
@@ -115,7 +115,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-player.git",
       "state" : {
         "branch" : "main",
-        "revision" : "6faf775e9435995198c5d8f935c039596d1d1cc6"
+        "revision" : "c31fff4bdf9e739082400e688b2905de80d4a2b7"
       }
     },
     {
@@ -124,7 +124,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-storage.git",
       "state" : {
         "branch" : "main",
-        "revision" : "a8868c7f5b85ce58cb94510665ad1de02b52667d"
+        "revision" : "59523877e7c4021d42cd9a49d026e6e4f8397db7"
       }
     },
     {
@@ -133,7 +133,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-udp.git",
       "state" : {
         "branch" : "main",
-        "revision" : "97945b899197204703540e08d00515ce405ad96a"
+        "revision" : "3adff917c191550689cbd5adff7130ee48ab243b"
       }
     },
     {
@@ -142,7 +142,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-video.git",
       "state" : {
         "branch" : "main",
-        "revision" : "199b195a976fb5e78b1bc68975f5c942b0d03fd5"
+        "revision" : "f8cadc20c4a202d128f7ff365072c996ab01463f"
       }
     },
     {
