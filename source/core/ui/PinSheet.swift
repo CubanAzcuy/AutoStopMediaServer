@@ -69,22 +69,29 @@ private func PinPad(_ title: String, message: String?, onEntered: @escaping (Str
         Spacer(Modifier.empty.height(20))
         PinDots(filled: digits.value.count, ink: ink)
         Spacer(Modifier.empty.height(24))
-        Column(spacing: 10) {
-            for (rowIndex, row) in padRows.enumerated() {
-                key(rowIndex) {
-                    Row(spacing: 10) {
-                        for label in row {
-                            key(label) {
-                                if label.isEmpty {
-                                    Spacer(Modifier.empty.size(keyWidth, keyHeight))
-                                } else {
-                                    PinKey(label, width: keyWidth, height: keyHeight,
-                                           modifier: label == "1" ? Modifier.empty.focusRequester(firstKey) : .empty) {
-                                        if label == deleteKey {
-                                            digits.value = String(digits.value.dropLast())
-                                        } else {
-                                            typeDigit(Character(label), into: digits, onEntered: onEntered)
-                                        }
+        PinKeys(width: keyWidth, height: keyHeight, firstKey: firstKey, digits: digits, onEntered: onEntered)
+    }
+}
+
+/// The number pad, row by row.
+@Composable
+private func PinKeys(width keyWidth: CGFloat, height keyHeight: CGFloat, firstKey: FocusRequester, digits: MutableState<String>,
+                     onEntered: @escaping (String) -> Void) {
+    Column(spacing: 10) {
+        for (rowIndex, row) in padRows.enumerated() {
+            key(rowIndex) {
+                Row(spacing: 10) {
+                    for label in row {
+                        key(label) {
+                            if label.isEmpty {
+                                Spacer(Modifier.empty.size(keyWidth, keyHeight))
+                            } else {
+                                PinKey(label, width: keyWidth, height: keyHeight,
+                                       modifier: label == "1" ? Modifier.empty.focusRequester(firstKey) : .empty) {
+                                    if label == deleteKey {
+                                        digits.value = String(digits.value.dropLast())
+                                    } else {
+                                        typeDigit(Character(label), into: digits, onEntered: onEntered)
                                     }
                                 }
                             }

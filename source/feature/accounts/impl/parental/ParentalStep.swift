@@ -1,3 +1,4 @@
+import IntegrationsTraktApi
 import SdkApi
 
 /// Why the owner is choosing a PIN.
@@ -25,7 +26,7 @@ enum Step: Hashable {
     case subTimed(name: String, pin: String, look: SubAccountLook)
     case subAge(name: String, pin: String, look: SubAccountLook, timed: Bool)
 
-    /// A sub account's line: Look, Time limit, Age limit, Trakt or Remove account.
+    /// A sub account's line: one of its `ChangeChoice`s.
     case change(subAccountId: String)
     case changeLook(subAccountId: String)
     case changeTimed(subAccountId: String)
@@ -33,4 +34,14 @@ enum Step: Hashable {
 
     /// Remove account was picked: is it meant?
     case confirmRemove(subAccountId: String)
+}
+
+/// What can be done to a sub account, in the order offered.
+enum ChangeChoice: CaseIterable {
+    case look, timed, age, trakt, remove
+
+    /// All of them, without Trakt in a build that has no Trakt key.
+    static func offered(traktLink: TraktLink) -> [ChangeChoice] {
+        traktLink == .unavailable ? allCases.filter { $0 != .trakt } : allCases
+    }
 }

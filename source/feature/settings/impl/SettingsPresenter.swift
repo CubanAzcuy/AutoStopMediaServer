@@ -63,34 +63,8 @@ public struct SettingsPresenter: Presenter, Instantiable {
         let loadingStyle = BoardStyle.from(code: loadingCode.value)
 
         let eventSink = rememberEventSink { (event: SettingsEvent) in
-            switch event {
-            case .settingPicked(let action):
-                switch action {
-                case .loadingBoard:
-                    let next: BoardStyle = loadingStyle == .flap ? .led : .flap
-                    Task { try? await displaySettings.setLoadingStyle(next.code) }
-                case .trakt:
-                    guard let account, let trakt = settingsConnections.trakt else { return }
-                    switch traktLink.value {
-                    case .notLinked, .failed: trakt.startLinking(account)
-                    case .linked: confirmingUnlink.value = true
-                    case .unavailable, .starting, .waiting: break
-                    }
-                case .accounts: navigator.push(Accounts())
-                case .parental: if let key = settingsConnections.parentalControls { navigator.push(key) }
-                case .commonSense: if let key = settingsConnections.commonSenseLibrary { navigator.push(key) }
-                case .components: if let key = settingsConnections.componentGallery { navigator.push(key) }
-                case .attributions: navigator.push(Attributions())
-                }
-            case .traktPanelAnswered(let retry):
-                guard let account, let trakt = settingsConnections.trakt else { return }
-                if retry { trakt.startLinking(account) } else { trakt.cancelLinking(account) }
-            case .unlinkAnswered(let unlink):
-                confirmingUnlink.value = false
-                guard unlink, let account, let trakt = settingsConnections.trakt else { return }
-                Task { await trakt.unlink(account) }
-            case .backPressed: navigator.back()
-            }
+            self.handle(event, navigator: navigator, account: account, loadingStyle: loadingStyle, traktLink: traktLink,
+                        confirmingUnlink: confirmingUnlink)
         }
 
         let rows = settingsRows(active: active, connections: settingsConnections, progress: progress.value,
@@ -99,6 +73,38 @@ public struct SettingsPresenter: Presenter, Instantiable {
                                     traktPanel: account == nil ? nil : TraktText.panel(traktLink.value),
                                     unlinkConfirm: confirmingUnlink.value ? unlinkConfirmOf(traktLink.value) : nil),
                       eventSink)
+    }
+
+    private func handle(_ event: SettingsEvent, navigator: any Navigator, account: AccountKey?, loadingStyle: BoardStyle,
+                        traktLink: MutableState<TraktLinkState>, confirmingUnlink: MutableState<Bool>) {
+        switch event {
+        case .settingPicked(let action):
+            switch action {
+            case .loadingBoard:
+                let next: BoardStyle = loadingStyle == .flap ? .led : .flap
+                Task { try? await displaySettings.setLoadingStyle(next.code) }
+            case .trakt:
+                guard let account, let trakt = settingsConnections.trakt else { return }
+                switch traktLink.value {
+                case .notLinked, .failed: trakt.startLinking(account)
+                case .linked: confirmingUnlink.value = true
+                case .unavailable, .starting, .waiting: break
+                }
+            case .accounts: navigator.push(Accounts())
+            case .parental: if let key = settingsConnections.parentalControls { navigator.push(key) }
+            case .commonSense: if let key = settingsConnections.commonSenseLibrary { navigator.push(key) }
+            case .components: if let key = settingsConnections.componentGallery { navigator.push(key) }
+            case .attributions: navigator.push(Attributions())
+            }
+        case .traktPanelAnswered(let retry):
+            guard let account, let trakt = settingsConnections.trakt else { return }
+            if retry { trakt.startLinking(account) } else { trakt.cancelLinking(account) }
+        case .unlinkAnswered(let unlink):
+            confirmingUnlink.value = false
+            guard unlink, let account, let trakt = settingsConnections.trakt else { return }
+            Task { await trakt.unlink(account) }
+        case .backPressed: navigator.back()
+        }
     }
 
     /// What unlinking asks; nil once it isn't linked any more.

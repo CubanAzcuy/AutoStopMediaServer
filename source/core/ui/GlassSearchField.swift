@@ -5,17 +5,13 @@ import SwiftMultiplatformRuntime
 
 public let searchDefaultWidth: CGFloat = 480
 public let searchDefaultHeight: CGFloat = 40
-private let voiceRed = Color(0xFFFF3B47)
-private let micSize: CGFloat = 30
-private let innerWidth: CGFloat = 380
-private let innerHeight: CGFloat = 30
+let voiceRed = Color(0xFFFF3B47)
 private let openMillis = 260
 /// The glow's layers, each a little larger and fainter.
 private let glowLayers = 10
 private let glowSpread: CGFloat = 3
 private let glowAlpha: Float = 0.07
 private let listeningEdge: CGFloat = 1.5
-private let searchTextSize: CGFloat = 14
 
 /// A glass search control. Collapsed it is a search icon. Pressed, it widens into a text field with a mic button on its left. Focus leaving
 /// the whole control while the text is empty collapses it.
@@ -58,7 +54,6 @@ private func OwnSearchField(hazeState: HazeState, query: String, onQueryChange: 
     let textRequester = remember { FocusRequester() }
     let micRequester = remember { FocusRequester() }
     let editRequester = remember { FocusRequester() }
-    let keyboard = LocalSoftwareKeyboardController.current
     let colors = LocalGlassColors.current
     let (typed, atOnce) = howTypingStarts()
     // 0 = closed (a circle), 1 = open. Read only while measuring, so opening and closing doesn't recompose.
@@ -75,6 +70,45 @@ private func OwnSearchField(hazeState: HazeState, query: String, onQueryChange: 
     let closedLit = isLit(closedSource)
     let isExpanded = expanded.value
     let isEditing = editing.value
+    SearchTypingEffects(isExpanded: isExpanded, isEditing: isEditing, typed: typed, startExpanded: startExpanded, editing: editing,
+                        textRequester: textRequester, editRequester: editRequester)
+
+    // Listening glow: a soft red bloom that breathes around the field, fading in and out with `listening`. Both are kept as State and read
+    // only while drawing, so the pulse never recomposes the field.
+    let glowIn = animateFloatState(listening ? 1 : 0, animationSpec: .tween(durationMillis: 300))
+    // Recomposes only when the glow starts or ends, not on every frame of its fade.
+    let glowing = remember { derivedStateOf { glowIn.value > 0 } }.value
+    // The pulse only exists while there's something to pulse: an infinite animation that's read while drawing redraws the field every frame,
+    // however faint the glow.
+    let pulse = listening || glowing ? rememberPulse() : nil
+
+    Box(modifier) {
+        if glowing { SearchGlow(glowIn: glowIn, pulse: pulse) }
+        // Fully round ends at any height.
+        let shape = Shape.circle
+        let sized = searchSized(open: open, expandedWidth: expandedWidth, height: height)
+            .clip(shape)
+            .hourGlass(hazeState, shape: shape, tint: colors.tint(colors.isDark ? 0.2 : 0.3), blurRadius: 6, borderAlpha: 0.3)
+            .withListeningEdge(glowIn: glowIn, pulse: pulse)
+            .focusGroup()
+            // Collapse when focus leaves the whole control (moving between mic and text does not count).
+            .onFocusChanged { state in
+                searchFocusChanged(state.hasFocus, groupHasFocus: groupHasFocus, hadFocus: hadFocus, expanded: expanded, scope: scope,
+                                   query: query, onClose: onClose)
+            }
+            .openingOnClick(source: closedSource, lit: closedLit, expanded: expanded)
+            .padding(horizontal: 6)
+        SearchRow(sized, field: field, edited: edited, query: query, editing: editing, typed: typed, isExpanded: isExpanded,
+                  listening: listening, pulse: pulse, showsMic: showsMic, textRequester: textRequester, micRequester: micRequester,
+                  editRequester: editRequester, onVoiceClick: onVoiceClick, onQueryChange: onQueryChange, onSubmit: onSubmit)
+    }
+}
+
+/// Opening the field gives it the focus, or starts typing at once; typing shows the keyboard.
+@Composable
+private func SearchTypingEffects(isExpanded: Bool, isEditing: Bool, typed: Bool, startExpanded: Bool, editing: MutableState<Bool>,
+                                 textRequester: FocusRequester, editRequester: FocusRequester) {
+    let keyboard = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(isExpanded) { _ in
         // A finger or a mouse starts typing at once; refused focus would leave the field waiting for a second tap.
@@ -87,189 +121,107 @@ private func OwnSearchField(hazeState: HazeState, query: String, onQueryChange: 
         _ = try? await withFrameNanos { _ in }
         keyboard?.show()
     }
+}
 
-    // Listening glow: a soft red bloom that breathes around the field, fading in and out with `listening`. Both are kept as State and read
-    // only while drawing, so the pulse never recomposes the field.
-    let glowIn = animateFloatState(listening ? 1 : 0, animationSpec: .tween(durationMillis: 300))
-    // Recomposes only when the glow starts or ends, not on every frame of its fade.
-    let glowing = remember { derivedStateOf { glowIn.value > 0 } }.value
-    // The pulse only exists while there's something to pulse: an infinite animation that's read while drawing redraws the field every frame,
-    // however faint the glow.
-    let pulse = listening || glowing ? rememberPulse() : nil
-
-    Box(modifier) {
-        if glowing {
-            Box(Modifier.empty.matchParentSize().drawBehind { draw in
-                let radius = draw.size.height / 2
-                // Stacked translucent rounded rects, each a little larger and fainter: a cheap glow.
-                let pulseNow = pulse?.value ?? 1
-                let spread = glowSpread * CGFloat(pulseNow)
-                let alpha = glowAlpha * glowIn.value * pulseNow
-                for layer in stride(from: glowLayers, through: 1, by: -1) {
-                    let grow = CGFloat(layer) * spread
-                    draw.drawRoundRect(voiceRed.copy(alpha: alpha), topLeft: CGPoint(x: -grow, y: -grow),
-                                       size: CGSize(width: draw.size.width + grow * 2, height: draw.size.height + grow * 2),
-                                       cornerRadius: radius + grow)
-                }
-            }) {}
+/// The soft red bloom around the field while it listens.
+@Composable
+private func SearchGlow(glowIn: MutableState<Float>, pulse: InfiniteTransitionAnimationState<Float>?) {
+    Box(Modifier.empty.matchParentSize().drawBehind { draw in
+        let radius = draw.size.height / 2
+        // Stacked translucent rounded rects, each a little larger and fainter: a cheap glow.
+        let pulseNow = pulse?.value ?? 1
+        let spread = glowSpread * CGFloat(pulseNow)
+        let alpha = glowAlpha * glowIn.value * pulseNow
+        for layer in stride(from: glowLayers, through: 1, by: -1) {
+            let grow = CGFloat(layer) * spread
+            draw.drawRoundRect(voiceRed.copy(alpha: alpha), topLeft: CGPoint(x: -grow, y: -grow),
+                               size: CGSize(width: draw.size.width + grow * 2, height: draw.size.height + grow * 2),
+                               cornerRadius: radius + grow)
         }
-        // Fully round ends at any height.
-        let shape = Shape.circle
-        let sized = Modifier.empty
-            // Size worked out while measuring: closed is a circle as wide as it is tall, open is `expandedWidth` (or all the width it's
-            // given). The animation skips composition.
-            .layout { child, constraints in
-                let fieldHeight = height.map { min(max($0, constraints.minH), constraints.maxH) }
-                    ?? (constraints.maxH.isFinite ? constraints.maxH : searchDefaultHeight)
-                let full = expandedWidth ?? (constraints.maxW.isFinite ? constraints.maxW : searchDefaultWidth)
-                let wanted = fieldHeight + (full - fieldHeight) * CGFloat(open.value)
-                let fieldWidth = min(max(wanted.rounded(), constraints.minW), constraints.maxW)
-                let placeable = child.measure(Constraints(minW: fieldWidth, maxW: fieldWidth, minH: fieldHeight, maxH: fieldHeight))
-                return SwiftMultiplatform.layout(fieldWidth, fieldHeight) { _ in placeable.place(x: 0, y: 0) }
-            }
-            .clip(shape)
-            .hourGlass(hazeState, shape: shape, tint: colors.tint(colors.isDark ? 0.2 : 0.3), blurRadius: 6, borderAlpha: 0.3)
-            // The listening edge: drawn (not a border modifier) so the pulse is read while drawing only.
-            .drawWithContent { draw in
-                draw.drawContent()
-                let alpha = glowIn.value * (pulse?.value ?? 1)
-                if alpha > 0 {
-                    draw.drawRoundRect(voiceRed.copy(alpha: alpha), topLeft: CGPoint(x: listeningEdge / 2, y: listeningEdge / 2),
-                                       size: CGSize(width: draw.size.width - listeningEdge, height: draw.size.height - listeningEdge),
-                                       cornerRadius: draw.size.height / 2, style: .stroke(width: listeningEdge))
-                }
-            }
-            .focusGroup()
-            // Collapse when focus leaves the whole control (moving between mic and text does not count).
-            .onFocusChanged { state in
-                groupHasFocus.value = state.hasFocus
-                if state.hasFocus {
-                    hadFocus.value = true
-                } else if hadFocus.value && expanded.value {
-                    // Moving between the mic and the field passes through a brief "no focus" state. Wait a frame and only collapse if focus
-                    // really left the control.
-                    scope.launch {
-                        _ = try? await withFrameNanos { _ in }
-                        if !groupHasFocus.value && expanded.value && query.isEmpty {
-                            hadFocus.value = false
-                            expanded.value = false
-                            onClose()
-                        }
-                    }
-                }
-            }
-            .drawBehind { draw in
-                if closedLit && !expanded.value { draw.drawRect(Color(1, 1, 1, 0.3)) }
-            }
-            .clickable(interactionSource: closedSource, indication: pressIndication(), enabled: !isExpanded) { expanded.value = true }
-            .padding(horizontal: 6)
-        Row(sized, verticalAlignment: .center) {
-            // Voice sits on the left, before the search icon and the text.
-            AnimatedVisibility(isExpanded, enter: expandHorizontally(animationSpec: .tween(durationMillis: openMillis))
-                                   + fadeIn(animationSpec: .tween(durationMillis: 200)),
-                               exit: shrinkHorizontally(animationSpec: .tween(durationMillis: 200))
-                                   + fadeOut(animationSpec: .tween(durationMillis: 120))) { _ in
-                // Left out where there is no speech recogniser to press it for.
-                if showsMic { SearchMic(listening: listening, pulse: pulse, requester: micRequester, onClick: onVoiceClick) }
-            }
-            SearchIcon(modifier: Modifier.empty.padding(start: 4))
-            AnimatedVisibility(isExpanded, enter: expandHorizontally(animationSpec: .tween(durationMillis: openMillis))
-                                   + fadeIn(animationSpec: .tween(durationMillis: 200)),
-                               exit: shrinkHorizontally(animationSpec: .tween(durationMillis: 200))
-                                   + fadeOut(animationSpec: .tween(durationMillis: 120))) { _ in
-                SearchText(field: field, edited: edited, query: query, editing: editing, typed: typed, textRequester: textRequester,
-                           editRequester: editRequester, micRequester: showsMic ? micRequester : nil, onQueryChange: onQueryChange, onSubmit: onSubmit)
+    }) {}
+}
+
+/// Size worked out while measuring: closed is a circle as wide as it is tall, open is `expandedWidth` (or all the width it's given). The
+/// animation skips composition.
+private func searchSized(open: MutableState<Float>, expandedWidth: CGFloat?, height: CGFloat?) -> Modifier {
+    Modifier.empty
+        .layout { child, constraints in
+            let fieldHeight = height.map { min(max($0, constraints.minH), constraints.maxH) }
+                ?? (constraints.maxH.isFinite ? constraints.maxH : searchDefaultHeight)
+            let full = expandedWidth ?? (constraints.maxW.isFinite ? constraints.maxW : searchDefaultWidth)
+            let wanted = fieldHeight + (full - fieldHeight) * CGFloat(open.value)
+            let fieldWidth = min(max(wanted.rounded(), constraints.minW), constraints.maxW)
+            let placeable = child.measure(Constraints(minW: fieldWidth, maxW: fieldWidth, minH: fieldHeight, maxH: fieldHeight))
+            return SwiftMultiplatform.layout(fieldWidth, fieldHeight) { _ in placeable.place(x: 0, y: 0) }
+        }
+}
+
+/// Collapses the field when focus leaves the whole control while its text is empty.
+private func searchFocusChanged(_ hasFocus: Bool, groupHasFocus: MutableState<Bool>, hadFocus: MutableState<Bool>,
+                                expanded: MutableState<Bool>, scope: TaskScope, query: String, onClose: @escaping () -> Void) {
+    groupHasFocus.value = hasFocus
+    if hasFocus {
+        hadFocus.value = true
+    } else if hadFocus.value && expanded.value {
+        // Moving between the mic and the field passes through a brief "no focus" state. Wait a frame and only collapse if focus
+        // really left the control.
+        scope.launch {
+            _ = try? await withFrameNanos { _ in }
+            if !groupHasFocus.value && expanded.value && query.isEmpty {
+                hadFocus.value = false
+                expanded.value = false
+                onClose()
             }
         }
     }
 }
 
-@Composable
-private func SearchMic(listening: Bool, pulse: InfiniteTransitionAnimationState<Float>?, requester: FocusRequester,
-                       onClick: @escaping () -> Void) {
-    let source = remember { MutableInteractionSource() }
-    let lit = isLit(source)
-    Box(Modifier.empty
-        .padding(end: 4)
-        .size(micSize)
-        .clip(.circle)
-        .focusRequester(requester)
-        .clickable(interactionSource: source, indication: pressIndication(), role: .button, onClick: onClick)
-        // Pulse read while drawing, so the mic doesn't recompose every frame while listening.
-        .drawBehind { draw in
-            if listening {
-                draw.drawRect(voiceRed.copy(alpha: 0.55 + 0.35 * (pulse?.value ?? 1)))
-            } else if lit {
-                draw.drawRect(Color(1, 1, 1, 0.3))
+private extension Modifier {
+    /// The closed button: shows the focus, and a click opens the field.
+    __consuming func openingOnClick(source: MutableInteractionSource, lit: Bool, expanded: MutableState<Bool>) -> Modifier {
+        drawBehind { draw in
+            if lit && !expanded.value { draw.drawRect(Color(1, 1, 1, 0.3)) }
+        }
+        .clickable(interactionSource: source, indication: pressIndication(), enabled: !expanded.value) { expanded.value = true }
+    }
+
+    /// The listening edge: drawn (not a border modifier) so the pulse is read while drawing only.
+    __consuming func withListeningEdge(glowIn: MutableState<Float>, pulse: InfiniteTransitionAnimationState<Float>?) -> Modifier {
+        drawWithContent { draw in
+            draw.drawContent()
+            let alpha = glowIn.value * (pulse?.value ?? 1)
+            if alpha > 0 {
+                draw.drawRoundRect(voiceRed.copy(alpha: alpha), topLeft: CGPoint(x: listeningEdge / 2, y: listeningEdge / 2),
+                                   size: CGSize(width: draw.size.width - listeningEdge, height: draw.size.height - listeningEdge),
+                                   cornerRadius: draw.size.height / 2, style: .stroke(width: listeningEdge))
             }
         }
-        .semantics { $0.contentDescription = "Voice search" }, contentAlignment: .center) {
-        MicIcon()
     }
 }
 
-/// The field "button": the focus stop the D-pad lands on. OK on it starts typing.
+/// The mic, the search icon and the text, in a row.
 @Composable
-private func SearchText(field: TextFieldValue, edited: MutableState<TextFieldValue>, query: String, editing: MutableState<Bool>,
-                        typed: Bool, textRequester: FocusRequester, editRequester: FocusRequester, micRequester: FocusRequester?,
-                        onQueryChange: @escaping (String) -> Void, onSubmit: @escaping (String) -> Void) {
-    let source = remember { MutableInteractionSource() }
-    let lit = isLit(source)
-    let keyboard = LocalSoftwareKeyboardController.current
-    let ink = LocalGlassColors.current.onGlass
-    let style = LocalAppTypography.current.bodyLarge.copy(color: ink, fontSize: .sp(searchTextSize))
-    let shape = Shape.rounded(innerHeight / 2)
-    Box(Modifier.empty
-        .padding(start: 4)
-        .width(innerWidth)
-        .height(innerHeight)
-        .clip(shape)
-        .focusRequester(textRequester)
-        .clickable(interactionSource: source, indication: pressIndication()) { editing.value = true }
-        .background(lit ? Color(1, 1, 1, 0.18) : Color(0x00000000))
-        .padding(horizontal: 8), contentAlignment: .centerStart) {
-        BasicTextField(value: field, onValueChange: { next in
-                           edited.value = next
-                           if next.text != query { onQueryChange(next.text) }
-                       },
-                       modifier: Modifier.empty
-                           .fillMaxWidth()
-                           // With keys, only focusable while typing, so the D-pad never lands in it (and pops the keyboard) by accident.
-                           // A finger or a mouse goes straight into it.
-                           .focusProperties { $0.canFocus = editing.value || typed }
-                           .focusRequester(editRequester)
-                           .onFocusChanged { state in if state.isFocused != editing.value { editing.value = state.isFocused } }
-                           // While typing with the keyboard hidden, Left at the start of the text goes to the mic.
-                           .onPreviewKeyEvent { event in
-                               if let micRequester, event.type == .KeyDown && event.key == Key.DirectionLeft && field.selection.collapsed
-                                    && field.selection.start == 0 {
-                                   return micRequester.requestFocus()
-                               }
-                               return false
-                           },
-                       textStyle: style,
-                       keyboardOptions: KeyboardOptions(imeAction: .search),
-                       // Any confirm key submits (a TV keyboard sends Done or Go as often as Search), with the field's own text so the last
-                       // letter typed is never missed. Then typing ends: the keyboard goes and focus is back on the field, where Down
-                       // reaches the results.
-                       keyboardActions: searchKeyboardActions {
-                           onSubmit(edited.value.text)
-                           keyboard?.hide()
-                           editing.value = false
-                           _ = textRequester.requestFocus()
-                       },
-                       singleLine: true, cursorBrush: .solid(ink))
+private func SearchRow(_ sized: Modifier, field: TextFieldValue, edited: MutableState<TextFieldValue>, query: String,
+                       editing: MutableState<Bool>, typed: Bool, isExpanded: Bool, listening: Bool,
+                       pulse: InfiniteTransitionAnimationState<Float>?, showsMic: Bool, textRequester: FocusRequester,
+                       micRequester: FocusRequester, editRequester: FocusRequester, onVoiceClick: @escaping () -> Void,
+                       onQueryChange: @escaping (String) -> Void, onSubmit: @escaping (String) -> Void) {
+    Row(sized, verticalAlignment: .center) {
+        // Voice sits on the left, before the search icon and the text.
+        AnimatedVisibility(isExpanded, enter: expandHorizontally(animationSpec: .tween(durationMillis: openMillis))
+                               + fadeIn(animationSpec: .tween(durationMillis: 200)),
+                           exit: shrinkHorizontally(animationSpec: .tween(durationMillis: 200))
+                               + fadeOut(animationSpec: .tween(durationMillis: 120))) { _ in
+            // Left out where there is no speech recogniser to press it for.
+            if showsMic { SearchMic(listening: listening, pulse: pulse, requester: micRequester, onClick: onVoiceClick) }
+        }
+        SearchIcon(modifier: Modifier.empty.padding(start: 4))
+        AnimatedVisibility(isExpanded, enter: expandHorizontally(animationSpec: .tween(durationMillis: openMillis))
+                               + fadeIn(animationSpec: .tween(durationMillis: 200)),
+                           exit: shrinkHorizontally(animationSpec: .tween(durationMillis: 200))
+                               + fadeOut(animationSpec: .tween(durationMillis: 120))) { _ in
+            SearchText(field: field, edited: edited, query: query, editing: editing, typed: typed, textRequester: textRequester,
+                       editRequester: editRequester, micRequester: showsMic ? micRequester : nil, onQueryChange: onQueryChange, onSubmit: onSubmit)
+        }
     }
-}
-
-private func searchKeyboardActions(_ action: @escaping () -> Void) -> KeyboardActions {
-    KeyboardActions(onDone: action, onGo: action, onNext: action, onSearch: action, onSend: action)
-}
-
-/// The glow's breathing, 0.6 to 1 and back.
-@Composable
-private func rememberPulse() -> InfiniteTransitionAnimationState<Float> {
-    rememberInfiniteTransition(label: "VoicePulse").animateFloat(
-        initialValue: 0.6, targetValue: 1,
-        animationSpec: infiniteRepeatable(tween(durationMillis: 700, easing: FastOutSlowInEasing), repeatMode: .reverse))
 }

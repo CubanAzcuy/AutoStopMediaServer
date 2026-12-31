@@ -46,3 +46,10 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2,3,6"      # 6 is the Mac at its own size, not an iPad app made smaller
         SWIFT_VERSION: "5.0"
         CODE_SIGN_STYLE: Automatic
+        # macOS's strict mode for apps given to others refuses the video libraries inside a build signed on this Mac, so a release build
+        # would not start. These builds stay on this Mac; one for others is signed and notarized with the mode on.
+        ENABLE_HARDENED_RUNTIME: NO
+        # The icons in App/Assets.xcassets: one square picture for iPhone, iPad and Mac; Apple TV has its layered icon and top shelf pictures.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        "ASSETCATALOG_COMPILER_APPICON_NAME[sdk=appletvos*]": "App Icon & Top Shelf Image"
+        "ASSETCATALOG_COMPILER_APPICON_NAME[sdk=appletvsimulator*]": "App Icon & Top Shelf Image"

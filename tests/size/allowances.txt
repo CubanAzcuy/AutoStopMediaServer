@@ -1,23 +1,9 @@
 # What was over the limits of SourceSizeTests when the rule came (300 lines a file, 60 a function), with the size each may not pass.
 # Lower or remove a line when its file or function gets smaller. Never raise one.
-74 source/app/App.swift#AppScreens
-136 source/core/ui/GlassSearchField.swift#OwnSearchField
-108 source/core/ui/GlassTextField.swift#OwnTextField
-65 source/core/ui/PinSheet.swift#PinPad
-353 source/core/ui/shelf/MediaRows.swift
-313 source/data/library/impl/repository/DefaultLibraryRepository.swift
-101 source/feature/accounts/impl/AccountsPresenter.swift#present
-318 source/feature/accounts/impl/parental/ParentalPresenter.swift
-110 source/feature/accounts/impl/parental/ParentalPresenter.swift#present
-90 source/feature/commonsense/impl/CommonSensePresenter.swift#present
-116 source/feature/details/impl/details/MovieDetailsPresenter.swift#present
-81 source/feature/details/impl/overview/TitleOverviewPresenter.swift#present
+312 source/data/library/impl/repository/DefaultLibraryRepository.swift
 346 source/feature/gallery/impl/ui/TypographyDemo.swift
 230 source/feature/player/impl/presenter/PlayerPresenter.swift#playing
-71 source/feature/search/impl/GridSearchPresenter.swift#present
-101 source/feature/search/impl/SearchPresenter.swift#present
 86 source/feature/serveradd/impl/ServerAddPresenter.swift#present
 354 source/feature/serveradd/impl/SignInSteps.swift
 1585 source/feature/settings/impl/LicenseTexts.swift
-74 source/feature/settings/impl/SettingsPresenter.swift#present
-350 source/integrations/trakt/impl/DefaultTrakt.swift
+332 source/integrations/trakt/impl/DefaultTrakt.swift

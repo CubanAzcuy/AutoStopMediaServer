@@ -70,15 +70,10 @@ public struct GridSearchPresenter: Presenter, Instantiable {
             switch event {
             case .timeUpOk: watchTime.confirmTimeUp()
             case .queryChanged(let text): query.value = text
-            // In place of this screen (from where it stopped): done or Back, it's the grid.
             case .play(let itemId):
-                guard !playerAsked.value, let library, let item = found.value?.items?.first(where: { $0.id == itemId }) else { return }
-                // The time left has gone down since this was found.
-                notice.value = refusalOf(item, clock: library.watchClock)
-                if notice.value == nil {
-                    playerAsked.value = true
-                    navigator.back()
-                    navigator.push(TitlePlayer(itemId: item.id, startMs: startMsOf(item)))
+                if let library {
+                    self.play(itemId, navigator: navigator, clock: library.watchClock, found: found.value, notice: notice,
+                              playerAsked: playerAsked)
                 }
             case .noticeClosed: notice.value = nil
             case .backClicked: navigator.back()
@@ -86,18 +81,36 @@ public struct GridSearchPresenter: Presenter, Instantiable {
         }
 
         let results = found.value?.items
-        let message: String? = if searching.value && results == nil {
+        let message = self.messageOf(found: found.value, searching: searching.value)
+        return Screen(GridSearchState(query: query.value, results: results.map { $0.map { gridCardOf($0, available: true) } },
+                                      message: message, notice: notice.value, timeUp: watchTime.timeUp?.timeUpMessage),
+                      eventSink)
+    }
+
+    /// In place of this screen (from where it stopped): done or Back, it's the grid.
+    private func play(_ itemId: String, navigator: any Navigator, clock: any WatchClock, found: ApiResultBox?,
+                      notice: MutableState<String?>, playerAsked: MutableState<Bool>) {
+        guard !playerAsked.value, let item = found?.items?.first(where: { $0.id == itemId }) else { return }
+        // The time left has gone down since this was found.
+        notice.value = refusalOf(item, clock: clock)
+        if notice.value == nil {
+            playerAsked.value = true
+            navigator.back()
+            navigator.push(TitlePlayer(itemId: item.id, startMs: startMsOf(item)))
+        }
+    }
+
+    /// What stands in place of the tiles; nil when there are some.
+    private func messageOf(found: ApiResultBox?, searching: Bool) -> String? {
+        if searching && found?.items == nil {
             "Looking…"
-        } else if let error = found.value?.error {
+        } else if let error = found?.error {
             "Couldn't search: \(error)"
-        } else if let results {
+        } else if let results = found?.items {
             results.isEmpty ? "Nothing called that" : nil
         } else {
             "Type a name: a film, a show, an episode"
         }
-        return Screen(GridSearchState(query: query.value, results: results.map { $0.map { gridCardOf($0, available: true) } },
-                                      message: message, notice: notice.value, timeUp: watchTime.timeUp?.timeUpMessage),
-                      eventSink)
     }
 }
 

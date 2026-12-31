@@ -5,36 +5,53 @@ import SdkApi
 
 /// The syncs and page reads under way, app-wide (the Kotlin app hands them to WorkManager): they belong to the library's owner, not to the
 /// screen or the session, so they carry on across switching accounts. One sync at a time per owner, one page read per title.
-final class CommonSenseWorkQueue: @unchecked Sendable {
-    private struct Sync {
+final class CommonSenseWorkQueue: Sendable {
+    private struct Sync: Sendable {
         var progress = StateHolder(SyncProgress.idle)
         var task: Task<Void, Never>?
     }
 
-    private struct Page {
+    private struct Page: Sendable {
         var lookup = StateHolder(PageLookup.none)
         var task: Task<Void, Never>?
         /// Counts the reads asked for: a replaced one says nothing any more.
         var number = 0
     }
 
+    private struct Work: Sendable {
+        var syncs: [LibraryOwner: Sync] = [:]
+        var pages: [String: Page] = [:]
+
+        mutating func syncEntry(_ owner: LibraryOwner) -> Sync {
+            if let sync = syncs[owner] { return sync }
+            let sync = Sync()
+            syncs[owner] = sync
+            return sync
+        }
+
+        mutating func pageEntry(_ work: String) -> Page {
+            if let page = pages[work] { return page }
+            let page = Page()
+            pages[work] = page
+            return page
+        }
+    }
+
     private let worker: CommonSenseWorker
-    private let lock = NSLock()
-    private var syncs: [LibraryOwner: Sync] = [:]
-    private var pages: [String: Page] = [:]
+    private let state = Locked(Work())
 
     init(worker: CommonSenseWorker) {
         self.worker = worker
     }
 
     func progress(_ owner: LibraryOwner) -> StateHolder<SyncProgress> {
-        lock.withLock { syncEntry(owner).progress }
+        state.withLock { $0.syncEntry(owner).progress }
     }
 
     /// Starts a sync, unless one is running. `load` gets the library saved first and says why it couldn't.
     func start(_ owner: LibraryOwner, load: @escaping @Sendable () async -> String?) {
-        lock.withLock {
-            var sync = syncEntry(owner)
+        state.withLock { state in
+            var sync = state.syncEntry(owner)
             if case .running = sync.progress.value { return }
             let progress = sync.progress
             progress.value = .running(rated: 0, total: 0)
@@ -54,7 +71,7 @@ final class CommonSenseWorkQueue: @unchecked Sendable {
                     progress.value = .failed(reason: String(describing: error))
                 }
             }
-            syncs[owner] = sync
+            state.syncs[owner] = sync
         }
     }
 
@@ -65,14 +82,14 @@ final class CommonSenseWorkQueue: @unchecked Sendable {
     }
 
     func pageLookup(_ owner: LibraryOwner, itemId: String) -> StateHolder<PageLookup> {
-        lock.withLock { pageEntry(CommonSenseWorker.pageWorkName(owner, itemId: itemId)).lookup }
+        state.withLock { $0.pageEntry(CommonSenseWorker.pageWorkName(owner, itemId: itemId)).lookup }
     }
 
     /// Reads `pageUrl` for `itemId`, in place of a read still going for it.
     func linkPage(_ owner: LibraryOwner, itemId: String, pageUrl: String) {
         let work = CommonSenseWorker.pageWorkName(owner, itemId: itemId)
-        lock.withLock {
-            var page = pageEntry(work)
+        state.withLock { state in
+            var page = state.pageEntry(work)
             page.task?.cancel()
             page.number += 1
             let number = page.number
@@ -87,36 +104,20 @@ final class CommonSenseWorkQueue: @unchecked Sendable {
                     finish(work, number: number, with: .failed(reason: String(describing: error)))
                 }
             }
-            pages[work] = page
+            state.pages[work] = page
         }
     }
 
     /// Stops everything, keeping its place.
     func cancelAll() {
-        let tasks = lock.withLock { syncs.values.compactMap(\.task) + pages.values.compactMap(\.task) }
+        let tasks = state.withLock { $0.syncs.values.compactMap(\.task) + $0.pages.values.compactMap(\.task) }
         for task in tasks { task.cancel() }
     }
 
     private func finish(_ work: String, number: Int, with lookup: PageLookup) {
-        lock.withLock {
-            guard let page = pages[work], page.number == number else { return }
+        state.withLock { state in
+            guard let page = state.pages[work], page.number == number else { return }
             page.lookup.value = lookup
         }
-    }
-
-    /// Call it with the lock held.
-    private func syncEntry(_ owner: LibraryOwner) -> Sync {
-        if let sync = syncs[owner] { return sync }
-        let sync = Sync()
-        syncs[owner] = sync
-        return sync
-    }
-
-    /// Call it with the lock held.
-    private func pageEntry(_ work: String) -> Page {
-        if let page = pages[work] { return page }
-        let page = Page()
-        pages[work] = page
-        return page
     }
 }
