@@ -56,43 +56,8 @@ public struct TitleOverviewPresenter: Presenter, Instantiable {
         }
 
         let eventSink = rememberEventSink { (event: TitleOverviewEvent) in
-            switch event {
-            case .buttonClicked(let action):
-                guard let library, let shown = kept.value.title else { return }
-                switch action {
-                // From where it stopped, or the start (not once rewind is off); only what fits the time left.
-                case .play, .restart:
-                    if playerAsked.value { return }
-                    let target = shown.toPlay
-                    let resume = target.userData.resumePosition
-                    let from = action == .play ? resume : nil
-                    let length = target.lengthFrom(from)
-                    if let rewindOff = rewindRefusal(library.watchClock.session, startMs: from?.milliseconds ?? 0, resume: resume) {
-                        kept.value.notice = rewindOff
-                    } else if library.watchClock.fits(length ?? .seconds(Int64(Int32.max))) {
-                        playerAsked.value = true
-                        kept.value.notice = nil
-                        Task { @MainActor in navigator.push(await playerFor(target, from: from, library: library.repository)) }
-                    } else {
-                        kept.value.notice = doesntFitNote(length, minutesLeft: time.minutesLeft)
-                    }
-                case .favorite:
-                    let favorite = !shown.item.userData.isFavorite
-                    Task { @MainActor in
-                        _ = await library.repository.setFavorite(itemId: shown.item.id, favorite: favorite)
-                        kept.value.title?.item.userData.isFavorite = favorite
-                    }
-                case .trailer, .watched, .mediaInfo: break      // not offered here
-                }
-            case .overviewShown(let open): overviewOpen.value = open
-            case .timeUpOk: time.confirmTimeUp()
-            case .retryClicked:
-                if kept.value.error != nil {
-                    kept.value.error = nil
-                    attempt.value += 1
-                }
-            case .backClicked: navigator.back()
-            }
+            self.handle(event, navigator: navigator, library: library, kept: kept, overviewOpen: overviewOpen, attempt: attempt,
+                        playerAsked: playerAsked, time: time)
         }
 
         let shown = kept.value.title
@@ -109,6 +74,53 @@ public struct TitleOverviewPresenter: Presenter, Instantiable {
         state.overviewOpen = overviewOpen.value
         state.timeUp = time.timeUp
         return Screen(state, eventSink)
+    }
+
+    private func handle(_ event: TitleOverviewEvent, navigator: any Navigator, library: SessionLibrary?, kept: MutableState<OverviewKept>,
+                        overviewOpen: MutableState<Bool>, attempt: MutableState<Int>, playerAsked: MutableState<Bool>, time: WatchTime) {
+        switch event {
+        case .buttonClicked(let action):
+            guard let library, let shown = kept.value.title else { return }
+            switch action {
+            case .play, .restart:
+                play(shown, fromStart: action == .restart, navigator: navigator, library: library, kept: kept, playerAsked: playerAsked,
+                     minutesLeft: time.minutesLeft)
+            case .favorite:
+                let favorite = !shown.item.userData.isFavorite
+                Task { @MainActor in
+                    _ = await library.repository.setFavorite(itemId: shown.item.id, favorite: favorite)
+                    kept.value.title?.item.userData.isFavorite = favorite
+                }
+            case .trailer, .watched, .mediaInfo: break      // not offered here
+            }
+        case .overviewShown(let open): overviewOpen.value = open
+        case .timeUpOk: time.confirmTimeUp()
+        case .retryClicked:
+            if kept.value.error != nil {
+                kept.value.error = nil
+                attempt.value += 1
+            }
+        case .backClicked: navigator.back()
+        }
+    }
+
+    /// From where it stopped, or the start (not once rewind is off); only what fits the time left.
+    private func play(_ shown: OverviewTitle, fromStart: Bool, navigator: any Navigator, library: SessionLibrary,
+                      kept: MutableState<OverviewKept>, playerAsked: MutableState<Bool>, minutesLeft: Int?) {
+        if playerAsked.value { return }
+        let target = shown.toPlay
+        let resume = target.userData.resumePosition
+        let from = fromStart ? nil : resume
+        let length = target.lengthFrom(from)
+        if let rewindOff = rewindRefusal(library.watchClock.session, startMs: from?.milliseconds ?? 0, resume: resume) {
+            kept.value.notice = rewindOff
+        } else if library.watchClock.fits(length ?? .seconds(Int64(Int32.max))) {
+            playerAsked.value = true
+            kept.value.notice = nil
+            Task { @MainActor in navigator.push(await self.playerFor(target, from: from, library: library.repository)) }
+        } else {
+            kept.value.notice = doesntFitNote(length, minutesLeft: minutesLeft)
+        }
     }
 
     /// The player for `target`, with the account's picks for it.
