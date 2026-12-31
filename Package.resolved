@@ -79,7 +79,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform.git",
       "state" : {
         "branch" : "main",
-        "revision" : "af07df1b694a71a220670fcb390d2d5a93234041"
+        "revision" : "9bb6e55c8c1c4a7832625c6f422ae37e2f16e901"
       }
     },
     {
@@ -115,7 +115,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-player.git",
       "state" : {
         "branch" : "main",
-        "revision" : "6faf775e9435995198c5d8f935c039596d1d1cc6"
+        "revision" : "c31fff4bdf9e739082400e688b2905de80d4a2b7"
       }
     },
     {
@@ -142,7 +142,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-video.git",
       "state" : {
         "branch" : "main",
-        "revision" : "199b195a976fb5e78b1bc68975f5c942b0d03fd5"
+        "revision" : "f8cadc20c4a202d128f7ff365072c996ab01463f"
       }
     },
     {
