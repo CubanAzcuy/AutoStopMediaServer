@@ -17,6 +17,7 @@ struct MpvPlayback {
     private var sidecar: SidecarSubtitle?
     private var startMs: Int64 = 0
     private var seekingTo: Int64?
+    private var seekId: Int?
     private var waitingSeek: (toMs: Int64, exact: Bool)?
     private var failure: String?
     private var gone = false
@@ -142,7 +143,9 @@ struct MpvPlayback {
         }
         seekingTo = toMs
         ended = false
-        return [command(.text("seek"), .number(Double(toMs) / 1000), .text(exact ? "absolute+exact" : "absolute+keyframes"))]
+        let seek = command(.text("seek"), .number(Double(toMs) / 1000), .text(exact ? "absolute+exact" : "absolute+keyframes"))
+        seekId = seek.id
+        return [seek]
     }
 
     mutating func setSpeed(_ speed: Float) -> [MpvCommand] { [command(.text("set_property"), .text("speed"), .number(Double(speed)))] }
@@ -167,6 +170,8 @@ struct MpvPlayback {
     mutating func take(_ message: MpvMessage) -> [MpvCommand] {
         switch message {
         case .reply(let id, let error, let entry):
+            // A seek mpv refuses is never followed by `playback-restart`: it is still where it was.
+            if id == seekId && error != nil { seekingTo = nil }
             guard id == loadId else { return [] }
             if let error {
                 failure = error

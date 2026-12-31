@@ -212,7 +212,8 @@ were measured, 1.6 to 1.9 MB a second written at 100x30 and 7.8 MB at 200x60, so
 
 **The sign-in.** A stream's headers go to mpv over the control channel only: never in its arguments, the address or a log. The channel
 is in a folder only the user can open, made for that one mpv and removed with it. mpv is started without the user's `mpv.conf` and
-scripts, and without youtube-dl, so nothing else is handed the address.
+scripts, and without youtube-dl, so nothing else is handed the address. So hardware decoding, which is off in mpv unless asked for,
+is asked for: `--hwdec=auto-safe` in mpv's window, `auto-copy-safe` in the terminal, where the picture is read back to draw it.
 
 **Ending.** Stop, the end of the video, sign-out, quitting, Ctrl-C and a terminate signal all close mpv (asked first, stopped if it
 does not go) and wait for the last report before the command ends. Closing mpv's window is a stop. If the command itself is killed
