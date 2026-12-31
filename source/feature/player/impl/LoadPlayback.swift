@@ -25,15 +25,18 @@ struct LoadPlayback: Sendable {
         let saved: ItemChoice? = key.versionId == nil ? (try? await library.choice(itemId: key.itemId)) ?? nil : nil
         let asked = Picks(versionId: key.versionId, audioId: key.audioId, subtitleId: key.subtitleId)
         async let details = library.details(itemId: key.itemId)
-        var early: Task<ApiResult<[PlaybackStream]>, Never>?
-        if saved == nil { early = Task { await streams(key.itemId, asked) } }
+        // Asked for beside the title: with what was picked last, as it was; asked again only if the title's tracks say otherwise.
+        let guess = saved.map { Picks(versionId: $0.versionId, audioId: $0.audioId, subtitleId: $0.subtitleId) } ?? asked
+        let early = Task { await streams(key.itemId, guess) }
         switch await details {
         case .error(let error):
-            early?.cancel()
+            early.cancel()
             return .error(error)
         case .content(let item):
             let picks = saved?.picksFor(item.versions) ?? asked
-            let answer: ApiResult<[PlaybackStream]> = if let early { await early.value } else { await streams(key.itemId, picks) }
+            let asGuessed = saved == nil || picks == guess
+            if !asGuessed { early.cancel() }
+            let answer: ApiResult<[PlaybackStream]> = if asGuessed { await early.value } else { await streams(key.itemId, picks) }
             return .content(Playback(item: item, picks: picks, streams: answer))
         }
     }

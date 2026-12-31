@@ -407,7 +407,8 @@ public struct PlayerPresenter: Presenter, Instantiable {
             shown.notice = held.notice.value
             shown.controls = held.controls.value.shown
             if hasQualities(shownKept.streams.offered) {
-                shown.quality = QualityShown(wish: shownKept.wish, how: how(playing))
+                let format = fileFormat(versionOf(item, shownKept.streams.picks), audioId: shownKept.streams.picks.audioId)
+                shown.quality = QualityShown(wish: shownKept.wish, how: how(playing, format: format))
             }
             nowPlaying = shown
         }

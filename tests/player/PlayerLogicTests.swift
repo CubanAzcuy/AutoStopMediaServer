@@ -144,7 +144,8 @@ final class PlayerLogicTests: XCTestCase {
     func testWhereAStreamStandsAndTheLineAboutIt() {
         var stream = PlaybackStream(method: .directStream, format: .hls, url: "https://media.example/m.m3u8?TranscodeReasons=ContainerNotSupported")
         XCTAssertEqual(rung(of: stream), .original)
-        XCTAssertEqual(how(stream), "Repackaged")
+        XCTAssertEqual(how(stream), "Repackaged for the container")
+        XCTAssertEqual(how(stream, format: "mkv, h264, aac"), "Repackaged for the container (mkv, h264, aac)")
         stream.url = "https://media.example/m.m3u8?TranscodeReasons=VideoCodecNotSupported"
         XCTAssertEqual(rung(of: stream), .p1080)
         XCTAssertEqual(how(stream), "Converted (video codec)")
@@ -160,6 +161,7 @@ final class PlayerLogicTests: XCTestCase {
         let file = PlaybackStream(method: .directPlay, format: .file, url: "")
         XCTAssertEqual(rung(of: file), .original)
         XCTAssertEqual(how(file), "Direct")
+        XCTAssertEqual(how(file, format: "mp4, hevc, eac3"), "Direct (mp4, hevc, eac3)")
         XCTAssertEqual(index(of: .original, in: [file, stream]), 0)
         XCTAssertNil(index(of: .original, in: [stream, file]), "the file only where the server puts it first")
         let stats = StreamStats(width: 1280, height: 720, bitrate: 4_100_000, speed: 1.44, frames: 1200, droppedFrames: 3, loadedSeconds: 32.6)

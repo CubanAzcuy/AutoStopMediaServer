@@ -1,3 +1,4 @@
+import DataLibraryApi
 import FeaturePlayerApi
 import SdkApi
 
@@ -101,16 +102,44 @@ func hasQualities(_ streams: [PlaybackStream]) -> Bool { streams.contains { $0.h
 
 /// How `stream` reaches the player, in a word: the file as it is, the film's picture in the server's stream, or converted, and
 /// why.
-func how(_ stream: PlaybackStream) -> String {
-    if stream.method == .directPlay { return "Direct" }
-    if !stream.converted && copiesPicture(stream.url) { return "Repackaged" }
-    return "Converted (\(stream.quality ?? conversionReason(stream.url)))"
+/// With the file's own `format` ("mkv, hevc, dts") after it, and for a repackaged one what made the server do it.
+func how(_ stream: PlaybackStream, format: String = "") -> String {
+    let file = format.isEmpty ? "" : " (\(format))"
+    if stream.method == .directPlay { return "Direct" + file }
+    if !stream.converted && copiesPicture(stream.url) {
+        let why = repackagingReasons(stream.url)
+        return "Repackaged" + (why.isEmpty ? "" : " for " + why) + file
+    }
+    return "Converted (\(stream.quality ?? conversionReason(stream.url)))" + file
+}
+
+/// The file's container, picture and picked sound, as the server names them.
+func fileFormat(_ version: MediaVersion?, audioId: String?) -> String {
+    guard let version else { return "" }
+    let audio = version.audio.first { $0.id == audioId } ?? version.defaultAudio()
+    return [version.container, version.video?.codec, audio?.codec].compactMap { $0 }.joined(separator: ", ")
+}
+
+/// Why the server repackages a file it can copy the picture of, from the reasons in its address; empty when it names none.
+private func repackagingReasons(_ url: String) -> String {
+    let reasons = transcodeReasons(url)
+    let words: [(reason: String, word: String)] = [
+        ("containernotsupported", "the container"), ("audiocodec", "the sound codec"), ("audiochannels", "the sound channels"),
+        ("audioprofile", "the sound profile"), ("audiosamplerate", "the sound rate"), ("secondaryaudio", "another sound track"),
+        ("videocodectag", "the picture's tag"), ("subtitle", "the subtitles"), ("directplayerror", "a failed direct play"),
+    ]
+    return words.filter { reasons.contains($0.reason) }.map(\.word).joined(separator: " and ")
+}
+
+private func transcodeReasons(_ url: String) -> String {
+    let parts = url.lowercased().split(whereSeparator: { $0 == "?" || $0 == "&" })
+    return String(parts.first { $0.hasPrefix("transcodereasons=") }?.dropFirst("transcodereasons=".count) ?? "")
 }
 
 /// Why the server converts the picture, from the reasons it writes into its address.
 private func conversionReason(_ url: String) -> String {
     let parts = url.lowercased().split(whereSeparator: { $0 == "?" || $0 == "&" })
-    let reasons = parts.first { $0.hasPrefix("transcodereasons=") }?.dropFirst("transcodereasons=".count) ?? ""
+    let reasons = transcodeReasons(url)
     let words: [(reason: String, word: String)] = [
         ("containerbitrate", "network too slow for it"), ("videocodec", "video codec"), ("videorange", "HDR kind"),
         ("videoprofile", "video profile"), ("videolevel", "video level"), ("subtitle", "subtitles"), ("interlaced", "interlaced"),

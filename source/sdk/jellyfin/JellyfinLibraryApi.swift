@@ -262,19 +262,25 @@ public struct JellyfinLibraryApi: LibraryApi {
             let browser = await client.capabilities().browser != nil
             // A web page asks for no more than the network carries, as Jellyfin's own web client does.
             let limit = browser ? await bitrateLimit(session) : nil
+            // A browser asks its three questions at once, so that opening waits for one answer's time and not for three.
+            async let repackagedAnswer = spareInfo(session, asked, browser: browser, converting: false, limit: limit)
+            async let convertedAnswer = spareInfo(session, asked, browser: browser, converting: true, limit: limit)
             let (source, playSessionId) = try await playbackInfo(session, asked, directPlay: true, limit: limit)
             let asItIs = directPlay(source, session: session, itemId: asked.itemId, playSessionId: playSessionId, headers: headers)
             // When the file plays as it is, Jellyfin offers nothing else: ask again without direct play for its HLS stream too (repackaged,
             // re-encoded only where it must), so it can be picked.
             var fromServer = serverStream(source, session: session, playSessionId: playSessionId, headers: headers)
-            if fromServer == nil, let (hlsSource, hlsSession) = try? await playbackInfo(session, asked, directPlay: false, limit: limit) {
-                fromServer = serverStream(hlsSource, session: session, playSessionId: hlsSession, headers: headers)
+            if fromServer == nil {
+                var second = await repackagedAnswer
+                if !browser { second = try? await playbackInfo(session, asked, directPlay: false, limit: limit) }
+                if let (hlsSource, hlsSession) = second {
+                    fromServer = serverStream(hlsSource, session: session, playSessionId: hlsSession, headers: headers)
+                }
             }
             // Both, always, so either can be picked; whichever Jellyfin expects to work first (it plays first).
             var ordered = source.supportsDirectPlay == true ? [asItIs, fromServer] : [fromServer, asItIs]
             // For a browser one more to fall back on, as Jellyfin's web client asks after an error: everything encoded anew.
-            if browser,
-               let (converted, convertedSession) = try? await playbackInfo(session, asked, directPlay: false, converting: true, limit: limit),
+            if let (converted, convertedSession) = await convertedAnswer,
                var stream = serverStream(converted, session: session, playSessionId: convertedSession, headers: headers),
                stream.url != fromServer?.url {
                 stream.converted = true
@@ -286,6 +292,13 @@ public struct JellyfinLibraryApi: LibraryApi {
             }
             return ordered.compactMap { $0 }
         }
+    }
+
+    /// One of the questions only a browser asks ahead; nil for another client, or when it wasn't answered.
+    private func spareInfo(_ session: Session, _ asked: StreamRequest, browser: Bool, converting: Bool,
+                           limit: Int?) async -> (MediaSourceInfo, String?)? {
+        guard browser else { return nil }
+        return try? await playbackInfo(session, asked, directPlay: false, converting: converting, limit: limit)
     }
 
     /// The converted stream again at less than it was made at, by its address: the server makes what the address asks for. Each
@@ -328,7 +341,8 @@ public struct JellyfinLibraryApi: LibraryApi {
     }
 
     private func isInNetwork(_ session: Session) async -> Bool {
-        (try? await client.operations(session).getEndpointInfo())?.isInNetwork == true
+        let operations = client.operations(session)
+        return await client.speeds.isInNetwork(of: session.baseUrl) { (try? await operations.getEndpointInfo())?.isInNetwork }
     }
 
     private func measuredSpeed(_ session: Session) async -> Int? {

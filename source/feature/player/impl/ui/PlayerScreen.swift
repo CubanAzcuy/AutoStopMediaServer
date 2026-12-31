@@ -60,7 +60,6 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
     let sheet = remember { mutableStateOf(PlayerSheet?.none) }
     // How much of the bottom the controls take, for the subtitles to stay above them.
     let controlsHeight = remember { mutableStateOf(CGFloat(0)) }
-    let position = rememberPlayerPosition(engine)
 
     TellPlayback(nowPlaying, eventSink: eventSink)
     ApplyTrackPicks(nowPlaying)
@@ -95,7 +94,7 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
         // The tape running fast: "▶▶ 3×" in the corner, controls up or not (like a VCR's screen).
         if let scan = nowPlaying.scan { TapeScanLabel(scan.label, modifier: Modifier.empty.align(.topEnd).safeDrawingPadding().padding(screenSidePadding())) }
         AnimatedVisibility(controls != .hidden, modifier: Modifier.empty.fillMaxSize()) { _ in
-            ControlsOverVideo(nowPlaying, eventSink: eventSink, hazeState: hazeState, position: position,
+            ControlsOverVideo(nowPlaying, eventSink: eventSink, hazeState: hazeState,
                               onSettings: { sheet.value = .settings }, onControlsHeight: { controlsHeight.value = $0 }, onBack: onBack)
         }
         // Over the controls: it must not be missed.
@@ -182,8 +181,10 @@ private func TapToShowControls(shown: Bool, onTap: @escaping (_ wasShown: Bool) 
 /// shade of those colours to blur, rising from the bottom and falling from the top.
 @Composable
 private func ControlsOverVideo(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void, hazeState: HazeState,
-                               position: MutableState<Int64>, onSettings: @escaping () -> Void,
+                               onSettings: @escaping () -> Void,
                                onControlsHeight: @escaping (CGFloat) -> Void, onBack: @escaping () -> Void) {
+    // Read only while there are controls to draw it: nothing wakes for it while they are hidden.
+    let position = rememberPlayerPosition(nowPlaying.player.controller.engine)
     let average = (LocalBackdrop.current?.shown?.glassColors ?? LocalGlassColors.current).average
     let colors = GlassColors(isDark: true, average: average)
     CompositionLocalProvider(LocalGlassColors.provides(colors)) {

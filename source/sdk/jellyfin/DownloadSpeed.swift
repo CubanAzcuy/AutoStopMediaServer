@@ -9,6 +9,16 @@ private let slowestSpeed = 2_000_000
 actor DownloadSpeeds {
     private var known: [String: (bits: Int, at: ContinuousClock.Instant)] = [:]
     private var running: [String: Task<Int?, Never>] = [:]
+    private var near: [String: (inNetwork: Bool, at: ContinuousClock.Instant)] = [:]
+
+    /// Whether `server` takes this device to be on its own network, asked as rarely as the speed is measured: it is one more
+    /// question before every video otherwise. No answer counts as not, and is asked again.
+    func isInNetwork(of server: String, ask: @Sendable () async -> Bool?) async -> Bool {
+        if let last = near[server], last.at.duration(to: .now) < speedKeptFor { return last.inNetwork }
+        guard let answer = await ask() else { return false }
+        near[server] = (answer, .now)
+        return answer
+    }
 
     func speed(of server: String, measure: @escaping @Sendable () async -> Int?) async -> Int? {
         if let last = known[server], last.at.duration(to: .now) < speedKeptFor { return last.bits }

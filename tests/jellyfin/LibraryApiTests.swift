@@ -165,9 +165,11 @@ final class LibraryApiTests: XCTestCase {
         let file = streams.filter { $0.method == .directPlay }
         XCTAssertEqual(file.count, 1)
         let asked = http.requests.filter { $0.url.contains("/PlaybackInfo") }
-        XCTAssertEqual(asked.count, 2)
-        XCTAssertEqual(json(asked[1])["AllowVideoStreamCopy"] as? Bool, false)
-        XCTAssertEqual(json(asked[1])["EnableDirectPlay"] as? Bool, false)
+        // Three askings at once, in any order: as it is, repackaged, and encoded anew.
+        XCTAssertEqual(asked.count, 3)
+        let anew = asked.filter { json($0)["AllowVideoStreamCopy"] as? Bool == false }
+        XCTAssertEqual(anew.count, 1)
+        XCTAssertEqual(json(anew[0])["EnableDirectPlay"] as? Bool, false)
         assertNoToken(http)
     }
 
