@@ -90,7 +90,7 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
         }
         // Ended: black over the last frame, under the controls.
         if nowPlaying.ended { Box(Modifier.empty.fillMaxSize().background(Color(0xFF000000))) {} }
-        TapToShowControls(shown: controls != .hidden, onTap: { send.value($0 ? .hideControls : .showControls(.all)) })
+        PictureInput(engine, shown: controls != .hidden, send: { send.value($0) })
         if let facts = nowPlaying.stats {
             // Under the buttons of a Mac's window too, which stay when the controls go.
             StatsPanel(facts, engine: engine, top: max(controls != .hidden ? titleHeight.value + 8 : 16, windowButtonsInset().top),
@@ -179,7 +179,7 @@ private func WantsAClick(_ engine: any VideoEngine, hazeState: HazeState) {
 
 /// A tap (or a click) on the picture shows the controls, and another hides them.
 @Composable
-private func TapToShowControls(shown: Bool, onTap: @escaping (_ wasShown: Bool) -> Void) {
+func TapToShowControls(shown: Bool, onTap: @escaping (_ wasShown: Bool) -> Void) {
     let wasShown = rememberUpdatedState(shown)
     let tap = rememberUpdatedState(onTap)
     Box(Modifier.empty.fillMaxSize().pointerInput(true) { scope in

@@ -306,6 +306,29 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(now(screen).controls, .hidden)
     }
 
+    func testAMovingMouseHoldsTheControlsAndARestingOneHidesThem() async throws {
+        let screen = open(repository(), timings: quick)
+        try await playing(screen)
+        try await send(screen, .pointer(.moving), until: { screen.current.nowPlaying?.controls == .all })
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(now(screen).controls, .all, "held well past their usual time")
+        try await send(screen, .pointer(.still), until: { screen.current.nowPlaying?.controls == .hidden })
+        XCTAssertEqual(now(screen).controls, .hidden)
+
+        // A key was used: no longer held, they go after their usual time.
+        try await send(screen, .pointer(.moving), until: { screen.current.nowPlaying?.controls == .all })
+        screen.send(.pointer(.gone))
+        try await waitUntil { screen.current.nowPlaying?.controls == .hidden }
+        XCTAssertEqual(now(screen).controls, .hidden)
+
+        // Paused: a resting mouse hides nothing.
+        try await send(screen, .pausedChanged(true))
+        try await send(screen, .pointer(.moving), until: { screen.current.nowPlaying?.controls == .all })
+        screen.send(.pointer(.still))
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(now(screen).controls, .all)
+    }
+
     func testPlayPauseTogglesAndStopsTheTape() async throws {
         let screen = open(repository())
         try await playing(screen)

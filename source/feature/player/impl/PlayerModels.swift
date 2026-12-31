@@ -20,6 +20,10 @@ public struct PlayerState: UiState {
     }
 }
 
+/// What a mouse does over the picture: `moving` shows the controls and holds them, `still` hides them (not while paused or with the panel open), `gone` lets go of them,
+/// to hide after their usual time.
+public enum PointerState: Hashable, Sendable { case moving, still, gone }
+
 /// What's over the video: nothing, the title and the time (while seeking), or those and the buttons.
 public enum ControlsShown: Int, Comparable, Hashable, Sendable {
     case hidden, timeline, all
@@ -149,6 +153,8 @@ public enum PlayerEvent: UiEvent {
     /// The stream stalls, runs low or drops frames.
     case streamTrouble(StreamTrouble)
     case qualityPicked(QualityWish)
+    /// A mouse over the picture (a web page): while it moves the controls stay up.
+    case pointer(PointerState)
     /// The playback panel opened or closed.
     case optionsShown(Bool)
     /// The stats panel opened or closed.
