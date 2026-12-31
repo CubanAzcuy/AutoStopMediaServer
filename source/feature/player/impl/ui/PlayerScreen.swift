@@ -93,7 +93,8 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
         TapToShowControls(shown: controls != .hidden, onTap: { send.value($0 ? .hideControls : .showControls(.all)) })
         // The tape running fast: "▶▶ 3×" in the corner, controls up or not (like a VCR's screen).
         if let scan = nowPlaying.scan { TapeScanLabel(scan.label, modifier: Modifier.empty.align(.topEnd).safeDrawingPadding().padding(screenSidePadding())) }
-        AnimatedVisibility(controls != .hidden, modifier: Modifier.empty.fillMaxSize()) { _ in
+        // Only a fade: the controls are a layer over the whole picture, so growing in from a corner reads as a slide.
+        AnimatedVisibility(controls != .hidden, modifier: Modifier.empty.fillMaxSize(), enter: fadeIn(), exit: fadeOut()) { _ in
             ControlsOverVideo(nowPlaying, eventSink: eventSink, hazeState: hazeState, position: position,
                               onSettings: { sheet.value = .settings }, onControlsHeight: { controlsHeight.value = $0 }, onBack: onBack)
         }
@@ -149,8 +150,8 @@ private func ControlsLaidOut(_ nowPlaying: NowPlaying, eventSink: @escaping (Pla
     let notes = [nowPlaying.picks, nowPlaying.notice].compactMap { $0 }.joined(separator: "\n")
 
     Box(Modifier.empty.fillMaxSize().safeDrawingPadding()) {
-        Column(Modifier.empty.align(.topStart).padding(start: edge, top: edge, end: phone ? edge + 56 : edge), spacing: 12) {
-            GlassBackButton(hazeState: hazeState, onClick: onBack)
+        Column(Modifier.empty.align(.topStart).padding(start: edge, top: windowButtonsLine() == nil ? max(edge, windowButtonsInset().top) : 0, end: phone ? edge + 56 : edge), spacing: 12) {
+            HeaderBackSlot(columnStart: edge) { GlassBackButton(hazeState: hazeState, onClick: onBack) }
             TitleBlock(nowPlaying.title, notes, modifier: .empty)
         }
         // A phone's bar is full: the settings go to the top corner.

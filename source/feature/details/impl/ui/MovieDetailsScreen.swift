@@ -182,11 +182,12 @@ private func Header(_ info: MovieItemInfo, state: MovieDetailsState, hazeState: 
     let description = remember { FocusRequester() }
     let chips = remember { FocusRequester() }
     let edge = screenSidePadding()
-    let top = edge + WindowInsets.statusBars.asPaddingValues().top
+    // On a Mac the column begins at the window's top: Back stands on the line of the window's buttons.
+    let top = windowButtonsLine() == nil ? max(edge + WindowInsets.statusBars.asPaddingValues().top, windowButtonsInset().top) : 0
     // Only the description keeps to the left part of the screen (lines that long are hard to read); the facts, what will play and the buttons
     // spread across, so nothing gets squeezed.
     Column(modifier.padding(start: edge, top: top, end: edge, bottom: 24), spacing: 14) {
-        GlassBackButton(hazeState: hazeState, onClick: { onEvent(.backClicked) })
+        HeaderBackSlot(columnStart: edge) { GlassBackButton(hazeState: hazeState, onClick: { onEvent(.backClicked) }) }
         TitleArt(info.title, info.logoUrl)
         Facts(info, state: state, modifier: Modifier.empty.focusRequester(facts)) { event in
             opener.opening(facts)

@@ -109,6 +109,8 @@ private func BarFrame(modifier: Modifier, content: @escaping () -> Void) {
         Box(modifier
             .fillMaxWidth()
             .windowInsetsPadding(.statusBars)
+            // Below a Mac window's buttons: only what the status bar inset hasn't taken already.
+            .windowInsetsPadding(WindowInsets(top: windowButtonsInset().top))
             .padding(start: side, top: TopAppBarDefaults.topPadding, end: side)
             .height(TopAppBarDefaults.height)) {
             content()
