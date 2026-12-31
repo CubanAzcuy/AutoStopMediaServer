@@ -47,10 +47,26 @@ public struct AccountsPresenter: Presenter, Instantiable {
         let current = remember { mutableStateOf(signInManager.signedIn?.active) }
         let notice = remember { mutableStateOf(signInManager.signOutNotice) }
 
+        self.FollowsAccounts(saved: saved, current: current, notice: notice)
+        self.AnswersRequests(request: request, asking: asking, failure: failure, navigator: navigator)
+
+        let eventSink = rememberEventSink { (event: AccountsEvent) in
+            self.handle(event, navigator: navigator, saved: saved, asking: asking, request: request, failure: failure)
+        }
+
+        return Screen(self.stateOf(saved: saved.value, asking: asking.value, current: current.value,
+                                   notice: failure.value ?? (saved.value == .failed ? readFailed : notice.value)),
+                      eventSink)
+    }
+
+    /// The saved accounts, the one in use, and why the last sign-out happened.
+    @Composable
+    private func FollowsAccounts(saved: MutableState<AccountsSavedAccounts>, current: MutableState<AccountSession?>,
+                                 notice: MutableState<String?>) {
         // Read each time it's shown: coming back from adding a server lists it.
         StartedEffect(0) {
             do {
-                let accounts = try await accountRepository.accounts()
+                let accounts = try await self.accountRepository.accounts()
                 guard !Task.isCancelled else { return }
                 saved.value = .loaded(accounts)
             } catch {
@@ -58,18 +74,23 @@ public struct AccountsPresenter: Presenter, Instantiable {
             }
         }
         StartedEffect(1) {
-            for await graph in signInManager.observeSignedIn() {
+            for await graph in self.signInManager.observeSignedIn() {
                 current.value = graph?.active
             }
         }
         StartedEffect(2) {
-            for await why in signInManager.observeSignOutNotice() {
+            for await why in self.signInManager.observeSignOutNotice() {
                 notice.value = why
             }
         }
+    }
 
+    /// Does what is asked of the repository, and takes what comes of it.
+    @Composable
+    private func AnswersRequests(request: MutableState<AccountsRequest?>, asking: MutableState<AccountsAsking?>,
+                                 failure: MutableState<String?>, navigator: any Navigator) {
         WhileSetEffect(request.value) { wanted in
-            let outcome = await run(wanted.job)
+            let outcome = await self.run(wanted.job)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .ask(let next):
@@ -86,61 +107,34 @@ public struct AccountsPresenter: Presenter, Instantiable {
             }
             request.value = nil
         }
+    }
 
-        let eventSink = rememberEventSink { (event: AccountsEvent) in
-            switch event {
-            case .accountClicked(let baseUrl, let userId, let subAccountId):
-                guard request.value == nil, let server = saved.value.servers.first(where: { $0.server.baseUrl == baseUrl }) else { return }
-                failure.value = nil
-                // No one saved on it: sign someone in.
-                guard let account = server.users.first(where: { $0.user.userId == userId }) else {
-                    request.value = next(.addServer(baseUrl: baseUrl, pin: nil))
-                    return
-                }
-                let picked = AccountsPicked(server: server.server, user: account.user,
-                                    subAccount: account.subAccounts.first { $0.id == subAccountId })
-                request.value = next(.signIn(picked, pin: nil, allowance: nil, forParent: false))
-            case .pinEntered(let pin):
-                guard request.value == nil else { return }
-                switch asking.value {
-                case .pin(let account, _, _, let forParent):
-                    request.value = next(.signIn(account, pin: pin, allowance: nil, forParent: forParent))
-                case .addServer(let baseUrl, _, _):
-                    request.value = next(.addServer(baseUrl: baseUrl, pin: pin))
-                case .time, nil: break
-                }
-            case .timePicked(let minutes):
-                guard request.value == nil, case .time(let account, let pin) = asking.value else { return }
-                request.value = next(.signIn(account, pin: pin, allowance: .seconds(minutes * 60), forParent: false))
-            case .pinCancelled:
-                asking.value = nil
-                request.value = nil
-            case .addServerClicked:
-                guard request.value == nil else { return }
-                failure.value = nil
-                request.value = next(.addServer(baseUrl: nil, pin: nil))
-            case .backPressed:
-                navigator.back()
-            }
+    private func handle(_ event: AccountsEvent, navigator: any Navigator, saved: MutableState<AccountsSavedAccounts>,
+                        asking: MutableState<AccountsAsking?>, request: MutableState<AccountsRequest?>, failure: MutableState<String?>) {
+        if case .backPressed = event {
+            navigator.back()
+            return
         }
+        let model = AccountsModel(asking: asking.value, request: request.value, failure: failure.value)
+        let next = model.after(event, servers: saved.value.servers)
+        failure.value = next.failure
+        asking.value = next.asking
+        request.value = next.request
+    }
 
-        let isLoading = saved.value == .loading
-        let time: TimePicker? = if case .time(let account, _) = asking.value {
+    private func stateOf(saved: AccountsSavedAccounts, asking: AccountsAsking?, current: AccountSession?, notice: String?) -> AccountsState {
+        let time: TimePicker? = if case .time(let account, _) = asking {
             TimePicker(title: "How long can \(account.name) watch?", options: timeOptions)
         } else {
             nil
         }
-        return Screen(
-            AccountsState(
-                loadingMessage: isLoading ? phrases.message(.selectServer, accent: .jellyfin) : nil,
-                rows: rows(of: saved.value.servers, current: current.value),
-                pinPrompt: pinPrompt(for: asking.value),
-                timePicker: time,
-                notice: failure.value ?? (saved.value == .failed ? readFailed : notice.value)),
-            eventSink)
+        return AccountsState(
+            loadingMessage: saved == .loading ? self.phrases.message(.selectServer, accent: .jellyfin) : nil,
+            rows: self.rows(of: saved.servers, current: current),
+            pinPrompt: self.pinPrompt(for: asking),
+            timePicker: time,
+            notice: notice)
     }
-
-    private func next(_ job: AccountsRequest.Job) -> AccountsRequest { AccountsRequest(number: Int.random(in: .min ... .max), job: job) }
 
     private func run(_ job: AccountsRequest.Job) async -> AccountsOutcome {
         do {

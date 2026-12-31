@@ -58,3 +58,57 @@ enum AccountsSavedAccounts: Hashable {
 
     var servers: [ServerAccounts] { if case .loaded(let servers) = self { servers } else { [] } }
 }
+
+/// What taps and PINs change: what is asked of the user and of the repository, and why the last try failed.
+struct AccountsModel: Equatable {
+    var asking: AccountsAsking?
+    var request: AccountsRequest?
+    var failure: String?
+}
+
+extension AccountsModel {
+    /// The model after `event`, with `servers` as saved. Back leaves the screen and changes nothing here.
+    func after(_ event: AccountsEvent, servers: [ServerAccounts]) -> AccountsModel {
+        var next = self
+        switch event {
+        case .accountClicked(let baseUrl, let userId, let subAccountId):
+            guard request == nil, let server = servers.first(where: { $0.server.baseUrl == baseUrl }) else { break }
+            next.failure = nil
+            // No one saved on it: sign someone in.
+            guard let account = server.users.first(where: { $0.user.userId == userId }) else {
+                next.request = AccountsRequest.asking(.addServer(baseUrl: baseUrl, pin: nil))
+                break
+            }
+            let picked = AccountsPicked(server: server.server, user: account.user,
+                                        subAccount: account.subAccounts.first { $0.id == subAccountId })
+            next.request = AccountsRequest.asking(.signIn(picked, pin: nil, allowance: nil, forParent: false))
+        case .pinEntered(let pin):
+            guard request == nil else { break }
+            switch asking {
+            case .pin(let account, _, _, let forParent):
+                next.request = AccountsRequest.asking(.signIn(account, pin: pin, allowance: nil, forParent: forParent))
+            case .addServer(let baseUrl, _, _):
+                next.request = AccountsRequest.asking(.addServer(baseUrl: baseUrl, pin: pin))
+            case .time, nil: break
+            }
+        case .timePicked(let minutes):
+            guard request == nil, case .time(let account, let pin) = asking else { break }
+            next.request = AccountsRequest.asking(.signIn(account, pin: pin, allowance: .seconds(minutes * 60), forParent: false))
+        case .pinCancelled:
+            next.asking = nil
+            next.request = nil
+        case .addServerClicked:
+            guard request == nil else { break }
+            next.failure = nil
+            next.request = AccountsRequest.asking(.addServer(baseUrl: nil, pin: nil))
+        case .backPressed:
+            break
+        }
+        return next
+    }
+}
+
+extension AccountsRequest {
+    /// A new request for `job`.
+    static func asking(_ job: Job) -> AccountsRequest { AccountsRequest(number: Int.random(in: .min ... .max), job: job) }
+}
