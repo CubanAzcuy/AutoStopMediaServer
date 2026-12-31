@@ -1,4 +1,6 @@
+import CoreUI
 import SwiftMultiplatform
+import SwiftMultiplatformRuntime
 
 /// The black copy drawn under subtitle letters: their outline, stroked.
 func subtitleOutline(_ style: TextStyle, width: CGFloat) -> TextStyle {
