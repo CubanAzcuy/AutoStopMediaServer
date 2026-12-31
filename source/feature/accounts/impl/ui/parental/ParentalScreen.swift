@@ -38,7 +38,7 @@ public func ParentalScreen(screen: Screen<ParentalState, ParentalEvent>) {
     }
 }
 
-/// Phone style: the lines scroll under a top bar with Back. TV style: the header, then the lines on a glass card.
+/// Phone style: the lines scroll under a top bar with Back. TV style: the header, then the lines on a glass card, scrolling under Back.
 @Composable
 private func ParentalPage(state: ParentalState, eventSink: EventSink<ParentalEvent>, hazeState: HazeState) {
     let hint = state.notice ?? (state.loading ? nil : "For \(state.userName). Forgot the PIN? Remove the server and add it again.")
@@ -68,20 +68,14 @@ private func ParentalPage(state: ParentalState, eventSink: EventSink<ParentalEve
         }
     } else {
         let television = LocalDeviceKind.current == .tv
-        Box(Modifier.empty.fillMaxSize().safeDrawingPadding().verticalScroll(scroll),
-            contentAlignment: television ? .topStart : .topCenter) {
-            Column(television ? Modifier.empty : Modifier.empty.widthIn(max: columnWidth + side * 2).fillMaxWidth(), spacing: 24) {
-                ScreenHeader(title, hint: hint, back: {
-                    GlassBackButton(hazeState: hazeState, onClick: { eventSink(.backPressed) })
-                })
-                if !state.loading {
-                    HourGlassCard(hazeState: hazeState,
-                                  modifier: television
-                                    ? Modifier.empty.padding(start: 96, bottom: 24).width(televisionLineWidth + 56)
-                                    : Modifier.empty.padding(start: side, end: side, bottom: 24).fillMaxWidth(),
-                                  spacing: 10, contentPadding: television ? 28 : 12) {
-                        ParentalLines(lines: state.lines, eventSink: eventSink)
-                    }
+        HeaderPage(title, hint: hint, columnWidth: columnWidth, hazeState: hazeState, onBack: { eventSink(.backPressed) }) {
+            if !state.loading {
+                HourGlassCard(hazeState: hazeState,
+                              modifier: television
+                                ? Modifier.empty.padding(start: 96, bottom: 24).width(televisionLineWidth + 56)
+                                : Modifier.empty.padding(start: side, end: side, bottom: 24).fillMaxWidth(),
+                              spacing: 10, contentPadding: television ? 28 : 12) {
+                    ParentalLines(lines: state.lines, eventSink: eventSink)
                 }
             }
         }

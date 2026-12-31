@@ -26,7 +26,10 @@ public func SettingsScreen(screen: Screen<SettingsState, SettingsEvent>) {
                     GlassBackButton(hazeState: hazeState, onClick: { screen.eventSink(.backPressed) })
                 })
             }) { insets in
-                SettingsRows(state.rows, top: insets.top, onPick: { screen.eventSink(.settingPicked($0)) })
+                // What Back's glass blurs as the rows scroll under it.
+                Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) {
+                    SettingsRows(state.rows, top: insets.top, onPick: { screen.eventSink(.settingPicked($0)) })
+                }
             }
         }
     }

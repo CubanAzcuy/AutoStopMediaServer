@@ -24,7 +24,10 @@ public func ComponentGalleryScreen(onOpen: @escaping (Demo) -> Void, onBack: @es
             Scaffold(topBar: {
                 CoreUI.TopAppBar(title: { GalleryTitle() }, navigationIcon: { GlassBackButton(hazeState: hazeState, onClick: onBack) })
             }) { insets in
-                DemoButtons(hazeState: hazeState, top: insets.top, lastOpened: lastOpened, onOpen: onOpen)
+                // What Back's glass blurs as the buttons scroll under it.
+                Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) {
+                    DemoButtons(hazeState: hazeState, top: insets.top, lastOpened: lastOpened, onOpen: onOpen)
+                }
             }
         }
     }
