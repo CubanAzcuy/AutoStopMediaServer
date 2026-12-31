@@ -3,11 +3,12 @@ import SwiftMultiplatformRuntime
 
 // The man on the sofa of the Kotlin app's `man_on_sofa.xml`, the same paths and colours, in the same order.
 
-/// The drawing's own size.
-private let sofaWidth: CGFloat = 6000
-private let sofaHeight: CGFloat = 3522.48
-/// The paths are in units of this fraction of the drawing's, with up positive.
-private let pathScale: CGFloat = 0.1333333
+/// The size the paths are kept in: about what they are shown at. The library makes a picture of each path in the path's own units, so in those of
+/// the file (45000 wide) the pictures are too big for its cache, and all of them were made again for every frame.
+private let sofaWidth: CGFloat = 400
+private let sofaHeight: CGFloat = sofaWidth * 3522.48 / 6000
+/// From the file's units, where up is positive.
+private let pathScale = Float(sofaWidth / 6000 * 0.1333333)
 
 /// A man on a sofa with the remote: as wide as its modifier makes it. Decoration: nothing for a screen reader to announce.
 @Composable
@@ -16,7 +17,7 @@ public func ManOnSofa(modifier: Modifier = .empty) {
     Canvas(modifier.aspectRatio(sofaWidth / sofaHeight)) { scope in
         let fit = min(scope.size.width / sofaWidth, scope.size.height / sofaHeight)
         scope.translate(top: sofaHeight * fit) {
-            scope.scale(fit * pathScale, -fit * pathScale, pivot: .zero) {
+            scope.scale(fit, fit, pivot: .zero) {
                 for layer in layers { scope.drawPath(layer.path, color: layer.color) }
             }
         }
@@ -31,6 +32,9 @@ private struct SofaPath {
 private func evenOddPath(_ data: String) -> Path {
     let path = PathParser().parsePathString(data).toPath()
     path.fillType = .evenOdd
+    var toShownSize = Matrix()
+    toShownSize.scale(x: pathScale, y: -pathScale)
+    path.transform(toShownSize)
     return path
 }
 
