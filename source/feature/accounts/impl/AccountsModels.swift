@@ -49,11 +49,13 @@ public struct AccountRow: Hashable, Sendable {
     public var locked: Bool
 }
 
-/// A sub account under the row's user: its name, and its mode and age limit (`ageLabel`: "Simple · Timed · Up to age 8").
+/// A sub account under the row's user: its name, and its mode and age limit (`ageLabel`: "Simple · Timed · Up to age 8"). `timed`: signing in
+/// asks how long it may watch.
 public struct SubAccountRow: Hashable, Sendable {
     public var id: String
     public var name: String
     public var ageLabel: String
+    public var timed: Bool = false
 }
 
 /// A saved user as the row draws them.

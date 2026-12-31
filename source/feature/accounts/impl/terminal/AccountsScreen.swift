@@ -3,12 +3,13 @@ import CoreTerminalUI
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-public let timedProfilesRefused = "Timed and child profiles are not supported in the terminal yet."
+public let timedProfilesRefused = "Timed profiles are not supported in the terminal yet."
 /// The id of the last row: adding a server.
 private let addServerRow = "add-server"
 
-/// The list of accounts. Child and timed profiles are listed and refused: until the terminal controls what plays, their limits would
-/// not hold here.
+/// The list of accounts. A profile under a person signs in with its PIN, and its age limit holds here as everywhere: it is the
+/// library's. A timed profile is listed and refused before its PIN is asked: the player is another program with keys of its own that
+/// go back, so its time would not hold here yet.
 @Composable
 func AccountsScreen(_ state: AccountsState, canLeave: Bool, eventSink send: EventSink<AccountsEvent>) {
     let notices = LocalNotices.current
@@ -38,10 +39,10 @@ func AccountsScreen(_ state: AccountsState, canLeave: Bool, eventSink send: Even
                             return
                         }
                         let row = rows[index]
-                        if row.subAccount != nil {
+                        if row.subAccount?.timed == true {
                             notices.show(timedProfilesRefused)
                         } else {
-                            send(.accountClicked(baseUrl: row.baseUrl, userId: row.user?.userId, subAccountId: nil))
+                            send(.accountClicked(baseUrl: row.baseUrl, userId: row.user?.userId, subAccountId: row.subAccount?.id))
                         }
                     })
                 }

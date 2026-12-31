@@ -12,8 +12,23 @@ public enum PinAttempt: Equatable, Sendable {
     case locked(wait: Duration)
 }
 
+/// An account's wrong tries in a row, as a platform that keeps them over a restart saves them. `lockedFor`: how long it still takes no PIN,
+/// counted from when this was made.
+public struct PinFailures: Equatable, Sendable {
+    public var account: AccountKey
+    public var count: Int
+    public var lockedFor: Duration?
+
+    public init(account: AccountKey, count: Int, lockedFor: Duration? = nil) {
+        self.account = account
+        self.count = count
+        self.lockedFor = lockedFor
+    }
+}
+
 /// Slows down guessing PINs: after `tries` wrong ones in a row an account takes none for `firstWait`, twice as long after each `tries` more, up to
-/// `longestWait`. A right PIN starts over. Kept in memory, one for the whole app.
+/// `longestWait`. A right PIN starts over. Kept in memory, one for the whole app; a platform whose app is stopped and started at will (the
+/// terminal's command) saves them itself (`saved`, `restore`).
 @Instantiable
 public final class PinAttempts: Instantiable, Sendable {
     private static let tries = 5
@@ -22,6 +37,9 @@ public final class PinAttempts: Instantiable, Sendable {
 
     /// Doubling stops here (well past `longestWait`), so the factor can't overflow.
     private static let mostDoublings = 10
+
+    /// A restored count is no higher than this: by then every wait is `longestWait`, and a count from a file can be any number.
+    private static let mostRestored = tries * (mostDoublings + 1)
 
     /// An account's wrong tries in a row, and until when (in `AccountClock.uptime`) it takes no more.
     private struct Failures: Equatable, Sendable {
@@ -57,6 +75,24 @@ public final class PinAttempts: Instantiable, Sendable {
             }
         }
         return outcome
+    }
+
+    /// Every account's wrong tries in a row as they stand now, for a platform that keeps them over a restart.
+    public func saved() -> [PinFailures] {
+        failures.value.map { PinFailures(account: $0.key, count: $0.value.count, lockedFor: timeLeft($0.value)) }
+    }
+
+    /// Puts back what `saved` gave before the app was stopped: the counts go on from there, and a wait that was not over is waited out
+    /// (never longer than `longestWait`, whatever was saved).
+    public func restore(_ saved: [PinFailures]) {
+        let now = accountClock.uptime()
+        failures.update { failures in
+            for entry in saved where entry.count > 0 {
+                let wait = entry.lockedFor.map { min($0, Self.longestWait) }
+                let lockedUntil: Duration? = wait.flatMap { $0 > .zero ? now + $0 : nil }
+                failures[entry.account] = Failures(count: min(entry.count, Self.mostRestored), lockedUntil: lockedUntil)
+            }
+        }
     }
 
     private func timeLeft(_ failures: Failures?) -> Duration? {

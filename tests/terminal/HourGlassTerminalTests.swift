@@ -247,7 +247,7 @@ final class HourGlassTerminalTests: XCTestCase {
         await screen.untilShows("Who is watching?")
         XCTAssertTrue(screen.frame.contains("Sam  Simple · Timed · Up to age 8 · not in the terminal yet"), screen.frame)
         screen.press(.down, .enter)
-        await screen.untilShows("Timed and child profiles are not supported in the terminal yet.")
+        await screen.untilShows("Timed profiles are not supported in the terminal yet.")
         await screen.advance(500)
         XCTAssertFalse(screen.frame.contains("PIN ═"), "no PIN is asked for")
         XCTAssertFalse(screen.frame.contains("Enter Sam"), screen.frame)

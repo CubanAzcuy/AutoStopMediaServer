@@ -23,4 +23,10 @@ public enum TerminalData {
         guard let folder else { fatalError("The terminal's data folder is chosen before the app is made (TerminalData.use)") }
         return DatabaseFile(path: folder.path + "/" + DatabaseFile.fileName)
     }
+
+    /// The wrong PIN tries, in the same folder.
+    static var pinTriesFile: PinTriesFile {
+        guard let folder else { fatalError("The terminal's data folder is chosen before the app is made (TerminalData.use)") }
+        return PinTriesFile(folder: folder.path)
+    }
 }

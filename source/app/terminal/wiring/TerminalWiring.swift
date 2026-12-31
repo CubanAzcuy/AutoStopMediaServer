@@ -48,8 +48,12 @@ public struct TerminalWiring {
 extension AppComponent {
     /// The app's own presenters for the terminal's screens, with mpv on this computer (`host`) as the player.
     public func terminalWiring(host: HostComponent) -> TerminalWiring {
-        TerminalWiring(
-            start: startPresenter, serverAdd: serverAddPresenter, accounts: accountsPresenter, main: mainPresenter, library: libraryPresenter,
+        // The wrong PIN tries outlive the command, in its own folder; the app keeps them in memory.
+        let accounts = PinTriesKept(accountRepository, attempts: pinAttempts, file: TerminalData.pinTriesFile)
+        return TerminalWiring(
+            start: startPresenter, serverAdd: serverAddPresenter,
+            accounts: Instantiator { [signInManager] in AccountsPresenter(accountRepository: accounts, signInManager: signInManager) },
+            main: mainPresenter, library: libraryPresenter,
             details: detailsPresenter, search: searchPresenter, player: playerPresenter, links: host.links,
             playing: TerminalPlaying(
                 engines: MpvEngines(programs: host.programs, processes: host.playerProcesses, channels: host.playerChannels,

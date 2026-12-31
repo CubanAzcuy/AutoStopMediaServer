@@ -175,9 +175,14 @@ The terminal's forms are a wide and a narrow window (`WindowForm`). `ThreePanels
 
    The Linux and Windows files are written but not yet built or run there.
 3. **Its own data.** The command keeps its database in `gives.robert.hourglass.terminal` and refuses the desktop app's folder, also when
-   given with `--data`. Access tokens and PIN hashes are in that database, so a folder the command makes is private to the user.
-4. **Owner accounts only, for now.** Timed and child profiles are listed and refused: watch time is counted from the player's reports,
-   and an outside player's own keys get around the rules until they are switched off for those profiles.
+   given with `--data`. Access tokens and PIN hashes are in that database, so a folder the command makes is private to the user. The
+   wrong PIN tries are in `pin-tries.json` beside it (`PinTriesFile`): the count and the end of a lock-out, never a PIN.
+4. **Owners and child profiles; no timed profiles yet.** A profile under a person with no time limit signs in with its PIN. Its age
+   limit is the library's and the server's (`AgeRule`, the rating ceiling), which the terminal runs unchanged; leaving it for the owner
+   or adding a server asks for the owner's PIN, as in the app. A profile with the simple or the grid look gets one list, Movies: the app
+   gives it Home only, and there is no Home here. Timed profiles are listed and refused: their time is counted from the player's
+   reports and holds only while every key goes through the app, and mpv has keys of its own (see "Not there yet"). The limits are
+   against the app's screens, not against the computer: whoever has a shell as the same user can read the database.
 5. **Tokens never leave the app in an address, an argument or a log.** They reach the player over its control channel.
 
 ## Playing: mpv, as a program
@@ -230,8 +235,18 @@ things stop the build, each with a known fix: `swift-multiplatform` offers `Swif
 ambiguous `UUID`; `swift-multiplatform-navigation` always asks for the UI library; SafeDI's ready-made tool has no Windows program (it builds
 from source with its `sourceBuild` trait, which needs tools version 6.1 here); and the two key plugins start `/bin/sh`.
 
-Home and continue watching, Settings, parental controls, timed profiles. A show's episodes are one list (no season headings or
+Home and continue watching, Settings, parental controls. PINs and profiles cannot be made here yet (that is parental controls), so
+the PIN box and the profiles show only over a data folder that already has them. A show's episodes are one list (no season headings or
 watched marks: the app's episode shelf has none). The way to show the video is not remembered between runs. Moving a playing title
 between the window and the terminal means stopping and playing again. Sharper pictures for terminals with a graphics protocol
-(`--vo=kitty`) are not chosen automatically. The wrong-PIN count is kept in memory, as in
-the app, so starting the command again resets it; holding it needs a saved count in shared code.
+(`--vo=kitty`) are not chosen automatically.
+
+**Timed profiles.** The app lets the title that is playing finish when the time is up, and holds the limit by refusing to go back
+near the end, to start what does not fit, and to play on; then "Time's up" signs the profile out. Here that needs: mpv started with
+its own keys, mouse, on-screen controls, console, media keys and dropped files switched off for such a profile (in `MpvLink`; today
+seeking back or looping in mpv's window goes round the app, and `VideoEngineOptions.sessionGoesBack` is not passed on); the time to
+pick at sign-in (`AccountsState.timePicker`); "Leave?" before signing out or switching (`MainState.leaveConfirm`); and "Time's up" on
+Movies and Shows (`MovieDetailsState.timeUp`; Search has it). Until then `AccountsScreen` refuses them before the PIN is asked.
+
+**The wrong PIN tries.** A lock-out is saved as the time of day it ends, so a clock set forward ends it early; set back, it is never
+longer than the longest wait. Deleting `pin-tries.json` starts the count over, which whoever can do can also read the database.

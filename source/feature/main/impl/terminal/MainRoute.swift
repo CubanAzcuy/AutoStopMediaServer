@@ -19,7 +19,7 @@ public func MainRoute(_ presenters: Instantiator<MainPresenter>, key: Main, navi
     LaunchedEffect(tab) { _ in main.eventSink(.tabShown(tab.mainTab)) }
     MainScreen(main.state, tab: tab, eventSink: main.eventSink) {
         CompositionLocalProvider(LocalViewModelStoreOwner.provides(kept.list(tab))) {
-            list(tab, TitleListPlace(keyLine: mainKeyLine(tab), wanted: kept.wanted,
+            list(tab, TitleListPlace(keyLine: mainKeyLine(tab, hasTabs: !main.state.homeOnly), wanted: kept.wanted,
                                      toNextTab: { main.eventSink(.tabSelected(tab.next.mainTab)) },
                                      toPreviousTab: { main.eventSink(.tabSelected(tab.previous.mainTab)) }),
                  shell)

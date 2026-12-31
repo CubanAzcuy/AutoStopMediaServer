@@ -260,7 +260,7 @@ public struct AccountsPresenter: Presenter, Instantiable {
             kind: server.kind,
             serverName: server.name,
             user: user.map { AccountUser(userId: $0.userId, name: $0.userName, imageUrl: $0.imageUrl) },
-            subAccount: subAccount.map { SubAccountRow(id: $0.id, name: $0.name, ageLabel: AccountsText.summary($0)) },
+            subAccount: subAccount.map { SubAccountRow(id: $0.id, name: $0.name, ageLabel: AccountsText.summary($0), timed: $0.timed) },
             signedIn: signedIn,
             locked: locked)
     }
