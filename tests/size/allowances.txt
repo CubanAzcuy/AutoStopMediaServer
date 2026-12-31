@@ -1,10 +1,6 @@
 # What was over the limits of SourceSizeTests when the rule came (300 lines a file, 60 a function), with the size each may not pass.
 # Lower or remove a line when its file or function gets smaller. Never raise one.
 76 source/app/App.swift#AppScreens
-136 source/core/ui/GlassSearchField.swift#OwnSearchField
-108 source/core/ui/GlassTextField.swift#OwnTextField
-65 source/core/ui/PinSheet.swift#PinPad
-353 source/core/ui/shelf/MediaRows.swift
 313 source/data/library/impl/repository/DefaultLibraryRepository.swift
 101 source/feature/accounts/impl/AccountsPresenter.swift#present
 318 source/feature/accounts/impl/parental/ParentalPresenter.swift
@@ -19,10 +15,6 @@
 71 source/feature/search/impl/GridSearchPresenter.swift#present
 101 source/feature/search/impl/SearchPresenter.swift#present
 86 source/feature/serveradd/impl/ServerAddPresenter.swift#present
-414 source/feature/serveradd/impl/SignInSteps.swift
-301 source/feature/serveradd/impl/ui/ServerAddScreen.swift
 1585 source/feature/settings/impl/LicenseTexts.swift
 74 source/feature/settings/impl/SettingsPresenter.swift#present
 350 source/integrations/trakt/impl/DefaultTrakt.swift
-380 source/sdk/jellyfin/JellyfinLibraryApi.swift
-346 source/sdk/jellyfin/http/JellyfinModels.swift
