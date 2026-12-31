@@ -2,6 +2,9 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
+/// The height of `GlassBackButton`: the library's round button, at its own size.
+private let backButtonSize: CGFloat = 40
+
 /// The round glass Back button of a TV-style screen worked by touch or a mouse. With a remote it isn't there at all, so the focus order is
 /// the screen's own.
 @Composable
@@ -11,6 +14,15 @@ public func GlassBackButton(hazeState: HazeState, onClick: @escaping () -> Void,
         CircleGlassButton(label: "Back", hazeState: hazeState, onClick: onClick, modifier: modifier) {
             BackIcon(color: ink)
         }
+    }
+}
+
+/// The room `GlassBackButton` takes, left empty in a header that scrolls while the button itself stays over the page. Nothing where the
+/// button isn't shown.
+@Composable
+public func BackButtonRoom() {
+    if showsBackButton(layout: LocalLayoutStyle.current, input: LocalInputStyle.current) {
+        Spacer(Modifier.empty.size(backButtonSize))
     }
 }
 
