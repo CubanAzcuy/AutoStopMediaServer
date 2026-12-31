@@ -98,6 +98,9 @@ which group a screen is in. The first native screen written this way is the comp
 general screen (the TV layout, which the desktop also gets) and `ui/phone/GalleryListPhone.swift` the phone's. The other native screens
 still branch on `LocalLayoutStyle` inside one file, and work as before.
 
+**Not yet proven:** the terminal render is built and tested with this (Mac); the native render with the plugin attached and the
+gallery's list split has not been built on any platform yet. Until it has, treat the native part as written but unchecked.
+
 `platform/linux/docker-build.sh` runs the refresh too, on this computer before it copies the sources. `smp` and Xcode do not: after
 adding or removing such a file by hand, run the refresh, or the build stops and says so.
 
