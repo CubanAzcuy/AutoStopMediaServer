@@ -181,5 +181,8 @@ public func PlatformButton(_ label: String, onClick: @escaping () -> Void, modif
                            prominent: Bool = true, own: () -> Void) {
     own()
 }
-
 #endif
+
+
+/// Here opening search focuses the field; typing starts when it is picked.
+let openingSearchStartsTyping = false

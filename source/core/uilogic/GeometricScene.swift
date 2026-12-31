@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 
 // The drawn background, as what to draw. Layers, back to front:
 //   1. gradient       the palette's base colours, at a random angle

@@ -39,7 +39,7 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>, canLeave:
         try? await Task.sleep(nanoseconds: 350_000_000)
         if !Task.isCancelled { slowSearch.value = true }
     }
-    #if os(Android) || os(Linux) || os(iOS) || os(tvOS)
+    #if os(Android) || os(Linux) || os(iOS) || os(tvOS) || os(WASI)
     BackHandler(enabled: canStepBack) { events(.backPressed) }
     #endif
     PrepareScene(.plex)
@@ -54,6 +54,8 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>, canLeave:
                 TwoHalves(panel: panel, hazeState: hazeState, events: events)
             } else if LocalWindowClass.current == .compact {
                 OneColumn(panel: panel, hazeState: hazeState, events: events)
+            } else if let sitsBeside = platformPanelSitsBeside {
+                WindowPanel(panel: panel, sitsBeside: sitsBeside, hazeState: hazeState, events: events)
             } else {
                 CentredPanel(panel: panel, hazeState: hazeState, events: events)
             }
@@ -124,6 +126,53 @@ private func CentredPanel(panel: ServerAddPanel, hazeState: HazeState, events: E
     }
 }
 
+/// The same where the platform puts the panel beside the title in a low window. The whole window scrolls, so there is one scrollbar, at its
+/// edge. Its content is composed while measuring, which gives a text field its new text a step late and leaves the cursor behind: only for a
+/// platform whose fields keep their own cursor.
+@Composable
+private func WindowPanel(panel: ServerAddPanel, sitsBeside: @escaping (CGFloat, CGFloat) -> Bool, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
+    BoxWithConstraints(Modifier.empty.fillMaxSize().safeDrawingPadding().imePadding()) { constraints in
+        let beside = sitsBeside(constraints.maxWidth, constraints.maxHeight)
+        // Smaller gaps in a low window, so that Back is in view too.
+        let short = beside && constraints.maxHeight < 720
+        Column(Modifier.empty.fillMaxSize().verticalScroll(rememberScrollState())) {
+            // In the middle while it fits.
+            Box(Modifier.empty.fillMaxWidth().heightIn(min: constraints.maxHeight), contentAlignment: .center) {
+                if beside {
+                    Row(Modifier.empty.widthIn(max: 2 * panelWidth).fillMaxWidth().padding(horizontal: 24, vertical: short ? 8 : 24), horizontalArrangement: .spacedBy(48),
+                        verticalAlignment: .center) {
+                        Column(Modifier.empty.weight(1), spacing: 24, horizontalAlignment: .center) { CentredHeading(panel: panel) }
+                        Column(Modifier.empty.weight(1), spacing: short ? 12 : 24, horizontalAlignment: .center) {
+                            CompositionLocalProvider(LocalShortWindow.provides(short)) {
+                                PanelArea(panel: panel, height: nil, hazeState: hazeState, events: events)
+                            }
+                            StepDots(count: serverAddSteps, current: panelStep(panel))
+                        }
+                    }
+                } else {
+                    Column(Modifier.empty.widthIn(max: panelWidth).fillMaxWidth().padding(24), spacing: 24, horizontalAlignment: .center) {
+                        CentredHeading(panel: panel)
+                        PanelArea(panel: panel, height: nil, hazeState: hazeState, events: events)
+                        StepDots(count: serverAddSteps, current: panelStep(panel))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private func CentredHeading(panel: ServerAddPanel) {
+    let color = onBackgroundColor()
+    PanelTitle(panel) { title in
+        BasicText(title, style: LocalAppTypography.current.headlineMedium.copy(color: color, textAlign: .center))
+    }
+    ManOnSofa(modifier: Modifier.empty.widthIn(max: centredSofaWidth).fillMaxWidth())
+}
+
+/// Set where the window is so low that the code panel has to be small.
+let LocalShortWindow = compositionLocalOf { false }
+
 /// Jellyfin's choice of how to sign in, the panel for this step (cross-fading between steps), and Back.
 @Composable
 private func PanelArea(panel: ServerAddPanel, height: CGFloat?, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
@@ -131,7 +180,7 @@ private func PanelArea(panel: ServerAddPanel, height: CGFloat?, hazeState: HazeS
     // Where the height is given, every step's panel takes all of it: the searching board sits at the bottom, the others in the middle.
     let extras = (signInMethod(panel) != nil ? panelExtraHeight : 0) + (showsBack(panel, television: television) ? panelExtraHeight : 0)
     let panelHeight = max((height ?? 0) - extras, 0)
-    Column(Modifier.empty.fillMaxWidth(), spacing: 20, horizontalAlignment: .center) {
+    Column(Modifier.empty.fillMaxWidth(), spacing: LocalShortWindow.current ? 10 : 20, horizontalAlignment: .center) {
         if let method = signInMethod(panel) {
             // Outside the cross-fade, so it keeps the focus while the panel under it changes. With a remote the code panel has nothing
             // else to hold it.
@@ -197,105 +246,5 @@ private func BackButton(hazeState: HazeState, takesFocus: Bool, onClick: @escapi
     let modifier = panelButton().focusRequester(focus)
     PlatformButton("Back", onClick: onClick, modifier: modifier, prominent: false) {
         HourGlassButton("Back", hazeState: hazeState, onClick: onClick, modifier: modifier)
-    }
-}
-
-private func serverAddDevice(_ device: DeviceKind) -> ServerAddDevice {
-    switch device {
-    case .tv: .tv
-    case .phone: .phone
-    case .desk: .desk
-    }
-}
-
-/// On TV the remote's Back does it, so a button is only for the panels with nothing else to focus.
-private func showsBack(_ panel: ServerAddPanel, television: Bool) -> Bool {
-    switch panel {
-    case .chooseType, .connectedPartly: false
-    case .searching, .connecting: true
-    case .signInCode(let code): !television || (!code.offersPassword && code.error == nil)
-    case .serversFound, .accountServers, .enterAddress, .signInPassword: !television
-    }
-}
-
-/// The way of signing in that is shown, where there are two.
-private func signInMethod(_ panel: ServerAddPanel) -> SignInMethod? {
-    switch panel {
-    case .signInPassword: .password
-    case .signInCode(let code): code.offersPassword ? .quickConnect : nil
-    default: nil
-    }
-}
-
-private func panelName(_ panel: ServerAddPanel) -> String {
-    switch panel {
-    case .chooseType: "chooseType"
-    case .searching: "searching"
-    case .serversFound: "serversFound"
-    case .accountServers: "accountServers"
-    case .enterAddress: "enterAddress"
-    case .connecting: "connecting"
-    case .connectedPartly: "connectedPartly"
-    case .signInCode: "signInCode"
-    case .signInPassword: "signInPassword"
-    }
-}
-
-/// The step dot that is lit for a panel.
-private func panelStep(_ panel: ServerAddPanel) -> Int {
-    switch panel {
-    case .chooseType: 0
-    case .searching, .serversFound, .accountServers, .enterAddress, .connecting, .connectedPartly: 1
-    case .signInCode, .signInPassword: 2
-    }
-}
-
-private func isSearching(_ panel: ServerAddPanel) -> Bool {
-    if case .searching = panel { return true }
-    return false
-}
-
-/// How far along the steps a panel is: a later one comes in from the right, an earlier one from the left.
-private func panelDepth(_ panel: ServerAddPanel) -> Int {
-    switch panel {
-    case .chooseType: 0
-    case .searching, .serversFound, .accountServers: 1
-    case .enterAddress: 2
-    case .connecting, .connectedPartly: 3
-    case .signInCode, .signInPassword: 4
-    }
-}
-
-/// One step to the next: the old panel slides a little aside and fades while the new one slides in from the side it comes from, and the
-/// space they take changes smoothly, so what is under them (Back) glides, not jumps.
-private func panelTransition(from initial: ServerAddPanel, to target: ServerAddPanel) -> ContentTransform {
-    let forward: CGFloat = panelDepth(target) >= panelDepth(initial) ? 1 : -1
-    let move = AnimationSpec.tween(durationMillis: 320)
-    let enter = slideInHorizontally(animationSpec: move, initialOffsetX: { width in forward * width / 5 })
-        + fadeIn(animationSpec: .tween(durationMillis: 240, delayMillis: 80))
-    let exit = slideOutHorizontally(animationSpec: move, targetOffsetX: { width in -forward * width / 5 })
-        + fadeOut(animationSpec: .tween(durationMillis: 160))
-    return enter.togetherWith(exit).using(SizeTransform(clip: false) { _, _ in .tween(durationMillis: 320) })
-}
-
-/// The screen's title, cross-fading when the step changes it.
-@Composable
-private func PanelTitle(_ panel: ServerAddPanel, contentAlignment: Alignment = .center, content: @escaping (String) -> Void) {
-    AnimatedContent(panelTitle(panel),
-                    transitionSpec: { _ in fadeIn(animationSpec: .tween(durationMillis: 240, delayMillis: 80))
-                        .togetherWith(fadeOut(animationSpec: .tween(durationMillis: 160))).using(SizeTransform(clip: false)) },
-                    contentAlignment: contentAlignment) { _, title in
-        content(title)
-    }
-}
-
-private func panelTitle(_ panel: ServerAddPanel) -> String {
-    switch panel {
-    case .chooseType: "Setup Server"
-    case .searching(let kind, _), .serversFound(let kind, _), .accountServers(let kind, _, _, _), .enterAddress(let kind, _, _),
-         .connectedPartly(let kind, _, _): "Setup \(serverLabel(kind)) Server"
-    case .connecting(let kind, _): kind.map { "Setup \(serverLabel($0)) Server" } ?? "Setup Server"
-    case .signInCode(let code): "Sign in to \(serverLabel(code.kind))"
-    case .signInPassword: "Sign in to Jellyfin"
     }
 }

@@ -1,6 +1,6 @@
 import CoreStorageApi
 import DataLibraryApi
-import Foundation
+import CoreBasics
 import IntegrationsTraktApi
 import SafeDI
 import SdkApi

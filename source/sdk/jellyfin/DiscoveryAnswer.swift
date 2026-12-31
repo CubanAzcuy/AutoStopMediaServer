@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 import SdkApi
 
 // Anybody on the network can answer the discovery question, so an answer is read strictly.

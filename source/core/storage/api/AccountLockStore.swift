@@ -1,5 +1,5 @@
 /// A saved PIN: its hash and salt (hex). What they mean is data/account's.
-public struct StoredPin: Hashable, Sendable {
+public struct StoredPin: Codable, Hashable, Sendable {
     public var hash: String
     public var salt: String
 
@@ -11,7 +11,7 @@ public struct StoredPin: Hashable, Sendable {
 
 /// A sub account as saved: under `baseUrl` + `parentUserId`, its age limit (`maxAge`; nil: all), PIN hash, its `look` ("full", "simple" or "grid")
 /// and whether it's `timed` (what they mean is data/account's).
-public struct StoredSubAccount: Hashable, Sendable {
+public struct StoredSubAccount: Codable, Hashable, Sendable {
     public var id: String
     public var baseUrl: String
     public var parentUserId: String

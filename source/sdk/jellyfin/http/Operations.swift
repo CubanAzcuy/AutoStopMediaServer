@@ -1,5 +1,5 @@
 import SdkApi
-import Foundation
+import CoreBasics
 import SwiftMultiplatformHttp
 
 /// The server's REST calls this app makes, one function each, as one client on one server (signed in when the headers carry a token). The same
@@ -80,6 +80,11 @@ struct Operations: Sendable {
         try await post(url(["Items", itemId, "PlaybackInfo"]), body: data)
     }
 
+    /// Whether the server sees this device on its own network.
+    func getEndpointInfo() async throws -> EndpointInfo {
+        try await get(url(["System", "Endpoint"]))
+    }
+
     func reportPlaybackStart(_ info: PlaybackStateInfo) async throws {
         _ = try await send(url(["Sessions", "Playing"]), method: "POST", body: encode(info))
     }
@@ -90,6 +95,11 @@ struct Operations: Sendable {
 
     func reportPlaybackStopped(_ info: PlaybackStopInfo) async throws {
         _ = try await send(url(["Sessions", "Playing", "Stopped"]), method: "POST", body: encode(info))
+    }
+
+    func stopEncoding(deviceId: String, playSessionId: String) async throws {
+        _ = try await send(url(["Videos", "ActiveEncodings"], [("deviceId", deviceId), ("playSessionId", playSessionId)]),
+                           method: "DELETE", within: 1)
     }
 
     /// The address of the file as it is (for the player, which sends the headers itself).
@@ -115,12 +125,12 @@ struct Operations: Sendable {
 
     private func decode<Answer: Decodable>(_ bytes: [UInt8]) throws -> Answer { try JSONDecoder().decode(Answer.self, from: Data(bytes)) }
 
-    private func send(_ url: HttpUrl, method: String = "GET", body: [UInt8]? = nil) async throws -> [UInt8] {
+    private func send(_ url: HttpUrl, method: String = "GET", body: [UInt8]? = nil, within: Double? = nil) async throws -> [UInt8] {
         var request = HttpRequest(url, method: method, body: body)
         for (name, value) in headers { request.headers[name] = value }
         request.headers["Accept"] = "application/json"
         if body != nil { request.headers["Content-Type"] = "application/json" }
-        request.callTimeout = Operations.callTimeout
+        request.callTimeout = within ?? Operations.callTimeout
         let response = try await http.send(request)
         guard response.isSuccessful else { throw ApiError.fromStatus(response.status) }
         return response.body

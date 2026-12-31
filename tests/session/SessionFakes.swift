@@ -31,7 +31,8 @@ struct SessionSetup {
     let mediaApis: DefaultMediaApis
     let manager: DefaultSignInManager
 
-    init(reply: @escaping @Sendable (HttpRequest) -> FakeHttp.Reply = { _ in FakeHttp.Reply("", status: 404) }) throws {
+    init(reply: @escaping @Sendable (HttpRequest) -> FakeHttp.Reply = { _ in FakeHttp.Reply("", status: 404) },
+         cleanup: (SqlServerStore) -> any SignOutCleanup = { _ in KeepsSavedSignIns() }) throws {
         let database = try StorageDatabase.inMemory()
         let ticking = Ticking()
         let now: @Sendable () -> Int64 = { ticking.next() }
@@ -41,7 +42,8 @@ struct SessionSetup {
         http = FakeHttp { request in reply(request) }
         let identity = AppIdentity(version: "1.0", platform: "Linux", deviceName: "Test Box")
         mediaApis = DefaultMediaApis(http: http, deviceIdentity: DeviceIdentity(deviceStore: devices, appIdentity: identity), appIdentity: identity)
-        manager = DefaultSignInManager(mediaApis: mediaApis, serverStore: servers, accountLockStore: locks, serverAuth: serverAuth)
+        manager = DefaultSignInManager(mediaApis: mediaApis, serverStore: servers, accountLockStore: locks, serverAuth: serverAuth,
+                                       signOutCleanup: cleanup(servers))
     }
 
     /// Ana, then Rex (the one used last), both without a PIN.

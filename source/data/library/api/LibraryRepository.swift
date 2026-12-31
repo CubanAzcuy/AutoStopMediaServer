@@ -87,9 +87,18 @@ public protocol LibraryRepository: Sendable {
 
     /// The titles started in this sign-in (by id), from anywhere: the grid swaps them for new ones.
     var playedThisSignIn: Set<String> { get }
+
+    /// See `LibraryApi.downloadSpeed`.
+    func downloadSpeed() async -> Int?
+
+    /// See `LibraryApi.endConversion`.
+    func endConversion(playSessionId: String) async
 }
 
 extension LibraryRepository {
+    public func downloadSpeed() async -> Int? { nil }
+    public func endConversion(playSessionId: String) async {}
+
     /// The twenty best matches.
     public func similar(itemId: String) async -> ApiResult<[MediaItem]> { await similar(itemId: itemId, limit: 20) }
 

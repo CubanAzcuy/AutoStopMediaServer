@@ -40,31 +40,47 @@ public func VhsGrid(_ items: [ShelfCard], onClick: @escaping (ShelfCard) -> Void
             spot.openedId = nil
         }
     }
+    // Most of its tapes rental cases, so the wall is a light one.
+    let light = remember(items) { items.lazy.filter { $0.spine.color == nil }.count * 2 > items.count }
+    let filler = remember { TapeFiller() }
+    LaunchedEffect(ObjectIdentifier(gridState)) { _ in keepTapesReady(gridState) }
+    if wallUsesStubs {
+        TapeFillLoop(filler, state: gridState, pitch: spineWidth * CGFloat(vhsSpineAspect) + CGFloat(vhsShelfGap) * scale)
+    }
     // No restorer: after a letter jump, moving back in goes to what's showing, not the last tape.
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(pageBringIntoView())) {
-    LazyVerticalGrid(columns: .adaptive(minSize: spineWidth), modifier.shelfFocus(spot, restores: false), state: gridState,
-                     contentPadding: padding, verticalArrangement: .spacedBy(CGFloat(vhsShelfGap) * scale),
-                     horizontalArrangement: .spacedBy(CGFloat(vhsSpineGap) * scale)) { grid in
-        grid.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "spine" }) { index, item in
-            VhsCard(item, width: spineWidth, spot: spot, index: index, isReturn: item.id == returnId.value, onClick: {
-                spot.openedId = item.id
-                onClick(item)
-            })
+    WallPlaceholder(width: spineWidth, light: light) {
+        LazyVerticalGrid(columns: .adaptive(minSize: spineWidth), modifier.shelfFocus(spot, restores: false), state: gridState,
+                         contentPadding: padding, verticalArrangement: .spacedBy(CGFloat(vhsShelfGap) * scale),
+                         horizontalArrangement: .spacedBy(CGFloat(vhsSpineGap) * scale)) { grid in
+            grid.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "spine" }) { index, item in
+                VhsCard(item, width: spineWidth, spot: spot, filler: filler, index: index, isReturn: item.id == returnId.value, onClick: {
+                    spot.openedId = item.id
+                    onClick(item)
+                })
+            }
         }
     }
     }
 }
 
 /// One tape: its spine (title art, poster window, badges), focusable like a card. Focused or under the pointer it grows a little and
-/// gets a white edge.
+/// gets a white edge. Where walls use stubs, it is one until `filler` says otherwise, and whole from then on.
 @Composable
-private func VhsCard(_ item: ShelfCard, width: CGFloat, spot: ShelfSpot, index: Int, isReturn: Bool, onClick: @escaping () -> Void) {
+private func VhsCard(_ item: ShelfCard, width: CGFloat, spot: ShelfSpot, filler: TapeFiller, index: Int, isReturn: Bool, onClick: @escaping () -> Void) {
     let source = remember { MutableInteractionSource() }
     let spare = remember { FocusRequester() }
     let lit = isLit(source)
     let lift = animateFloatState(lit ? 1.05 : 1)
     let spineShape = Shape.rounded(width / 10)
-    FollowsInBackdrop(id: item.id, imageUrl: item.wideUrl, source: source)
+    let filled = remember { mutableStateOf(!wallUsesStubs) }
+    if wallUsesStubs && !filled.value {
+        DisposableEffect(index) {
+            filler.wait(index, fill: { filled.value = true }, empty: { filled.value = false })
+            return { filler.leave(index) }
+        }
+    }
+    if filled.value || lit { FollowsInBackdrop(id: item.id, imageUrl: item.wideUrl, source: source) }
     Box(Modifier.empty
         .cardFocus(spot, id: item.id, index: index, requester: isReturn ? spot.requester : spare)
         .graphicsLayer {
@@ -74,6 +90,10 @@ private func VhsCard(_ item: ShelfCard, width: CGFloat, spot: ShelfSpot, index: 
         .clip(spineShape)
         .clickable(interactionSource: source, indication: pressIndication(), onClickLabel: item.title, role: .button, onClick: onClick)
         .border(lit ? 3 : 1, Color(1, 1, 1, lit ? 1 : 0), shape: spineShape)) {
-        VhsSpine(item.title, look: item.spine, width: width)
+        if filled.value {
+            VhsSpine(item.title, look: item.spine, width: width)
+        } else {
+            VhsStub(item.title, look: item.spine, width: width)
+        }
     }
 }

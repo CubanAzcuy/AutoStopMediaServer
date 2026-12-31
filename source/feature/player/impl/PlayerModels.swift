@@ -20,6 +20,10 @@ public struct PlayerState: UiState {
     }
 }
 
+/// What a mouse does over the picture: `moving` shows the controls and holds them, `still` hides them (not while paused or with the panel open), `gone` lets go of them,
+/// to hide after their usual time.
+public enum PointerState: Hashable, Sendable { case moving, still, gone }
+
 /// What's over the video: nothing, the title and the time (while seeking), or those and the buttons.
 public enum ControlsShown: Int, Comparable, Hashable, Sendable {
     case hidden, timeline, all
@@ -72,6 +76,12 @@ public struct NowPlaying: Hashable, Sendable {
     public var rewindAllowed = true
     /// Rewinding or fast forwarding, like a tape (shown as "▶▶ 3×"); nil when playing normally.
     public var scan: TapeScan?
+    /// What the sign shows while the video is waited for.
+    public var waitMessage: LoadingMessage?
+    /// The quality picked, and whether the stream playing is converted; nil: there is nothing to choose.
+    public var quality: QualityShown?
+    /// What the stats panel is made from; nil while it is closed.
+    public var stats: StatsFacts?
     /// The video player (the presenter makes and closes it): the screen draws it and reads where it is.
     public var player: PlayerHandle
     /// It played to the end: the screen goes black with the controls up, then leaves.
@@ -82,6 +92,17 @@ public struct NowPlaying: Hashable, Sendable {
 }
 
 /// One way to stream it, as the picker shows it: `label` "Direct play", `detail` "MKV, as it is".
+public struct QualityShown: Hashable, Sendable {
+    public var wish: QualityWish
+    /// "Direct", "Repackaged" or "Converted (why)".
+    public var how: String
+
+    public init(wish: QualityWish, how: String) {
+        self.wish = wish
+        self.how = how
+    }
+}
+
 public struct StreamOption: Hashable, Sendable {
     public var label: String
     public var detail: String
@@ -129,8 +150,15 @@ public enum PlayerEvent: UiEvent {
     /// A key asked for these controls, or was pressed with them up: they stay a while longer.
     case showControls(ControlsShown)
     case hideControls
+    /// The stream stalls, runs low or drops frames.
+    case streamTrouble(StreamTrouble)
+    case qualityPicked(QualityWish)
+    /// A mouse over the picture (a web page): while it moves the controls stay up.
+    case pointer(PointerState)
     /// The playback panel opened or closed.
     case optionsShown(Bool)
+    /// The stats panel opened or closed.
+    case statsShown(Bool)
     /// "Report a bad ending", seen at this position (ms).
     case reportBadEnding(Int64)
 }

@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 
 /// The actor's content_domains: an object of 0–5 levels, though it sends it as a string holding that JSON ("{\"violence\":3,…}"). Takes either;
 /// levels that aren't numbers are left out.

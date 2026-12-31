@@ -12,18 +12,23 @@ Follow what's here; when unsure, copy how the search feature (`source/feature/se
 
 ## Modules
 
-Declared in `Package.swift`. A folder `ui` holds screens and is left out of the logic tests; `android`, `apple` and `linux` hold what
+Declared in `Package.swift`. A folder `ui` holds screens and is left out of the logic tests; `android`, `apple`, `linux` and `web` hold what
 only that platform needs.
+
+What differs by platform is a protocol in a module without platform imports, named after what the app wants; each platform's folder
+implements it, and only there are GRDB, JavaScriptKit and the like imported. `Package.swift` and `source/app/<platform>` choose. No `#if`
+in shared code for it, and no interface for what doesn't differ.
 
 | Folder under `source/` | Module | What's in it |
 |---|---|---|
 | `sdk/api` | `SdkApi` | The server contract: `ApiResult`, `ApiError`, `ServerApi`, `LibraryApi` and their models. No dependencies |
 | `sdk/plex`, `sdk/jellyfin` | `SdkPlex`, `SdkJellyfin` | Each server's implementation |
 | `sdk/session` | `SdkSession` | The signed-in user: `SignInManager`, `SessionGraph`, `AccountSession` |
+| `core/basics` | `CoreBasics` | What differs below everything: Foundation's few uses (on web FoundationEssentials and `Intl`), `ServiceKeys` |
 | `core/navigation`, `core/presenter` | `CoreNavigation`, `CorePresenter` | Screens, moving between them, presenters and their effects |
 | `core/uilogic` | `CoreUILogic` | UI values and plain functions, tested without a screen |
 | `core/ui` | `CoreUI` | Glass, controls, shelves, theme, icons drawn by hand |
-| `core/storage/api`, `impl` | `CoreStorageApi`, `CoreStorageImpl` | The stores; the database in impl (GRDBSq, `.sq` files) |
+| `core/storage/api`, `impl` | `CoreStorageApi`, `CoreStorageImpl` | The stores; the database in impl (GRDBSq, `.sq` files), the browser's storage in web |
 | `core/ai/api`, `impl` | `CoreAiApi`, `CoreAiImpl` | `LanguageModel`; Gemini in impl |
 | `data/account/api`, `impl` | `DataAccountApi`, `DataAccountImpl` | Accounts, PINs, sub accounts |
 | `data/library/api`, `impl` | `DataLibraryApi`, `DataLibraryImpl` | `LibraryRepository`: the only way presenters reach titles, with the age and time rules; `WatchClock` |

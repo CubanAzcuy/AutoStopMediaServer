@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 import SdkApi
 
 /// ISO 639-2/B, the "bibliographic" codes files often carry ("fre", "ger"): the system only names the other forms, so each maps to its

@@ -1,5 +1,5 @@
 /// An account's Trakt sign-in: who (`username`), its tokens, and when the access token runs out.
-public struct StoredTraktLink: Hashable, Sendable {
+public struct StoredTraktLink: Codable, Hashable, Sendable {
     public var username: String
     public var accessToken: String
     public var refreshToken: String

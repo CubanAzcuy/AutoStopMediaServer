@@ -35,10 +35,15 @@ public struct VideoTrack: Hashable, Sendable {
     public var range: DynamicRange
     /// Set when `range` is Dolby Vision: its profile and what it falls back to.
     public var dolbyVision: DolbyVision?
+    /// The codec's profile ("Main 10"), bits a colour, and pictures a second, where the server says.
+    public var profile: String?
+    public var bitDepth: Int?
+    public var frameRate: Double?
 
     /// `resolution`: worked out from the size when not given.
     public init(id: String, codec: String? = nil, width: Int? = nil, height: Int? = nil, resolution: Resolution? = nil,
-                range: DynamicRange = .sdr, dolbyVision: DolbyVision? = nil) {
+                range: DynamicRange = .sdr, dolbyVision: DolbyVision? = nil, profile: String? = nil, bitDepth: Int? = nil,
+                frameRate: Double? = nil) {
         self.id = id
         self.codec = codec
         self.width = width
@@ -46,6 +51,9 @@ public struct VideoTrack: Hashable, Sendable {
         self.resolution = resolution ?? Resolution.from(width: width, height: height)
         self.range = range
         self.dolbyVision = dolbyVision
+        self.profile = profile
+        self.bitDepth = bitDepth
+        self.frameRate = frameRate
     }
 
     /// Any HDR (HDR10, HDR10+, HLG or Dolby Vision).

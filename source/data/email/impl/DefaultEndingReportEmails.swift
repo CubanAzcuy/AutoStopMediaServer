@@ -1,6 +1,6 @@
 import CoreStorageApi
 import DataEmailApi
-import Foundation
+import CoreBasics
 import SafeDI
 
 /// `EndingReportEmails` through the `EmailSender` (to the owner's own address). One that isn't configured sends nothing: the reports stay saved.
@@ -58,11 +58,7 @@ public final class DefaultEndingReportEmails: EndingReportEmails, Instantiable, 
     }
 
     private func bodyOf(_ report: StoredEndingReport) async throws -> String {
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.timeZone = timeZone
-        formatter.dateFormat = "EEE d MMM yyyy, HH:mm"
-        let whenReported = formatter.string(from: Date(timeIntervalSince1970: Double(report.reportedAtMillis) / 1000))
+        let whenReported = dayAndTimeText(millis: report.reportedAtMillis, locale: locale, timeZone: timeZone)
         return endingReportBody(report, kind: try await serverStore.server(baseUrl: report.baseUrl)?.kind, whenReported: whenReported)
     }
 }

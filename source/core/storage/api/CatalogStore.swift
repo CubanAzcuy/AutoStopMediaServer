@@ -23,10 +23,10 @@ public struct AgeFacts: Hashable, Sendable {
 }
 
 /// A movie or a show.
-public enum CatalogKind: Hashable, Sendable { case movie, show }
+public enum CatalogKind: Codable, Hashable, Sendable { case movie, show }
 
 /// A title in a user's library, as saved: enough to look it up and to show it.
-public struct CatalogItem: Hashable, Sendable {
+public struct CatalogItem: Codable, Hashable, Sendable {
     /// The server's id.
     public var itemId: String
     public var kind: CatalogKind

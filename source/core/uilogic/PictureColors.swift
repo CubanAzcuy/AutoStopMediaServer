@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 
 /// A colour as plain numbers from 0 to 1.
 public struct RGBColor: Equatable, Sendable {

@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 
 /// Where Common Sense's reviews are.
 public let commonSenseSite = "https://www.commonsensemedia.org"

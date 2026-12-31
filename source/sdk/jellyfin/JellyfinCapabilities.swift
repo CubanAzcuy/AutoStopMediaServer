@@ -16,6 +16,15 @@ public struct JellyfinCapabilities: Equatable, Sendable {
     public var drawsPictureSubtitles: Bool
     /// False: the player takes no HEVC in the server's HLS stream (Apple's AVPlayer wants it in fragmented MP4, ours is MPEG-TS).
     public var takesHevcStreams: Bool
+    /// A web page's player: its profile is made from what the browser says of itself, as Jellyfin's own web client makes it
+    /// (see `browserProfile`), and nothing else here counts. Nil on the other platforms.
+    public var browser: JellyfinBrowser?
+
+    public static func browser(_ browser: JellyfinBrowser) -> JellyfinCapabilities {
+        var capabilities = JellyfinCapabilities(videoDecoders: [], audioCodecs: [], containers: [], drawsPictureSubtitles: false)
+        capabilities.browser = browser
+        return capabilities
+    }
 
     /// What ExoPlayer and FFmpeg read as a file.
     public static let allContainers = ["mkv", "webm", "mp4", "m4v", "mov", "ts", "mpegts", "m2ts"]

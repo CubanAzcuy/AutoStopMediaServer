@@ -47,9 +47,11 @@ public final class DefaultMediaApis: MediaApis, Instantiable {
                         ceiling: RatingCeiling?) -> any LibraryApi {
         switch kind {
         case .jellyfin: JellyfinLibraryApi(client: jellyfin(), sessionProvider: session, onUnauthorized: onUnauthorized, ceiling: ceiling)
-        case .plex: PlexLibraryApi(client: plex(), sessionProvider: session, onUnauthorized: onUnauthorized, ceiling: ceiling)
+        case .plex: PlexLibraryApi(client: plex(), sessionProvider: session, onUnauthorized: onUnauthorized, ceiling: ceiling, browserName: browserName)
         }
     }
+
+    @Sendable private func browserName() async -> String? { await devicePlayback.capabilities().browser?.name }
 
     // The clients hold no state of their own, so each API gets its own.
     private func jellyfin() -> JellyfinClient {

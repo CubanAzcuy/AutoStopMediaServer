@@ -1,6 +1,6 @@
 import CoreStorageApi
 import DataLibraryApi
-import Foundation
+import CoreBasics
 import SdkApi
 
 /// `LibraryRepository`: asks the `server` once, then runs what comes back through the same steps for every account:
@@ -21,7 +21,7 @@ final class DefaultLibraryRepository: LibraryRepository, @unchecked Sendable {
     /// Lookups of titles allowed by hand running at once.
     private static let lookupsAtOnce = 4
 
-    private let server: any LibraryApi
+    let server: any LibraryApi
     private let age: AgeRule
     private let time: TimeRule
     private let watching: any Watching

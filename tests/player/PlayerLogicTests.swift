@@ -107,6 +107,69 @@ final class PlayerLogicTests: XCTestCase {
                        .playbackFailed("ERROR_CODE_DECODER_INIT_FAILED"))
     }
 
+    private let all: Set<Rung> = [.original, .p1080, .p720, .p480]
+
+    func testAutoTakesTheServersOrder() {
+        XCTAssertNil(chooseQuality(Situation(offered: all, filmBitrate: 80_000_000)))
+        XCTAssertNil(chooseQuality(Situation(offered: [.p1080, .p720], filmBitrate: nil)))
+    }
+
+    func testAutoGoesDownOnlyForTheNetwork() {
+        func next(_ playing: Rung, _ trouble: StreamTrouble?, film: Int? = 30_000_000) -> Rung? {
+            chooseQuality(Situation(playing: playing, offered: all, filmBitrate: film, trouble: trouble))
+        }
+        XCTAssertNil(next(.original, nil))
+        XCTAssertNil(next(.original, .server))
+        XCTAssertNil(next(.original, .frames))
+        XCTAssertEqual(next(.original, .network), .p1080)
+        XCTAssertEqual(next(.p1080, .network), .p720)
+        XCTAssertNil(next(.p480, .network))
+        // Only to less than the film itself.
+        XCTAssertEqual(next(.original, .network, film: 3_000_000), .p480)
+        XCTAssertNil(next(.original, .network, film: 1_500_000))
+        XCTAssertEqual(next(.original, .network, film: nil), .p1080)
+    }
+
+    func testAQualityPickedByHandStays() {
+        func pick(_ wish: QualityWish, playing: Rung?, offered: Set<Rung>? = nil) -> Rung? {
+            chooseQuality(Situation(wish: wish, playing: playing, offered: offered ?? all, filmBitrate: 80_000_000, trouble: .network))
+        }
+        XCTAssertEqual(pick(.original, playing: nil), .original)
+        XCTAssertEqual(pick(.p1080, playing: .original), .p1080)
+        XCTAssertEqual(pick(.p480, playing: .p1080), .p480)
+        XCTAssertNil(pick(.p720, playing: .p720))
+        XCTAssertEqual(pick(.original, playing: nil, offered: [.p1080, .p720]), .p1080)
+    }
+
+    func testWhereAStreamStandsAndTheLineAboutIt() {
+        var stream = PlaybackStream(method: .directStream, format: .hls, url: "https://media.example/m.m3u8?TranscodeReasons=ContainerNotSupported")
+        XCTAssertEqual(rung(of: stream), .original)
+        XCTAssertEqual(how(stream), "Repackaged for the container")
+        XCTAssertEqual(how(stream, format: "mkv, h264, aac"), "Repackaged for the container (mkv, h264, aac)")
+        stream.url = "https://media.example/m.m3u8?TranscodeReasons=VideoCodecNotSupported"
+        XCTAssertEqual(rung(of: stream), .p1080)
+        XCTAssertEqual(how(stream), "Converted (video codec)")
+        stream.url = "https://media.example/m.m3u8?TranscodeReasons=ContainerBitrateExceedsLimit"
+        XCTAssertEqual(how(stream), "Converted (network too slow for it)")
+        stream.url = "https://media.example/m.m3u8?a=1&AllowVideoStreamCopy=false"
+        XCTAssertEqual(rung(of: stream), .p1080)
+        XCTAssertEqual(how(stream), "Converted (after an error)")
+        stream.height = 480
+        XCTAssertEqual(rung(of: stream), .p480)
+        XCTAssertEqual(index(of: .p480, in: [stream]), 0)
+        XCTAssertNil(index(of: .original, in: [stream]))
+        let file = PlaybackStream(method: .directPlay, format: .file, url: "")
+        XCTAssertEqual(rung(of: file), .original)
+        XCTAssertEqual(how(file), "Direct")
+        XCTAssertEqual(how(file, format: "mp4, hevc, eac3"), "Direct (mp4, hevc, eac3)")
+        XCTAssertEqual(index(of: .original, in: [file, stream]), 0)
+        XCTAssertNil(index(of: .original, in: [stream, file]), "the file only where the server puts it first")
+        let stats = StreamStats(width: 1280, height: 720, bitrate: 4_100_000, speed: 1.44, frames: 1200, droppedFrames: 3, loadedSeconds: 32.6)
+        XCTAssertEqual(statusLine(how: "Repackaged", stats: stats),
+                       "Repackaged · 1280x720 · 4.1 Mbps · server 1.4x · 3 of 1200 frames dropped · 32 s loaded")
+        XCTAssertEqual(statusLine(how: "Direct", stats: nil), "Direct")
+    }
+
     func testAPictureWithoutSoundTriesTheNext() {
         let picture = VideoEngineTrack(id: "0:0", kind: .video, label: "1080p", isSelected: true)
         XCTAssertEqual(fallBack(status: .playing, tracks: [picture], hasAudio: true, options: options(playing: 0)), .streamSelected(1))

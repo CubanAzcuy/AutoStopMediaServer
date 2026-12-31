@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src 'self'; img-src 'self' http: https: ws: wss: blob: data:; media-src 'self' http: https: ws: wss: blob: data:; connect-src 'self' http: https: ws: wss: blob: data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Hour Glass</title>
+<link rel="icon" type="image/png" sizes="48x48" href="./icons/icon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<style>
+  html, body { margin: 0; font-family: system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  [data-smw-loading] { margin: 0; padding: 24px; text-align: center; color: GrayText; }
+  .smw-late { visibility: hidden; animation: smw-late 0s 15s forwards; }
+  @keyframes smw-late { to { visibility: visible; } }
+</style>
+</head>
+<body>
+<div id="app">
+<p data-smw-loading role="status">Loading…</p>
+<p data-smw-loading class="smw-late">If this stays, the app's scripts did not load (web-start.js and the smw folder). Reload, or check that the whole folder was copied.</p>
+</div>
+<noscript><p data-smw-loading>This app needs JavaScript.</p></noscript>
+<script type="module" src="./web-start.js"></script>
+</body>
+</html>
+

@@ -10,7 +10,7 @@ private let lockSize: CGFloat = 14
 /// typography table: the value in the buttons font, the rest in the metadata font.
 @Composable
 public func ChoiceLine(name: String?, value: String, detail: String?, onClick: (() -> Void)?, modifier: Modifier = .empty,
-                       picked: Bool = false) {
+                       picked: Bool = false, detailLines: Int = 1) {
     let source = remember { MutableInteractionSource() }
     let lit = isLit(source) && onClick != nil
     let ink = lit ? Color(0xFF000000) : LocalGlassColors.current.onGlass
@@ -29,7 +29,7 @@ public func ChoiceLine(name: String?, value: String, detail: String?, onClick: (
         Column(Modifier.empty.weight(1), spacing: 2) {
             BasicText(value, style: typography.labelLarge.copy(color: ink), overflow: .ellipsis, maxLines: 1)
             if let detail, !detail.isEmpty {
-                BasicText(detail, style: typography.bodySmall.copy(color: ink.copy(alpha: 0.75)), overflow: .ellipsis, maxLines: 1)
+                BasicText(detail, style: typography.bodySmall.copy(color: ink.copy(alpha: 0.75)), overflow: .ellipsis, maxLines: detailLines)
             }
         }
         if picked {

@@ -44,6 +44,7 @@ public func MainRoute(_ presenters: Instantiator<MainPresenter>, key mainKey: Ma
 
     // The bottom of the stack is the tab showing, however it got there: tell the presenter.
     let bottom = stack.keys.first
+    KeepsTabInHistory(bottom.flatMap { MainTab(key: $0) } ?? mainKey.tab) { stack.setKeys([AnyNavKey($0.key)]) }
     LaunchedEffect(bottom) { _ in
         if let bottom, let tab = MainTab(key: bottom) { screen.eventSink(.tabShown(tab)) }
     }

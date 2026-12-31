@@ -12,6 +12,12 @@ public struct PlaybackStream: Hashable, Sendable {
     public var headers: [String: String]
     public var container: String?
     public var playSessionId: String?
+    /// Everything in it encoded anew, for when the other stream doesn't play.
+    public var converted = false
+    /// A converted stream made smaller, for a server or a network that can't keep up: "1080p, 8 Mbps".
+    public var quality: String?
+    /// The most lines such a smaller stream has (1080, 720, 480); nil for the others.
+    public var height: Int?
 
     public init(method: PlayMethod, format: StreamFormat, url: String, headers: [String: String] = [:], container: String? = nil,
                 playSessionId: String? = nil) {

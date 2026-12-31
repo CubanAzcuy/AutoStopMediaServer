@@ -1,7 +1,7 @@
 import CoreNavigation
 import CorePresenter
 import FeatureMainApi
-import Foundation
+import CoreBasics
 import IntegrationsCommonSenseApi
 import SafeDI
 import SdkApi

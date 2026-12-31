@@ -1,6 +1,5 @@
 import CoreStorageImpl
 import DataEmailImpl
-import Foundation
 import IntegrationsCommonSenseImpl
 import IntegrationsTraktImpl
 import SafeDI
@@ -11,17 +10,20 @@ import SwiftMultiplatformHttp
 
 /// The version the servers are told.
 private let appVersion = "0.1"
-/// Its ending says what SwiftMultiplatformStorage wants of a preferences file.
-private let commonSenseRunsFile = "common-sense-runs.preferences_pb"
 
+/// The client of the app's own calls, as the platform makes them (`source/app/<platform>`).
 @Instantiable(fulfillingAdditionalTypes: [HttpClient.self])
-extension PlatformHttp: @retroactive Instantiable {
-    public static func instantiate() -> PlatformHttp { PlatformHttp() }
+public struct AppHttp: HttpClient, Instantiable {
+    private let client = platformHttpClient()
+
+    public init() {}
+
+    public func exchange(_ request: HttpRequest) async throws -> HttpExchange { try await client.exchange(request) }
 }
 
 @Instantiable
 extension AppIdentity: Instantiable {
-    /// The platform and the device from the platform's folder: android, apple or linux.
+    /// The platform and the device from the platform's folder: android, apple, linux or web.
     public static func instantiate() -> AppIdentity {
         AppIdentity(version: appVersion, platform: platformName(), deviceName: platformDeviceName())
     }
@@ -29,7 +31,7 @@ extension AppIdentity: Instantiable {
 
 @Instantiable
 extension DevicePlayback: Instantiable {
-    /// Read from the platform's folder: android, apple or linux.
+    /// Read from the platform's folder: android, apple, linux or web.
     public static func instantiate() -> DevicePlayback { platformDevicePlayback() }
 }
 
@@ -58,14 +60,5 @@ extension CommonSenseKeys: Instantiable {
 extension EmailKeys: Instantiable {
     public static func instantiate() -> EmailKeys {
         EmailKeys(address: builtReportsEmail, appPassword: builtReportsGmailAppPassword)
-    }
-}
-
-/// The unfinished Common Sense lookups are noted beside the database.
-@Instantiable(fulfillingAdditionalTypes: [CommonSenseRunStore.self])
-extension PreferencesCommonSenseRunStore: Instantiable {
-    public static func instantiate(databaseFile: DatabaseFile) -> PreferencesCommonSenseRunStore {
-        let folder = URL(fileURLWithPath: databaseFile.path).deletingLastPathComponent()
-        return PreferencesCommonSenseRunStore(path: folder.appendingPathComponent(commonSenseRunsFile).path)
     }
 }

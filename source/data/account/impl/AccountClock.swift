@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 import SafeDI
 
 /// Time, told apart so tests don't wait: `nowMillis` for what is saved, `uptime` (which no clock setting moves) for lockouts.

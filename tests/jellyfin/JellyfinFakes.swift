@@ -37,8 +37,11 @@ final class Ended: @unchecked Sendable {
     func add() { lock.withLock { count += 1 } }
 }
 
-func library(_ http: any HttpClient, ended: Ended = Ended(), ceiling: RatingCeiling? = nil) -> JellyfinLibraryApi {
-    JellyfinLibraryApi(client: client(http), sessionProvider: { Made.session }, onUnauthorized: { ended.add() }, ceiling: ceiling)
+func library(_ http: any HttpClient, ended: Ended = Ended(), ceiling: RatingCeiling? = nil,
+             capabilities: JellyfinCapabilities = .basic) -> JellyfinLibraryApi {
+    let client = JellyfinClient(http: http, clientVersion: "2.0", deviceId: "device-1", deviceName: "Living Room TV",
+                                capabilities: { capabilities })
+    return JellyfinLibraryApi(client: client, sessionProvider: { Made.session }, onUnauthorized: { ended.add() }, ceiling: ceiling)
 }
 
 func json(_ request: HttpRequest) -> [String: Any] {

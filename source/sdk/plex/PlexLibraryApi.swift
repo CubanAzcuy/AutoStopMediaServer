@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 import SdkApi
 
 /// Browsing a Plex server, as `sessionProvider`'s user.
@@ -18,14 +18,17 @@ public struct PlexLibraryApi: LibraryApi {
     private let onUnauthorized: @Sendable () async -> Void
     /// The ratings Plex is asked to leave out (none without a ceiling).
     private let excluded: [String]
+    /// The browser this runs in, as Plex names it ("Chrome"): Plex picks what to convert to by that. Nil anywhere else.
+    private let browserName: @Sendable () async -> String?
 
     /// `ceiling`: lists only titles rated up to it (Plex leaves out the ratings above; unrated ones stay); nil: all.
     public init(client: PlexClient, sessionProvider: @escaping SessionProvider, onUnauthorized: @escaping @Sendable () async -> Void,
-                ceiling: RatingCeiling? = nil) {
+                ceiling: RatingCeiling? = nil, browserName: @escaping @Sendable () async -> String? = { nil }) {
         self.client = client
         self.sessionProvider = sessionProvider
         self.onUnauthorized = onUnauthorized
         excluded = ceiling?.excluded ?? []
+        self.browserName = browserName
     }
 
     /// `block` as the signed-in session, failures as errors (see PlexClient.run); a 401 calls `onUnauthorized`.
@@ -93,6 +96,7 @@ public struct PlexLibraryApi: LibraryApi {
             }
             var transcodeHeaders = headers
             transcodeHeaders["X-Plex-Session-Identifier"] = playSessionId
+            if let name = await browserName() { transcodeHeaders["X-Plex-Platform"] = name }
             streams.append(PlaybackStream(
                 method: .transcode,
                 format: .hls,

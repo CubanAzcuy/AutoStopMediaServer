@@ -1,3 +1,4 @@
+import CoreBasics
 import CoreNavigation
 import CorePresenter
 import CoreStorageApi
@@ -66,8 +67,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         let rating = rememberAgeRating(catalogStore, baseUrl: graph?.active.baseUrl, itemId: itemId)
         let time = rememberWatchTime(library?.watchClock, session: session, navigator: navigator)
         // Linking a review by hand changes its age for every profile: the owner's only.
-        let isOwner = if case .owner = graph?.active { true } else { false }
-        let canLinkReview = isOwner
+        let canLinkReview = if case .owner = graph?.active { true } else { false }
 
         // The first time, the whole page. Coming back keeps it, and asks again only for what the player may have changed (the resume point,
         // watched).
@@ -75,6 +75,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
             StartedEffect(DetailsLoad(session: ObjectIdentifier(graph), itemId: itemId, attempt: attempt.value)) {
                 await load(itemId, library: library.repository, kept: kept, tracks: tracks)
             }
+            StartedEffect(ObjectIdentifier(graph)) { _ = await library.repository.downloadSpeed() }    // so that Play need not wait for it
         }
 
         let eventSink = rememberEventSink { (event: MovieDetailsEvent) in
@@ -296,7 +297,4 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
     private func playerFor(_ id: String, from: Duration? = nil) -> TitlePlayer {
         TitlePlayer(itemId: id, startMs: from?.milliseconds ?? 0, fromDetails: true)
     }
-
-    /// The likeliest review page for `item`, to start the address from.
-    private func guessedPage(_ item: MediaItem) -> String { commonSenseReviewUrl(item.name, show: item.type == .series) }
 }

@@ -51,7 +51,8 @@ private func MainFrame(screen: Screen<MainState, MainEvent>, hazeState: HazeStat
     // Composed before the content, so a screen's own BackHandler wins. Only while this is the screen on top: Apple's back swipe draws it
     // again under the page being swiped away, and the swipe is that page's.
     let onTop = LocalLifecycle.current.currentState == .resumed
-    BackHandler(enabled: onTop) { onBack() }
+    // Where Back walks through the tabs, this takes it only to close an open search field.
+    BackHandler(enabled: onTop && (!tabsAreKeptInHistory || (!phone && tray.isSearchActive))) { onBack() }
 
     Box(Modifier.empty.fillMaxSize().mainKeys(keysUsed: keysUsed, listKeys: listKeys, onTop: onTop, onEscape: onBack)) {
         Box(Modifier.empty.fillMaxSize()

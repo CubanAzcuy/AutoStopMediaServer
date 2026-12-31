@@ -25,6 +25,9 @@ public final class PlaybackController: @unchecked Sendable {
     /// What the screen draws.
     public var engine: any VideoEngine { video.engine }
 
+    /// Counts what has been opened on the engine. State.
+    public var opened: Int { video.opened.value }
+
     public var positionMs: Int64 { video.engine.positionMs }
 
     /// Rewinding or fast forwarding; nil when playing normally. State.

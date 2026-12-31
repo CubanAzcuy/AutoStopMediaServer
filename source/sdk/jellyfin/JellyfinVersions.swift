@@ -39,7 +39,8 @@ extension MediaStream {
         case "DOVIInvalid": (.dolbyVision, dolby(fallback: nil))
         default: (.sdr, nil)
         }
-        return VideoTrack(id: String(index ?? 0), codec: codec, width: width, height: height, range: range, dolbyVision: dolbyVision)
+        return VideoTrack(id: String(index ?? 0), codec: codec, width: width, height: height, range: range, dolbyVision: dolbyVision,
+                          profile: profile, bitDepth: bitDepth, frameRate: realFrameRate)
     }
 
     private func dolby(fallback: DynamicRange?, enhancementLayer: Bool = false) -> DolbyVision {

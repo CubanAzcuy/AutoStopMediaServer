@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 
 // Jumping quickly in a long A–Z list: a find field (the titles that match what's typed, best first) and type-ahead (letters typed on a keyboard
 // jump to the first title that starts with them). The Kotlin app has neither.

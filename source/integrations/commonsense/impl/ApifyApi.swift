@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 import SwiftMultiplatformHttp
 
 private let apifyBase = "https://api.apify.com/v2"

@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 import SwiftMultiplatformRuntime
 
 // These and `StartedEffect` are not marked `@Composable`, as the library's own `remember` is not: `siteKey` tells two calls apart by the statement in the

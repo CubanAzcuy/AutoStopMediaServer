@@ -48,3 +48,6 @@ struct DetailsStart {
     var length: Duration?
     var resume: Duration?
 }
+
+/// The likeliest review page for `item`, to start the address from.
+func guessedPage(_ item: MediaItem) -> String { commonSenseReviewUrl(item.name, show: item.type == .series) }

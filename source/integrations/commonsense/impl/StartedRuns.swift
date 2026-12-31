@@ -1,6 +1,5 @@
-import Foundation
+import CoreBasics
 import IntegrationsCommonSenseApi
-import SwiftMultiplatformStorage
 
 /// Where the unfinished lookups are noted, by work name, so that a sync cut off (the app closed) carries on with its run instead of starting
 /// (and paying for) another.
@@ -19,23 +18,6 @@ public actor InMemoryCommonSenseRunStore: CommonSenseRunStore {
 
     public func record(work: String) -> String? { records[work] }
     public func setRecord(_ record: String?, work: String) { records[work] = record }
-}
-
-/// In a preferences file at `path` (the app's data folder).
-public struct PreferencesCommonSenseRunStore: CommonSenseRunStore {
-    private let path: String
-
-    public init(path: String) {
-        self.path = path
-    }
-
-    public func record(work: String) async -> String? {
-        (try? PreferencesStore.open(path))?.data[stringPreferencesKey(work)]
-    }
-
-    public func setRecord(_ record: String?, work: String) async throws {
-        try await PreferencesStore.open(path).edit { preferences in preferences[stringPreferencesKey(work)] = record }
-    }
 }
 
 /// A lookup under way: the run, how many titles or pages it was asked about, and whether it has been seen finished (one more check follows).

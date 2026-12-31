@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 
 // The drawn scene as a list of drawing steps in pixels, for Android's painter (`ScenePainter.java`), which draws it away from the main
 // thread. The same shapes, sizes and order as `CoreUI`'s canvas drawing.

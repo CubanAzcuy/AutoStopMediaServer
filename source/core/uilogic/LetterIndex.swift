@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 
 // Where each letter starts in an A–Z list, for the letter rail beside it (LetterRail). Made by the
 // presenter once the list loads: letterIndexOf(items.map { item in item.sortName }).

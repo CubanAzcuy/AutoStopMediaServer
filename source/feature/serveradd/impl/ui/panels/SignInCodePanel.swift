@@ -10,16 +10,19 @@ func SignInCodePanel(panel: SignInCodePanelState, hazeState: HazeState, onNewCod
     let ink = LocalGlassColors.current.onGlass
     let typography = LocalAppTypography.current
     let television = LocalDeviceKind.current == .tv
+    let copier = platformCodeCopier()
+    let short = LocalShortWindow.current
     Column(Modifier.empty.fillMaxWidth(), spacing: 16, horizontalAlignment: .center) {
-        HourGlassCard(hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth(), horizontalAlignment: .center, spacing: television ? 12 : 16) {
+        HourGlassCard(hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth(), horizontalAlignment: .center, spacing: television ? 12 : short ? 10 : 16) {
             BasicText("Quick Pairing:", style: typography.titleLarge.copy(color: ink))
             BasicText(panel.serverName, style: typography.titleMedium.copy(color: ink, textAlign: .center))
             if let error = panel.error {
                 PanelMessage(error, color: HourGlassTextFieldDefaults.errorColor)
             } else if let code = panel.code {
                 PanelMessage(instruction(panel.kind))
-                if let url = panel.url { QrCode(url, size: television ? 160 : 180) }
-                CodeBoxes(code: code)
+                if let url = panel.url { QrCode(url, size: television ? 160 : short ? 120 : 180) }
+                CodeBoxes(code: code, modifier: copier?.selectable(code) ?? Modifier.empty)
+                if let copier { key(code) { CopyCodeButton(code: code, copier: copier, hazeState: hazeState) } }
             } else {
                 PanelMessage("Getting a code…")
             }
@@ -37,12 +40,12 @@ private func NewCodeButton(hazeState: HazeState, onClick: @escaping () -> Void) 
 
 /// The code in large letters, one character per box.
 @Composable
-private func CodeBoxes(code: String) {
+private func CodeBoxes(code: String, modifier: Modifier) {
     let ink = LocalGlassColors.current.onGlass
     let typography = LocalAppTypography.current
     let style = (LocalDeviceKind.current == .tv ? typography.displaySmall : typography.displayMedium)
         .copy(color: ink, fontFamily: .SansSerif)
-    Row(spacing: 8) {
+    Row(modifier, spacing: 8) {
         for (index, character) in code.enumerated() {
             key(index) {
                 Box(Modifier.empty.glassInset(shape: .rounded(8)).padding(horizontal: 12, vertical: 6), contentAlignment: .center) {

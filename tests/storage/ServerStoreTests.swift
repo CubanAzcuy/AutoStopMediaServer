@@ -159,8 +159,15 @@ final class ServerStoreTests: XCTestCase {
         try await stores.reports.save(StoredEndingReport(baseUrl: den, accountId: "1", accountName: "Parent", itemId: "m1", title: "Film",
                                                          filePath: nil, positionMs: 1, runtimeMs: nil, reportedAtMillis: 1))
 
+        try await stores.items.setFavorite(account: account, itemId: "m1", favorite: true)
+        try await stores.items.saveProgress(account: account, itemId: "m1", positionMs: 1, played: false)
+
         try await stores.servers.removeServer(baseUrl: den)
 
+        let favorites = try await stores.items.favorites(account: account)
+        let progress = try await stores.items.progress(account: account)
+        XCTAssertEqual(favorites, [])
+        XCTAssertTrue(progress.isEmpty)
         let link = await first(stores.traktLinks.link(account: account))
         let age = await first(stores.catalog.observeOwnAge(baseUrl: den, itemId: "m1"))
         let saved = await first(stores.catalog.observeCommonSense(baseUrl: den, itemId: "m1"))

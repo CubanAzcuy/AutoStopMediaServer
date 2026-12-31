@@ -22,6 +22,7 @@ private let imageSubtitleFormats = ["pgssub", "dvdsub", "dvbsub"]
 ///   at a negative time (the AAC encoder's lead-in), which ExoPlayer refuses ("Top bit not zero").
 /// - Subtitles: text as separate files or in the HLS manifest, image ones (PGS, DVD, DVB) left in the file where the player draws them.
 func deviceProfile(_ capabilities: JellyfinCapabilities) -> DeviceProfile {
+    if let browser = capabilities.browser { return browserProfile(browser) }
     let video = capabilities.videoDecoders.map(\.codec)
     let audio = distinct(capabilities.audioCodecs + pcmCodecs + capabilities.passthroughCodecs)
     let dolbyVision = capabilities.dolbyVisionDecoder && capabilities.hdrTypes.contains(.dolbyVision)

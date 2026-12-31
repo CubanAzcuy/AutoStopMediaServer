@@ -1,5 +1,5 @@
 import SdkApi
-import SdkJellyfin
+@testable import SdkJellyfin
 import SwiftMultiplatformHttp
 import XCTest
 
@@ -150,6 +150,79 @@ final class LibraryApiTests: XCTestCase {
         let sent = json(http.requests[0])
         XCTAssertEqual(sent["AudioStreamIndex"] as? Int, 1)
         XCTAssertNotNil((sent["DeviceProfile"] as? [String: Any])?["DirectPlayProfiles"])
+        assertNoToken(http)
+    }
+
+    func testAPlayerOfStreamsIsOfferedSmallerConvertedOnesToFallBackOn() async throws {
+        // The stand-in answers both askings alike, but for the address, which says what was asked.
+        let http = server(["POST /Items/\(Made.movieUuid)/PlaybackInfo": (200, """
+            {"PlaySessionId":"play1","MediaSources":[{"Id":"src1","Container":"mkv","SupportsDirectPlay":false,
+             "TranscodingUrl":"/videos/x/master.m3u8?VideoBitrate=12000000&MaxWidth=1920&ApiKey=made-up-token",
+             "TranscodingSubProtocol":"hls"}]}
+            """)])
+        let streams = try content(await library(http, capabilities: .browser(MadeBrowser.chrome))
+            .possibleStreams(itemId: Made.movieUuid, versionId: "src1", audioId: nil, subtitleId: nil))
+        let file = streams.filter { $0.method == .directPlay }
+        XCTAssertEqual(file.count, 1)
+        let asked = http.requests.filter { $0.url.contains("/PlaybackInfo") }
+        // Three askings at once, in any order: as it is, repackaged, and encoded anew.
+        XCTAssertEqual(asked.count, 3)
+        let anew = asked.filter { json($0)["AllowVideoStreamCopy"] as? Bool == false }
+        XCTAssertEqual(anew.count, 1)
+        XCTAssertEqual(json(anew[0])["EnableDirectPlay"] as? Bool, false)
+        assertNoToken(http)
+    }
+
+    func testASmallerStreamIsTheSameAddressAskingForLess() {
+        XCTAssertEqual(withPicture("https://media.example/v/master.m3u8?a=1&VideoBitrate=12000000&MaxWidth=1920", bitrate: 4_000_000, width: 1280, height: 720),
+                       "https://media.example/v/master.m3u8?a=1&VideoBitrate=4000000&MaxWidth=1280&MaxHeight=720")
+        XCTAssertNil(withPicture("https://media.example/v/master.m3u8?a=1", bitrate: 4_000_000, width: 1280, height: 720))
+        XCTAssertNil(withPicture("https://media.example/v/master.m3u8", bitrate: 4_000_000, width: 1280, height: 720))
+    }
+
+    func testEachSmallerStreamHasAPlaySessionOfItsOwn() {
+        XCTAssertEqual(withSession("https://media.example/m.m3u8?a=1&PlaySessionId=one&b=2", "one-720"),
+                       "https://media.example/m.m3u8?a=1&PlaySessionId=one-720&b=2")
+        XCTAssertEqual(withSession("https://media.example/m.m3u8", "one-720"), "https://media.example/m.m3u8")
+    }
+
+    func testTheSpeedIsAskedForSignedInAndKept() async throws {
+        let http = server(["GET /Playback/BitrateTest": (200, String(repeating: "x", count: 1000))])
+        let api = library(http, capabilities: .browser(MadeBrowser.chrome))
+        let first = await api.downloadSpeed()
+        let again = await api.downloadSpeed()
+        XCTAssertNotNil(first)
+        XCTAssertEqual(first, again)
+        let tests = http.requests.filter { $0.url.hasPrefix("\(Made.address)/Playback/BitrateTest?Size=") }
+        XCTAssertTrue(tests[0].headers["Authorization"]!.contains(Made.token))
+        XCTAssertLessThanOrEqual(tests.count, 2, "one measuring, of one or two downloads")
+    }
+
+    func testABrowserAsksForNoMoreThanTheNetworkCarries() async throws {
+        let answer = (200, """
+            {"PlaySessionId":"play1","MediaSources":[{"Id":"src1","Container":"mp4","SupportsDirectPlay":true}]}
+            """)
+        for inNetwork in [true, false] {
+            let http = server(["POST /Items/\(Made.movieUuid)/PlaybackInfo": answer,
+                               "GET /System/Endpoint": (200, "{\"IsInNetwork\":\(inNetwork)}"),
+                               "GET /Playback/BitrateTest": (200, String(repeating: "x", count: 1000))])
+            let api = library(http, capabilities: .browser(MadeBrowser.chrome))
+            // Measured once and kept: the same number is asked for below.
+            let measured = await api.downloadSpeed()
+            XCTAssertEqual(measured == nil, inNetwork, "not measured on the server's own network")
+            let streams = try content(await api.possibleStreams(itemId: Made.movieUuid, versionId: "src1", audioId: nil, subtitleId: nil))
+            XCTAssertEqual(streams.first?.method, .directPlay)
+            let asked = http.requests.first { $0.url.contains("/PlaybackInfo") }!
+            XCTAssertEqual(json(asked)["MaxStreamingBitrate"] as? Int, inNetwork ? 140_000_000 : measured! / 10 * 7)
+        }
+    }
+
+    func testEndingAConversionNamesThisDeviceAndTheSession() async {
+        let http = server(["DELETE /Videos/ActiveEncodings": (204, "")])
+        await library(http).endConversion(playSessionId: "one-720")
+        XCTAssertEqual(http.requests.map(\.method), ["DELETE"])
+        XCTAssertEqual(http.requests[0].url, "\(Made.address)/Videos/ActiveEncodings?deviceId=device-1&playSessionId=one-720")
+        XCTAssertLessThanOrEqual(http.requests[0].callTimeout ?? 99, 1, "not waited for longer")
         assertNoToken(http)
     }
 

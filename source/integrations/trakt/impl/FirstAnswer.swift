@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 
 /// What `load` answers, or nil when it takes longer than `limit`; it carries on either way (Kotlin's `withTimeoutOrNull` around an `await`).
 func firstAnswer<Value: Sendable>(of load: Task<Value, Never>, within limit: Duration, clock: any TraktClock) async -> Value? {

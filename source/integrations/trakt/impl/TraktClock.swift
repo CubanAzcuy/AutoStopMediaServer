@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 
 /// The time `DefaultTrakt` goes by; tests move their own.
 public protocol TraktClock: Sendable {

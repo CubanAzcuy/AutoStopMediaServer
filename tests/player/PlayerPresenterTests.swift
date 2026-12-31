@@ -87,6 +87,28 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(now(screen).stream, transcode)
     }
 
+    func testAStreamThatIsLeftHasItsConversionEndedOnceBeforeTheNextOpens() async throws {
+        let copy = PlaybackStream(method: .directStream, format: .hls, url: "http://den.media.example/copy", playSessionId: "one")
+        var converted = PlaybackStream(method: .transcode, format: .hls, url: "http://den.media.example/converted", playSessionId: "two")
+        converted.converted = true
+        let library = repository(streams: .content([copy, converted]))
+        // How many streams had been opened at each ending.
+        var openedWhenEnded: [Int] = []
+        library.onEnd = { openedWhenEnded.append(self.engine.opened.count) }
+        let screen = open(library)
+        try await playing(screen)
+        XCTAssertEqual(library.ended, [])
+
+        try await send(screen, .streamSelected(1), until: { self.engine.opened.last?.url == converted.url })
+        XCTAssertEqual(library.ended, ["one"])
+        XCTAssertEqual(openedWhenEnded, [1], "before the next one is opened")
+
+        // Leaving.
+        screen.cover()
+        try await waitUntil { library.ended.count == 2 }
+        XCTAssertEqual(library.ended, ["one", "two"])
+    }
+
     func testOpenedWithoutPicksUsesTheAccountsLastOnes() async throws {
         let library = repository()
         library.choices["m1"] = ItemChoice(versionId: "v1", audioId: "2", audioLanguage: "jpn", subtitleId: nil, subtitleLanguage: nil)
@@ -105,6 +127,17 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(now(screen).stream, transcode)
         XCTAssertEqual(now(screen).settings.audio?.selectedId, "2")
         XCTAssertEqual(library.choices["m1"]?.audioId, "2")
+    }
+
+    func testTheStatsAreOpenedAndClosedAndStayOpenForTheNextVideo() async throws {
+        StatsMemory.visit.open = false
+        let screen = open(repository())
+        try await playing(screen)
+        XCTAssertNil(now(screen).stats)
+        try await send(screen, .statsShown(true), until: { screen.current.nowPlaying?.stats != nil })
+        XCTAssertTrue(StatsMemory.visit.open)
+        try await send(screen, .statsShown(false), until: { screen.current.nowPlaying?.stats == nil })
+        XCTAssertFalse(StatsMemory.visit.open)
     }
 
     func testNoStreamsSaysWhy() async throws {
@@ -271,6 +304,29 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(now(screen).controls, .all)
         try await send(screen, .hideControls, until: { screen.current.nowPlaying?.controls == .hidden })
         XCTAssertEqual(now(screen).controls, .hidden)
+    }
+
+    func testAMovingMouseHoldsTheControlsAndARestingOneHidesThem() async throws {
+        let screen = open(repository(), timings: quick)
+        try await playing(screen)
+        try await send(screen, .pointer(.moving), until: { screen.current.nowPlaying?.controls == .all })
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(now(screen).controls, .all, "held well past their usual time")
+        try await send(screen, .pointer(.still), until: { screen.current.nowPlaying?.controls == .hidden })
+        XCTAssertEqual(now(screen).controls, .hidden)
+
+        // A key was used: no longer held, they go after their usual time.
+        try await send(screen, .pointer(.moving), until: { screen.current.nowPlaying?.controls == .all })
+        screen.send(.pointer(.gone))
+        try await waitUntil { screen.current.nowPlaying?.controls == .hidden }
+        XCTAssertEqual(now(screen).controls, .hidden)
+
+        // Paused: a resting mouse hides nothing.
+        try await send(screen, .pausedChanged(true))
+        try await send(screen, .pointer(.moving), until: { screen.current.nowPlaying?.controls == .all })
+        screen.send(.pointer(.still))
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(now(screen).controls, .all)
     }
 
     func testPlayPauseTogglesAndStopsTheTape() async throws {

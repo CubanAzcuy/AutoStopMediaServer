@@ -1,4 +1,4 @@
-import Foundation
+import CoreBasics
 
 /// The weights the Weight row cycles through. The first keeps each style's own weight.
 public let galleryWeightNames = ["Default", "Light", "Regular", "Medium", "SemiBold", "Bold", "Black"]
@@ -91,7 +91,7 @@ public struct TypeStyle: Equatable, Sendable {
 }
 
 public func formattedNumber(_ value: Double, decimals: Int) -> String {
-    String(format: "%.\(decimals)f", value)
+    fixedNumberText(value, decimals: decimals)
 }
 
 public func signedNumber(_ value: Double, decimals: Int) -> String {
