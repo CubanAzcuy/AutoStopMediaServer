@@ -78,96 +78,110 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         }
 
         let eventSink = rememberEventSink { (event: MovieDetailsEvent) in
-            guard let graph, let library else {
-                if case .backClicked = event { navigator.back() }
-                return
-            }
-            switch event {
-            // A similar title: a movie or show opens its own details page on top of this one.
-            case .itemClicked(let id):
-                guard let media = kept.value.page?.similar.first(where: { $0.id == id }) else { return }
-                switch media.type {
-                case .movie, .series: navigator.push(TitleDetails(itemId: media.id))
-                case .episode, .video:
-                    let start = DetailsStart(player: playerFor(media.id, from: media.userData.resumePosition), length: media.lengthLeft)
-                    kept.value.notice = startIfItFits(start, navigator, library.watchClock, minutesLeft: time.minutesLeft)
-                }
-            case .buttonClicked(let action):
-                guard let page = kept.value.page else { return }
-                switch action {
-                case .play, .restart:
-                    guard let start = startOf(page, tracks.picks, fromStart: action == .restart) else { return }
-                    kept.value.notice = startIfItFits(start, navigator, library.watchClock, minutesLeft: time.minutesLeft)
-                // An on-server trailer first (it plays in our player), else the first linked one (YouTube's app).
-                case .trailer:
-                    if let local = page.extras.first(where: { $0.kind == .trailer }) {
-                        kept.value.notice = startIfItFits(startOf(local), navigator, library.watchClock, minutesLeft: time.minutesLeft)
-                    } else if let remote = page.item.remoteTrailers.first, !links.open(remote.url) {
-                        kept.value.notice = "No app here can play the trailer"
-                    }
-                // Both flip right away, and back if the server refuses.
-                case .watched: toggleWatched(page.item, library: library.repository, kept: kept)
-                case .favorite: toggleFavorite(page.item, library: library.repository, kept: kept)
-                case .mediaInfo: kept.value.sheet = .mediaInfo
-                }
-            case .optionPicked(let setting, let id):
-                guard let page = kept.value.page else { return }
-                tracks.pick(page.item, setting, id, library: library.repository)
-            case .cardClicked(let shelf, let index, let id):
-                guard let page = kept.value.page, let start = startOf(shelf, index: index, id: id, page, tracks.picks) else { return }
-                kept.value.notice = startIfItFits(start, navigator, library.watchClock, minutesLeft: time.minutesLeft)
-            case .overviewClicked: kept.value.sheet = .overview
-            case .commonSenseClicked:
-                if rating.review != nil || canLinkReview {
-                    var next = kept.value
-                    next.sheet = .commonSense
-                    next.linkNotice = nil
-                    kept.value = next
-                }
-            case .sheetClosed: kept.value.sheet = nil
-            case .linkAddressChanged(let address):
-                var next = kept.value
-                next.linkAddress = address
-                next.linkNotice = nil
-                kept.value = next
-            // The typed (or guessed) page is read in the background; the badge shows when it's in.
-            case .linkLookUpClicked:
-                guard canLinkReview, let page = kept.value.page else { return }
-                let address = (kept.value.linkAddress ?? guessedPage(page.item)).trimmingCharacters(in: .whitespacesAndNewlines)
-                let isReview = isCommonSenseReviewUrl(address)
-                if isReview { commonSenseProviders.commonSense(for: graph).sync.linkPage(itemId: page.item.id, pageUrl: address) }
-                kept.value.linkNotice = isReview
-                    ? "Looking it up in the background: the rating shows here when it's in (a few minutes)"
-                    : "That isn't a Common Sense review address (…/movie-reviews/… or …/tv-reviews/…)"
-            case .timeUpOk: time.confirmTimeUp()
-            case .retryClicked:
-                if kept.value.error != nil && kept.value.page == nil {
-                    kept.value.error = nil
-                    attempt.value += 1
-                }
-            case .backClicked: navigator.back()
-            }
+            self.handle(event, navigator: navigator, links: links, graph: graph, library: library, kept: kept, tracks: tracks,
+                        attempt: attempt, time: time, canShowCommonSense: rating.review != nil || canLinkReview, canLinkReview: canLinkReview)
         }
 
-        let shown = kept.value.page
-        let picks = tracks.picks
-        var state = MovieDetailsState()
-        if shown == nil && kept.value.error == nil {
-            state.loadingMessage = phrases.message(.details, accent: graph?.active.kind == .plex ? .plex : .jellyfin)
+        return Screen(self.stateOf(kept.value, picks: tracks.picks, accent: graph?.active.kind == .plex ? .plex : .jellyfin,
+                                   rating: rating, canLinkReview: canLinkReview, timeUp: time.timeUp),
+                      eventSink)
+    }
+
+    private func handle(_ event: MovieDetailsEvent, navigator: any Navigator, links: any ExternalLinks, graph: SessionGraph?,
+                        library: SessionLibrary?, kept: MutableState<DetailsKept>, tracks: TrackPicks, attempt: MutableState<Int>,
+                        time: WatchTime, canShowCommonSense: Bool, canLinkReview: Bool) {
+        guard let graph, let library else {
+            if case .backClicked = event { navigator.back() }
+            return
         }
-        state.error = kept.value.error
+        switch event {
+        case .itemClicked(let id): openSimilar(id, navigator: navigator, clock: library.watchClock, kept: kept, minutesLeft: time.minutesLeft)
+        case .buttonClicked(let action):
+            press(action, navigator: navigator, links: links, library: library, kept: kept, picks: tracks.picks, minutesLeft: time.minutesLeft)
+        case .optionPicked(let setting, let id):
+            guard let page = kept.value.page else { return }
+            tracks.pick(page.item, setting, id, library: library.repository)
+        case .cardClicked(let shelf, let index, let id):
+            guard let page = kept.value.page, let start = page.start(shelf, index: index, id: id, picks: tracks.picks) else { return }
+            kept.value.notice = startIfItFits(start, navigator, library.watchClock, minutesLeft: time.minutesLeft)
+        case .overviewClicked, .sheetClosed, .linkAddressChanged, .commonSenseClicked:
+            kept.value = kept.value.after(event, canShowCommonSense: canShowCommonSense)
+        case .linkLookUpClicked: if canLinkReview { lookUpLink(graph: graph, kept: kept) }
+        case .timeUpOk: time.confirmTimeUp()
+        case .retryClicked:
+            if kept.value.error != nil && kept.value.page == nil {
+                kept.value.error = nil
+                attempt.value += 1
+            }
+        case .backClicked: navigator.back()
+        }
+    }
+
+    /// A similar title: a movie or show opens its own details page on top of this one.
+    private func openSimilar(_ id: String, navigator: any Navigator, clock: any WatchClock, kept: MutableState<DetailsKept>,
+                             minutesLeft: Int?) {
+        guard let media = kept.value.page?.similar.first(where: { $0.id == id }) else { return }
+        switch media.type {
+        case .movie, .series: navigator.push(TitleDetails(itemId: media.id))
+        case .episode, .video:
+            let start = DetailsStart(id: media.id, from: media.userData.resumePosition, length: media.lengthLeft)
+            kept.value.notice = startIfItFits(start, navigator, clock, minutesLeft: minutesLeft)
+        }
+    }
+
+    /// A button under the overview.
+    private func press(_ action: DetailsAction, navigator: any Navigator, links: any ExternalLinks, library: SessionLibrary,
+                       kept: MutableState<DetailsKept>, picks: Picks, minutesLeft: Int?) {
+        guard let page = kept.value.page else { return }
+        switch action {
+        case .play, .restart:
+            guard let start = page.start(picks, fromStart: action == .restart) else { return }
+            kept.value.notice = startIfItFits(start, navigator, library.watchClock, minutesLeft: minutesLeft)
+        // An on-server trailer first (it plays in our player), else the first linked one (YouTube's app).
+        case .trailer:
+            if let local = page.extras.first(where: { $0.kind == .trailer }) {
+                kept.value.notice = startIfItFits(DetailsStart(extra: local), navigator, library.watchClock, minutesLeft: minutesLeft)
+            } else if let remote = page.item.remoteTrailers.first, !links.open(remote.url) {
+                kept.value.notice = "No app here can play the trailer"
+            }
+        // Both flip right away, and back if the server refuses.
+        case .watched: toggleWatched(page.item, library: library.repository, kept: kept)
+        case .favorite: toggleFavorite(page.item, library: library.repository, kept: kept)
+        case .mediaInfo: kept.value.sheet = .mediaInfo
+        }
+    }
+
+    /// The typed (or guessed) page is read in the background; the badge shows when it's in.
+    private func lookUpLink(graph: SessionGraph, kept: MutableState<DetailsKept>) {
+        guard let page = kept.value.page else { return }
+        let address = (kept.value.linkAddress ?? page.guessedPage).trimmingCharacters(in: .whitespacesAndNewlines)
+        let isReview = isCommonSenseReviewUrl(address)
+        if isReview { commonSenseProviders.commonSense(for: graph).sync.linkPage(itemId: page.item.id, pageUrl: address) }
+        kept.value.linkNotice = isReview
+            ? "Looking it up in the background: the rating shows here when it's in (a few minutes)"
+            : "That isn't a Common Sense review address (…/movie-reviews/… or …/tv-reviews/…)"
+    }
+
+    private func stateOf(_ kept: DetailsKept, picks: Picks, accent: LoadingAccent, rating: AgeRating, canLinkReview: Bool,
+                         timeUp: EndReason?) -> MovieDetailsState {
+        let shown = kept.page
+        var state = MovieDetailsState()
+        if shown == nil && kept.error == nil {
+            state.loadingMessage = self.phrases.message(.details, accent: accent)
+        }
+        state.error = kept.error
         state.itemInfo = shown.map { itemInfoOf($0.item) }
         state.playback = playbackChoicesOf(versions: shown?.item.versions ?? [], versionId: picks.versionId, audioId: picks.audioId,
                                            subtitleId: picks.subtitleId)
-        state.actions = DetailsActions(buttons: shown.map { buttonsOf($0, favoritesSupported: kept.value.favoritesSupported) } ?? [],
-                                       notice: kept.value.notice)
+        state.actions = DetailsActions(buttons: shown.map { buttonsOf($0, favoritesSupported: kept.favoritesSupported) } ?? [],
+                                       notice: kept.notice)
         state.shelves = shown.map(shelvesOf) ?? []
-        if let shown { state.sheet = sheetOf(kept.value, shown: shown, review: rating.review, canLinkReview: canLinkReview) }
+        if let shown { state.sheet = kept.openSheet(shown: shown, review: rating.review, canLinkReview: canLinkReview) }
         state.commonSense = rating.review
         state.ownAge = rating.ownAge
         state.canLinkReview = canLinkReview
-        state.timeUp = time.timeUp
-        return Screen(state, eventSink)
+        state.timeUp = timeUp
+        return state
     }
 
     @MainActor
@@ -190,22 +204,6 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
             next.page = page
             next.error = nil
             kept.value = next
-        }
-    }
-
-    private func sheetOf(_ kept: DetailsKept, shown: DetailsPage, review: CommonSenseReview?, canLinkReview: Bool) -> DetailsSheet? {
-        switch kept.sheet {
-        case nil: nil
-        case .overview: .overview
-        case .mediaInfo: .mediaInfo
-        case .commonSense:
-            if let review {
-                .commonSense(review)
-            } else if canLinkReview {
-                .linkPage(address: kept.linkAddress ?? guessedPage(shown.item), notice: kept.linkNotice)
-            } else {
-                nil
-            }
         }
     }
 
@@ -248,55 +246,4 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         navigator.push(start.player)
         return nil
     }
-
-    /// The page's title: from the resume point unless `fromStart`. A show plays its first episode (not a special).
-    private func startOf(_ page: DetailsPage, _ picks: Picks, fromStart: Bool) -> DetailsStart? {
-        if page.item.type != .series {
-            let from = fromStart ? nil : page.item.userData.resumePosition
-            return DetailsStart(player: playerFor(page.item, picks, from: from), length: page.item.lengthFrom(from),
-                         resume: page.item.userData.resumePosition)
-        }
-        guard let first = page.firstEpisode else { return nil }
-        let from = fromStart ? nil : first.userData.resumePosition
-        return DetailsStart(player: playerFor(first.id, from: from), length: first.lengthFrom(from), resume: first.userData.resumePosition)
-    }
-
-    /// What a card plays, or nil if it doesn't play.
-    private func startOf(_ shelf: DetailsShelf, index: Int, id: String, _ page: DetailsPage, _ picks: Picks) -> DetailsStart? {
-        switch shelf {
-        case .episodes:
-            return page.episodes.first { $0.id == id }.map { episode in
-                DetailsStart(player: playerFor(episode.id, from: episode.userData.resumePosition),
-                      length: episode.lengthFrom(episode.userData.resumePosition))
-            }
-        case .chapters:
-            guard page.item.chapters.indices.contains(index) else { return nil }
-            let chapter = page.item.chapters[index]
-            return DetailsStart(player: playerFor(page.item, picks, from: chapter.start), length: page.item.lengthFrom(chapter.start),
-                         resume: page.item.userData.resumePosition)
-        case .extras: return page.extras.first { $0.id == id }.map(startOf)
-        // No person screen yet.
-        case .castAndCrew: return nil
-        case .moreLikeThis: return nil      // itemClicked
-        }
-    }
-
-    /// A trailer or another bonus video.
-    private func startOf(_ extra: Extra) -> DetailsStart {
-        DetailsStart(player: playerFor(extra.id), length: extra.runtime.flatMap { $0 > .zero ? $0 : nil })
-    }
-
-    /// With the picked version, audio and subtitles, at `from` (nil: the start).
-    private func playerFor(_ item: MediaItem, _ picks: Picks, from: Duration?) -> TitlePlayer {
-        TitlePlayer(itemId: item.id, startMs: from?.milliseconds ?? 0, versionId: picks.versionId, audioId: picks.audioId,
-                    subtitleId: picks.subtitleId, fromDetails: true)
-    }
-
-    /// An episode, a trailer or an extra, with the server's default tracks, at `from`.
-    private func playerFor(_ id: String, from: Duration? = nil) -> TitlePlayer {
-        TitlePlayer(itemId: id, startMs: from?.milliseconds ?? 0, fromDetails: true)
-    }
-
-    /// The likeliest review page for `item`, to start the address from.
-    private func guessedPage(_ item: MediaItem) -> String { commonSenseReviewUrl(item.name, show: item.type == .series) }
 }
