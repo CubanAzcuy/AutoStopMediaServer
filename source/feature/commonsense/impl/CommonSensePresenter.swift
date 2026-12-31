@@ -11,38 +11,6 @@ import SwiftMultiplatformRuntime
 /// The ages that can be set by hand.
 private let ownAges = Array(2 ... 18)
 
-/// Which sheet is open, and for which title.
-private enum Sheet: Equatable {
-    case actions(itemId: String)
-    case address(itemId: String, address: String, notice: String?)
-    case age(itemId: String)
-
-    var itemId: String {
-        switch self {
-        case .actions(let itemId), .address(let itemId, _, _), .age(let itemId): itemId
-        }
-    }
-}
-
-/// A page linked by hand that's being read (`request` counts the asks); `seenReading`: it has been seen going, so how it ends is this one's.
-private struct PendingPage: Equatable {
-    var itemId: String
-    var request: Int
-    var seenReading = false
-}
-
-/// What the page keeps.
-private struct Kept: Equatable {
-    var titles: [RatedTitle]?
-    /// Only titles matching the search text and the kind are listed.
-    var query = ""
-    var kind = TitleKind.all
-    var sheet: Sheet?
-    var notice: String?
-    var pendingPage: PendingPage?
-    var requests = 0
-}
-
 /// Common Sense for the owner's library: Sync now (in the background, following its progress), the titles a sync couldn't find, and every title.
 /// Picking any title offers:
 /// - its review's address, read in the background (taken whatever its year): the fix for a title that wasn't found, or was matched to the wrong
@@ -64,7 +32,7 @@ public struct CommonSensePresenter: Presenter, Instantiable {
         let graph = rememberSignedIn(signInManager)
         let session = graph.map { ObjectIdentifier($0) }
         let commonSense = graph.map { commonSenseProviders.commonSense(for: $0) }
-        let kept = rememberRetained(key: session) { mutableStateOf(Kept()) }
+        let kept = rememberRetained(key: session) { mutableStateOf(CommonSenseKept()) }
         let progress = remember(session) { mutableStateOf(commonSense?.sync.progress ?? .idle) }
 
         if let commonSense {
@@ -135,7 +103,7 @@ public struct CommonSensePresenter: Presenter, Instantiable {
                     var next = kept.value
                     let name = openTitle(next)?.title ?? "it"
                     next.requests += 1
-                    next.pendingPage = PendingPage(itemId: itemId, request: next.requests)
+                    next.pendingPage = CommonSensePendingPage(itemId: itemId, request: next.requests)
                     next.sheet = nil
                     next.notice = "Looking up \(name)'s review: it updates here when it's read"
                     kept.value = next
@@ -151,7 +119,7 @@ public struct CommonSensePresenter: Presenter, Instantiable {
         return Screen(stateOf(kept.value, progress: progress.value), eventSink)
     }
 
-    private func stateOf(_ kept: Kept, progress: SyncProgress) -> CommonSenseState {
+    private func stateOf(_ kept: CommonSenseKept, progress: SyncProgress) -> CommonSenseState {
         let titles = kept.titles ?? []
         let shown = titles.filter { matches($0, query: kept.query, kind: kept.kind) }
         let open = openTitle(kept)
@@ -177,7 +145,7 @@ public struct CommonSensePresenter: Presenter, Instantiable {
 
     /// What the page keeps after news of the page being read. A failure or success from before this lookup was seen reading is an older one's:
     /// ignored.
-    private func heard(_ lookup: PageLookup, kept: Kept) -> Kept {
+    private func heard(_ lookup: PageLookup, kept: CommonSenseKept) -> CommonSenseKept {
         guard var pending = kept.pendingPage else { return kept }
         var next = kept
         if lookup == .reading {
@@ -190,7 +158,7 @@ public struct CommonSensePresenter: Presenter, Instantiable {
         return next
     }
 
-    private func openTitle(_ kept: Kept) -> RatedTitle? {
+    private func openTitle(_ kept: CommonSenseKept) -> RatedTitle? {
         guard let itemId = kept.sheet?.itemId else { return nil }
         return kept.titles?.first { $0.itemId == itemId }
     }
