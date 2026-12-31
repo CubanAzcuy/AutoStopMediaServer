@@ -1,6 +1,7 @@
 import CoreAiApi
 import CoreStorageApi
 import IntegrationsCommonSenseApi
+import _StringProcessing
 
 /// How long the model gets per title (the on-device fallback is far slower: it's skipped).
 private let answerTime: Duration = .seconds(20)
