@@ -26,4 +26,10 @@ public final class ListKeys {
     }
 }
 
+/// One `ListKeys` is itself and no other: an effect can be keyed by it.
+extension ListKeys: Hashable {
+    public static func == (left: ListKeys, right: ListKeys) -> Bool { left === right }
+    public func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+}
+
 public let LocalListKeys = compositionLocalOf { ListKeys() }

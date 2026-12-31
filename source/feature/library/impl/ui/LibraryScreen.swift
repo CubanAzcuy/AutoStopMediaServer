@@ -104,7 +104,8 @@ private func WideWall(cards: [ShelfCard], letters: LetterIndex, type: LibraryTyp
     owner.hasField = false
     owner.findRequester = findRequester
     owner.onEvent = onEvent
-    DisposableEffect(ObjectIdentifier(listKeys)) {
+    // Listens while this list is the one in front; again if the screen gets other list keys.
+    DisposableEffect(listKeys) {
         listKeys.listen(owner) { character, command, otherModifier in owner.pressed(character, command: command, otherModifier: otherModifier) }
         return { listKeys.stopListening(owner) }
     }

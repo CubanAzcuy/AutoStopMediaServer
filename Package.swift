@@ -131,6 +131,7 @@ let package = Package(
         // What the tests of the shell's features share.
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
         tests("CoreUILogicTests", "ui", ["CoreUILogic", "SdkApi"]),
+        .testTarget(name: "SourceSizeTests", path: "tests/size", exclude: ["allowances.txt"]),
         tests("SdkApiTests", "sdkapi", ["SdkApi"]),
         tests("CoreStorageApiTests", "storageapi", ["CoreStorageApi", "SdkApi"]),
         tests("DataAccountApiTests", "accountapi", ["DataAccountApi", "CoreStorageApi", "SdkApi"]),

@@ -21,54 +21,6 @@ private let signInFailed = "That didn't work. Try again."
 /// The times a timed sub account can be given at sign-in.
 private let timeOptions = [15, 30, 45, 60, 90, 105, 120, 180].map { TimeOption(label: AccountsText.timeLabel($0), minutes: $0) }
 
-/// The account being signed in to.
-private struct Picked: Hashable {
-    var server: SavedServer
-    var user: SavedUser
-    var subAccount: SubAccount?
-
-    var name: String { subAccount?.name ?? user.userName }
-}
-
-/// What still has to be asked before signing in, or before adding a server.
-private enum Asking: Hashable {
-    /// `wrong`: the last try was; `lockedFor`: and there were too many, so none is taken for that long. `forParent`: the account has no PIN,
-    /// so it's a parent's that's asked for.
-    case pin(Picked, wrong: Bool, lockedFor: Duration? = nil, forParent: Bool = false)
-    /// The `pin` was right; how long may it watch?
-    case time(Picked, pin: String?)
-    /// A parent's PIN, before the add flow opens (for the saved server at `baseUrl`; nil: a new one).
-    case addServer(baseUrl: String?, wrong: Bool, lockedFor: Duration? = nil)
-}
-
-/// What is being asked of the repository. One at a time; `number` tells a second try with the same PIN from the first.
-private struct Request: Hashable {
-    enum Job: Hashable {
-        case signIn(Picked, pin: String?, allowance: Duration?, forParent: Bool)
-        case addServer(baseUrl: String?, pin: String?)
-    }
-
-    var number: Int
-    var job: Job
-}
-
-/// How a request came out.
-private enum Outcome {
-    case ask(Asking)
-    case signedIn
-    case openAddServer(baseUrl: String?)
-    case failed
-}
-
-/// The saved accounts as far as they've been read.
-private enum SavedAccounts: Hashable {
-    case loading
-    case failed
-    case loaded([ServerAccounts])
-
-    var servers: [ServerAccounts] { if case .loaded(let servers) = self { servers } else { [] } }
-}
-
 /// Every saved account in one list (server, then user, then that user's sub accounts), the one in use marked. Picking one signs it in with
 /// the saved token and opens Home; a user with a PIN, and every sub account, asks for its PIN first. A server with no one saved, or Add
 /// server, opens the add flow. While the TV has child profiles, a user with no PIN and the add flow ask for a parent's PIN first. It's shown
@@ -88,9 +40,9 @@ public struct AccountsPresenter: Presenter, Instantiable {
     @Composable
     public func present(navigator: any Navigator) -> Screen<AccountsState, AccountsEvent> {
         // The saved servers in their saved order, each with its users (tokens stay in here) and their sub accounts.
-        let saved = rememberRetained { mutableStateOf(SavedAccounts.loading) }
-        let asking = rememberRetained { mutableStateOf(Asking?.none) }
-        let request = rememberRetained { mutableStateOf(Request?.none) }
+        let saved = rememberRetained { mutableStateOf(AccountsSavedAccounts.loading) }
+        let asking = rememberRetained { mutableStateOf(AccountsAsking?.none) }
+        let request = rememberRetained { mutableStateOf(AccountsRequest?.none) }
         let failure = rememberRetained { mutableStateOf(String?.none) }
         let current = remember { mutableStateOf(signInManager.signedIn?.active) }
         let notice = remember { mutableStateOf(signInManager.signOutNotice) }
@@ -145,7 +97,7 @@ public struct AccountsPresenter: Presenter, Instantiable {
                     request.value = next(.addServer(baseUrl: baseUrl, pin: nil))
                     return
                 }
-                let picked = Picked(server: server.server, user: account.user,
+                let picked = AccountsPicked(server: server.server, user: account.user,
                                     subAccount: account.subAccounts.first { $0.id == subAccountId })
                 request.value = next(.signIn(picked, pin: nil, allowance: nil, forParent: false))
             case .pinEntered(let pin):
@@ -188,9 +140,9 @@ public struct AccountsPresenter: Presenter, Instantiable {
             eventSink)
     }
 
-    private func next(_ job: Request.Job) -> Request { Request(number: Int.random(in: .min ... .max), job: job) }
+    private func next(_ job: AccountsRequest.Job) -> AccountsRequest { AccountsRequest(number: Int.random(in: .min ... .max), job: job) }
 
-    private func run(_ job: Request.Job) async -> Outcome {
+    private func run(_ job: AccountsRequest.Job) async -> AccountsOutcome {
         do {
             switch job {
             case .signIn(let account, let pin, let allowance, let forParent):
@@ -219,7 +171,7 @@ public struct AccountsPresenter: Presenter, Instantiable {
     }
 
     /// The PIN sheet for `asking`; nil when it isn't a PIN that's asked for.
-    private func pinPrompt(for asking: Asking?) -> PinPrompt? {
+    private func pinPrompt(for asking: AccountsAsking?) -> PinPrompt? {
         switch asking {
         case .pin(let account, let wrong, let lockedFor, let forParent):
             forParent

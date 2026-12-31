@@ -1,0 +1,68 @@
+import CoreNavigation
+import CorePresenter
+import CoreUILogic
+import DataEmailApi
+import DataLibraryApi
+import FeatureMainApi
+import FeaturePlayerApi
+import SafeDI
+import SdkApi
+import SdkSession
+import SwiftMultiplatformRuntime
+
+// What the screen shows of the title playing.
+extension PlayerPresenter {
+    /// The title, the picks as the details page's chips word them, the settings, and where the tracks are.
+    func nowPlayingOf(_ item: MediaItem, _ streams: Streams, _ playing: PlaybackStream, _ picks: Picks, _ player: PlaybackController,
+                              _ startMs: Int64, kind: ServerKind) -> NowPlaying {
+        let choices = playbackChoicesOf(versions: item.versions, versionId: picks.versionId, audioId: picks.audioId, subtitleId: picks.subtitleId)
+        // Said, not left to be wondered about: a separate subtitle file that can't go over a directly played one.
+        let notShown = playing.method == .directPlay && hasUnloadableSubtitles(item, picks)
+        var subtitles = choices[.subtitles]?.selected?.short
+        if subtitles != nil && picks.subtitleId == nil { subtitles = "Subtitles off" }
+        if let short = subtitles, picks.subtitleId != nil, notShown { subtitles = "\(short) (separate file, can't be shown)" }
+        let chips = [choices[.version]?.selected?.short, choices[.audio]?.selected?.short, subtitles].compactMap { $0 }
+        // The tracks to play in the file are the ones these streams were asked for.
+        let inFile = streams.picks
+        let version = versionOf(item, inFile)
+        // The picked tracks' places among the file's own (subtitles in separate files aren't in the file). The player's list may leave some
+        // out, so it is matched by what each track is (see `matchTracks`).
+        let audioPosition = version?.audio.firstIndex { $0.id == inFile.audioId }
+        let embedded = (version?.subtitles ?? []).filter { !$0.isExternal }
+        return NowPlaying(
+            title: item.name,
+            picks: chips.joined(separator: " · "),
+            duration: item.runtime.map { clock($0) },
+            stream: playing,
+            startMs: startMs,
+            durationMs: item.runtime.map { milliseconds($0) },
+            chapterStartsMs: chapterStartsOf(item),
+            streamOptions: streams.offered.map { StreamOption(label: label(of: $0), detail: detail(of: $0), selected: $0 == playing) },
+            settings: choices,
+            audioPosition: audioPosition,
+            subtitlePosition: embedded.firstIndex { $0.id == inFile.subtitleId },
+            fileAudio: (version?.audio ?? []).map { FileTrack($0) },
+            fileSubtitles: embedded.map { FileTrack($0) },
+            subtitlesOff: inFile.subtitleId == nil,
+            sidecarSubtitle: sidecarOf(item, streams),
+            player: PlayerHandle(player))
+    }
+
+    /// "Direct play", "Remux (server)", "Transcode (server)".
+    func label(of stream: PlaybackStream) -> String {
+        switch stream.method {
+        case .directPlay: "Direct play"
+        case .directStream: "Remux (server)"
+        case .transcode: "Transcode (server)"
+        }
+    }
+
+    /// "MKV, as it is" / "HLS · TS segments".
+    func detail(of stream: PlaybackStream) -> String {
+        let container = stream.container?.uppercased()
+        return switch stream.format {
+        case .file: [container, "as it is"].compactMap { $0 }.joined(separator: ", ")
+        case .hls: ["HLS", container.map { "\($0) segments" }].compactMap { $0 }.joined(separator: " · ")
+        }
+    }
+}
