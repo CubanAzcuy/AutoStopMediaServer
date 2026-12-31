@@ -43,3 +43,11 @@ public func windowButtonsInset() -> (leading: CGFloat, top: CGFloat) { (0, 0) }
 
 @Composable
 public func windowButtonsLine() -> CGFloat? { nil }
+
+/// Only a Mac window's title bar takes clicks from the app's top bar.
+@Composable
+public func PassesTitleBarClicks() {}
+
+/// `content` as it is: the browser draws the page's own bar, and rows show none.
+@Composable
+public func WithoutScrollBars(content: @escaping () -> Void) { content() }
