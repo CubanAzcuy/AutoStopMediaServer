@@ -46,7 +46,8 @@ func measureSpeed(_ http: any HttpClient, baseUrl: String, headers: [String: Str
         guard response.isSuccessful, !response.body.isEmpty else { throw HttpError.network("no test download") }
         let took = start.duration(to: .now).components
         let seconds = max(Double(took.seconds) + Double(took.attoseconds) / 1e18, 0.001)
-        return (Int(Double(response.body.count) * 8 / seconds), seconds)
+        // An `Int` has 32 bits in a browser: a megabyte within 3 ms would not fit, and stop the app.
+        return (Int(min(Double(response.body.count) * 8 / seconds, 2_000_000_000)), seconds)
     }
 
     do {
