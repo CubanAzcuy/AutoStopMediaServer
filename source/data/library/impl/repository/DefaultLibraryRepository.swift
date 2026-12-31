@@ -21,7 +21,7 @@ final class DefaultLibraryRepository: LibraryRepository, @unchecked Sendable {
     /// Lookups of titles allowed by hand running at once.
     private static let lookupsAtOnce = 4
 
-    private let server: any LibraryApi
+    let server: any LibraryApi
     private let age: AgeRule
     private let time: TimeRule
     private let watching: any Watching
@@ -194,9 +194,6 @@ final class DefaultLibraryRepository: LibraryRepository, @unchecked Sendable {
         }
         return await server.possibleStreams(itemId: itemId, versionId: versionId, audioId: audioId, subtitleId: subtitleId)
     }
-
-    func downloadSpeed() async -> Int? { await server.downloadSpeed() }
-    func endConversion(playSessionId: String) async { await server.endConversion(playSessionId: playSessionId) }
 
     // MARK: - Changes
 

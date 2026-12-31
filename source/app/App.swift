@@ -111,24 +111,7 @@ private func ResumingSession(_ signInManager: any SignInManager) {
 /// The back stack over the background. Each screen on it has its own saved and retained state, which go when the screen does.
 @Composable
 private func AppScreens(component: AppComponent, first: AnyNavKey) {
-    let keys = remember {
-        let keys = NavKeyRegistry()             // to read a saved back stack
-        keys.register(Start.self)
-        keys.register(Accounts.self)
-        keys.register(ServerAdd.self)
-        keys.register(Main.self)
-        keys.register(TitleDetails.self)
-        keys.register(TitlePlayer.self)
-        keys.register(GridSearch.self)
-        keys.register(Settings.self)
-        keys.register(Attributions.self)
-        keys.register(ComponentGallery.self)
-        keys.register(ComponentDemo.self)
-        keys.register(ParentalControls.self)
-        keys.register(CommonSenseLibrary.self)
-        keys.register(Music.self)
-        return keys
-    }
+    let keys = remember { screensToRead() }
     let backStack = rememberNavBackStack(keys: [first], registry: keys)
     let retained = rememberViewModelStoreNavEntryDecorator(viewModelStoreOwner: component.retained)
     let backdrop = remember { Backdrop() }
@@ -200,6 +183,26 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
             }
         }
     }
+}
+
+/// Every screen that can be on the back stack, to read a saved one.
+private func screensToRead() -> NavKeyRegistry {
+    let keys = NavKeyRegistry()
+    keys.register(Start.self)
+    keys.register(Accounts.self)
+    keys.register(ServerAdd.self)
+    keys.register(Main.self)
+    keys.register(TitleDetails.self)
+    keys.register(TitlePlayer.self)
+    keys.register(GridSearch.self)
+    keys.register(Settings.self)
+    keys.register(Attributions.self)
+    keys.register(ComponentGallery.self)
+    keys.register(ComponentDemo.self)
+    keys.register(ParentalControls.self)
+    keys.register(CommonSenseLibrary.self)
+    keys.register(Music.self)
+    return keys
 }
 
 /// The screens under the shell's bar.

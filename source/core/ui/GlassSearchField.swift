@@ -37,6 +37,14 @@ public func HourGlassSearchField(hazeState: HazeState, query: String, onQueryCha
     }
 }
 
+/// `typed`: by a finger or a mouse. `atOnce`: where opening search is meant to start typing. Never with a remote, whose keyboard would take
+/// the D-pad.
+@Composable
+private func howTypingStarts() -> (typed: Bool, atOnce: Bool) {
+    let remote = LocalInputStyle.current == .remote
+    return (!remote && LocalInputModeManager.current.inputMode == .touch, !remote && openingSearchStartsTyping)
+}
+
 /// The app's own field.
 @Composable
 private func OwnSearchField(hazeState: HazeState, query: String, onQueryChange: @escaping (String) -> Void, modifier: Modifier,
@@ -52,9 +60,7 @@ private func OwnSearchField(hazeState: HazeState, query: String, onQueryChange: 
     let editRequester = remember { FocusRequester() }
     let keyboard = LocalSoftwareKeyboardController.current
     let colors = LocalGlassColors.current
-    let typed = LocalInputStyle.current != .remote && LocalInputModeManager.current.inputMode == .touch
-    // Where opening search is meant to start typing: not with a remote, whose keyboard would take the D-pad.
-    let atOnce = openingSearchStartsTyping && LocalInputStyle.current != .remote
+    let (typed, atOnce) = howTypingStarts()
     // 0 = closed (a circle), 1 = open. Read only while measuring, so opening and closing doesn't recompose.
     let open = animateFloatState(expanded.value ? 1 : 0, animationSpec: .tween(durationMillis: openMillis))
     // Text plus cursor, so Left can tell when the cursor is at the start. Outside changes (voice) replace what's shown without writing state
