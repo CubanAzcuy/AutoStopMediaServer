@@ -10,6 +10,32 @@ import SafeDI
 private let patience: TimeInterval = 2
 /// A socket's path has room for this many bytes.
 private let longestSocketPath = 100
+/// The number a started player has the lifeline's file at.
+private let lifelineFile: Int32 = 3
+/// Both ends of the lifeline are kept above this number in the command, so that neither is the number the player gets.
+private let lowestKeptFile: Int32 = 10
+/// The lifeline: a pipe nothing is ever written to. The command keeps the writing end for as long as it lives and hands it to no
+/// program it starts; every started player gets the reading end, which is at its end the moment the command is gone, however it
+/// went. Nil when the system gave no pipe: then nothing ends such a player.
+private let lifelinePipe: (reading: Int32, writing: Int32)? = makeLifeline()
+
+private func makeLifeline() -> (reading: Int32, writing: Int32)? {
+    var ends: [Int32] = [-1, -1]
+    guard pipe(&ends) == 0 else { return nil }
+    defer {
+        Glibc.close(ends[0])
+        Glibc.close(ends[1])
+    }
+    // Copies that close in every program started from here. The player's own copy is made as it starts, and stays open there.
+    let reading = fcntl(ends[0], F_DUPFD_CLOEXEC, lowestKeptFile)
+    let writing = fcntl(ends[1], F_DUPFD_CLOEXEC, lowestKeptFile)
+    guard reading >= 0, writing >= 0 else {
+        if reading >= 0 { Glibc.close(reading) }
+        if writing >= 0 { Glibc.close(writing) }
+        return nil
+    }
+    return (reading, writing)
+}
 
 final class SpawnedPlayer: PlayerProcess, @unchecked Sendable {
     let processId: Int32
@@ -44,6 +70,8 @@ final class SpawnedPlayer: PlayerProcess, @unchecked Sendable {
 public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
     public init() {}
 
+    public var lifeline: PlayerLifeline { lifelinePipe == nil ? .none : .file(lifelineFile) }
+
     /// With every signal as a new program has it (the command ignores some for itself), and nothing of the terminal to read.
     /// For a window of its own: in a process group of its own, so that a Ctrl-C or a hang-up meant for the terminal's command is not also
     /// the player's, and with nothing of the terminal to write. For this terminal: writing to the terminal the command is on (not to
@@ -68,6 +96,8 @@ public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
         posix_spawn_file_actions_addopen(&files, 0, "/dev/null", O_RDONLY, 0)
         posix_spawn_file_actions_addopen(&files, 1, picture == .thisTerminal ? "/dev/tty" : "/dev/null", O_WRONLY, 0)
         posix_spawn_file_actions_addopen(&files, 2, "/dev/null", O_WRONLY, 0)
+        // The lifeline's reading end, open in the player at the number it is told. The writing end stays the command's alone.
+        if let lifelinePipe { posix_spawn_file_actions_adddup2(&files, lifelinePipe.reading, lifelineFile) }
 
         let words: [UnsafeMutablePointer<CChar>?] = ([program] + arguments).map { strdup($0) } + [nil]
         defer { for word in words { free(word) } }

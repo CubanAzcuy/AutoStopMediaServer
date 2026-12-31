@@ -1,12 +1,38 @@
 import CoreOutsidePlayerApi
 import Foundation
 import SafeDI
+import WinSDK
 
 // A player started and talked to as Windows has it: Foundation's `Process` and a named pipe. The same types are in the folders of the
 // other systems; the build takes one folder. Written for Windows and not yet built there.
 
 /// How long a player asked to end gets before it is made to.
 private let patience: TimeInterval = 2
+/// The lifeline: a job that Windows ends every program of when its last handle closes. The command holds the only handle and never
+/// closes it, so Windows does when the command is gone, however it went. Nil when Windows gave no such job: then nothing ends such a
+/// player. Like the rest of this file, never compiled or run yet.
+/// A handle is a pointer to the compiler; this one is set once and only handed to Windows.
+nonisolated(unsafe) private let playersJob: HANDLE? = makePlayersJob()
+
+private func makePlayersJob() -> HANDLE? {
+    guard let job = CreateJobObjectW(nil, nil) else { return nil }
+    var limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
+    limits.BasicLimitInformation.LimitFlags = DWORD(JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE)
+    let size = DWORD(MemoryLayout<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>.size)
+    guard SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, size) else {
+        CloseHandle(job)
+        return nil
+    }
+    return job
+}
+
+/// Puts a started player in the job. False when Windows refuses: that player is then not ended with the command.
+@discardableResult
+private func joinPlayersJob(processId: Int32) -> Bool {
+    guard let playersJob, let player = OpenProcess(DWORD(PROCESS_SET_QUOTA | PROCESS_TERMINATE), false, DWORD(processId)) else { return false }
+    defer { CloseHandle(player) }
+    return AssignProcessToJobObject(playersJob, player)
+}
 
 final class StartedPlayer: PlayerProcess, @unchecked Sendable {
     private let process: Process
@@ -33,6 +59,8 @@ final class StartedPlayer: PlayerProcess, @unchecked Sendable {
 public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
     public init() {}
 
+    public var lifeline: PlayerLifeline { playersJob == nil ? .none : .system }
+
     /// A window program has no console, so the console's Ctrl-C is not sent to it. For this terminal the player writes to the console
     /// the command is on (`CONOUT$`: not to where the command's own output goes, which may be a file); the command reads its keys
     /// without the console's Ctrl-C handling, so that key is the command's.
@@ -45,6 +73,8 @@ public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
         process.standardError = FileHandle.nullDevice
         let started = StartedPlayer(process: process)
         do { try process.run() } catch { throw PlayerNotStarted(program: program) }
+        // From here on Windows ends it with the command. A command killed in the moment before this line leaves it playing.
+        joinPlayersJob(processId: process.processIdentifier)
         return started
     }
 }

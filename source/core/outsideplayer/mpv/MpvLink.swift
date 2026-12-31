@@ -22,6 +22,16 @@ final class MpvLink: @unchecked Sendable {
 
     static func options(for picture: PlayerPicture) -> [String] { picture == .thisTerminal ? terminalOptions : options }
 
+    /// What tells mpv where to listen, and what makes it end when the command is gone without stopping it: mpv quits when the one
+    /// client it is handed (the lifeline's file, which never says anything) closes. The channel the command talks over stays the
+    /// one mpv listens at.
+    static func channelOptions(address: String, lifeline: PlayerLifeline) -> [String] {
+        switch lifeline {
+        case .file(let number): ["--input-ipc-server=" + address, "--input-ipc-client=fd://\(number)"]
+        case .none, .system: ["--input-ipc-server=" + address]
+        }
+    }
+
     private let processes: any PlayerProcesses
     private let channels: any PlayerChannels
     private let lock = NSLock()
@@ -92,8 +102,8 @@ final class MpvLink: @unchecked Sendable {
     /// A place for the channel and the program told to listen there; nil when it can't be started.
     private func begin(_ program: String, _ arguments: [String], _ picture: PlayerPicture) -> (ChannelPlace, any PlayerProcess)? {
         guard let place = try? channels.makePlace() else { return nil }
-        guard let started = try? processes.start(program: program, arguments: arguments + ["--input-ipc-server=" + place.address], picture: picture)
-        else {
+        let channelOptions = Self.channelOptions(address: place.address, lifeline: processes.lifeline)
+        guard let started = try? processes.start(program: program, arguments: arguments + channelOptions, picture: picture) else {
             channels.remove(place)
             return nil
         }
