@@ -127,7 +127,8 @@ func PlatformSearchField(query: String, onQueryChange: @escaping (String) -> Voi
 /// One of a few, all shown: the library's segmented control.
 @Composable
 public func PlatformSegmented(_ labels: [String], selected: Int, onSelect: @escaping (Int) -> Void, own: () -> Void) {
-    Box(Modifier.empty.widthIn(max: segmentsWidth).fillMaxWidth()) {
+    // The control is only as wide as its labels need.
+    Box(Modifier.empty.widthIn(max: segmentsWidth).fillMaxWidth(), contentAlignment: .center) {
         SegmentedControl(selection: Binding(get: { selected }, set: onSelect), segments: labels)
     }
 }
