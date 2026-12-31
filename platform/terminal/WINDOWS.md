@@ -118,7 +118,7 @@ Found by building each library alone, after the patches above.
 | File | Lines | What it does |
 |---|---|---|
 | `source/core/host/impl/windows/SystemHost.swift` | 69 | The data folder under AppData, opening a link with `start`, the computer's name, finding a program on `PATH` and in Program Files, the install hint for mpv (scoop or choco) |
-| `source/core/outsideplayer/impl/windows/SystemPlayer.swift` | 106 | Starting mpv with Foundation's `Process`, and the channel to it over a named pipe (`--input-ipc-server=\\.\pipe\NAME`) |
+| `source/core/outsideplayer/impl/windows/SystemPlayer.swift` | 136 | Starting mpv with Foundation's `Process`, the channel to it over a named pipe (`--input-ipc-server=\\.\pipe\NAME`), and a job object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) so mpv ends with the command. The job object part was added later and is the least sure: whether `BOOL` results come in as `Bool`, and the spelling of `JobObjectExtendedLimitInformation` |
 
 Expect compile errors in both on the first build. Things to check once they compile:
 

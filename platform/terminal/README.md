@@ -172,7 +172,7 @@ The terminal's forms are a wide and a narrow window (`WindowForm`). `ThreePanels
    | `HostDevice` | The name and id the server sees | | | |
    | `ProgramFinder` | Find an installed program, such as mpv | | | |
    | `InstallHints` | How to get a program that is missing | `brew install` | the package manager | scoop or choco |
-   | `PlayerProcesses`, `PlayerProcess` | Start a player (in a window of its own, or drawing on this terminal), know when it ends, stop it | `posix_spawn` | `posix_spawn` | `Process` |
+   | `PlayerProcesses`, `PlayerProcess` | Start a player (in a window of its own, or drawing on this terminal), know when it ends, stop it, and say how the player is tied to the command's life (`lifeline`) | `posix_spawn` | `posix_spawn` | `Process` |
    | `PlayerChannels`, `PlayerChannel` | A private place for the control channel; send a line, receive lines, close | Unix socket in a 0700 folder | the same, under `XDG_RUNTIME_DIR` | named pipe |
 
    The Linux and Windows files are written but not yet built or run there.
@@ -216,7 +216,9 @@ scripts, and without youtube-dl, so nothing else is handed the address.
 
 **Ending.** Stop, the end of the video, sign-out, quitting, Ctrl-C and a terminate signal all close mpv (asked first, stopped if it
 does not go) and wait for the last report before the command ends. Closing mpv's window is a stop. If the command itself is killed
-outright, mpv is left running.
+outright, mpv ends too: on Mac and Linux it holds the reading end of a pipe as a second control connection
+(`--input-ipc-client`) and quits when the pipe closes with the command; on Windows a job object is meant to do it (never compiled).
+mpv older than that option would not start.
 
 ## What it needs
 
