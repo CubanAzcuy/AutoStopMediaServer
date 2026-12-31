@@ -17,6 +17,15 @@ public struct JellyfinBrowser: Equatable, Sendable {
         self.speakers = speakers
     }
 
+    /// The name servers know it by ("Chrome").
+    public var name: String {
+        let kind = BrowserKind(userAgent: userAgent, touchPoints: touchPoints)
+        if kind.edge { return "Microsoft Edge" }
+        if kind.opera { return "Opera" }
+        if kind.firefox { return "Firefox" }
+        return kind.safari ? "Safari" : "Chrome"
+    }
+
     /// Everything `browserProfile` asks, as jellyfin-web 10.11.0 words it (`browserDeviceProfile.js`).
     public static let questions: [String] = [
         [Question.h264, Question.h264Level51, Question.h264Level52, Question.h264High10, Question.heAac, Question.aac],

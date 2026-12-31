@@ -61,6 +61,15 @@ final class PlexLibraryTest: XCTestCase {
         XCTAssertEqual(streams[1].headers["X-Plex-Session-Identifier"], streams[1].playSessionId)
     }
 
+    func testPlexIsToldWhichBrowserItIsOnlyInOne() async throws {
+        let calls = signedOut
+        let api = PlexLibraryApi(client: client(plex()), sessionProvider: { session }, onUnauthorized: { await calls.add() }, browserName: { "Firefox" })
+        let inBrowser = try XCTUnwrap(await api.possibleStreams(itemId: "101", versionId: "501", audioId: nil, subtitleId: nil).contentOrNil)
+        XCTAssertEqual(inBrowser.last?.headers["X-Plex-Platform"], "Firefox")
+        let elsewhere = await library(plex()).possibleStreams(itemId: "101", versionId: "501", audioId: nil, subtitleId: nil)
+        XCTAssertEqual(elsewhere.contentOrNil?.last?.headers["X-Plex-Platform"], "Android TV")
+    }
+
     func testTheNeighbouringEpisodes() async {
         let api = library(plex())
 

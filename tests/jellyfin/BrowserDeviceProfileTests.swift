@@ -58,6 +58,11 @@ private func way(_ file: MadeFile, _ profile: DeviceProfile) -> String {
 }
 
 final class BrowserDeviceProfileTests: XCTestCase {
+    func testTheBrowsersNames() {
+        XCTAssertEqual(MadeBrowser.chrome.name, "Chrome")
+        XCTAssertEqual(MadeBrowser.safari.name, "Safari")
+    }
+
     func testWhichBrowserItIs() {
         let chrome = BrowserKind(userAgent: MadeBrowser.chrome.userAgent, touchPoints: 0)
         XCTAssertEqual([chrome.chrome, chrome.safari, chrome.mac, chrome.mobile], [true, false, true, false])
