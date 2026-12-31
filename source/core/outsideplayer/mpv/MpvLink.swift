@@ -12,13 +12,15 @@ final class MpvLink: @unchecked Sendable {
     private static let stopsWithin: Duration = .seconds(4)
 
     /// What mpv is started with besides its channel. Its own keys and seek bar stay on. Without the user's mpv.conf and scripts, so that
-    /// nothing of theirs keeps a position of its own, hands the address to another program or writes it down.
+    /// nothing of theirs keeps a position of its own, hands the address to another program or writes it down. Decoding by the hardware is
+    /// off unless asked for: `auto-safe` uses it where mpv knows it works.
     static let options = ["--idle=yes", "--no-terminal", "--no-config", "--keep-open=yes", "--ytdl=no", "--save-position-on-quit=no",
-                          "--resume-playback=no"]
+                          "--resume-playback=no", "--hwdec=auto-safe"]
     /// The same mpv drawing the video on the terminal in coloured half blocks. It reads no keys there (they are the command's) and writes
-    /// no messages of its own over the picture.
+    /// no messages of its own over the picture. The frames are read back from the hardware to draw them: `auto-copy-safe`.
     static let terminalOptions = ["--idle=yes", "--no-config", "--keep-open=yes", "--ytdl=no", "--save-position-on-quit=no", "--resume-playback=no",
-                                  "--vo=tct", "--really-quiet", "--input-terminal=no", "--term-osd=no", "--osd-level=0"]
+                                  "--vo=tct", "--really-quiet", "--input-terminal=no", "--term-osd=no", "--osd-level=0",
+                                  "--hwdec=auto-copy-safe"]
 
     static func options(for picture: PlayerPicture) -> [String] { picture == .thisTerminal ? terminalOptions : options }
 

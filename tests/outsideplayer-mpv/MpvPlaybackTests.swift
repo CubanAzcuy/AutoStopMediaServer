@@ -88,6 +88,55 @@ final class MpvPlaybackTests: XCTestCase {
         XCTAssertNotEqual(playback.status, .ended)
     }
 
+    /// The file read, paused at `seconds`.
+    private func paused(at seconds: Double) -> MpvPlayback {
+        var playback = MpvPlayback()
+        let opened = playback.open(source())
+        _ = load(&playback, opened)
+        _ = playback.take(.property("duration", .number(7000)))
+        _ = playback.take(.property("time-pos", .number(seconds)))
+        _ = playback.pause()
+        _ = playback.take(.property("pause", .flag(true)))
+        return playback
+    }
+
+    /// What mpv 0.42 writes for a seek, asked by whoever asked for it.
+    private func seeked(_ playback: inout MpvPlayback, to seconds: Double) {
+        _ = playback.take(.event("seek", entry: nil, reason: nil, error: nil))
+        _ = playback.take(.property("time-pos", .number(seconds)))
+        _ = playback.take(.event("playback-restart", entry: nil, reason: nil, error: nil))
+        _ = playback.take(.property("time-pos", .number(seconds + 0.006)))
+    }
+
+    func testASeekMadeInMpvWhilePausedIsWhereItIs() {
+        var playback = paused(at: 581)
+        seeked(&playback, to: 465)
+        XCTAssertEqual(playback.positionMs, 465_006)
+        XCTAssertEqual(playback.status, .paused)
+        // Quitting changes nothing about where it stopped.
+        _ = playback.quit()
+        _ = playback.take(.property("time-pos", .none))
+        XCTAssertEqual(playback.positionMs, 465_006)
+    }
+
+    func testASeekFromMpvsBarWhilePlayingIsWhereItIs() {
+        var playback = paused(at: 581)
+        _ = playback.take(.property("pause", .flag(false)))
+        seeked(&playback, to: 3000)
+        XCTAssertEqual(playback.positionMs, 3_000_006)
+        XCTAssertEqual(playback.status, .playing)
+    }
+
+    func testASeekMpvRefusesIsNotWhereItIs() {
+        var playback = paused(at: 581)
+        let seek = playback.seek(toMs: 900_000, exact: true)[0]
+        _ = playback.take(.reply(id: seek.id, error: "error running command", entry: nil))
+        XCTAssertEqual(playback.positionMs, 581_000, "it stayed where it was")
+        XCTAssertEqual(playback.status, .paused)
+        seeked(&playback, to: 465)
+        XCTAssertEqual(playback.positionMs, 465_006)
+    }
+
     func testASeekBeforeTheFileIsReadWaitsForIt() {
         var playback = MpvPlayback()
         let opened = playback.open(source())
@@ -146,6 +195,18 @@ final class MpvPlaybackTests: XCTestCase {
         XCTAssertEqual(mpvMessage(#"{"event":"property-change","id":4,"name":"time-pos","data":1}"#), .property("time-pos", .number(1)))
         XCTAssertEqual(mpvMessage(#"{"event":"property-change","id":4,"name":"time-pos"}"#), .property("time-pos", .none))
         XCTAssertNil(mpvMessage("not json"))
+    }
+
+    /// JSON's true and 1 are both numbers to Foundation: which a property is goes by its name.
+    func testAFlagAndANumberAreToldApart() {
+        for name in ["pause", "eof-reached", "paused-for-cache"] {
+            XCTAssertEqual(mpvMessage(#"{"event":"property-change","name":"\#(name)","data":true}"#), .property(name, .flag(true)))
+            XCTAssertEqual(mpvMessage(#"{"event":"property-change","name":"\#(name)","data":false}"#), .property(name, .flag(false)))
+        }
+        for name in ["time-pos", "duration"] {
+            XCTAssertEqual(mpvMessage(#"{"event":"property-change","name":"\#(name)","data":1}"#), .property(name, .number(1)))
+            XCTAssertEqual(mpvMessage(#"{"event":"property-change","name":"\#(name)","data":0}"#), .property(name, .number(0)))
+        }
     }
 
     func testAPlayerThatGoesAwayIsIdle() {

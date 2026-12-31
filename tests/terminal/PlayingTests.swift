@@ -33,6 +33,7 @@ final class PlayingTests: XCTestCase {
         XCTAssertEqual(world.mpv.started.count, 1)
         XCTAssertEqual(mpv.program, "/made-up/bin/mpv")
         XCTAssertEqual(mpv.arguments, MpvLink.options + ["--input-ipc-server=/made-up/channel-1/player"])
+        XCTAssertTrue(mpv.arguments.contains("--hwdec=auto-safe"))
         // The header reaches mpv as a property, before the file is loaded.
         XCTAssertEqual(mpv.lastSet("http-header-fields"), "\(streamHeader): \(streamHeaderValue)")
         XCTAssertEqual(mpv.commands("loadfile"), [["http://den.media.example/stream/m1", "replace"]])
@@ -154,6 +155,24 @@ final class PlayingTests: XCTestCase {
         XCTAssertEqual(mpv.commands.last, ["quit"])
         XCTAssertTrue(mpv.hasEnded)
         XCTAssertEqual(world.mpv.placesLeft, [])
+    }
+
+    func testASeekMadeInMpvWhilePausedIsWhatTheStopReports() async {
+        let world = World(folder: folder, library: filledLibrary())
+        let screen = await playing(world)
+        let mpv = world.mpv.last
+        mpv.property("time-pos", "581")
+        await screen.untilShows("9:41 ")
+        await screen.until("the start is reported") { _ in self.events(world).first == .started }
+        screen.press(.character(" "))
+        await screen.untilShows("⏸ Paused")
+        mpv.property("time-pos", "465")
+        await screen.untilShows("7:45 ")
+        screen.press(.character("q"))
+        await screen.untilShows("‹Movies›")
+        await world.parts.playing.finished()
+        XCTAssertEqual(events(world).last, .stopped)
+        XCTAssertEqual(world.library.reports.last?.position, .seconds(465))
     }
 
     func testClosingMpvsWindowIsAStop() async {

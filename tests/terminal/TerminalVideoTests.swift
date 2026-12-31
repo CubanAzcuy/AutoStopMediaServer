@@ -50,6 +50,7 @@ final class TerminalVideoTests: XCTestCase {
         XCTAssertEqual(mpv.picture, .thisTerminal)
         XCTAssertEqual(mpv.arguments, MpvLink.terminalOptions + ["--input-ipc-server=/made-up/channel-1/player"])
         XCTAssertTrue(mpv.arguments.contains("--vo=tct"))
+        XCTAssertTrue(mpv.arguments.contains("--hwdec=auto-copy-safe"), "the picture is read back to draw it")
         XCTAssertTrue(mpv.arguments.contains("--input-terminal=no"), "the keys stay the command's")
         XCTAssertFalse(mpv.arguments.contains("--no-terminal"))
         // The sign-in goes the same way as for a window: over the channel only.
