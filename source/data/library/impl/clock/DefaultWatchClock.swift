@@ -5,9 +5,9 @@ import SdkSession
 
 /// `WatchClock` for the session: counts time while playing (from the player's reports), and checks every `checkEvery` whether the time's up (and
 /// nothing's playing) or it's been idle too long. Its checks stop once this session isn't the signed-in one.
-final class DefaultWatchClock: WatchClock, @unchecked Sendable {
+final class DefaultWatchClock: WatchClock {
     /// What's been counted so far.
-    private struct Progress {
+    private struct Progress: Sendable {
         /// The exact time left (the session shows it in whole minutes); nil: not timed.
         var timeLeft: Duration?
         var lastPick: Duration
@@ -16,6 +16,22 @@ final class DefaultWatchClock: WatchClock, @unchecked Sendable {
         var playingSince: Duration?
         /// A title is open in the player (playing or paused): it's let finish, and isn't idle.
         var inTitle = false
+
+        /// Where the counting stands after `report`, which came at `now`.
+        mutating func count(_ report: PlaybackReport, now: Duration, allowance: Duration) {
+            let gap = playingSince.map { now - $0 }
+            if let gap, gap <= DefaultWatchClock.longestGap { used += gap }
+            let open = report.event != .stopped
+            timeLeft = max(allowance - used, .zero)
+            lastPick = now
+            playingSince = open && !report.paused ? now : nil
+            inTitle = open
+        }
+    }
+
+    /// The session, held weakly.
+    private struct Owner: Sendable {
+        weak var graph: SessionGraph?
     }
 
     private static let checkEvery = Duration.seconds(15)
@@ -24,21 +40,20 @@ final class DefaultWatchClock: WatchClock, @unchecked Sendable {
     private static let longestGap = Duration.seconds(60)
 
     /// The session this clock is for.
-    private weak var graph: SessionGraph?
+    private let owner: Owner
     private let signInManager: any SignInManager
     private let libraryClock: any LibraryClock
     private let allowance: Duration?
     private let state: StateHolder<WatchSession>
-    private let lock = NSLock()
-    private var progress: Progress
+    private let progress: Locked<Progress>
 
     init(graph: SessionGraph, signInManager: any SignInManager, libraryClock: any LibraryClock) {
-        self.graph = graph
+        owner = Owner(graph: graph)
         self.signInManager = signInManager
         self.libraryClock = libraryClock
         allowance = graph.active.timeAllowance
         state = StateHolder(.unlimited)
-        progress = Progress(timeLeft: allowance, lastPick: libraryClock.uptime())
+        progress = Locked(Progress(timeLeft: allowance, lastPick: libraryClock.uptime()))
         guard let allowance else { return }
         state.value = activeWith(allowance)
         graph.sessionScope.launch { [weak self, libraryClock] in
@@ -53,21 +68,21 @@ final class DefaultWatchClock: WatchClock, @unchecked Sendable {
     func observeSession() -> AsyncStream<WatchSession> { state.values }
 
     func fits(_ length: Duration) -> Bool {
-        lock.withLock { progress.timeLeft }.map { TimeGrace.fits(length, $0) } ?? true
+        progress.withLock { $0.timeLeft }.map { TimeGrace.fits(length, $0) } ?? true
     }
 
     /// Once the time's up, picking no longer puts off the idle sign-out.
     func picked() {
         if case .ended = state.value { return }
         let now = libraryClock.uptime()
-        lock.withLock { progress.lastPick = now }
+        progress.withLock { $0.lastPick = now }
     }
 
     func nothingFits() { endWith(.nothingFits) }
 
     func stopped() {
         if allowance == nil { return }
-        let timeLeft = lock.withLock {
+        let timeLeft = progress.withLock { progress in
             progress.inTitle = false
             progress.playingSince = nil
             return progress.timeLeft
@@ -84,8 +99,8 @@ final class DefaultWatchClock: WatchClock, @unchecked Sendable {
     func played(_ report: PlaybackReport) {
         guard let allowance else { return }
         let now = libraryClock.uptime()
-        let (left, inTitle) = lock.withLock {
-            count(report, now: now, allowance: allowance)
+        let (left, inTitle) = progress.withLock { progress in
+            progress.count(report, now: now, allowance: allowance)
             return (progress.timeLeft, progress.inTitle)
         }
         guard let left else { return }
@@ -99,7 +114,7 @@ final class DefaultWatchClock: WatchClock, @unchecked Sendable {
     @discardableResult
     func check() -> Bool {
         if !isCurrent { return false }
-        let counted = lock.withLock { progress }
+        let counted = progress.withLock { $0 }
         if counted.inTitle { return true }
         // Before the time check: an ended session nobody presses OK on is signed out too.
         if libraryClock.uptime() - counted.lastPick >= watchIdleLimit {
@@ -108,17 +123,6 @@ final class DefaultWatchClock: WatchClock, @unchecked Sendable {
         }
         if counted.timeLeft == .zero { endWith(.noTimeLeft) }
         return true
-    }
-
-    /// Where the counting stands after `report`, which came at `now`. With the lock held.
-    private func count(_ report: PlaybackReport, now: Duration, allowance: Duration) {
-        let gap = progress.playingSince.map { now - $0 }
-        if let gap, gap <= Self.longestGap { progress.used += gap }
-        let inTitle = report.event != .stopped
-        progress.timeLeft = max(allowance - progress.used, .zero)
-        progress.lastPick = now
-        progress.playingSince = inTitle && !report.paused ? now : nil
-        progress.inTitle = inTitle
     }
 
     /// The time's up: the session turns Ended (once; the first reason stays).
@@ -134,5 +138,5 @@ final class DefaultWatchClock: WatchClock, @unchecked Sendable {
         .active(minutesLeft: Int((left.wholeMilliseconds + 59_999) / 60_000))
     }
 
-    private var isCurrent: Bool { graph != nil && signInManager.signedIn === graph }
+    private var isCurrent: Bool { owner.graph != nil && signInManager.signedIn === owner.graph }
 }

@@ -8,7 +8,7 @@ import SdkApi
 /// `TraktAccounts` and `TraktSync`: each account's Trakt sign-in, kept in the store, its access token refreshed shortly before it runs out, and
 /// what it has watched asked again every `watchedFor`. Make one per app: `TraktAccounts` and `TraktSync` must be the same object.
 @Instantiable(fulfillingAdditionalTypes: [TraktAccounts.self, TraktSync.self])
-public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable, @unchecked Sendable {
+public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
     /// A token this close to running out is refreshed first. They last a day: much less than that, or every call would refresh.
     private static let refreshBeforeMillis: Int64 = 60 * 60 * 1000
 
@@ -29,15 +29,9 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable, @unchec
     private let clock: any TraktClock
     /// Linking in progress (starting, waiting, failed), by account; none: what's saved says.
     private let linking = StateHolder<[AccountKey: TraktLink]>([:])
-    /// Guards `linkJobs`, and changes to `linking`.
-    private let linkLock = NSLock()
-    private var linkJobs: [AccountKey: LinkJob] = [:]
-    private var linksStarted = 0
-    /// Guards `watchedCache` and `watchedLoads`.
-    private let watchedLock = NSLock()
-    private var watchedCache: [AccountKey: Cached] = [:]
-    /// Being asked now, by account: everyone who needs it waits for the same answer.
-    private var watchedLoads: [AccountKey: Task<TraktWatched, Never>] = [:]
+    /// Its lock also guards changes to `linking`.
+    private let links = Locked(LinkJobs())
+    private let watchedState = Locked(WatchedState())
     private let tokens = AsyncLock()
 
     public convenience init(traktApi: any TraktApi, traktLinkStore: any TraktLinkStore) {
@@ -78,13 +72,13 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable, @unchec
 
     public func startLinking(account: AccountKey) {
         if !traktApi.configured { return }
-        linkLock.withLock {
-            linkJobs[account]?.task.cancel()
-            linksStarted += 1
-            let number = linksStarted
+        links.withLock { links in
+            links.jobs[account]?.task.cancel()
+            links.started += 1
+            let number = links.started
             linking.update { $0[account] = .starting }
-            // The task's first change waits for this lock, so it finds itself in `linkJobs`.
-            linkJobs[account] = LinkJob(number: number, task: Task { await runLinking(account, number: number) })
+            // The task's first change waits for this lock, so it finds itself in the jobs.
+            links.jobs[account] = LinkJob(number: number, task: Task { await runLinking(account, number: number) })
         }
     }
 
@@ -94,7 +88,7 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable, @unchec
 
     public func unlink(account: AccountKey) async throws {
         let linkTask = stopLinking(account)
-        let load = watchedLock.withLock { watchedLoads.removeValue(forKey: account) }
+        let load = watchedState.withLock { $0.loads.removeValue(forKey: account) }
         load?.cancel()
         // Stopped first, or they could save a new token after this one is gone.
         await linkTask?.value
@@ -107,7 +101,7 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable, @unchec
             throw error
         }
         await tokens.unlock()
-        watchedLock.withLock { watchedCache[account] = nil }
+        watchedState.withLock { $0.cache[account] = nil }
     }
 
     /// Asks for a code, shows it, and polls until it's entered (or runs out).
@@ -139,16 +133,16 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable, @unchec
         } catch {
             setLinking(account, number: number, to: .failed(message: "Couldn't save the Trakt sign-in"))
         }
-        linkLock.withLock {
+        links.withLock { links in
             // Finished: forgotten, unless another has taken its place.
-            if linkJobs[account]?.number == number { linkJobs[account] = nil }
+            if links.jobs[account]?.number == number { links.jobs[account] = nil }
         }
     }
 
     /// Cancels `account`'s linking, if any, and gives its task to wait for.
     private func stopLinking(_ account: AccountKey) -> Task<Void, Never>? {
-        linkLock.withLock {
-            let job = linkJobs.removeValue(forKey: account)
+        links.withLock { links in
+            let job = links.jobs.removeValue(forKey: account)
             job?.task.cancel()
             linking.update { $0[account] = nil }
             return job?.task
@@ -157,8 +151,8 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable, @unchec
 
     /// Shows where linking `number` stands, unless it has been cancelled or replaced.
     private func setLinking(_ account: AccountKey, number: Int, to link: TraktLink?) {
-        linkLock.withLock {
-            if linkJobs[account]?.number != number { return }
+        links.withLock { links in
+            if links.jobs[account]?.number != number { return }
             linking.update { $0[account] = link }
         }
     }
@@ -202,12 +196,12 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable, @unchec
     /// Every list and page asks this first, so it hardly waits: what was heard last, even when it's old (a new answer is asked for in the
     /// background), else `longestWait` at most.
     public func watched(account: AccountKey) async -> TraktWatched {
-        let (known, load): (TraktWatched?, Task<TraktWatched, Never>?) = watchedLock.withLock {
-            let cached = watchedCache[account]
+        let (known, load): (TraktWatched?, Task<TraktWatched, Never>?) = watchedState.withLock { state in
+            let cached = state.cache[account]
             if let cached, clock.elapsed() < cached.until { return (cached.watched, nil) }
             // A load takes itself out, under this lock, when it's done.
-            let asking = watchedLoads[account] ?? Task { await askWatched(account) }
-            watchedLoads[account] = asking
+            let asking = state.loads[account] ?? Task { await askWatched(account) }
+            state.loads[account] = asking
             return (cached?.watched, asking)
         }
         if let known { return known }
@@ -218,19 +212,19 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable, @unchec
     /// Asks Trakt and keeps the answer; when it fails, what was known, for `retryAfter`. Not linked: nothing is kept.
     private func askWatched(_ account: AccountKey) async -> TraktWatched {
         let answer = await fetchWatched(account)
-        return watchedLock.withLock {
+        return watchedState.withLock { state in
             // Cancelled: unlinking has taken it out already, and a later load may be in its place.
             if Task.isCancelled { return .nothing }
-            watchedLoads[account] = nil
+            state.loads[account] = nil
             switch answer {
             case .notLinked:
                 return .nothing
             case .fresh(let fresh):
-                watchedCache[account] = Cached(watched: fresh, until: clock.elapsed() + Self.watchedFor)
+                state.cache[account] = Cached(watched: fresh, until: clock.elapsed() + Self.watchedFor)
                 return fresh
             case .failed:
-                let known = watchedCache[account]?.watched ?? .nothing
-                watchedCache[account] = Cached(watched: known, until: clock.elapsed() + Self.retryAfter)
+                let known = state.cache[account]?.watched ?? .nothing
+                state.cache[account] = Cached(watched: known, until: clock.elapsed() + Self.retryAfter)
                 return known
             }
         }
@@ -248,9 +242,9 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable, @unchec
 
     /// Changes what's cached as watched, so the app shows it at once (Trakt is asked again later).
     private func remember(_ account: AccountKey, media: TraktMedia, watched: Bool) {
-        watchedLock.withLock {
-            if let cached = watchedCache[account] {
-                watchedCache[account] = Cached(watched: cached.watched.with(media, watched: watched), until: cached.until)
+        watchedState.withLock { state in
+            if let cached = state.cache[account] {
+                state.cache[account] = Cached(watched: cached.watched.with(media, watched: watched), until: cached.until)
             }
         }
     }
@@ -300,7 +294,7 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable, @unchec
         } catch {
             log("the revoked sign-in couldn't be removed")
         }
-        watchedLock.withLock { watchedCache[account] = nil }
+        watchedState.withLock { $0.cache[account] = nil }
     }
 
     private func save(_ account: AccountKey, tokens: TraktTokens, username: String) async throws {
@@ -335,16 +329,4 @@ private enum WatchedAnswer {
     case notLinked
     case failed
     case fresh(TraktWatched)
-}
-
-/// One linking under way.
-private struct LinkJob {
-    let number: Int
-    let task: Task<Void, Never>
-}
-
-/// What Trakt said, asked again after `until` (on `TraktClock.elapsed`).
-private struct Cached {
-    let watched: TraktWatched
-    let until: Duration
 }

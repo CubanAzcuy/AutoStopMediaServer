@@ -2,10 +2,11 @@ import CoreStorageApi
 import DataEmailApi
 import Foundation
 import SafeDI
+import SdkApi
 
 /// `EndingReportEmails` through the `EmailSender` (to the owner's own address). One that isn't configured sends nothing: the reports stay saved.
 @Instantiable(fulfillingAdditionalTypes: [EndingReportEmails.self])
-public final class DefaultEndingReportEmails: EndingReportEmails, Instantiable, @unchecked Sendable {
+public final class DefaultEndingReportEmails: EndingReportEmails, Instantiable {
     @Received private let endingReportStore: any EndingReportStore
     /// What kind of server a report is from, for its link.
     @Received private let serverStore: any ServerStore
@@ -13,9 +14,8 @@ public final class DefaultEndingReportEmails: EndingReportEmails, Instantiable, 
     private let now: @Sendable () -> Int64
     private let locale: Locale
     private let timeZone: TimeZone
-    private let lock = NSLock()
     /// The send asked for last. The next one starts after it: one at a time, so a report isn't sent twice.
-    private var lastSending: Task<Void, Never>?
+    private let lastSending = Locked<Task<Void, Never>?>(nil)
 
     public init(endingReportStore: any EndingReportStore, serverStore: any ServerStore, emailSender: any EmailSender,
                 now: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
@@ -29,9 +29,9 @@ public final class DefaultEndingReportEmails: EndingReportEmails, Instantiable, 
     }
 
     public func sendUnsent() {
-        lock.withLock {
-            let before = lastSending
-            lastSending = Task {
+        lastSending.withLock { last in
+            let before = last
+            last = Task {
                 await before?.value
                 await self.sendAll()
             }
@@ -40,7 +40,7 @@ public final class DefaultEndingReportEmails: EndingReportEmails, Instantiable, 
 
     /// Returns when everything asked for so far has been tried.
     func finished() async {
-        let sending = lock.withLock { lastSending }
+        let sending = lastSending.withLock { $0 }
         await sending?.value
     }
 

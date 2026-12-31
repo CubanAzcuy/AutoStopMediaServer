@@ -1,49 +1,42 @@
-#if canImport(Darwin)
-import Darwin
-#elseif canImport(Android)
-import Android
-#elseif canImport(Glibc)
-import Glibc
-#endif
-
 /// A value that can be read now and followed as it changes, as Kotlin's `StateFlow`. Setting a value equal to the current one does nothing. Safe
 /// from any thread. A reader that falls behind gets only the newest value.
-public final class StateHolder<Value: Equatable & Sendable>: @unchecked Sendable {
-    private let lock = UnsafeMutablePointer<pthread_mutex_t>.allocate(capacity: 1)
-    private var current: Value
-    private var readers: [Int: Reader] = [:]
-    private var readersSoFar = 0
-    /// A thread is in `deliver`.
-    private var delivering = false
+public final class StateHolder<Value: Equatable & Sendable>: Sendable {
+    private let state: Locked<State>
 
-    private struct Reader {
+    private struct State: Sendable {
+        var current: Value
+        var readers: [Int: Reader] = [:]
+        var readersSoFar = 0
+        /// A thread is in `deliver`.
+        var delivering = false
+    }
+
+    private struct Reader: Sendable {
         let continuation: AsyncStream<Value>.Continuation
         /// What it was last given; nil: nothing yet.
         var given: Value?
     }
 
     public init(_ value: Value) {
-        current = value
-        pthread_mutex_init(lock, nil)
+        state = Locked(State(current: value))
     }
 
     deinit {
-        for reader in readers.values { reader.continuation.finish() }
-        pthread_mutex_destroy(lock)
-        lock.deallocate()
+        let readers = state.withLock { Array($0.readers.values) }
+        for reader in readers { reader.continuation.finish() }
     }
 
     public var value: Value {
-        get { locked { current } }
+        get { state.withLock { $0.current } }
         set { update { $0 = newValue } }
     }
 
     /// Changes the value in one step, so two changes at once don't lose one.
     public func update(_ change: (inout Value) -> Void) {
-        locked {
-            var next = current
+        state.withLock { state in
+            var next = state.current
             change(&next)
-            current = next
+            state.current = next
         }
         deliver()
     }
@@ -51,10 +44,10 @@ public final class StateHolder<Value: Equatable & Sendable>: @unchecked Sendable
     /// The current value, then each new one.
     public var values: AsyncStream<Value> {
         AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
-            let id = locked {
-                readersSoFar += 1
-                readers[readersSoFar] = Reader(continuation: continuation)
-                return readersSoFar
+            let id = state.withLock { state in
+                state.readersSoFar += 1
+                state.readers[state.readersSoFar] = Reader(continuation: continuation)
+                return state.readersSoFar
             }
             continuation.onTermination = { [weak self] _ in self?.remove(id) }
             deliver()
@@ -67,28 +60,22 @@ public final class StateHolder<Value: Equatable & Sendable>: @unchecked Sendable
     /// `remove` waits for ours. One thread delivers at a time, so no reader gets an older value after a newer one; a change made meanwhile is
     /// taken up by that thread's next round.
     private func deliver() {
-        let isTaken = locked {
-            defer { delivering = true }
-            return delivering
+        let isTaken = state.withLock { state in
+            defer { state.delivering = true }
+            return state.delivering
         }
         guard !isTaken else { return }
         while true {
-            let (newest, behind) = locked {
-                let behind = readers.filter { $0.value.given != current }
-                for id in behind.keys { readers[id]?.given = current }
-                if behind.isEmpty { delivering = false }
-                return (current, behind.values.map(\.continuation))
+            let (newest, behind) = state.withLock { state in
+                let behind = state.readers.filter { $0.value.given != state.current }
+                for id in behind.keys { state.readers[id]?.given = state.current }
+                if behind.isEmpty { state.delivering = false }
+                return (state.current, behind.values.map(\.continuation))
             }
             if behind.isEmpty { return }
             for reader in behind { reader.yield(newest) }
         }
     }
 
-    private func remove(_ id: Int) { locked { readers[id] = nil } }
-
-    private func locked<Result>(_ work: () -> Result) -> Result {
-        pthread_mutex_lock(lock)
-        defer { pthread_mutex_unlock(lock) }
-        return work()
-    }
+    private func remove(_ id: Int) { state.withLock { $0.readers[id] = nil } }
 }

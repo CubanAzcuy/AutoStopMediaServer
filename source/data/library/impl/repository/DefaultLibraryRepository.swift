@@ -11,7 +11,7 @@ import SdkApi
 /// A sub account's titles also lose their links out of the app (no `outsideLinks`).
 /// Favourites, picks and rewatches are this account's, on this device (`items`, as `account`). The owner's full lists are saved for Common Sense
 /// (`catalogSaver`; nil for a sub account).
-final class DefaultLibraryRepository: LibraryRepository, @unchecked Sendable {
+final class DefaultLibraryRepository: LibraryRepository {
     /// Random picks ask for this many times as many while a rule drops titles.
     private static let oversampleTimes = 3
 
@@ -39,8 +39,7 @@ final class DefaultLibraryRepository: LibraryRepository, @unchecked Sendable {
     /// Marks and picks, saved in order.
     private let saves = SerialWork()
 
-    private let lock = NSLock()
-    private var played: Set<String> = []
+    private let playedIds = Locked<Set<String>>([])
 
     init(server: any LibraryApi, age: AgeRule, time: TimeRule, watching: any Watching, trakt: TraktStep, clock: DefaultWatchClock,
          outsideLinks: Bool, items: any AccountItemStore, account: AccountKey, catalogSaver: CatalogSaver?) {
@@ -56,7 +55,7 @@ final class DefaultLibraryRepository: LibraryRepository, @unchecked Sendable {
         self.catalogSaver = catalogSaver
     }
 
-    var playedThisSignIn: Set<String> { lock.withLock { played } }
+    var playedThisSignIn: Set<String> { playedIds.withLock { $0 } }
 
     // MARK: - Lists
 
@@ -217,7 +216,7 @@ final class DefaultLibraryRepository: LibraryRepository, @unchecked Sendable {
     }
 
     func reportPlayback(report: PlaybackReport) {
-        if report.event == .started { lock.withLock { _ = played.insert(report.itemId) } }
+        if report.event == .started { playedIds.withLock { _ = $0.insert(report.itemId) } }
         clock.played(report)
         reporting.run { [watching, trakt] in
             // A report that fails is left: the next one carries the newer position.
