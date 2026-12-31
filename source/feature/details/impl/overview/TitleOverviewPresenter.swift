@@ -9,20 +9,6 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// The title, why it couldn't be loaded the last time (the one shown before stays), and why the last OK on Play didn't play it (`notice`).
-private struct Kept: Equatable {
-    var title: OverviewTitle?
-    var error: String?
-    var notice: String?
-}
-
-/// One load: of whose session, which title, and the how-many-th try.
-private struct Load: Hashable {
-    var session: ObjectIdentifier
-    var itemId: String
-    var attempt: Int
-}
-
 /// An age-limited sub account's overview of a title: what it is, its age, and play. A show plays the next episode to watch (the one part-way
 /// through, else the first not watched). Everything comes through the account's library (its age limit, its own watching and favourites).
 @Instantiable
@@ -48,7 +34,7 @@ public struct TitleOverviewPresenter: Presenter, Instantiable {
         let graph = rememberSignedIn(signInManager)
         let session = graph.map { ObjectIdentifier($0) }
         let library = graph.map { libraryProviders.library(for: $0) }
-        let kept = rememberRetained(key: session) { mutableStateOf(Kept()) }
+        let kept = rememberRetained(key: session) { mutableStateOf(OverviewKept()) }
         let overviewOpen = rememberRetained { mutableStateOf(false) }
         let attempt = rememberRetained { mutableStateOf(0) }
         let rating = rememberAgeRating(catalogStore, baseUrl: graph?.active.baseUrl, itemId: itemId)
@@ -58,13 +44,13 @@ public struct TitleOverviewPresenter: Presenter, Instantiable {
 
         // Each time it's shown: coming back from the player, where it stopped changed.
         if let graph, let library {
-            StartedEffect(Load(session: ObjectIdentifier(graph), itemId: itemId, attempt: attempt.value)) {
+            StartedEffect(OverviewLoad(session: ObjectIdentifier(graph), itemId: itemId, attempt: attempt.value)) {
                 playerAsked.value = false
                 let loaded = await LoadOverview(library: library.repository)(itemId)
                 guard !Task.isCancelled else { return }
                 switch loaded {
                 case .error(let error): kept.value.error = error.message
-                case .content(let title): kept.value = Kept(title: title)
+                case .content(let title): kept.value = OverviewKept(title: title)
                 }
             }
         }

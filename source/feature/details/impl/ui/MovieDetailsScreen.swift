@@ -17,31 +17,24 @@ private let overviewWidth: CGFloat = 0.55
 public func MovieDetailsScreen(screen: Screen<MovieDetailsState, MovieDetailsEvent>) {
     let hazeState = LocalHazeState.current
     let state = screen.state
-    let phone = LocalLayoutStyle.current == .phone
     FollowsTitle(state.itemInfo?.title, info: state.itemInfo)
-    let topBarScroll = remember { TopBarScroll() }
-    CompositionLocalProvider(LocalTopBarScroll.provides(topBarScroll)) {
-        Box(Modifier.empty.fillMaxSize()) {
-            Box(Modifier.empty.fillMaxSize()
-                .glassSource(hazeState, zIndex: 1)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
-                if let info = state.itemInfo {
-                    DetailsContent(info, state: state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
-                } else if let error = state.error {
-                    TitleFailure("Couldn't load: \(error)", hazeState: hazeState, onRetry: { screen.eventSink(.retryClicked) })
-                } else if let loading = state.loadingMessage {
-                    ScreenLoading(loading, hazeState: hazeState)
-                }
-            }
-            if phone {
-                PhoneBackBar(hazeState: hazeState, onBack: { screen.eventSink(.backClicked) }, modifier: Modifier.empty.align(.topCenter))
-            } else if state.itemInfo == nil {
-                // The loaded page has its own, at the head of the header.
-                CornerBackButton(hazeState: hazeState, onClick: { screen.eventSink(.backClicked) })
-            }
-        }
+    // The loaded page has its own Back, at the head of the header.
+    TitlePage(hazeState: hazeState, cornerBack: state.itemInfo == nil, onBack: { screen.eventSink(.backClicked) }) {
+        DetailsBody(state, hazeState: hazeState, events: screen.eventSink)
     }
     TimeUpPopup(state.timeUp?.timeUpMessage, onOk: { screen.eventSink(.timeUpOk) })
+}
+
+/// The page once loaded, or why it isn't yet.
+@Composable
+private func DetailsBody(_ state: MovieDetailsState, hazeState: HazeState, events: EventSink<MovieDetailsEvent>) {
+    if let info = state.itemInfo {
+        DetailsContent(info, state: state, hazeState: hazeState, onEvent: { events($0) })
+    } else if let error = state.error {
+        TitleFailure("Couldn't load: \(error)", hazeState: hazeState, onRetry: { events(.retryClicked) })
+    } else if let loading = state.loadingMessage {
+        ScreenLoading(loading, hazeState: hazeState)
+    }
 }
 
 /// The loaded page: backdrop, the scrolling header and shelves, and whichever sheet is open.

@@ -10,19 +10,6 @@ import SdkSession
 import SwiftMultiplatformNavigation
 import SwiftMultiplatformRuntime
 
-/// One load of the feed: of whose session, and the how-many-th try.
-private struct Load: Hashable {
-    var session: ObjectIdentifier
-    var attempt: Int
-}
-
-/// The last cards made and what they were made from. Used on the main thread.
-private final class MadeCards {
-    var feed: HomeFeed?
-    var available: [Bool] = []
-    var stage: HomeStage?
-}
-
 /// The Home tab: the spotlight and the shelves, or the grid look's one grid.
 @Instantiable
 public struct HomePresenter: Presenter, Instantiable {
@@ -45,7 +32,7 @@ public struct HomePresenter: Presenter, Instantiable {
         let error = rememberRetained(key: session) { mutableStateOf(String?.none) }
         let attempt = rememberRetained { mutableStateOf(0) }
         // The cards as last made, handed on while what they're made from is the same.
-        let made = rememberRetained(key: session) { MadeCards() }
+        let made = rememberRetained(key: session) { HomeMadeCards() }
         // Why OK on a title didn't play it.
         let notice = remember(session) { mutableStateOf(String?.none) }
         // The player's been asked for and Home hasn't been back since: another OK doesn't open a second one.
@@ -54,7 +41,7 @@ public struct HomePresenter: Presenter, Instantiable {
         let watchTime = rememberWatchTime(library?.watchClock, session: session, navigator: navigator)
 
         if let graph, let library {
-            let load = Load(session: ObjectIdentifier(graph), attempt: attempt.value)
+            let load = HomeLoad(session: ObjectIdentifier(graph), attempt: attempt.value)
             let timed = watchTime.timed
             // The grid (what was watched is swapped) and a timed account (what fits has changed) load every time Home is shown; everyone else
             // once, so coming back keeps what it loaded.
@@ -113,7 +100,7 @@ public struct HomePresenter: Presenter, Instantiable {
         }
     }
 
-    private func stageOf(_ feed: HomeFeed?, error: String?, kind: ServerKind?, clock: (any WatchClock)?, made: MadeCards) -> HomeStage {
+    private func stageOf(_ feed: HomeFeed?, error: String?, kind: ServerKind?, clock: (any WatchClock)?, made: HomeMadeCards) -> HomeStage {
         guard let feed else {
             if let error { return .failed(error) }
             return .loading(phrases.message(.home, accent: kind == .plex ? .plex : .jellyfin))

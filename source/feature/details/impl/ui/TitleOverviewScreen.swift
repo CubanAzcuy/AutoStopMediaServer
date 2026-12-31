@@ -15,37 +15,30 @@ private let descriptionWidth: CGFloat = 0.55
 public func TitleOverviewScreen(screen: Screen<TitleOverviewState, TitleOverviewEvent>) {
     let hazeState = LocalHazeState.current
     let state = screen.state
-    let phone = LocalLayoutStyle.current == .phone
     FollowsTitle(state.info?.title, info: state.info)
-    let topBarScroll = remember { TopBarScroll() }
-    CompositionLocalProvider(LocalTopBarScroll.provides(topBarScroll)) {
-        Box(Modifier.empty.fillMaxSize()) {
-            Box(Modifier.empty.fillMaxSize()
-                .glassSource(hazeState, zIndex: 1)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
-                if let info = state.info {
-                    if phone {
-                        PhoneOverview(info, state: state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
-                    } else {
-                        OverviewContent(info, state: state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
-                    }
-                } else if let error = state.error {
-                    TitleFailure("Couldn't load: \(error)", hazeState: hazeState, onRetry: { screen.eventSink(.retryClicked) })
-                } else if let loading = state.loadingMessage {
-                    ScreenLoading(loading, hazeState: hazeState)
-                }
-            }
-            if phone {
-                PhoneBackBar(hazeState: hazeState, onBack: { screen.eventSink(.backClicked) }, modifier: Modifier.empty.align(.topCenter))
-            } else {
-                CornerBackButton(hazeState: hazeState, onClick: { screen.eventSink(.backClicked) })
-            }
-        }
+    TitlePage(hazeState: hazeState, onBack: { screen.eventSink(.backClicked) }) {
+        OverviewBody(state, hazeState: hazeState, events: screen.eventSink)
     }
     if state.overviewOpen, let info = state.info {
         OverviewSheet(info, onDismiss: { screen.eventSink(.overviewShown(open: false)) })
     }
     TimeUpPopup(state.timeUp?.timeUpMessage, onOk: { screen.eventSink(.timeUpOk) })
+}
+
+/// The page once loaded (in the layout's style), or why it isn't yet.
+@Composable
+private func OverviewBody(_ state: TitleOverviewState, hazeState: HazeState, events: EventSink<TitleOverviewEvent>) {
+    if let info = state.info {
+        if LocalLayoutStyle.current == .phone {
+            PhoneOverview(info, state: state, hazeState: hazeState, onEvent: { events($0) })
+        } else {
+            OverviewContent(info, state: state, hazeState: hazeState, onEvent: { events($0) })
+        }
+    } else if let error = state.error {
+        TitleFailure("Couldn't load: \(error)", hazeState: hazeState, onRetry: { events(.retryClicked) })
+    } else if let loading = state.loadingMessage {
+        ScreenLoading(loading, hazeState: hazeState)
+    }
 }
 
 @Composable

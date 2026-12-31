@@ -11,17 +11,6 @@ import SwiftMultiplatformRuntime
 /// How often the typing is updated: about once a frame.
 private let frame = Duration.milliseconds(16)
 
-/// How far the log has got: whole `lines`, then `characters` of the next.
-private struct Typed: Equatable {
-    var lines = 0
-    var characters = 0
-}
-
-/// OK, kept for the typing to see: it is read between frames and never drawn.
-private final class SkipRequest {
-    var isAsked = false
-}
-
 /// Runs the boot animation and the `StartupCheck` at the same time, and only sets `StartState.destination` when BOTH are done, so whichever
 /// is slower decides.
 ///
@@ -45,9 +34,9 @@ public struct StartPresenter: Presenter, Instantiable {
     @Composable
     public func present(navigator: any Navigator) -> Screen<StartState, StartEvent> {
         let lines = rememberRetained { BootLines.pick(phrases: phrases) }
-        let typed = rememberRetained { mutableStateOf(Typed()) }
+        let typed = rememberRetained { mutableStateOf(StartTyped()) }
         let destination = rememberRetained { mutableStateOf(StartDestination?.none) }
-        let skip = rememberRetained { SkipRequest() }
+        let skip = rememberRetained { StartSkipRequest() }
 
         // Once: the boot log doesn't replay if this screen is ever shown again.
         StartedOnceEffect {
@@ -73,7 +62,7 @@ public struct StartPresenter: Presenter, Instantiable {
 
     /// The checks run while the log types; both must be done.
     @MainActor
-    private func boot(_ lines: [String], skip: SkipRequest, typed: MutableState<Typed>) async -> StartDestination {
+    private func boot(_ lines: [String], skip: StartSkipRequest, typed: MutableState<StartTyped>) async -> StartDestination {
         async let checked = decide()
         await typeOut(lines, skip: skip, typed: typed)
         return await checked
@@ -88,7 +77,7 @@ public struct StartPresenter: Presenter, Instantiable {
     /// instead of stretching the animation. Ends after the whole timeline (every line, its pause, then the end pause), or at once when
     /// skipped.
     @MainActor
-    private func typeOut(_ lines: [String], skip: SkipRequest, typed: MutableState<Typed>) async {
+    private func typeOut(_ lines: [String], skip: StartSkipRequest, typed: MutableState<StartTyped>) async {
         let clock = ContinuousClock()
         let start = clock.now
         let lineTimes = lines.map(timing.lineTime)
@@ -96,7 +85,7 @@ public struct StartPresenter: Presenter, Instantiable {
         while !Task.isCancelled {
             let elapsed = clock.now - start
             if skip.isAsked || elapsed >= total {
-                typed.value = Typed(lines: lines.count)
+                typed.value = StartTyped(lines: lines.count)
                 return
             }
             // Walk the timeline: whole lines first, then characters into the current one.
@@ -107,7 +96,7 @@ public struct StartPresenter: Presenter, Instantiable {
                 done += 1
             }
             let characters = done < lines.count ? min(Int(rest / timing.perCharacter), lines[done].count) : 0
-            typed.value = Typed(lines: done, characters: characters)
+            typed.value = StartTyped(lines: done, characters: characters)
             try? await Task.sleep(for: min(frame, total - elapsed))
         }
     }

@@ -13,12 +13,6 @@ import SwiftMultiplatformRuntime
 /// How long typing has to pause before it searches.
 private let typingPause: Duration = .milliseconds(400)
 
-/// The cards last made and the titles they show. Used on the main thread.
-private final class MadeResults {
-    var items: [MediaItem] = []
-    var cards: [ShelfCard] = []
-}
-
 /// Searches the server as the user types (after a short pause), or when they press search. What they say (or ask) is a description, not a
 /// title: the `LanguageModel` (Gemini) names its likeliest titles first, and the server is searched for each. Without a model to ask (no key in
 /// this build), the words are searched as they are.
@@ -52,7 +46,7 @@ public struct SearchPresenter: Presenter, Instantiable {
         // The player's been asked for and the tab hasn't been back since: another OK doesn't open a second one.
         let playerAsked = remember { mutableStateOf(false) }
         // The result cards as last made: a letter typed doesn't make them again.
-        let made = remember(session) { MadeResults() }
+        let made = remember(session) { SearchMadeResults() }
         StartedEffect(0) { playerAsked.value = false }
 
         StartedEffect(1) {
@@ -141,7 +135,7 @@ public struct SearchPresenter: Presenter, Instantiable {
         if case .failed(let message, _, _) = phase { message } else { nil }
     }
 
-    private func resultsOf(_ phase: SearchPhase, made: MadeResults) -> SearchResults? {
+    private func resultsOf(_ phase: SearchPhase, made: SearchMadeResults) -> SearchResults? {
         guard case .found(let words, let heard, let guesses, let items, _) = phase else { return nil }
         if made.items != items {
             var seen = Set<String>()

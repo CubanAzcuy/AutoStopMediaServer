@@ -166,6 +166,7 @@ let package = Package(
         .target(name: "FeatureShellFakes", dependencies: ["CorePresenter", "CoreNavigation", "DataLibraryApi", "CoreStorageApi", "SdkApi", "SdkSession", runtime, headless, navigation], path: "tests/shell-fakes"),
         tests("CoreUILogicTests", "ui", ["CoreUILogic", "SdkApi"]),
         tests("CorePicturesTests", "pictures", ["CorePictures"]),
+        .testTarget(name: "SourceSizeTests", path: "tests/size", exclude: ["allowances.txt"]),
         tests("SdkApiTests", "sdkapi", ["SdkApi"]),
         tests("CoreStorageApiTests", "storageapi", ["CoreStorageApi", "SdkApi"]),
         tests("DataAccountApiTests", "accountapi", ["DataAccountApi", "CoreStorageApi", "SdkApi"]),

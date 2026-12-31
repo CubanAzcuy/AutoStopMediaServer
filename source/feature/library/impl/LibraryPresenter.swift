@@ -8,18 +8,6 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// What the last load came to. `sortNames`: the cards' as they're ordered; `loaded`: the how-many-th list this is.
-private enum Collection: Equatable {
-    case loaded(cards: [ShelfCard], sortNames: [String], letters: LetterIndex, number: Int)
-    case failed(String)
-}
-
-/// One showing's load: of whose session, and the how-many-th try.
-private struct Load: Hashable {
-    var session: ObjectIdentifier
-    var attempt: Int
-}
-
 /// Loads every movie, or every show (`type`): the server's whole collection, A–Z. Kotlin's `MoviesPresenter` and `ShowsPresenter`.
 @Instantiable
 public struct LibraryPresenter: Presenter, Instantiable {
@@ -43,7 +31,7 @@ public struct LibraryPresenter: Presenter, Instantiable {
     public func present(navigator: any Navigator) -> Screen<LibraryState, LibraryEvent> {
         let graph = rememberSignedIn(signInManager)
         let session = graph.map { ObjectIdentifier($0) }
-        let collection = rememberRetained(key: session) { mutableStateOf(Collection?.none) }
+        let collection = rememberRetained(key: session) { mutableStateOf(LibraryCollection?.none) }
         // What had been played when the list on screen was loaded.
         let playedAtLoad = rememberRetained(key: session) { mutableStateOf(Set<String>()) }
         let attempt = rememberRetained { mutableStateOf(0) }
@@ -57,7 +45,7 @@ public struct LibraryPresenter: Presenter, Instantiable {
         // the list, for the watched marks). A 401 has already ended the session by the time this sees it.
         if let graph {
             let repository = libraryProviders.library(for: graph).repository
-            StartedEffect(Load(session: ObjectIdentifier(graph), attempt: attempt.value)) {
+            StartedEffect(LibraryLoad(session: ObjectIdentifier(graph), attempt: attempt.value)) {
                 await load(repository, collection: collection, playedAtLoad: playedAtLoad)
             }
         }
@@ -84,7 +72,7 @@ public struct LibraryPresenter: Presenter, Instantiable {
     }
 
     @MainActor
-    private func load(_ repository: any LibraryRepository, collection: MutableState<Collection?>,
+    private func load(_ repository: any LibraryRepository, collection: MutableState<LibraryCollection?>,
                       playedAtLoad: MutableState<Set<String>>) async {
         let played = repository.playedThisSignIn
         if case .loaded = collection.value, played == playedAtLoad.value { return }
@@ -107,39 +95,17 @@ public struct LibraryPresenter: Presenter, Instantiable {
         }
     }
 
-    private func loadNumber(_ collection: Collection?) -> Int {
+    private func loadNumber(_ collection: LibraryCollection?) -> Int {
         if case .loaded(_, _, _, let number) = collection { number } else { 0 }
     }
 
     /// All of the list, or what of it matches `find`, best first.
-    private func shownOf(_ collection: Collection?, find: String) -> Shown {
-        guard case .loaded(let cards, let sortNames, let letters, _) = collection else { return Shown() }
-        if find.allSatisfy(\.isWhitespace) { return Shown(cards: cards, sortNames: sortNames, letters: letters) }
+    private func shownOf(_ collection: LibraryCollection?, find: String) -> LibraryShown {
+        guard case .loaded(let cards, let sortNames, let letters, _) = collection else { return LibraryShown() }
+        if find.allSatisfy(\.isWhitespace) { return LibraryShown(cards: cards, sortNames: sortNames, letters: letters) }
         let matches = titlesMatching(find, titles: cards.map(\.title), sortNames: sortNames)
-        return Shown(cards: matches.map { cards[$0] }, sortNames: matches.map { sortNames[$0] }, letters: [:])
+        return LibraryShown(cards: matches.map { cards[$0] }, sortNames: matches.map { sortNames[$0] }, letters: [:])
     }
-}
-
-/// A loaded list, ready to show: each title once.
-private struct LibraryCards: Sendable {
-    let cards: [ShelfCard]
-    let sortNames: [String]
-    let letters: LetterIndex
-
-    init(_ items: [MediaItem]) {
-        var seen = Set<String>()
-        let once = items.filter { seen.insert($0.id).inserted }
-        sortNames = once.map(\.sortName)
-        cards = once.map(shelfCardOf)
-        letters = letterIndexOf(sortNames)
-    }
-}
-
-/// The cards on screen.
-private struct Shown {
-    var cards: [ShelfCard] = []
-    var sortNames: [String] = []
-    var letters: LetterIndex = [:]
 }
 
 private let started = ContinuousClock.now

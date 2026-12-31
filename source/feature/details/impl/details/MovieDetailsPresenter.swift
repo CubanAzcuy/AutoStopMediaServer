@@ -24,43 +24,6 @@ public struct DetailsArguments {
     }
 }
 
-/// The sheet open over the page. Common Sense: its breakdown, or without a review yet, linking its page.
-private enum OpenSheet: Equatable { case overview, mediaInfo, commonSense }
-
-/// What the page keeps.
-private struct Kept: Equatable {
-    var page: DetailsPage?
-    var error: String?
-    var notice: String?
-    /// Turns false if the server says it has none (Plex).
-    var favoritesSupported = true
-    var sheet: OpenSheet?
-    /// The address being typed to link its page by hand (nil: not started, use the guess).
-    var linkAddress: String?
-    var linkNotice: String?
-
-    mutating func changeUserData(_ change: (inout UserData) -> Void) {
-        guard var page else { return }
-        change(&page.item.userData)
-        self.page = page
-    }
-}
-
-/// One load of the page: of whose session, which title, and the how-many-th try.
-private struct Load: Hashable {
-    var session: ObjectIdentifier
-    var itemId: String
-    var attempt: Int
-}
-
-/// Something to play: the `player` for it, how long it has to go (`length`; nil: unknown), and where the title stopped before (`resume`; nil:
-/// nowhere to go back from).
-private struct Start {
-    var player: TitlePlayer
-    var length: Duration?
-    var resume: Duration?
-}
-
 /// A length no time left can hold, for one that isn't known.
 private let endless: Duration = .seconds(Int64(Int32.max))
 
@@ -97,7 +60,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         let graph = rememberSignedIn(signInManager)
         let session = graph.map { ObjectIdentifier($0) }
         let library = graph.map { libraryProviders.library(for: $0) }
-        let kept = rememberRetained(key: session) { mutableStateOf(Kept()) }
+        let kept = rememberRetained(key: session) { mutableStateOf(DetailsKept()) }
         let tracks = rememberRetained(key: session) { TrackPicks() }
         let attempt = rememberRetained { mutableStateOf(0) }
         // Shows up mid-visit if a background sync rates it.
@@ -110,7 +73,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         // The first time, the whole page. Coming back keeps it, and asks again only for what the player may have changed (the resume point,
         // watched).
         if let graph, let library {
-            StartedEffect(Load(session: ObjectIdentifier(graph), itemId: itemId, attempt: attempt.value)) {
+            StartedEffect(DetailsLoad(session: ObjectIdentifier(graph), itemId: itemId, attempt: attempt.value)) {
                 await load(itemId, library: library.repository, kept: kept, tracks: tracks)
             }
             // So that Play need not wait for it (see `LibraryApi.downloadSpeed`).
@@ -129,7 +92,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
                 switch media.type {
                 case .movie, .series: navigator.push(TitleDetails(itemId: media.id))
                 case .episode, .video:
-                    let start = Start(player: playerFor(media.id, from: media.userData.resumePosition), length: media.lengthLeft)
+                    let start = DetailsStart(player: playerFor(media.id, from: media.userData.resumePosition), length: media.lengthLeft)
                     kept.value.notice = startIfItFits(start, navigator, library.watchClock, minutesLeft: time.minutesLeft)
                 }
             case .buttonClicked(let action):
@@ -211,7 +174,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
     }
 
     @MainActor
-    private func load(_ itemId: String, library: any LibraryRepository, kept: MutableState<Kept>, tracks: TrackPicks) async {
+    private func load(_ itemId: String, library: any LibraryRepository, kept: MutableState<DetailsKept>, tracks: TrackPicks) async {
         let loadDetails = LoadDetails(library: library)
         if kept.value.page != nil {
             guard let now = await loadDetails.watching(itemId), !Task.isCancelled, var page = kept.value.page else { return }
@@ -233,7 +196,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         }
     }
 
-    private func sheetOf(_ kept: Kept, shown: DetailsPage, review: CommonSenseReview?, canLinkReview: Bool) -> DetailsSheet? {
+    private func sheetOf(_ kept: DetailsKept, shown: DetailsPage, review: CommonSenseReview?, canLinkReview: Bool) -> DetailsSheet? {
         switch kept.sheet {
         case nil: nil
         case .overview: .overview
@@ -249,7 +212,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         }
     }
 
-    private func toggleWatched(_ item: MediaItem, library: any LibraryRepository, kept: MutableState<Kept>) {
+    private func toggleWatched(_ item: MediaItem, library: any LibraryRepository, kept: MutableState<DetailsKept>) {
         let played = !item.userData.played
         var next = kept.value
         next.changeUserData { $0.played = played }
@@ -265,7 +228,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         }
     }
 
-    private func toggleFavorite(_ item: MediaItem, library: any LibraryRepository, kept: MutableState<Kept>) {
+    private func toggleFavorite(_ item: MediaItem, library: any LibraryRepository, kept: MutableState<DetailsKept>) {
         let favorite = !item.userData.isFavorite
         var next = kept.value
         next.changeUserData { $0.isFavorite = favorite }
@@ -282,7 +245,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
     }
 
     /// Plays `start` if it fits in the time left and doesn't go back while rewind is off; if not, returns why.
-    private func startIfItFits(_ start: Start, _ navigator: any Navigator, _ clock: any WatchClock, minutesLeft: Int?) -> String? {
+    private func startIfItFits(_ start: DetailsStart, _ navigator: any Navigator, _ clock: any WatchClock, minutesLeft: Int?) -> String? {
         if let refusal = rewindRefusal(clock.session, startMs: start.player.startMs, resume: start.resume) { return refusal }
         if !clock.fits(start.length ?? endless) { return doesntFitNote(start.length, minutesLeft: minutesLeft) }
         navigator.push(start.player)
@@ -290,29 +253,29 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
     }
 
     /// The page's title: from the resume point unless `fromStart`. A show plays its first episode (not a special).
-    private func startOf(_ page: DetailsPage, _ picks: Picks, fromStart: Bool) -> Start? {
+    private func startOf(_ page: DetailsPage, _ picks: Picks, fromStart: Bool) -> DetailsStart? {
         if page.item.type != .series {
             let from = fromStart ? nil : page.item.userData.resumePosition
-            return Start(player: playerFor(page.item, picks, from: from), length: page.item.lengthFrom(from),
+            return DetailsStart(player: playerFor(page.item, picks, from: from), length: page.item.lengthFrom(from),
                          resume: page.item.userData.resumePosition)
         }
         guard let first = page.firstEpisode else { return nil }
         let from = fromStart ? nil : first.userData.resumePosition
-        return Start(player: playerFor(first.id, from: from), length: first.lengthFrom(from), resume: first.userData.resumePosition)
+        return DetailsStart(player: playerFor(first.id, from: from), length: first.lengthFrom(from), resume: first.userData.resumePosition)
     }
 
     /// What a card plays, or nil if it doesn't play.
-    private func startOf(_ shelf: DetailsShelf, index: Int, id: String, _ page: DetailsPage, _ picks: Picks) -> Start? {
+    private func startOf(_ shelf: DetailsShelf, index: Int, id: String, _ page: DetailsPage, _ picks: Picks) -> DetailsStart? {
         switch shelf {
         case .episodes:
             return page.episodes.first { $0.id == id }.map { episode in
-                Start(player: playerFor(episode.id, from: episode.userData.resumePosition),
+                DetailsStart(player: playerFor(episode.id, from: episode.userData.resumePosition),
                       length: episode.lengthFrom(episode.userData.resumePosition))
             }
         case .chapters:
             guard page.item.chapters.indices.contains(index) else { return nil }
             let chapter = page.item.chapters[index]
-            return Start(player: playerFor(page.item, picks, from: chapter.start), length: page.item.lengthFrom(chapter.start),
+            return DetailsStart(player: playerFor(page.item, picks, from: chapter.start), length: page.item.lengthFrom(chapter.start),
                          resume: page.item.userData.resumePosition)
         case .extras: return page.extras.first { $0.id == id }.map(startOf)
         // No person screen yet.
@@ -322,8 +285,8 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
     }
 
     /// A trailer or another bonus video.
-    private func startOf(_ extra: Extra) -> Start {
-        Start(player: playerFor(extra.id), length: extra.runtime.flatMap { $0 > .zero ? $0 : nil })
+    private func startOf(_ extra: Extra) -> DetailsStart {
+        DetailsStart(player: playerFor(extra.id), length: extra.runtime.flatMap { $0 > .zero ? $0 : nil })
     }
 
     /// With the picked version, audio and subtitles, at `from` (nil: the start).

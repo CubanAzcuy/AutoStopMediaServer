@@ -12,50 +12,6 @@ import SwiftMultiplatformRuntime
 private let readFailed = "Couldn't read the saved accounts."
 private let changeFailed = "That didn't work. Try again."
 
-/// What's saved: whether there's a PIN, and the sub accounts.
-private struct Saved: Hashable {
-    var hasPin: Bool
-    var subAccounts: [SubAccount]
-}
-
-/// `Saved` as far as it has been read.
-private enum SavedState: Hashable {
-    case loading
-    case failed
-    case loaded(Saved)
-
-    var saved: Saved? { if case .loaded(let saved) = self { saved } else { nil } }
-}
-
-/// Everything the screen keeps; each change is a copy of it.
-private struct Progress: DataClass {
-    var saved = SavedState.loading
-    /// What's asked for now.
-    var step: Step?
-    /// After a wrong PIN, or two that didn't match.
-    var wrong = false
-    /// After too many wrong PINs: how long none is taken.
-    var lockedFor: Duration?
-    var notice: String?
-    /// The sub account whose Trakt is being linked (its code panel shows).
-    var traktLinking: String?
-    /// A typed PIN or a picked option is being dealt with: no other is taken until it is.
-    var isAnswering = false
-}
-
-/// What came of a typed PIN or a picked option.
-private enum AnswerResult {
-    case askNext(Step, wrong: Bool = false, lockedFor: Duration? = nil)
-    /// It's saved; `notice` says so ("PIN set").
-    case done(notice: String)
-    /// The owner's first PIN is saved; the new sub account's `step` follows.
-    case pinSetThenAsk(Step)
-    case changeTrakt(subAccountId: String)
-    /// Thought better of it: nothing changes.
-    case cancelled
-    case ignored
-}
-
 /// The signed-in owner's PIN and sub accounts. Each change is a few steps (one sheet at a time); signed in already, so the owner's PIN is only
 /// asked for to change it:
 /// - Set PIN: type it, type it again. Change PIN: the current one first.
@@ -81,7 +37,7 @@ public struct ParentalPresenter: Presenter, Instantiable {
         let graph = rememberSignedIn(signInManager)
         let active = graph?.active
         let session = graph.map { ObjectIdentifier($0) }
-        let progress = rememberRetained(key: session) { mutableStateOf(Progress()) }
+        let progress = rememberRetained(key: session) { mutableStateOf(ParentalProgress()) }
         // Each sub account's Trakt link, by its id.
         let traktLinks = rememberRetained(key: session) { mutableStateOf([String: TraktLink]()) }
         let saved = progress.value.saved.saved
@@ -188,16 +144,16 @@ public struct ParentalPresenter: Presenter, Instantiable {
             eventSink)
     }
 
-    private func readSaved() async throws -> Saved {
-        Saved(hasPin: try await subAccountRepository.hasPin(), subAccounts: try await subAccountRepository.subAccounts())
+    private func readSaved() async throws -> ParentalSaved {
+        ParentalSaved(hasPin: try await subAccountRepository.hasPin(), subAccounts: try await subAccountRepository.subAccounts())
     }
 
     /// A typed PIN or a picked option for the step `asked`, from asking the repository to what the screen shows next.
     @MainActor
-    private func answer(_ event: ParentalEvent, asked: Step, baseUrl: String, progress: MutableState<Progress>,
+    private func answer(_ event: ParentalEvent, asked: Step, baseUrl: String, progress: MutableState<ParentalProgress>,
                         traktLinks: [String: TraktLink]) async {
         do {
-            let result: AnswerResult
+            let result: ParentalAnswerResult
             switch event {
             case .pinEntered(let pin): result = try await answerPin(asked, pin: pin)
             case .optionPicked(let index): result = try await answerOption(asked, index: index)
@@ -216,7 +172,7 @@ public struct ParentalPresenter: Presenter, Instantiable {
 
     /// Takes what came of answering `asked` into `progress`. A step that was cancelled meanwhile asks for nothing more.
     @MainActor
-    private func apply(_ result: AnswerResult, asked: Step, baseUrl: String, progress: MutableState<Progress>,
+    private func apply(_ result: ParentalAnswerResult, asked: Step, baseUrl: String, progress: MutableState<ParentalProgress>,
                        traktLinks: [String: TraktLink]) async throws {
         switch result {
         case .askNext(let step, let wrong, let lockedFor):
@@ -273,7 +229,7 @@ public struct ParentalPresenter: Presenter, Instantiable {
     }
 
     /// Saves once the last step is answered.
-    private func answerPin(_ step: Step, pin: String) async throws -> AnswerResult {
+    private func answerPin(_ step: Step, pin: String) async throws -> ParentalAnswerResult {
         switch step {
         case .currentPin:
             if try await subAccountRepository.checkPin(pin) { return .askNext(.newPin()) }
@@ -294,7 +250,7 @@ public struct ParentalPresenter: Presenter, Instantiable {
     }
 
     /// Saves once the last step is answered. An index that isn't one of the step's options is ignored.
-    private func answerOption(_ step: Step, index: Int) async throws -> AnswerResult {
+    private func answerOption(_ step: Step, index: Int) async throws -> ParentalAnswerResult {
         let look: SubAccountLook? = SubAccountLook.allCases.indices.contains(index) ? SubAccountLook.allCases[index] : nil
         switch step {
         case .subLook(let name, let pin):
@@ -340,7 +296,7 @@ public struct ParentalPresenter: Presenter, Instantiable {
     }
 
     /// The PIN, each sub account and Add sub account.
-    private func lines(of saved: Saved, userName: String) -> [ParentalLine] {
+    private func lines(of saved: ParentalSaved, userName: String) -> [ParentalLine] {
         let pinLine = ParentalLine(
             label: saved.hasPin ? "Change PIN" : "Set PIN",
             detail: saved.hasPin ? "Asked before signing in as \(userName)"
