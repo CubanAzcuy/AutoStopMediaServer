@@ -9,8 +9,10 @@ public protocol VideoEngine: AnyObject {
     var needsTap: Bool { get }
     /// A web page only: what is wrong with how the stream plays; nil: nothing, or it doesn't say.
     var trouble: StreamTrouble? { get }
-    /// A web page only: what the stream is doing.
+    /// What the stream is doing, while `setStatsWatched` is on; nil where the player doesn't say.
     var stats: StreamStats? { get }
+    /// Whether the stats are read now. Off, nothing is polled for them.
+    func setStatsWatched(_ on: Bool)
     var status: VideoStatus { get }
     /// False once paused (by the app, or by the system: a call, pulled headphones), true once playing or asked to.
     var playWhenReady: Bool { get }
@@ -41,6 +43,7 @@ public extension VideoEngine {
     var needsTap: Bool { false }
     var trouble: StreamTrouble? { nil }
     var stats: StreamStats? { nil }
+    func setStatsWatched(_ on: Bool) {}
 }
 
 /// Makes one engine for each showing of the player: it holds a video decoder.
@@ -129,9 +132,15 @@ public struct StreamStats: Hashable, Sendable {
     public var width, height, bitrate: Int
     /// How fast it arrives against how fast it plays; 0 while unknown.
     public var speed: Double
-    public var frames, droppedFrames: Int
-    public var loadedSeconds: Double
-    /// The rest are nil where the player doesn't say.
+    /// Everything from here on is nil where the player doesn't say.
+    public var frames, droppedFrames: Int?
+    public var loadedSeconds: Double?
+    /// "hardware", "software", a decoder's name, or the name and which of the two.
+    public var decoder: String?
+    public var framesPerSecond: Double?
+    public var loadErrors: Int?
+    /// The player's own guess that it will go on without stopping.
+    public var keepsUp: Bool?
     public var videoCodec, audioCodec: String?
     /// The last segment: how long for its first byte, and then for the rest.
     public var waitMs, loadMs: Int?
@@ -146,8 +155,8 @@ public struct StreamStats: Hashable, Sendable {
     /// The pauses for want of data, in order.
     public var pauses: [StreamPause]?
 
-    public init(width: Int = 0, height: Int = 0, bitrate: Int = 0, speed: Double = 0, frames: Int = 0, droppedFrames: Int = 0,
-                loadedSeconds: Double = 0) {
+    public init(width: Int = 0, height: Int = 0, bitrate: Int = 0, speed: Double = 0, frames: Int? = nil, droppedFrames: Int? = nil,
+                loadedSeconds: Double? = nil) {
         self.width = width
         self.height = height
         self.bitrate = bitrate
@@ -161,7 +170,8 @@ public struct StreamStats: Hashable, Sendable {
 /// Playback stopped by itself: where in the video, for how long (nil: it still is), how much was loaded ahead a few seconds
 /// before, and what it waited for.
 public struct StreamPause: Hashable, Sendable {
-    public enum Cause: String, Hashable, Sendable { case server, network, decoder }
+    /// `data`: the next part hadn't arrived, and the player can't tell whether the server or the network was slow.
+    public enum Cause: String, Hashable, Sendable { case server, network, decoder, data }
 
     public var atSeconds: Double
     public var lengthMs: Int?

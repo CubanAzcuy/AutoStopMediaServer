@@ -33,8 +33,8 @@ struct StatsHistory: Equatable {
 
     mutating func add(_ stats: StreamStats?) {
         guard let stats else { return }
-        buffer = Array((buffer + [stats.loadedSeconds]).suffix(Self.bufferKept))
-        dropped = Array((dropped + [stats.droppedFrames]).suffix(Self.framesKept))
+        if let loaded = stats.loadedSeconds { buffer = Array((buffer + [loaded]).suffix(Self.bufferKept)) }
+        if let count = stats.droppedFrames { dropped = Array((dropped + [count]).suffix(Self.framesKept)) }
     }
 }
 
@@ -62,15 +62,18 @@ func statsLines(_ facts: StatsFacts, stats: StreamStats?, history: StatsHistory,
         fileLine(facts.version),
         soundLine(facts),
         receivedLine(facts, stats),
+        plain(stats?.decoder).map { "Decoder: \($0)" },
         shownLine(stats, screen),
         framesLine(stats, history),
+        errorsLine(stats),
+        stats?.keepsUp.map { "Likely to keep up: \($0 ? "yes" : "no")" },
         startLine(facts, stats),
     ]
     return lines.compactMap { $0 } + pauseLines(stats) + rest.compactMap { $0 } + facts.steps
 }
 
 private func bufferLine(_ stats: StreamStats?) -> String? {
-    stats.map { "Buffer: \(tenths($0.loadedSeconds)) s ahead" }
+    stats?.loadedSeconds.map { "Buffer: \(tenths($0)) s ahead" }
 }
 
 /// Seconds loaded ahead over the last minute, as blocks: a full one is 30 s or more.
@@ -89,7 +92,8 @@ private func connectionLine(_ facts: StatsFacts, _ stats: StreamStats?) -> Strin
 }
 
 private func segmentLine(_ stats: StreamStats?) -> String? {
-    guard let wait = stats?.waitMs, let load = stats?.loadMs else { return nil }
+    guard let load = stats?.loadMs else { return nil }
+    guard let wait = stats?.waitMs else { return "Last segment: \(load) ms loading" }
     return "Last segment: \(wait) ms waiting + \(load) ms loading"
 }
 
@@ -156,9 +160,16 @@ private func shownLine(_ stats: StreamStats?, _ screen: StatsScreen?) -> String?
 }
 
 private func framesLine(_ stats: StreamStats?, _ history: StatsHistory) -> String? {
-    guard let stats, stats.frames > 0 else { return nil }
+    guard let stats, let dropped = stats.droppedFrames else { return nil }
     let lately = history.dropped.last.map { max($0 - (history.dropped.first ?? $0), 0) } ?? 0
-    return "Frames: \(stats.droppedFrames) of \(stats.frames) dropped, \(lately) in the last 10 s"
+    let shown = stats.frames.flatMap { $0 > 0 ? " of \($0)" : nil } ?? ""
+    let rate = stats.framesPerSecond.map { ", \(thousandths($0)) fps" } ?? ""
+    return "Frames: \(dropped)\(shown) dropped, \(lately) in the last 10 s\(rate)"
+}
+
+private func errorsLine(_ stats: StreamStats?) -> String? {
+    guard let errors = stats?.loadErrors, errors > 0 else { return nil }
+    return "Load errors: \(errors)"
 }
 
 private func startLine(_ facts: StatsFacts, _ stats: StreamStats?) -> String? {
@@ -167,6 +178,27 @@ private func startLine(_ facts: StatsFacts, _ stats: StreamStats?) -> String? {
     if let loading = stats?.loadingMs { parts.append("loading \(loading) ms") }
     if let picture = stats?.firstPictureMs { parts.append("first picture \(picture) ms") }
     return parts.isEmpty ? nil : "Start: " + parts.joined(separator: ", ")
+}
+
+/// The lines by how much they matter, told by how they begin. What begins like none of these (the steps taken) matters least.
+private let mostImportantFirst = ["Playing", "Buffer", "Pauses", "Connection", "Frames", "Decoder", "Load errors", "Received", "File", "  at ",
+                                  "Sound", "Last segment", "Likely", "Open requests", "Shown at", "Start", "▁▂▃▄▅▆▇█"]
+
+/// What of `lines` fits `rows` rows of `columns` characters, the most important, in the order they were; a long line wraps. Among
+/// lines that matter the same (pauses, steps) the newest are kept.
+func statsThatFit(_ lines: [String], rows: Int, columns: Int) -> [String] {
+    let ranked = lines.enumerated().map { index, line in
+        let rank = mostImportantFirst.firstIndex { line.hasPrefix($0) || ($0.first == "▁" && $0.contains(line.first ?? " ")) }
+        return (index: index, rank: rank ?? mostImportantFirst.count)
+    }
+    var left = rows, kept: Set<Int> = []
+    for line in ranked.sorted(by: { ($0.rank, -$0.index) < ($1.rank, -$1.index) }) {
+        let needed = max(1, (lines[line.index].count + max(columns, 1) - 1) / max(columns, 1))
+        if needed > left { break }
+        left -= needed
+        kept.insert(line.index)
+    }
+    return lines.indices.filter { kept.contains($0) }.map { lines[$0] }
 }
 
 /// A short name the server or the browser gave (a codec, a container); anything that could be an address, a path or a key is

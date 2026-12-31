@@ -157,8 +157,10 @@ func statusLine(how: String, stats: StreamStats?) -> String {
         if stats.width > 0 { parts.append("\(stats.width)x\(stats.height)") }
         if stats.bitrate > 0 { parts.append("\(oneDecimal(Double(stats.bitrate) / 1_000_000)) Mbps") }
         if stats.speed > 0 { parts.append("server \(oneDecimal(stats.speed))x") }
-        parts.append("\(stats.droppedFrames) of \(stats.frames) frames dropped")
-        parts.append("\(Int(stats.loadedSeconds)) s loaded")
+        if let dropped = stats.droppedFrames {
+            parts.append(stats.frames.map { "\(dropped) of \($0) frames dropped" } ?? "\(dropped) frames dropped")
+        }
+        if let loaded = stats.loadedSeconds { parts.append("\(Int(loaded)) s loaded") }
     }
     return parts.joined(separator: " · ")
 }

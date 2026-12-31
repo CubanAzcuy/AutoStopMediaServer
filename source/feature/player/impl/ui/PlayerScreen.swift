@@ -66,6 +66,7 @@ private func PlayerContent(_ nowPlaying: NowPlaying, eventSink: @escaping (Playe
     TellPlayback(nowPlaying, eventSink: eventSink)
     ApplyTrackPicks(nowPlaying)
     FullScreenWhileShown(engine)
+    WatchStats(engine, nowPlaying.stats != nil || sheet.value != nil)
     // Leaving after the end waits while the playback panel is open.
     LaunchedEffect(sheet.value != nil) { _ in send.value(.optionsShown(sheet.value != nil)) }
     // BACK hides the controls first; with none up (or at the end) it leaves.

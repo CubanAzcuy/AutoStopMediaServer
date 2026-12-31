@@ -31,9 +31,15 @@ final class LibraryVideoEngine: VideoEngine {
     }
     var stats: StreamStats? { player.snapshot.value.stats.map { streamStats($0) } }
 
+    func setStatsWatched(_ on: Bool) { player.setStatsWatched(on) }
+
     private func streamStats(_ from: PlaybackStats) -> StreamStats {
         var stats = StreamStats(width: from.width, height: from.height, bitrate: from.bitrate, speed: from.speed, frames: from.frames,
                                 droppedFrames: from.droppedFrames, loadedSeconds: from.loadedSeconds)
+        stats.decoder = from.decoder
+        stats.framesPerSecond = from.framesPerSecond
+        stats.loadErrors = from.loadErrors
+        stats.keepsUp = from.keepsUp
         stats.videoCodec = from.videoCodec
         stats.audioCodec = from.audioCodec
         stats.waitMs = from.waitMs
@@ -46,7 +52,7 @@ final class LibraryVideoEngine: VideoEngine {
         stats.pauses = from.pauses.map { pauses in
             pauses.map {
                 StreamPause(atSeconds: $0.atSeconds, lengthMs: $0.lengthMs, aheadBeforeSeconds: $0.aheadBeforeSeconds,
-                            waitedFor: StreamPause.Cause(rawValue: $0.waitedFor.rawValue) ?? .network)
+                            waitedFor: StreamPause.Cause(rawValue: $0.waitedFor.rawValue) ?? .data)
             }
         }
         return stats
