@@ -131,7 +131,7 @@ Around them:
 | Folder | Module | What's in it |
 |---|---|---|
 | `platform/terminal` | `hourglass` | `main.swift`: starts the command |
-| `source/app/terminal` | `SharedApp` | What `source/app` is on every platform: the wiring (`TerminalWiring`), the back stack, each key's route (`TerminalEntry`), the command (`Run`) |
+| `source/app/terminal` | `SharedApp` | What `source/app` is on every platform: the command (`Run`) and the app (`HourGlassApp`) at the top; `wiring/` (what the screens are handed: `TerminalWiring`, `Dependencies`, the data folder); `navigation/` (the back stack, each key's route in `TerminalEntry`, the tabs' lists); `device/` (what this computer is told to be: playback, links, pictures) |
 | `source/core/terminalui` | `CoreTerminalUI` | The controls two features share: choices, notices and the key line, the waiting line, and the list of titles with its page and box (`titlelist`) |
 | `source/core/outsideplayer/api` | `CoreOutsidePlayerApi` | A player that is another program, as protocols. No mpv in it |
 | `source/core/outsideplayer/impl/{apple,linux,windows}` | `CoreOutsidePlayerImpl` | Each platform's way to start one and talk to it |
@@ -153,7 +153,7 @@ The terminal's forms are a wide and a narrow window (`WindowForm`). `ThreePanels
    the presenter with `rememberPresenter { … }.present(navigator:)`, and calls the screen.
 2. Write the screen beside it: it takes `state` and `eventSink` (or plain values and closures), draws, and sends events. No presenter,
    no navigator. Shared controls come from `CoreTerminalUI`; what it computes goes in the feature's logic, outside `terminal`, with a test.
-3. In `source/app/terminal`: add the presenter's `Instantiator` to `TerminalWiring`, a case for the key in `TerminalEntry`, and take the
+3. In `source/app/terminal`: add the presenter's `Instantiator` to `wiring/TerminalWiring.swift`, a case for the key in `navigation/TerminalEntry.swift`, and take the
    key out of `noticeInsteadOf`.
 4. Add a test in `tests/terminal` that drives it as text.
 

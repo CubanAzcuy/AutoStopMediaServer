@@ -182,7 +182,7 @@ let terminalTargets: [Target] = render != .terminal ? [] : [
     module("CoreOutsidePlayerApi", "source/core/outsideplayer/api"),
     module("CoreOutsidePlayerImpl", "source/core/outsideplayer/impl", ["CoreOutsidePlayerApi", di]),
     module("CoreOutsidePlayerMpv", "source/core/outsideplayer/mpv", ["CoreOutsidePlayerApi", "CoreHostApi", "FeaturePlayerApi", runtime]),
-    .executableTarget(name: "hourglass", dependencies: ["SharedApp"], path: "platform/terminal", exclude: ["README.md", "build.sh"]),
+    .executableTarget(name: "hourglass", dependencies: ["SharedApp"], path: "platform/terminal", exclude: ["README.md", "WINDOWS.md", "build.sh", "windows"]),
     tests("CoreOutsidePlayerMpvTests", "outsideplayer-mpv", ["CoreOutsidePlayerMpv", "CoreOutsidePlayerApi", "FeaturePlayerApi"]),
     // The screens driven as text, with the app's presenters over servers that are not real.
     tests("TerminalTests", "terminal", appDependencies + ["SharedApp"]),
