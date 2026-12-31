@@ -98,8 +98,11 @@ which group a screen is in. The first native screen written this way is the comp
 general screen (the TV layout, which the desktop also gets) and `ui/phone/GalleryListPhone.swift` the phone's. The other native screens
 still branch on `LocalLayoutStyle` inside one file, and work as before.
 
-**Not yet proven:** the terminal render is built and tested with this (Mac); the native render with the plugin attached and the
-gallery's list split has not been built on any platform yet. Until it has, treat the native part as written but unchecked.
+**How far this is proven:** the terminal render is built and tested with it (Mac). The native render with the plugin attached compiles for the
+iPhone simulator, with thirteen screens split by form (settings, attributions, title pages, library, search, parental, Common Sense and
+five gallery pages; the general file is the TV's layout and `ui/phone` the phone's). Sixteen files that only pick a number or one small
+element by form still ask `LocalLayoutStyle`, the main screen and the player among them. Not yet done: pictures of the split screens
+compared with before, and a native build on Android and Linux.
 
 `platform/linux/docker-build.sh` runs the refresh too, on this computer before it copies the sources. `smp` and Xcode do not: after
 adding or removing such a file by hand, run the refresh, or the build stops and says so.
