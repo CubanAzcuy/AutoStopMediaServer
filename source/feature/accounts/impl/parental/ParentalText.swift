@@ -20,11 +20,6 @@ enum ParentalText {
         PickOption("Time limit", "A time is picked at each sign-in; only what fits is offered"),
     ]
 
-    /// What to change on a sub account's line (Trakt and Remove account follow).
-    private static let changeOptions = [PickOption("Look"), PickOption("Time limit"), PickOption("Age limit")]
-
-    private static let removeOption = PickOption("Remove account", "And its favourites, watch progress and Trakt link")
-
     /// Removing is asked again: keeping it (index 0, focused first), or removing it (index 1).
     private static let confirmRemoveOptions = [PickOption("Keep it"), PickOption("Remove it", "This can't be undone")]
 
@@ -53,8 +48,9 @@ enum ParentalText {
         case .subAge(let name, _, _, _):
             return OptionPicker(title: "\(name)'s age limit", options: ageOptions, selected: nil)
         case .change(let id):
-            let trakt = PickOption(TraktText.rowLabel, TraktText.rowDetail(traktLinks[id] ?? .notLinked))
-            return OptionPicker(title: name(of: id, in: subAccounts), options: changeOptions + [trakt, removeOption], selected: nil)
+            let traktLink = traktLinks[id] ?? .notLinked
+            let options = ChangeChoice.offered(traktLink: traktLink).map { changeOption($0, traktLink: traktLink) }
+            return OptionPicker(title: name(of: id, in: subAccounts), options: options, selected: nil)
         case .confirmRemove(let id):
             return OptionPicker(title: "Remove \(name(of: id, in: subAccounts))'s account?", options: confirmRemoveOptions, selected: nil)
         case .changeLook(let id):
@@ -71,6 +67,16 @@ enum ParentalText {
                                 selected: account.flatMap { ages.firstIndex(of: $0.maxAge) })
         case .currentPin, .newPin, .confirmPin, .subName, .subPin, .subConfirmPin, nil:
             return nil
+        }
+    }
+
+    private static func changeOption(_ choice: ChangeChoice, traktLink: TraktLink) -> PickOption {
+        switch choice {
+        case .look: PickOption("Look")
+        case .timed: PickOption("Time limit")
+        case .age: PickOption("Age limit")
+        case .trakt: PickOption(TraktText.rowLabel, TraktText.rowDetail(traktLink))
+        case .remove: PickOption("Remove account", "And its favourites, watch progress and Trakt link")
         }
     }
 

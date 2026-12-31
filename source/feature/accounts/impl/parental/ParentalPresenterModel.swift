@@ -51,6 +51,19 @@ enum ParentalAnswerResult {
     /// Thought better of it: nothing changes.
     case cancelled
     case ignored
+
+    /// What picking the `index`th choice on a sub account's line comes to.
+    static func ofChange(subAccountId: String, index: Int, traktLink: TraktLink) -> ParentalAnswerResult {
+        let offered = ChangeChoice.offered(traktLink: traktLink)
+        guard offered.indices.contains(index) else { return .ignored }
+        return switch offered[index] {
+        case .look: .askNext(.changeLook(subAccountId: subAccountId))
+        case .timed: .askNext(.changeTimed(subAccountId: subAccountId))
+        case .age: .askNext(.changeAge(subAccountId: subAccountId))
+        case .trakt: .changeTrakt(subAccountId: subAccountId)
+        case .remove: .askNext(.confirmRemove(subAccountId: subAccountId))
+        }
+    }
 }
 
 extension ParentalProgress {
