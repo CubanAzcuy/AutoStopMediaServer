@@ -18,14 +18,17 @@ public struct PlexLibraryApi: LibraryApi {
     private let onUnauthorized: @Sendable () async -> Void
     /// The ratings Plex is asked to leave out (none without a ceiling).
     private let excluded: [String]
+    /// The browser this runs in, asked on every playback; nil anywhere else.
+    private let browser: @Sendable () async -> PlexBrowser?
 
     /// `ceiling`: lists only titles rated up to it (Plex leaves out the ratings above; unrated ones stay); nil: all.
     public init(client: PlexClient, sessionProvider: @escaping SessionProvider, onUnauthorized: @escaping @Sendable () async -> Void,
-                ceiling: RatingCeiling? = nil) {
+                ceiling: RatingCeiling? = nil, browser: @escaping @Sendable () async -> PlexBrowser? = { nil }) {
         self.client = client
         self.sessionProvider = sessionProvider
         self.onUnauthorized = onUnauthorized
         excluded = ceiling?.excluded ?? []
+        self.browser = browser
     }
 
     /// `block` as the signed-in session, failures as errors (see PlexClient.run); a 401 calls `onUnauthorized`.
@@ -72,7 +75,7 @@ public struct PlexLibraryApi: LibraryApi {
 
     /// Direct play (the version's file as it is), then Plex's HLS stream (copying what this device
     /// plays, re-encoding the rest). Plex doesn't take a device profile here, so direct play is
-    /// always offered first; if this box can't play it, the player falls back to the next. Headers:
+    /// always offered first (but see `PlexBrowser`); if this box can't play it, the player falls back to the next. Headers:
     /// the same as our API calls (client identifier, product, device…, token).
     public func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]> {
         await run { session in
@@ -93,6 +96,8 @@ public struct PlexLibraryApi: LibraryApi {
             }
             var transcodeHeaders = headers
             transcodeHeaders["X-Plex-Session-Identifier"] = playSessionId
+            let browser = await browser()
+            if let browser { transcodeHeaders["X-Plex-Platform"] = browser.name }
             streams.append(PlaybackStream(
                 method: .transcode,
                 format: .hls,
@@ -100,6 +105,8 @@ public struct PlexLibraryApi: LibraryApi {
                                              session: playSessionId),
                 headers: transcodeHeaders,
                 playSessionId: playSessionId))
+            // A browser that can't play the file starts with Plex's stream, instead of failing at the file first.
+            if let browser, !browser.plays(media, audioId: audioId, subtitleId: subtitleId) { streams.reverse() }
             return streams
         }
     }
