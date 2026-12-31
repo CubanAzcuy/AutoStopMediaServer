@@ -94,9 +94,8 @@ terminal render on the platform of the computer that builds; `none` (or `COMPOSE
 
 The plugin runs on both renders. `screen-fallback.json` has a group of forms for each: the native one (`phone`, `tv`, `desktop`, read from
 `LocalScreenForm`, desktop falling back to TV) and the terminal one (`narrow`, `wide`); a form's folder name says
-which group a screen is in. The first native screen written this way is the component gallery's list: `gallery/impl/ui/GalleryList.swift` is the
-general screen (the TV layout, which the desktop also gets) and `ui/phone/GalleryListPhone.swift` the phone's. The other native screens
-still branch on `LocalLayoutStyle` inside one file, and work as before.
+which group a screen is in. A native screen written this way, for example the component gallery's list: `gallery/impl/ui/GalleryList.swift` is the
+general screen (the TV layout, which the desktop also gets) and `ui/phone/GalleryListPhone.swift` the phone's.
 
 **How far this is proven:** the terminal render is built and tested with it (Mac). The native render with the plugin attached compiles for the
 iPhone simulator, with thirteen screens split by form (settings, attributions, title pages, library, search, parental, Common Sense and
