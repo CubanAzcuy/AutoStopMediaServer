@@ -5,4 +5,5 @@ import SwiftMultiplatformRuntime
 @Composable
 func platformCodeCopier() -> (any CodeCopier)? { nil }
 
-func platformPanelSitsBeside(width: CGFloat, height: CGFloat) -> Bool { false }
+/// Never here: the title stands above the panel.
+let platformPanelSitsBeside: ((_ width: CGFloat, _ height: CGFloat) -> Bool)? = nil

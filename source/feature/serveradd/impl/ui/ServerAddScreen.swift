@@ -54,6 +54,8 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>, canLeave:
                 TwoHalves(panel: panel, hazeState: hazeState, events: events)
             } else if LocalWindowClass.current == .compact {
                 OneColumn(panel: panel, hazeState: hazeState, events: events)
+            } else if let sitsBeside = platformPanelSitsBeside {
+                WindowPanel(panel: panel, sitsBeside: sitsBeside, hazeState: hazeState, events: events)
             } else {
                 CentredPanel(panel: panel, hazeState: hazeState, events: events)
             }
@@ -107,12 +109,30 @@ private func OneColumn(panel: ServerAddPanel, hazeState: HazeState, events: Even
     }
 }
 
-/// A tablet or a desktop window: the title, the man on the sofa and the panel in the middle. The whole window scrolls, so there is one
-/// scrollbar, at its edge.
+/// A tablet or a desktop window: the title, the man on the sofa and the panel in the middle.
 @Composable
 private func CentredPanel(panel: ServerAddPanel, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
+    let color = onBackgroundColor()
+    Box(Modifier.empty.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment: .center) {
+        Column(Modifier.empty.widthIn(max: panelWidth).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24), spacing: 24,
+               horizontalAlignment: .center) {
+            PanelTitle(panel) { title in
+                BasicText(title, style: LocalAppTypography.current.headlineMedium.copy(color: color, textAlign: .center))
+            }
+            ManOnSofa(modifier: Modifier.empty.widthIn(max: centredSofaWidth).fillMaxWidth())
+            PanelArea(panel: panel, height: nil, hazeState: hazeState, events: events)
+            StepDots(count: serverAddSteps, current: panelStep(panel))
+        }
+    }
+}
+
+/// The same where the platform puts the panel beside the title in a low window. The whole window scrolls, so there is one scrollbar, at its
+/// edge. Its content is composed while measuring, which gives a text field its new text a step late and leaves the cursor behind: only for a
+/// platform whose fields keep their own cursor.
+@Composable
+private func WindowPanel(panel: ServerAddPanel, sitsBeside: @escaping (CGFloat, CGFloat) -> Bool, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
     BoxWithConstraints(Modifier.empty.fillMaxSize().safeDrawingPadding().imePadding()) { constraints in
-        let beside = platformPanelSitsBeside(width: constraints.maxWidth, height: constraints.maxHeight)
+        let beside = sitsBeside(constraints.maxWidth, constraints.maxHeight)
         // Smaller gaps in a low window, so that Back is in view too.
         let short = beside && constraints.maxHeight < 720
         Column(Modifier.empty.fillMaxSize().verticalScroll(rememberScrollState())) {
