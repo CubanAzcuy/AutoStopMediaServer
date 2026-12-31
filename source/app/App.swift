@@ -42,7 +42,10 @@ public func App(_ component: AppComponent, startingAt first: AnyNavKey = AnyNavK
         TrimsPicturesWhenShort()
         KnowsWhatThisDevicePlays()
         CarriesOnCommonSenseSync(component: component)
-        SavedBoardStyle(component: component) { AppScreens(component: component, first: first) }
+        // No scroll bars anywhere: the rows and pages show by their content that they go on.
+        WithoutScrollBars {
+            SavedBoardStyle(component: component) { AppScreens(component: component, first: first) }
+        }
     }
 }
 

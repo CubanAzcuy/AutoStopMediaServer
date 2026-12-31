@@ -220,7 +220,7 @@ public func underPlatformTopBar() -> Modifier { .empty }
 
 #if targetEnvironment(macCatalyst)
 /// The width the close, minimise and zoom buttons take at the window's top left, with the room after them.
-private let macWindowButtonsWidth: CGFloat = 84
+private let macWindowButtonsWidth: CGFloat = 92
 /// The strip at the window's top that the buttons stand in the middle of (the window has a unified toolbar, as Xcode's and Safari's).
 private let macToolbarHeight: CGFloat = 52
 #endif
@@ -234,6 +234,12 @@ public func windowButtonsInset() -> (leading: CGFloat, top: CGFloat) {
     #else
     return (0, 0)
     #endif
+}
+
+/// `content` without scroll bars. Only Apple's devices draw them by themselves.
+@Composable
+public func WithoutScrollBars(content: @escaping () -> Void) {
+    CompositionLocalProvider(LocalScrollIndicatorsEnabled.provides(false), content: content)
 }
 
 /// Call once beside the app's screens. A Mac window's title bar lies over the line of its buttons and takes every click there; this hands
