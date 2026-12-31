@@ -98,6 +98,7 @@ private func mpvProperty(_ name: String, _ data: Any?) -> MpvProperty {
     if mpvFlags.contains(name) { return mpvFlag(data) }
     if let number = data as? NSNumber { return .number(number.doubleValue) }
     if let number = data as? Double { return .number(number) }
+    if let number = data as? Int { return .number(Double(number)) }
     return .none
 }
 

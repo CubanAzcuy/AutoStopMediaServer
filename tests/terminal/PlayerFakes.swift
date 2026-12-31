@@ -82,16 +82,7 @@ final class FakeRun: PlayerProcess, PlayerChannel, @unchecked Sendable {
     var sentLines: [String] { lock.withLock { received } }
 
     /// The commands sent to it, each as its words.
-    var commands: [[String]] {
-        sentLines.compactMap { line in
-            guard let whole = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let words = whole["command"] as? [Any] else { return nil }
-            return words.map { word in
-                if let list = word as? [String] { return list.joined(separator: "|") }
-                if let number = word as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() { return number.boolValue ? "true" : "false" }
-                return "\(word)"
-            }
-        }
-    }
+    var commands: [[String]] { sentLines.compactMap(commandWords) }
 
     /// The commands named `name`, without the name.
     func commands(_ name: String) -> [[String]] { commands.filter { $0.first == name }.map { Array($0.dropFirst()) } }
@@ -233,5 +224,37 @@ final class FakeModel: LanguageModel, @unchecked Sendable {
         lock.withLock { asked.append(instruction) }
         while hold && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
         return reply
+    }
+}
+
+/// A command line's words as text. JSONDecoder tells JSON's true from 1 on every platform; Linux's Foundation has no CFBoolean to ask.
+private func commandWords(_ line: String) -> [String]? {
+    guard let sent = try? JSONDecoder().decode(SentCommand.self, from: Data(line.utf8)) else { return nil }
+    return sent.command.map(\.text)
+}
+
+private struct SentCommand: Decodable {
+    var command: [SentWord]
+}
+
+private enum SentWord: Decodable {
+    case flag(Bool), number(Double), text(String), list([String])
+
+    init(from decoder: any Decoder) throws {
+        let value = try decoder.singleValueContainer()
+        if let flag = try? value.decode(Bool.self) { self = .flag(flag) }
+        else if let number = try? value.decode(Double.self) { self = .number(number) }
+        else if let list = try? value.decode([String].self) { self = .list(list) }
+        else { self = .text(try value.decode(String.self)) }
+    }
+
+    /// As the words were written before: whole numbers without a decimal point, lists joined by |.
+    var text: String {
+        switch self {
+        case .flag(let flag): flag ? "true" : "false"
+        case .number(let number): number == number.rounded() && abs(number) < 1e15 ? String(Int64(number)) : "\(number)"
+        case .text(let text): text
+        case .list(let list): list.joined(separator: "|")
+        }
     }
 }
