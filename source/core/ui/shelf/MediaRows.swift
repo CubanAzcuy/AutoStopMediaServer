@@ -111,27 +111,29 @@ private func CardRow(_ title: String, _ items: [ShelfCard], kind: ShelfKind, onC
         ShelfTitle(title, sideGap: side)
         // The focused card's leading edge lines up with the title, and the card before it peeks in. Without it TV stops it 30% across.
         CompositionLocalProvider(LocalBringIntoViewSpec.provides(peekOnFocus(side))) {
-            LazyRow(Modifier.empty.fillMaxWidth().shelfFocus(spot), state: listState,
-                    contentPadding: EdgeInsets(left: side, top: 6, right: side, bottom: 6),
-                    horizontalArrangement: .spacedBy(device == .tv ? 8 : 10),
-                    // A swipe ends with a card's leading edge under the title.
-                    flingBehavior: rememberRowSnap(listState)) { list in
-                if loops {
-                    list.items(count: shown.count * loopRounds, contentType: { _ in "card" }) { virtualIndex in
-                        let item = shown[virtualIndex % shown.count]
-                        ShelfItem(item, kind: kind, size: size, ink: ink, spot: spot, index: virtualIndex % shown.count,
-                                  isReturn: virtualIndex == returnCard, changesBackdrop: changesBackdrop, onClick: {
-                                      spot.openedId = item.id
-                                      onClick(item)
-                                  })
-                    }
-                } else {
-                    list.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "card" }) { index, item in
-                        ShelfItem(item, kind: kind, size: size, ink: ink, spot: spot, index: index, isReturn: index == returnCard,
-                                  changesBackdrop: changesBackdrop, onClick: {
-                                      spot.openedId = item.id
-                                      onClick(item)
-                                  })
+            RestsHoverWhileScrolling(listState, scrolling: { listState.isScrollInProgress }) {
+                LazyRow(Modifier.empty.fillMaxWidth().shelfFocus(spot), state: listState,
+                        contentPadding: EdgeInsets(left: side, top: 6, right: side, bottom: 6),
+                        horizontalArrangement: .spacedBy(device == .tv ? 8 : 10),
+                        // A swipe ends with a card's leading edge under the title.
+                        flingBehavior: rememberRowSnap(listState)) { list in
+                    if loops {
+                        list.items(count: shown.count * loopRounds, contentType: { _ in "card" }) { virtualIndex in
+                            let item = shown[virtualIndex % shown.count]
+                            ShelfItem(item, kind: kind, size: size, ink: ink, spot: spot, index: virtualIndex % shown.count,
+                                      isReturn: virtualIndex == returnCard, changesBackdrop: changesBackdrop, onClick: {
+                                          spot.openedId = item.id
+                                          onClick(item)
+                                      })
+                        }
+                    } else {
+                        list.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "card" }) { index, item in
+                            ShelfItem(item, kind: kind, size: size, ink: ink, spot: spot, index: index, isReturn: index == returnCard,
+                                      changesBackdrop: changesBackdrop, onClick: {
+                                          spot.openedId = item.id
+                                          onClick(item)
+                                      })
+                        }
                     }
                 }
             }

@@ -59,18 +59,20 @@ private func HomeRows(spotlight: [ShelfCard], shelves: [HomeShelf], initialFocus
     let listState = rememberLazyListState()
     TopBarFollowsList(listState)
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(pageBringIntoView())) {
-    LazyColumn(Modifier.empty.fillMaxSize(), state: listState, contentPadding: EdgeInsets(left: 0, top: padding.top, right: 0, bottom: padding.bottom),
-               verticalArrangement: .spacedBy(16)) { list in
-        if !spotlight.isEmpty {
-            list.item(key: "spotlight", contentType: "spotlight") {
-                SpotlightRow(spotlight, onClick: onClick, initialFocus: initialFocus, onInitialFocus: onInitialFocus)
+    RestsHoverWhileScrolling(listState, scrolling: { listState.isScrollInProgress }) {
+        LazyColumn(Modifier.empty.fillMaxSize(), state: listState, contentPadding: EdgeInsets(left: 0, top: padding.top, right: 0, bottom: padding.bottom),
+                   verticalArrangement: .spacedBy(16)) { list in
+            if !spotlight.isEmpty {
+                list.item(key: "spotlight", contentType: "spotlight") {
+                    SpotlightRow(spotlight, onClick: onClick, initialFocus: initialFocus, onInitialFocus: onInitialFocus)
+                }
             }
-        }
-        list.itemsIndexed(shelves, key: { _, shelf in shelf.title }, contentType: { _, _ in "shelf" }) { _, shelf in
-            if shelf.key == .continueWatching && wideResume {
-                WideShelf(shelf.title, shelf.cards, onClick: onClick)
-            } else {
-                PosterShelf(shelf.title, shelf.cards, onClick: onClick)
+            list.itemsIndexed(shelves, key: { _, shelf in shelf.title }, contentType: { _, _ in "shelf" }) { _, shelf in
+                if shelf.key == .continueWatching && wideResume {
+                    WideShelf(shelf.title, shelf.cards, onClick: onClick)
+                } else {
+                    PosterShelf(shelf.title, shelf.cards, onClick: onClick)
+                }
             }
         }
     }

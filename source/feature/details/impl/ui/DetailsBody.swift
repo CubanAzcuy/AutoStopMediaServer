@@ -30,16 +30,18 @@ private func DetailsList(_ info: MovieItemInfo, state: MovieDetailsState, hazeSt
     TopBarFollowsList(listState)
     // No automatic scrolling: each section scrolls itself into place when focused (scrollsTo).
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(noScroll)) {
-        LazyColumn(Modifier.empty.fillMaxSize(), state: listState,
-                   contentPadding: EdgeInsets(left: 0, top: 0, right: 0, bottom: bottom)) { list in
-            list.item(key: "header", contentType: "header") {
-                Header(info, state: state, hazeState: hazeState, opener: opener, onEvent: onEvent, onOpenPlayback: onOpenPlayback,
-                       modifier: Modifier.empty.scrollsTo(listState, index: 0))
-            }
-            list.itemsIndexed(state.shelves, key: { _, row in AnyHashable(row.shelf) },
-                              contentType: { _, row in shelfContentType(row.content) }) { index, row in
-                Box(Modifier.empty.padding(top: 16).scrollsTo(listState, index: index + 1)) {
-                    MovieShelf(row, onEvent: onEvent)
+        RestsHoverWhileScrolling(listState, scrolling: { listState.isScrollInProgress }) {
+            LazyColumn(Modifier.empty.fillMaxSize(), state: listState,
+                       contentPadding: EdgeInsets(left: 0, top: 0, right: 0, bottom: bottom)) { list in
+                list.item(key: "header", contentType: "header") {
+                    Header(info, state: state, hazeState: hazeState, opener: opener, onEvent: onEvent, onOpenPlayback: onOpenPlayback,
+                           modifier: Modifier.empty.scrollsTo(listState, index: 0))
+                }
+                list.itemsIndexed(state.shelves, key: { _, row in AnyHashable(row.shelf) },
+                                  contentType: { _, row in shelfContentType(row.content) }) { index, row in
+                    Box(Modifier.empty.padding(top: 16).scrollsTo(listState, index: index + 1)) {
+                        MovieShelf(row, onEvent: onEvent)
+                    }
                 }
             }
         }

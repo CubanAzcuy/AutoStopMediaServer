@@ -68,7 +68,7 @@ struct LoadDetails: Sendable {
     /// are just empty. Returns why the item couldn't be loaded, else nil.
     @MainActor
     func callAsFunction(_ itemId: String, arrived: (DetailsArrival) -> Void) async -> ApiError? {
-        await withTaskGroup(of: DetailsAnswer.self) { group in
+        await withTaskGroup(of: DetailsAnswer.self, returning: ApiError?.self) { group in
             group.addTask { await itemAnswer(itemId) }
             group.addTask { .part(.extras(await library.extras(itemId: itemId).contentOrNil ?? [])) }
             group.addTask { .part(.similar(await library.similar(itemId: itemId).contentOrNil ?? [])) }
