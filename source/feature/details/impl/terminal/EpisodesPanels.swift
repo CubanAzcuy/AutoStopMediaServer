@@ -46,7 +46,7 @@ func EpisodesPanels(state: MovieDetailsState, show: ShelfCard, kept: TitleListKe
     ThreePanels(
         left: { modifier in
             EpisodesList(state: state, title: all.isEmpty ? show.title : "\(show.title) · \(rows.count)", rows: rows,
-                         nothing: all.isEmpty ? "No episodes here." : "No episode matches “\(found.value)”.", list: list, modifier: modifier)
+                         nothing: state.episodesLoading ? "Loading…" : all.isEmpty ? "No episodes here." : "No episode matches “\(found.value)”.", list: list, modifier: modifier)
         },
         right: { modifier in
             RestedTitlePage(episodeCard, kept: kept, modifier: modifier) { card in episodePage(card, scroll, modifier) }

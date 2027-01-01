@@ -28,7 +28,7 @@ public struct DetailsArguments {
 private let endless: Duration = .seconds(Int64(Int32.max))
 
 /// A movie's or a show's details page: loads the item (with its versions, people and chapters), its extras and similar titles together (and a
-/// show's episodes), keeps which version / audio / subtitles are picked, and runs the buttons. Play opens the player (a show: its first
+/// show's episodes), showing the page as soon as the item is there; keeps which version / audio / subtitles are picked, and runs the buttons. Play opens the player (a show: its first
 /// episode); Trailer and extras play in the player, a YouTube trailer opens in the YouTube app. A timed account only starts what fits in the
 /// time left, and gets "Time's up" here too; once rewind is off (`rewindRefusal`) it can't start a title before its resume point. Only the
 /// owner links a title's Common Sense page.
@@ -173,6 +173,8 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
             state.loadingMessage = self.phrases.message(.details, accent: accent)
         }
         state.error = kept.error
+        state.filling = shown.map { !$0.pending.isEmpty } ?? false
+        state.episodesLoading = shown?.pending.contains(.episodes) ?? false
         state.itemInfo = shown.map { itemInfoOf($0.item) }
         state.playback = playbackChoicesOf(versions: shown?.item.versions ?? [], versionId: picks.versionId, audioId: picks.audioId,
                                            subtitleId: picks.subtitleId)
@@ -190,24 +192,38 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
     @MainActor
     private func load(_ itemId: String, library: any LibraryRepository, kept: MutableState<DetailsKept>, tracks: TrackPicks) async {
         let loadDetails = LoadDetails(library: library)
-        if kept.value.page != nil {
+        // A page left before all of it had come is loaded again.
+        if let shown = kept.value.page, shown.pending.isEmpty {
             guard let now = await loadDetails.watching(itemId), !Task.isCancelled, var page = kept.value.page else { return }
             page.item.userData = now.userData
             page.episodes = now.episodes
             kept.value.page = page
             return
         }
-        let loaded = await loadDetails(itemId)
-        guard !Task.isCancelled else { return }
-        switch loaded {
-        case .error(let error): kept.value.error = error.message
-        case .content(let page):
-            tracks.start(page.picks)
-            var next = kept.value
-            next.page = page
-            next.error = nil
-            kept.value = next
+        let failure = await loadDetails(itemId) { arrival in
+            switch arrival {
+            case .page(let page): show(page, kept: kept, tracks: tracks)
+            case .part(let part): kept.value.page?.add(part)
+            }
         }
+        guard !Task.isCancelled, let failure, kept.value.page == nil else { return }
+        kept.value.error = failure.message
+    }
+
+    /// The page as its item arrives. Over one already shown, that one's parts stay until they come again, and so do the picks.
+    private func show(_ page: DetailsPage, kept: MutableState<DetailsKept>, tracks: TrackPicks) {
+        var next = kept.value
+        var shown = page
+        if let old = next.page {
+            if shown.pending.contains(.extras) { shown.extras = old.extras }
+            if shown.pending.contains(.similar) { shown.similar = old.similar }
+            if shown.pending.contains(.episodes) { shown.episodes = old.episodes }
+        } else {
+            tracks.start(page.picks)
+        }
+        next.page = shown
+        next.error = nil
+        kept.value = next
     }
 
     private func toggleWatched(_ item: MediaItem, library: any LibraryRepository, kept: MutableState<DetailsKept>) {

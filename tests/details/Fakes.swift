@@ -16,20 +16,38 @@ final class DetailsRepository: LibraryRepository, @unchecked Sendable {
     var playedAnswer: ApiResult<Void> = .content(())
     var favoriteAnswer: ApiResult<Void> = .content(())
     var choices: [String: ItemChoice] = [:]
+    private var held: Set<String> = []
     private let lock = NSLock()
     private var calls: [String] = []
 
     func asked(_ call: String) -> Int { lock.withLock { calls.filter { $0 == call }.count } }
     private func note(_ call: String) { lock.withLock { calls.append(call) } }
+    /// "extras", "similar" or "episodes": not answered until `release`.
+    func hold(_ requests: String...) { lock.withLock { held.formUnion(requests) } }
+    func release(_ requests: String...) { lock.withLock { held.subtract(requests) } }
+
+    private func waitWhileHeld(_ request: String) async {
+        while lock.withLock({ held.contains(request) }) && !Task.isCancelled { try? await Task.sleep(nanoseconds: 1_000_000) }
+    }
+
     private var unused: ApiError { .notSupported(what: "browse") }
 
     func details(itemId: String) async -> ApiResult<MediaItem> {
         note("details")
         return titles[itemId] ?? .error(.timeout())
     }
-    func similar(itemId: String, limit: Int) async -> ApiResult<[MediaItem]> { similarAnswer }
-    func extras(itemId: String) async -> ApiResult<[Extra]> { extrasAnswer }
-    func episodes(seriesId: String) async -> ApiResult<[MediaItem]> { episodesAnswer }
+    func similar(itemId: String, limit: Int) async -> ApiResult<[MediaItem]> {
+        await waitWhileHeld("similar")
+        return similarAnswer
+    }
+    func extras(itemId: String) async -> ApiResult<[Extra]> {
+        await waitWhileHeld("extras")
+        return extrasAnswer
+    }
+    func episodes(seriesId: String) async -> ApiResult<[MediaItem]> {
+        await waitWhileHeld("episodes")
+        return episodesAnswer
+    }
     func setPlayed(itemId: String, played: Bool) async -> ApiResult<Void> {
         note("setPlayed \(itemId) \(played)")
         return playedAnswer

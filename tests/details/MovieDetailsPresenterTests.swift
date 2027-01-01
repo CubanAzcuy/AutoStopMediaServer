@@ -64,7 +64,7 @@ final class MovieDetailsPresenterTests: XCTestCase {
 
     @discardableResult
     private func loaded(_ screen: PresenterTester<MovieDetailsPresenter>) async throws -> MovieDetailsState {
-        try await screen.state { $0.itemInfo != nil }
+        try await screen.state { $0.itemInfo != nil && !$0.filling }
     }
 
     private func labels(_ state: MovieDetailsState) -> [String] { state.actions.buttons.map(\.label) }
@@ -88,6 +88,54 @@ final class MovieDetailsPresenterTests: XCTestCase {
         XCTAssertEqual(state[.moreLikeThis], .titles([shelfCardOf(similar)]))
         // A trailer extra means the Trailer button shows.
         XCTAssertEqual(labels(state), ["Play", "Restart", "Trailer", "Mark watched", "Add to favourites", "Media info"])
+    }
+
+    func testThePageShowsWithTheItemAndTheRestFillsIn() async throws {
+        repository.hold("extras", "similar")
+        let screen = open()
+        let early = try await screen.state { $0.itemInfo != nil }
+        XCTAssertTrue(early.filling)
+        XCTAssertNil(early.loadingMessage)
+        XCTAssertNil(early[.moreLikeThis])
+        XCTAssertEqual(labels(early), ["Play", "Restart", "Mark watched", "Add to favourites", "Media info"])
+        repository.release("similar")
+        let some = try await screen.state { $0[.moreLikeThis] != nil }
+        XCTAssertTrue(some.filling)
+        repository.release("extras")
+        let all = try await screen.state { !$0.filling }
+        XCTAssertEqual(labels(all), ["Play", "Restart", "Trailer", "Mark watched", "Add to favourites", "Media info"])
+        XCTAssertEqual(all[.moreLikeThis], .titles([shelfCardOf(similar)]))
+    }
+
+    func testAShowsShelvesWaitForItsEpisodes() async throws {
+        repository.titles["s1"] = .content(show)
+        repository.episodesAnswer = .content([special, pilot])
+        repository.extrasAnswer = .content([])
+        repository.hold("episodes")
+        let screen = open("s1")
+        let early = try await screen.state { $0.itemInfo != nil }
+        XCTAssertTrue(early.episodesLoading)
+        XCTAssertEqual(early.shelves, [])
+        XCTAssertEqual(early.actions.buttons.first?.action, .play)
+        screen.send(.buttonClicked(.play))
+        XCTAssertEqual(screen.navigator.calls, [])
+        repository.release("episodes")
+        let all = try await screen.state { !$0.filling }
+        XCTAssertFalse(all.episodesLoading)
+        XCTAssertEqual(all.shelves.first?.shelf, .episodes)
+        XCTAssertEqual(labels(all).first, "Play S1 · E1")
+    }
+
+    func testAPageLeftBeforeAllOfItCameIsFilledWhenShownAgain() async throws {
+        repository.hold("similar")
+        let screen = open()
+        try await screen.state { $0.itemInfo != nil }
+        screen.cover()
+        try await screen.settle()
+        repository.release("similar")
+        screen.show()
+        let state = try await screen.state { !$0.filling }
+        XCTAssertEqual(state[.moreLikeThis], .titles([shelfCardOf(similar)]))
     }
 
     func testAFailedLoadSaysWhyAndRetries() async throws {

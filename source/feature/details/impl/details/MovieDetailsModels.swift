@@ -10,7 +10,8 @@ import FeatureMainApi
 /// - `itemInfo`: title art, badges and facts, overview.
 /// - `playback`: what Play will use (version, audio, subtitles), as chips; picking one changes it.
 /// - `actions`: the buttons (Play / Resume, Restart, Trailer…) and a notice after one failed or didn't fit.
-/// - `shelves`: Episodes (a show), Cast & crew, Chapters (a movie), Extras, More like this; each with its kind of row.
+/// - `shelves`: Episodes (a show), Cast & crew, Chapters (a movie), Extras, More like this; each with its kind of row. The page shows before
+///   all of them are there (`filling`); a show's come once its episodes have (`episodesLoading`), so that the episodes are first.
 /// - `sheet`: the sheet open over the page, if any.
 public struct MovieDetailsState: UiState {
     public var loadingMessage: LoadingMessage?
@@ -19,6 +20,9 @@ public struct MovieDetailsState: UiState {
     public var playback = PlaybackChoices()
     public var actions = DetailsActions()
     public var shelves: [DetailsShelfRow] = []
+    /// The page is shown and parts of it are still on their way.
+    public var filling = false
+    public var episodesLoading = false
     public var sheet: DetailsSheet?
     /// Common Sense Media's review, once a sync has found one (the badge; OK opens the breakdown).
     public var commonSense: CommonSenseReview?

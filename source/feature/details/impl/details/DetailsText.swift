@@ -30,12 +30,14 @@ func buttonsOf(_ page: DetailsPage, favoritesSupported: Bool) -> [DetailsButton]
     let series = item.type == .series
     let first = page.firstEpisode
     let resume = series ? first?.userData.resumePosition : item.userData.resumePosition
-    let hasTrailer = page.extras.contains { $0.kind == .trailer } || !item.remoteTrailers.isEmpty
+    // Not until the extras are in: one on the server goes before a linked one.
+    let hasTrailer = !page.pending.contains(.extras) && (page.extras.contains { $0.kind == .trailer } || !item.remoteTrailers.isEmpty)
     let playLabel = if series, let first { "Play \(episodeLabel(first) ?? "")" } else { "Play" }
     var buttons: [DetailsButton] = []
     if let resume {
         buttons.append(DetailsButton(.play, "Resume from \(clock(resume))"))
-    } else if !series || first != nil {
+    // A show's Play is there while its episodes load, so that it keeps its place and the focus; it does nothing until they have.
+    } else if !series || first != nil || page.pending.contains(.episodes) {
         buttons.append(DetailsButton(.play, playLabel))
     }
     if !series { buttons.append(DetailsButton(.restart, "Restart")) }
@@ -52,6 +54,7 @@ func favoriteButton(_ item: MediaItem) -> DetailsButton {
 
 /// The shelves under the buttons. A show's episodes come first.
 func shelvesOf(_ page: DetailsPage) -> [DetailsShelfRow] {
+    if page.pending.contains(.episodes) { return [] }
     var shelves: [DetailsShelfRow] = []
     let episodes = page.episodes.map { episode in
         StillCardItem(
