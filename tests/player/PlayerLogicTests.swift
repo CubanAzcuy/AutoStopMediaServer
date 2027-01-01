@@ -140,6 +140,8 @@ final class PlayerLogicTests: XCTestCase {
         XCTAssertEqual(next(.p1080, fullSize: true), .p1080)
         XCTAssertEqual(next(.p1080), .p720)
         XCTAssertNil(next(.p480))
+        // Once only: a smaller picture hardly speeds up a server that is slow at reading the film.
+        XCTAssertNil(chooseQuality(Situation(playing: .p1080, offered: all, filmBitrate: 80_000_000, trouble: .server, steppedForServer: true)))
     }
 
     func testAllTheServersReasonsAreNamedEachMatchedWhole() {

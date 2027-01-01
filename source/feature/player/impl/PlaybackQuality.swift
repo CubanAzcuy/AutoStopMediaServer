@@ -42,6 +42,8 @@ struct Situation {
     var trouble: StreamTrouble?
     /// What plays is the server converting the film at its own size (counted as 1080p, the first smaller rung being 1080p itself).
     var fullSizeConversion = false
+    /// Auto has already stepped down once for the server.
+    var steppedForServer = false
 
     /// The first rung from `rung` down that there is.
     func first(from rung: Rung) -> Rung? { Rung.allCases.first { $0 >= rung && offered.contains($0) } }
@@ -52,7 +54,7 @@ struct Situation {
 /// Auto takes the server's order and chooses nothing in front of it: the file as it is, else repackaged, else converted, asked
 /// for at no more than the network carries. It steps down only when the player says it keeps stalling (see `repeatedStalls` in
 /// video.js), one rung: for the network, only to less than the film itself; for the server, only where it converts the picture,
-/// since a smaller one is less work for it, and from the film's own size to 1080p first. It never goes back up by itself.
+/// since a smaller one is less work for it, from the film's own size to 1080p first, and once only. It never goes back up by itself.
 func chooseQuality(_ s: Situation) -> Rung? {
     var choice: Rung?
     switch s.wish {
@@ -67,7 +69,7 @@ func chooseQuality(_ s: Situation) -> Rung? {
             let film = s.filmBitrate ?? .max
             choice = Rung.allCases.first { $0 > playing && s.offered.contains($0) && $0.bitrate < film }
         case .server?:
-            guard playing != .original else { return nil }
+            guard playing != .original, !s.steppedForServer else { return nil }
             let above = s.fullSizeConversion ? Rung.original : playing
             choice = Rung.allCases.first { $0 > above && s.offered.contains($0) }
         case .frames?, nil:

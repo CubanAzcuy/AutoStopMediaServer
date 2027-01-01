@@ -66,6 +66,9 @@ struct Kept {
     var answerMs: Int?
     /// The quality steps taken by themselves and the retries after errors, for the stats.
     var steps: [String] = []
+    /// Auto stepped down once for the server: a slow server is mostly slow at reading the film (a 4K HEVC decode, HDR made SDR,
+    /// subtitles drawn in), which a smaller picture hardly changes, so it doesn't step again.
+    var steppedForServer = false
 }
 
 /// The values kept while the player is on the back stack.
