@@ -34,14 +34,14 @@ func PhoneButtons(_ buttons: [DetailsButton], hazeState: HazeState, onClick: @es
     Column(Modifier.empty.fillMaxWidth(), spacing: 14) {
         if let play {
             HourGlassButton(play.label, hazeState: hazeState, onClick: { onClick(play.action) }, modifier: Modifier.empty.fillMaxWidth(),
-                            icon: { DetailsIcon(play, color: ink) })
+                            prominent: true, icon: { DetailsIcon(play, color: ink) })
         }
         // As wide as their names are, spread across: five of them don't fit in equal parts.
         Row(Modifier.empty.fillMaxWidth(), horizontalArrangement: .spaceBetween) {
             for button in others {
                 key(button.action) {
                     Column(spacing: 4, horizontalAlignment: .center) {
-                        CircleGlassButton(label: "", hazeState: hazeState, onClick: { onClick(button.action) },
+                        HourGlassCircleButton(label: "", hazeState: hazeState, onClick: { onClick(button.action) },
                                           modifier: Modifier.empty.semantics { $0.contentDescription = button.label }) {
                             DetailsIcon(button, color: ink)
                         }
@@ -72,7 +72,7 @@ func PhoneBackBar(hazeState: HazeState, onBack: @escaping () -> Void, modifier: 
         if windowButtonsLine() != nil {
             GlassBackButton(hazeState: hazeState, onClick: onBack)
         } else {
-            CircleGlassButton(label: "", hazeState: hazeState, onClick: onBack,
+            HourGlassCircleButton(label: "", hazeState: hazeState, onClick: onBack,
                               modifier: Modifier.empty.semantics { $0.contentDescription = "Back" }) {
                 BackIcon(color: ink)
             }

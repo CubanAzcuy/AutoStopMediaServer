@@ -89,7 +89,7 @@ public func CenterAlignedTopAppBar(modifier: Modifier = .empty, center: @escapin
 /// The settings gear for a bar's actions. Shows "Settings" beside it when focused.
 @Composable
 public func SettingsAction(hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier = .empty) {
-    CircleGlassButton(label: "Settings", hazeState: hazeState, onClick: onClick, modifier: modifier, labelBeforeIcon: true) {
+    HourGlassCircleButton(label: "Settings", hazeState: hazeState, onClick: onClick, modifier: modifier, labelBeforeIcon: true) {
         GearIcon()
     }
 }

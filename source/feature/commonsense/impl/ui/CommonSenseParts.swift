@@ -22,8 +22,10 @@ func allTitlesStart(_ state: CommonSenseState, leading: Int) -> Int {
 @Composable
 func KindFilter(_ picked: TitleKind, hazeState: HazeState, onEvent: @escaping (CommonSenseEvent) -> Void) {
     let kinds = TitleKind.allCases
-    ToggleGroup(kinds.enumerated().map { index, kind in Toggle(label: kind.label, key: index, selected: kind == picked) },
-                hazeState: hazeState, onClick: { onEvent(.kindPicked(kinds[$0.key])) })
+    PlatformSegmented(kinds.map(\.label), selected: kinds.firstIndex(of: picked) ?? 0, onSelect: { onEvent(.kindPicked(kinds[$0])) }) {
+        ToggleGroup(kinds.enumerated().map { index, kind in Toggle(label: kind.label, key: index, selected: kind == picked) },
+                    hazeState: hazeState, onClick: { onEvent(.kindPicked(kinds[$0.key])) })
+    }
 }
 
 /// Sync now, the titles not found, then every title.

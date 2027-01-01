@@ -87,10 +87,10 @@ func ActionButtons(_ buttons: [DetailsButton], hazeState: HazeState, opener: She
         for (index, button) in buttons.enumerated() {
             key(button.action) {
                 let spare = remember { FocusRequester() }
-                CircleGlassButton(label: button.label, hazeState: hazeState, onClick: {
+                HourGlassCircleButton(label: button.label, hazeState: hazeState, onClick: {
                     opener.opening(row)
                     onClick(button.action)
-                }, modifier: Modifier.empty.focusRequester(index == 0 ? first : spare)) {
+                }, modifier: Modifier.empty.focusRequester(index == 0 ? first : spare), prominent: button.action == .play) {
                     DetailsIcon(button, color: ink)
                 }
             }

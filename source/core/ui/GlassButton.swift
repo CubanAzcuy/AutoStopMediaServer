@@ -6,11 +6,22 @@ import SwiftMultiplatformRuntime
 
 private let buttonShape = Shape.rounded(14)
 
-/// A standalone glass button. Focus, hover and press lift it and brighten its edge. An optional `icon` sits before the label.
+/// A standalone glass button: the platform's own (`PlatformGlassButton`), else the app's, where focus, hover and press lift it and
+/// brighten its edge. An optional `icon` sits before the label. `prominent`: the screen's main one, tinted where the platform does that.
 @Composable
 public func HourGlassButton(_ label: String, hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier = .empty,
-                            enabled: Bool = true, contentAlignment: Alignment = .center, iconSpacing: CGFloat = 10,
-                            icon: (() -> Void)? = nil) {
+                            enabled: Bool = true, prominent: Bool = false, contentAlignment: Alignment = .center,
+                            iconSpacing: CGFloat = 10, icon: (() -> Void)? = nil) {
+    PlatformGlassButton(label, onClick: onClick, modifier: modifier, enabled: enabled, prominent: prominent, iconSpacing: iconSpacing,
+                        icon: icon) {
+        OwnGlassButton(label, hazeState: hazeState, onClick: onClick, modifier: modifier, enabled: enabled,
+                       contentAlignment: contentAlignment, iconSpacing: iconSpacing, icon: icon)
+    }
+}
+
+@Composable
+private func OwnGlassButton(_ label: String, hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier, enabled: Bool,
+                            contentAlignment: Alignment, iconSpacing: CGFloat, icon: (() -> Void)?) {
     let source = remember { MutableInteractionSource() }
     let lit = isLit(source)
     let colors = LocalGlassColors.current
