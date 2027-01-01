@@ -17,7 +17,10 @@ func AttributionsContent(_ tabs: [Toggle], credits: [Credit], top: CGFloat, haze
         .windowInsetsPadding(WindowInsets.safeDrawing.only(.bottom))
         .padding(start: side, top: top, end: side, bottom: 12), spacing: 16) {
         BasicText(intro, style: LocalAppTypography.current.bodyMedium.copy(color: ink.copy(alpha: 0.75)))
-        ToggleGroup(tabs, hazeState: hazeState, onClick: { onTab($0.key) }, requestInitialFocus: true)
+        PlatformSegmented(tabs.map(\.label), selected: tabs.firstIndex(where: \.selected) ?? 0, onSelect: { onTab(tabs[$0].key) },
+                          requestInitialFocus: true) {
+            ToggleGroup(tabs, hazeState: hazeState, onClick: { onTab($0.key) }, requestInitialFocus: true)
+        }
         // Keyed on the tab, so switching tabs starts the list and the text at the top.
         key(selected) {
             Box(Modifier.empty.fillMaxWidth().weight(1)) {

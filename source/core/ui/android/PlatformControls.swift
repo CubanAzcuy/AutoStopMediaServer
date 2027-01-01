@@ -32,7 +32,8 @@ func PlatformSearchField(query: String, onQueryChange: @escaping (String) -> Voi
 }
 
 @Composable
-public func PlatformSegmented(_ labels: [String], selected: Int, onSelect: @escaping (Int) -> Void, own: () -> Void) {
+public func PlatformSegmented(_ labels: [String], selected: Int, onSelect: @escaping (Int) -> Void, requestInitialFocus: Bool = false,
+                              inTray: Bool = false, own: () -> Void) {
     own()
 }
 
