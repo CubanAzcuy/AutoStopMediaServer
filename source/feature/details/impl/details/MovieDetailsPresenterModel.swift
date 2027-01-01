@@ -34,6 +34,21 @@ struct DetailsKept: Equatable {
     }
 }
 
+/// The last shelves made and the page they were made from: a long show's episodes are not mapped again for every sheet or rating. Used on
+/// the main thread.
+final class DetailsMadeShelves {
+    private var page: DetailsPage?
+    private var made: [DetailsShelfRow] = []
+
+    func shelves(of page: DetailsPage) -> [DetailsShelfRow] {
+        if self.page != page {
+            self.page = page
+            made = shelvesOf(page)
+        }
+        return made
+    }
+}
+
 /// One load of the page: of whose session, which title, and the how-many-th try.
 struct DetailsLoad: Hashable {
     var session: ObjectIdentifier
