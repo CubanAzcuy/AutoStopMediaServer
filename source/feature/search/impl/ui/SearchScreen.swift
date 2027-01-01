@@ -36,6 +36,7 @@ public func SearchScreen(screen: Screen<SearchState, SearchEvent>) {
 private func WideSearch(_ state: SearchState, hazeState: HazeState, onEvent: @escaping (SearchEvent) -> Void) {
     let side = screenSidePadding()
     let scroll = rememberScrollState()
+    TopBarFollowsColumn(scroll)
     Column(Modifier.empty.fillMaxSize().verticalScroll(scroll)
         .padding(top: tabBarHeight() + 8, bottom: WindowInsets.navigationBars.asPaddingValues().bottom + 48), spacing: 8) {
         if let askModel = state.askModel {

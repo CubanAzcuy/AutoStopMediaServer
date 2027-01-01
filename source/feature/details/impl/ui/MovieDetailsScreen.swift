@@ -18,10 +18,8 @@ public func MovieDetailsScreen(screen: Screen<MovieDetailsState, MovieDetailsEve
     let hazeState = LocalHazeState.current
     let state = screen.state
     FollowsTitle(state.itemInfo?.title, info: state.itemInfo)
-    let onBack = { screen.eventSink(.backClicked) }
-    // The loaded page's Back stands at the head of the header.
-    let headerBack: (() -> Void)? = state.itemInfo == nil ? nil : { PinnedDetailsBack(hazeState: hazeState, onClick: onBack) }
-    TitlePage(hazeState: hazeState, headerBack: headerBack, onBack: onBack) {
+    // Over the loaded page, Back is the first thing in the focus order, above the header.
+    TitlePage(hazeState: hazeState, backFirst: state.itemInfo != nil, onBack: { screen.eventSink(.backClicked) }) {
         DetailsBody(state, hazeState: hazeState, events: screen.eventSink)
     }
     TimeUpPopup(state.timeUp?.timeUpMessage, onOk: { screen.eventSink(.timeUpOk) })
@@ -84,6 +82,7 @@ private func DetailsList(_ info: MovieItemInfo, state: MovieDetailsState, hazeSt
                          onEvent: @escaping (MovieDetailsEvent) -> Void, onOpenPlayback: @escaping (PlaybackSetting) -> Void) {
     let listState = rememberLazyListState()
     let bottom = screenSidePadding() + WindowInsets.navigationBars.asPaddingValues().bottom
+    TopBarFollowsList(listState)
     // No automatic scrolling: each section scrolls itself into place when focused (scrollsTo).
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(noScroll)) {
         LazyColumn(Modifier.empty.fillMaxSize(), state: listState,
@@ -177,7 +176,8 @@ private func Header(_ info: MovieItemInfo, state: MovieDetailsState, hazeState: 
     let description = remember { FocusRequester() }
     let chips = remember { FocusRequester() }
     let edge = screenSidePadding()
-    let top = detailsHeaderTop(edge: edge)
+    // On a Mac the column begins at the window's top: the room for Back is the line of the window's buttons.
+    let top = windowButtonsLine() == nil ? max(edge + WindowInsets.statusBars.asPaddingValues().top, windowButtonsInset().top) : 0
     // Only the description keeps to the left part of the screen (lines that long are hard to read); the facts, what will play and the buttons
     // spread across, so nothing gets squeezed.
     Column(modifier.padding(start: edge, top: top, end: edge, bottom: 24), spacing: 14) {
@@ -203,24 +203,6 @@ private func Header(_ info: MovieItemInfo, state: MovieDetailsState, hazeState: 
         }
         ActionButtons(state.actions.buttons, hazeState: hazeState, opener: opener, onClick: { onEvent(.buttonClicked($0)) })
         Notice(state.actions.notice)
-    }
-}
-
-/// The space above the header's column. On a Mac the column begins at the window's top: Back stands on the line of the window's buttons.
-@Composable
-private func detailsHeaderTop(edge: CGFloat) -> CGFloat {
-    let statusBar = WindowInsets.statusBars.asPaddingValues().top
-    let below = windowButtonsInset().top
-    return windowButtonsLine() == nil ? max(edge + statusBar, below) : 0
-}
-
-/// The header's Back, staying at the top while the page scrolls under it.
-@Composable
-private func PinnedDetailsBack(hazeState: HazeState, onClick: @escaping () -> Void) {
-    let edge = screenSidePadding()
-    let top = detailsHeaderTop(edge: edge)
-    Box(Modifier.empty.windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal)).padding(start: edge, top: top)) {
-        HeaderBackSlot(columnStart: edge) { GlassBackButton(hazeState: hazeState, onClick: onClick) }
     }
 }
 

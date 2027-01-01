@@ -6,10 +6,10 @@ import SwiftMultiplatformRuntime
 private let backButtonSize: CGFloat = 40
 
 /// The round glass Back button of a TV-style screen worked by touch or a mouse. With a remote it isn't there at all, so the focus order is
-/// the screen's own.
+/// the screen's own. `inPhoneStyle`: also in the phone style, for a screen that has no phone bar.
 @Composable
-public func GlassBackButton(hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier = .empty) {
-    if showsBackButton(layout: LocalLayoutStyle.current, input: LocalInputStyle.current) {
+public func GlassBackButton(hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier = .empty, inPhoneStyle: Bool = false) {
+    if backButtonShown(inPhoneStyle: inPhoneStyle) {
         let ink = LocalGlassColors.current.onGlass
         CircleGlassButton(label: "Back", hazeState: hazeState, onClick: onClick, modifier: modifier) {
             BackIcon(color: ink)
@@ -17,11 +17,18 @@ public func GlassBackButton(hazeState: HazeState, onClick: @escaping () -> Void,
     }
 }
 
-/// The room `GlassBackButton` takes, left empty in a header that scrolls while the button itself stays over the page. Nothing where the
-/// button isn't shown.
+/// Whether `GlassBackButton` is there.
 @Composable
-public func BackButtonRoom() {
-    if showsBackButton(layout: LocalLayoutStyle.current, input: LocalInputStyle.current) {
+func backButtonShown(inPhoneStyle: Bool) -> Bool {
+    let layout = LocalLayoutStyle.current
+    let input = LocalInputStyle.current
+    return showsBackButton(layout: inPhoneStyle ? .tv : layout, input: input)
+}
+
+/// The room `GlassBackButton` takes, left empty in a header under a `BackBar`. Nothing where the button isn't shown.
+@Composable
+public func BackButtonRoom(inPhoneStyle: Bool = false) {
+    if backButtonShown(inPhoneStyle: inPhoneStyle) {
         Spacer(Modifier.empty.size(backButtonSize))
     }
 }
@@ -39,19 +46,11 @@ public func HeaderBackSlot(columnStart: CGFloat, content: @escaping () -> Void) 
     }
 }
 
-/// `GlassBackButton` at the window's top left, where the one in a top bar stands, for a screen without a bar. Put it over the content.
+/// `GlassBackButton` at the one place every screen has it: that of a top bar's navigation icon. On a Mac, on the line of the window's
+/// buttons and right of them. Put it over the content.
 @Composable
-public func CornerBackButton(hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier = .empty) {
-    let side = screenSidePadding()
-    if let line = windowButtonsLine() {
-        // On the line of a Mac window's buttons, and right of them.
-        Box(modifier.padding(start: max(side, windowButtonsInset().leading)).height(line), contentAlignment: .centerStart) {
-            GlassBackButton(hazeState: hazeState, onClick: onClick)
-        }
-    } else {
-        GlassBackButton(hazeState: hazeState, onClick: onClick, modifier: modifier
-            .windowInsetsPadding(.statusBars)
-            .windowInsetsPadding(WindowInsets(top: windowButtonsInset().top))
-            .padding(start: side, top: TopAppBarDefaults.topPadding + 6))
+public func CornerBackButton(hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier = .empty, inPhoneStyle: Bool = false) {
+    BarFrame(modifier: modifier) {
+        GlassBackButton(hazeState: hazeState, onClick: onClick, modifier: Modifier.empty.align(.centerStart), inPhoneStyle: inPhoneStyle)
     }
 }

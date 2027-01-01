@@ -21,14 +21,21 @@ public func SettingsScreen(screen: Screen<SettingsState, SettingsEvent>) {
                 })
             }
         } else {
-            Scaffold(topBar: {
-                CoreUI.TopAppBar(title: { SettingsTitle() }, navigationIcon: {
-                    GlassBackButton(hazeState: hazeState, onClick: { screen.eventSink(.backPressed) })
-                })
-            }) { insets in
-                // What Back's glass blurs as the rows scroll under it.
-                Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) {
-                    SettingsRows(state.rows, top: insets.top, onPick: { screen.eventSink(.settingPicked($0)) })
+            ProvideTopBarScroll {
+                Scaffold(topBar: {
+                    Box {
+                        if showsBackButton(layout: LocalLayoutStyle.current, input: LocalInputStyle.current) {
+                            BarGlass(hazeState: hazeState)
+                        }
+                        CoreUI.TopAppBar(title: { SettingsTitle() }, navigationIcon: {
+                            GlassBackButton(hazeState: hazeState, onClick: { screen.eventSink(.backPressed) })
+                        })
+                    }
+                }) { insets in
+                    // What the bar's glass blurs as the rows scroll under it.
+                    Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) {
+                        SettingsRows(state.rows, top: insets.top, onPick: { screen.eventSink(.settingPicked($0)) })
+                    }
                 }
             }
         }
@@ -56,6 +63,7 @@ private func SettingsRows(_ rows: [SettingsRow], top: CGFloat, onPick: @escaping
     let side = screenSidePadding()
     let scroll = rememberScrollState()
     let firstRow = remember { FocusRequester() }
+    TopBarFollowsColumn(scroll)
     // The window's whole width scrolls, so the scrollbar is at its edge; the rows stand in the middle.
     Column(Modifier.empty.fillMaxSize().verticalScroll(scroll), horizontalAlignment: .center) {
         Column(Modifier.empty

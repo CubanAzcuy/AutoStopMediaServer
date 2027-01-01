@@ -4,17 +4,16 @@ import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 /// The frame of a title's page: `content` fills the window as the page's glass source, clear of the insets at the sides, and Back stands
-/// over it: a phone's bar, or else the corner button. `headerBack` is drawn in the corner button's stead, for content with a header that
-/// leaves its own place for Back.
+/// over it: a phone's bar, or else a `BackBar`, whose glass comes as the content's list goes under it. `backFirst`: Back is before the
+/// content in the focus order.
 @Composable
-func TitlePage(hazeState: HazeState, headerBack: (() -> Void)? = nil, onBack: @escaping () -> Void, content: @escaping () -> Void) {
+func TitlePage(hazeState: HazeState, backFirst: Bool = false, onBack: @escaping () -> Void, content: @escaping () -> Void) {
     let phone = LocalLayoutStyle.current == .phone
     let topBarScroll = remember { TopBarScroll() }
     CompositionLocalProvider(LocalTopBarScroll.provides(topBarScroll)) {
         Box(Modifier.empty.fillMaxSize()) {
-            // Composed first, so it stays first in the focus order; drawn last, so it is over the page.
-            if !phone, let headerBack {
-                Box(Modifier.empty.zIndex(1)) { headerBack() }
+            if !phone && backFirst {
+                BackBar(hazeState: hazeState, onBack: onBack, modifier: Modifier.empty.zIndex(1))
             }
             Box(Modifier.empty.fillMaxSize()
                 .glassSource(hazeState, zIndex: 1)
@@ -23,8 +22,8 @@ func TitlePage(hazeState: HazeState, headerBack: (() -> Void)? = nil, onBack: @e
             }
             if phone {
                 PhoneBackBar(hazeState: hazeState, onBack: onBack, modifier: Modifier.empty.align(.topCenter))
-            } else if headerBack == nil {
-                CornerBackButton(hazeState: hazeState, onClick: onBack)
+            } else if !backFirst {
+                BackBar(hazeState: hazeState, onBack: onBack)
             }
         }
     }

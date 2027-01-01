@@ -64,11 +64,10 @@ private func WideCommonSense(_ state: CommonSenseState, hazeState: HazeState, on
     LaunchedEffect(state.loading) { _ in
         if remote && !state.loading { _ = await first.requestWhenReady() }
     }
+    BackBar(hazeState: hazeState, onBack: { onEvent(.backPressed) }, modifier: Modifier.empty.zIndex(1))
     Row(Modifier.empty.fillMaxSize().safeDrawingPadding()) {
         Column(Modifier.empty.weight(1)) {
-            ScreenHeader("Common Sense", hint: state.notice ?? hint, top: headerTop, back: {
-                GlassBackButton(hazeState: hazeState, onClick: { onEvent(.backPressed) })
-            })
+            ScreenHeader("Common Sense", hint: state.notice ?? hint, top: headerTop, back: { BackButtonRoom() })
             Row(Modifier.empty.padding(start: start, top: 8, end: 24), horizontalArrangement: .spacedBy(12), verticalAlignment: .center) {
                 FindField(value: state.query, onValueChange: { onEvent(.queryChanged($0)) }, placeholder: "Search titles", hazeState: hazeState,
                           modifier: Modifier.empty.width(searchWidth))

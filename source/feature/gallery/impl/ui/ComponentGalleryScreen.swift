@@ -21,12 +21,20 @@ public func ComponentGalleryScreen(onOpen: @escaping (Demo) -> Void, onBack: @es
                 })
             }
         } else {
-            Scaffold(topBar: {
-                CoreUI.TopAppBar(title: { GalleryTitle() }, navigationIcon: { GlassBackButton(hazeState: hazeState, onClick: onBack) })
-            }) { insets in
-                // What Back's glass blurs as the buttons scroll under it.
-                Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) {
-                    DemoButtons(hazeState: hazeState, top: insets.top, lastOpened: lastOpened, onOpen: onOpen)
+            ProvideTopBarScroll {
+                Scaffold(topBar: {
+                    Box {
+                        if showsBackButton(layout: LocalLayoutStyle.current, input: LocalInputStyle.current) {
+                            BarGlass(hazeState: hazeState)
+                        }
+                        CoreUI.TopAppBar(title: { GalleryTitle() },
+                                         navigationIcon: { GlassBackButton(hazeState: hazeState, onClick: onBack) })
+                    }
+                }) { insets in
+                    // What the bar's glass blurs as the buttons scroll under it.
+                    Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) {
+                        DemoButtons(hazeState: hazeState, top: insets.top, lastOpened: lastOpened, onOpen: onOpen)
+                    }
                 }
             }
         }
@@ -44,6 +52,7 @@ private func DemoButtons(hazeState: HazeState, top: CGFloat, lastOpened: Mutable
     let first = remember { FocusRequester() }
     let rows = galleryRows(Demo.allCases, of: galleryButtonsPerRow(window: LocalWindowClass.current))
     let ink = LocalGlassColors.current.onGlass
+    TopBarFollowsColumn(scroll)
     Box(Modifier.empty.fillMaxSize(), contentAlignment: .center) {
         Column(Modifier.empty
             .fillMaxWidth()

@@ -41,9 +41,12 @@ private func DemoFullScreen(_ demo: Demo, hazeState: HazeState, onBack: @escapin
             })
         }
     } else {
-        Column(Modifier.empty.fillMaxSize().windowInsetsPadding(.safeDrawing)) {
-            ScreenHeader(demo.title, hint: demo.hint, top: 24, back: { GlassBackButton(hazeState: hazeState, onClick: onBack) })
-            Box(Modifier.empty.fillMaxWidth().weight(1)) { content(8) }
+        Box(Modifier.empty.fillMaxSize()) {
+            BackBar(hazeState: hazeState, onBack: onBack, modifier: Modifier.empty.zIndex(1))
+            Column(Modifier.empty.fillMaxSize().windowInsetsPadding(.safeDrawing)) {
+                ScreenHeader(demo.title, hint: demo.hint, top: 24, back: { BackButtonRoom() })
+                Box(Modifier.empty.fillMaxWidth().weight(1)) { content(8) }
+            }
         }
     }
 }
@@ -51,6 +54,7 @@ private func DemoFullScreen(_ demo: Demo, hazeState: HazeState, onBack: @escapin
 @Composable
 func SampleShelves(top: CGFloat, bottom: CGFloat) {
     let scroll = rememberScrollState()
+    TopBarFollowsColumn(scroll)
     Column(Modifier.empty.fillMaxSize().verticalScroll(scroll).padding(top: top, bottom: bottom), spacing: 8) {
         SpotlightRow(gallerySampleCards("spot"), onClick: { _ in })
         WideShelf("Continue watching", gallerySampleCards("continue"), onClick: { _ in })

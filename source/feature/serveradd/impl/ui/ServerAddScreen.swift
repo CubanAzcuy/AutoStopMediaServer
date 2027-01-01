@@ -42,6 +42,9 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>, canLeave:
     #if os(Android) || os(Linux) || os(iOS) || os(tvOS) || os(WASI)
     BackHandler(enabled: canStepBack) { events(.backPressed) }
     #endif
+    // The first step leaves the screen, where there is somewhere to go; the later ones go back a step. A TV has those in the panel.
+    let hasBack = state.panel == .chooseType ? canLeave : device != .tv && showsBack(panel, television: false)
+    let onBack: (() -> Void)? = hasBack ? { events(.backPressed) } : nil
     PrepareScene(.plex)
     // The server type's drawn background: it does not follow the titles looked at before.
     GeometricBackground(palette: state.background == .plex ? .plex : .purple) { hazeState in
@@ -50,18 +53,17 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>, canLeave:
             events(.backPressed)
             return true
         }) {
-            if device == .tv {
-                TwoHalves(panel: panel, hazeState: hazeState, events: events)
-            } else if LocalWindowClass.current == .compact {
-                OneColumn(panel: panel, hazeState: hazeState, events: events)
-            } else if let sitsBeside = platformPanelSitsBeside {
-                WindowPanel(panel: panel, sitsBeside: sitsBeside, hazeState: hazeState, events: events)
-            } else {
-                CentredPanel(panel: panel, hazeState: hazeState, events: events)
-            }
-            // The later steps have Back in their panel.
-            if canLeave && state.panel == .chooseType {
-                CornerBackButton(hazeState: hazeState, onClick: { events(.backPressed) })
+            // Back after the panel in the focus order, as where it stood under it.
+            BackPage(hazeState: hazeState, onBack: onBack, backFirst: false, inPhoneStyle: true) {
+                if device == .tv {
+                    TwoHalves(panel: panel, hazeState: hazeState, events: events)
+                } else if LocalWindowClass.current == .compact {
+                    OneColumn(panel: panel, hazeState: hazeState, events: events)
+                } else if let sitsBeside = platformPanelSitsBeside {
+                    WindowPanel(panel: panel, sitsBeside: sitsBeside, hazeState: hazeState, events: events)
+                } else {
+                    CentredPanel(panel: panel, hazeState: hazeState, events: events)
+                }
             }
             SettingsAction(hazeState: hazeState, onClick: { events(.settingsClicked) },
                            modifier: Modifier.empty.align(.topEnd).windowInsetsPadding(.statusBars)
@@ -99,9 +101,16 @@ private func TwoHalves(panel: ServerAddPanel, hazeState: HazeState, events: Even
 @Composable
 private func OneColumn(panel: ServerAddPanel, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
     let side = screenSidePadding()
-    Column(Modifier.empty.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()), spacing: 24,
+    let scroll = rememberScrollState()
+    // Room for Back over the title at every step, so the title keeps its place.
+    let television = LocalDeviceKind.current == .tv
+    TopBarFollowsColumn(scroll)
+    // The insets inside the scroll: the column goes under the bar up to the window's top.
+    Column(Modifier.empty.fillMaxSize().imePadding().verticalScroll(scroll).safeDrawingPadding(), spacing: 24,
            horizontalAlignment: .center) {
-        PanelTitle(panel, contentAlignment: .topStart) { title in ScreenHeader(title, modifier: Modifier.empty.fillMaxWidth()) }
+        PanelTitle(panel, contentAlignment: .topStart) { title in
+            ScreenHeader(title, modifier: Modifier.empty.fillMaxWidth(), back: { if !television { BackButtonRoom(inPhoneStyle: true) } })
+        }
         Column(Modifier.empty.fillMaxWidth().padding(start: side, end: side, bottom: 24), spacing: 24, horizontalAlignment: .center) {
             PanelArea(panel: panel, height: nil, hazeState: hazeState, events: events)
             StepDots(count: serverAddSteps, current: panelStep(panel))
@@ -113,8 +122,10 @@ private func OneColumn(panel: ServerAddPanel, hazeState: HazeState, events: Even
 @Composable
 private func CentredPanel(panel: ServerAddPanel, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
     let color = onBackgroundColor()
+    let scroll = rememberScrollState()
+    TopBarFollowsColumn(scroll)
     Box(Modifier.empty.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment: .center) {
-        Column(Modifier.empty.widthIn(max: panelWidth).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24), spacing: 24,
+        Column(Modifier.empty.widthIn(max: panelWidth).fillMaxWidth().verticalScroll(scroll).padding(24), spacing: 24,
                horizontalAlignment: .center) {
             PanelTitle(panel) { title in
                 BasicText(title, style: LocalAppTypography.current.headlineMedium.copy(color: color, textAlign: .center))
@@ -131,11 +142,13 @@ private func CentredPanel(panel: ServerAddPanel, hazeState: HazeState, events: E
 /// platform whose fields keep their own cursor.
 @Composable
 private func WindowPanel(panel: ServerAddPanel, sitsBeside: @escaping (CGFloat, CGFloat) -> Bool, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
+    let scroll = rememberScrollState()
+    TopBarFollowsColumn(scroll)
     BoxWithConstraints(Modifier.empty.fillMaxSize().safeDrawingPadding().imePadding()) { constraints in
         let beside = sitsBeside(constraints.maxWidth, constraints.maxHeight)
-        // Smaller gaps in a low window, so that Back is in view too.
+        // Smaller gaps in a low window, so that all of it is in view.
         let short = beside && constraints.maxHeight < 720
-        Column(Modifier.empty.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.empty.fillMaxSize().verticalScroll(scroll)) {
             // In the middle while it fits.
             Box(Modifier.empty.fillMaxWidth().heightIn(min: constraints.maxHeight), contentAlignment: .center) {
                 if beside {
@@ -173,12 +186,14 @@ private func CentredHeading(panel: ServerAddPanel) {
 /// Set where the window is so low that the code panel has to be small.
 let LocalShortWindow = compositionLocalOf { false }
 
-/// Jellyfin's choice of how to sign in, the panel for this step (cross-fading between steps), and Back.
+/// Jellyfin's choice of how to sign in, the panel for this step (cross-fading between steps), and with a remote, Back (elsewhere it is
+/// the screen's `BackBar`).
 @Composable
 private func PanelArea(panel: ServerAddPanel, height: CGFloat?, hazeState: HazeState, events: EventSink<ServerAddEvent>) {
     let television = LocalDeviceKind.current == .tv
     // Where the height is given, every step's panel takes all of it: the searching board sits at the bottom, the others in the middle.
-    let extras = (signInMethod(panel) != nil ? panelExtraHeight : 0) + (showsBack(panel, television: television) ? panelExtraHeight : 0)
+    let back = television && showsBack(panel, television: television)
+    let extras = (signInMethod(panel) != nil ? panelExtraHeight : 0) + (back ? panelExtraHeight : 0)
     let panelHeight = max((height ?? 0) - extras, 0)
     Column(Modifier.empty.fillMaxWidth(), spacing: LocalShortWindow.current ? 10 : 20, horizontalAlignment: .center) {
         if let method = signInMethod(panel) {
@@ -201,7 +216,7 @@ private func PanelArea(panel: ServerAddPanel, height: CGFloat?, hazeState: HazeS
                 PanelFor(panel: shown, hazeState: hazeState, events: events)
             }
         }
-        if showsBack(panel, television: television) {
+        if back {
             BackButton(hazeState: hazeState, takesFocus: television, onClick: { events(.backPressed) })
         }
     }
