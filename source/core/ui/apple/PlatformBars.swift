@@ -135,10 +135,17 @@ private func CupertinoTopBar(_ title: String, start: (() -> Void)?, end: (() -> 
         if !Task.isCancelled { settled.value = true }
     }
     let nameShown = animateFloatState(settled.value ? 1 : 0)
+    // A bar without a section's title shows the page's own name, as its big title goes under the bar.
+    let pageName = title.isEmpty ? barScroll?.pageTitle : nil
+    let foot = Double(WindowInsets.systemBars.top + navigationBarHeight)
+    SideEffect { if title.isEmpty { barScroll?.barEnds(at: foot) } }
     ToolbarItem(placement: .principal, sharedBackgroundVisibility: .hidden) {
         // `titleOnScroll`: the name comes as content goes under the bar.
-        Box(Modifier.empty.graphicsLayer { $0.alpha = !titleOnScroll ? 1 : settled.value ? CGFloat((barScroll?.amount ?? 1) * nameShown.value) : 0 }) {
-            Text(title, style: LocalTypography.current.headline, maxLines: 1)
+        Box(Modifier.empty.graphicsLayer {
+            $0.alpha = pageName != nil ? CGFloat(barScroll?.nameAmount ?? 0)
+                : !titleOnScroll ? 1 : settled.value ? CGFloat((barScroll?.amount ?? 1) * nameShown.value) : 0
+        }) {
+            Text(pageName ?? title, style: LocalTypography.current.headline, overflow: .ellipsis, maxLines: 1)
         }
     }
     if let end {

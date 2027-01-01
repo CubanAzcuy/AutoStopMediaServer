@@ -15,7 +15,7 @@ public func TitleOverviewScreen(screen: Screen<TitleOverviewState, TitleOverview
     let hazeState = LocalHazeState.current
     let state = screen.state
     FollowsTitle(state.info?.title, info: state.info)
-    TitlePage(hazeState: hazeState, onBack: { screen.eventSink(.backClicked) }) {
+    TitlePage(hazeState: hazeState, title: state.info?.title, onBack: { screen.eventSink(.backClicked) }) {
         OverviewBody(state, hazeState: hazeState, events: screen.eventSink)
     }
     if state.overviewOpen, let info = state.info {

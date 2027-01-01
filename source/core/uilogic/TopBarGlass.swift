@@ -8,3 +8,12 @@ public func topBarGlass(firstItem: Int, offset: Double) -> Float {
     if firstItem > 0 { return 1 }
     return Float(min(max(offset / topBarGlassDistance, 0), 1))
 }
+
+/// How much of the page's name the bar shows, 0 to 1, as its big title goes under the bar: it comes over the last `topBarGlassDistance`
+/// before the title's foot (`titleFoot`) reaches the bar's (`barFoot`), and never shows more than the `glass`, so not at the top.
+/// `headerGone`: the title has left the list altogether. Nil: not measured yet.
+public func topBarName(glass: Float, titleFoot: Double?, barFoot: Double?, headerGone: Bool) -> Float {
+    if headerGone { return 1 }
+    guard let titleFoot, let barFoot else { return 0 }
+    return min(glass, Float(min(max((barFoot + topBarGlassDistance - titleFoot) / topBarGlassDistance, 0), 1)))
+}

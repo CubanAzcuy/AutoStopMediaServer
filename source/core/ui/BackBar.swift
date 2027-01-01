@@ -8,10 +8,12 @@ import SwiftMultiplatformRuntime
 @Composable
 public func BackBar(hazeState: HazeState, onBack: @escaping () -> Void, modifier: Modifier = .empty, glassHeight: CGFloat? = nil,
                     inPhoneStyle: Bool = false, over: @escaping () -> Void = {}) {
+    let scroll = LocalTopBarScroll.current
     if backButtonShown(inPhoneStyle: inPhoneStyle) {
         Box(modifier.fillMaxWidth()) {
             BarGlass(hazeState: hazeState, height: glassHeight)
             CornerBackButton(hazeState: hazeState, onClick: onBack, inPhoneStyle: inPhoneStyle)
+            BarFrame(modifier: .empty) { TopBarName(scroll, modifier: Modifier.empty.align(.center)) }
             over()
         }
     }
@@ -32,6 +34,7 @@ public func BarGlass(hazeState: HazeState, height: CGFloat? = nil) {
     Box(Modifier.empty
         .fillMaxWidth()
         .height(height ?? line ?? below)
+        .topBarFoot(scroll)
         .fadingGlass(hazeState, tint: colors.tint(colors.isDark ? 0.14 : 0.46), blurRadius: 24, amount: amount),
         contentAlignment: .bottomStart) {
         // A faint edge.

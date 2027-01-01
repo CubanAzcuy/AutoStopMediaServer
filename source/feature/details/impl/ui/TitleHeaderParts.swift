@@ -51,7 +51,8 @@ func TitleArt(_ title: String, _ logoUrl: String?) {
     let logo = rememberRemoteBitmap(logoUrl, width: 640, height: 240)
     let typography = LocalAppTypography.current
     let height: CGFloat = tv ? 120 : 84
-    Box(Modifier.empty.height(height), contentAlignment: .bottomStart) {
+    let scroll = LocalTopBarScroll.current
+    Box(Modifier.empty.height(height).topBarTitleSource(scroll), contentAlignment: .bottomStart) {
         if let logo {
             Image(bitmap: logo, contentDescription: title,
                   modifier: Modifier.empty.fillMaxHeight().widthIn(max: tv ? 420 : 280), alignment: .bottomStart, contentScale: .fit)

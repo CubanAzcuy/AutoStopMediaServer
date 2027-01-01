@@ -66,6 +66,7 @@ private func OwnTopBar(_ title: String, hazeState: HazeState, modifier: Modifier
     let nameShown = animateFloatState(settled.value ? 1 : 0)
     Column(modifier
         .fillMaxWidth()
+        .topBarFoot(scroll)
         .fadingGlass(hazeState, tint: colors.tint(colors.isDark ? 0.14 : 0.46), blurRadius: 24, amount: amount)
         // Taps on the bar don't reach what is under it.
         .focusProperties { $0.canFocus = false }
@@ -85,6 +86,8 @@ private func OwnTopBar(_ title: String, hazeState: HazeState, modifier: Modifier
                               style: style, overflow: .ellipsis, maxLines: 1, color: { amount() < 0.5 ? ink.value : colors.onGlass })
                 }
             }
+            // A page's own name (a bar without a section's title), as its big title goes under the bar.
+            if title.isEmpty { TopBarName(scroll, modifier: Modifier.empty.align(.center)) }
             if let end {
                 Box(Modifier.empty.align(.centerEnd)) { end() }
             }

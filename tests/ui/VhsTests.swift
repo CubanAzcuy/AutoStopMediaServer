@@ -35,6 +35,18 @@ final class VhsTests: XCTestCase {
         XCTAssertEqual(vhsSpineWidth(device: .desk, windowWidth: 900, windowHeight: 599), 40)
     }
 
+    func testTheBarShowsThePagesNameOnceItsTitleIsUnderIt() {
+        // At the top the glass is clear, so no name, wherever the title stands.
+        XCTAssertEqual(topBarName(glass: 0, titleFoot: 40, barFoot: 52, headerGone: false), 0)
+        // The title still well below the bar.
+        XCTAssertEqual(topBarName(glass: 1, titleFoot: 200, barFoot: 52, headerGone: false), 0)
+        XCTAssertEqual(topBarName(glass: 1, titleFoot: 64, barFoot: 52, headerGone: false), 0.5)
+        XCTAssertEqual(topBarName(glass: 1, titleFoot: 30, barFoot: 52, headerGone: false), 1)
+        // Not measured, and gone from the list.
+        XCTAssertEqual(topBarName(glass: 1, titleFoot: nil, barFoot: 52, headerGone: false), 0)
+        XCTAssertEqual(topBarName(glass: 1, titleFoot: nil, barFoot: nil, headerGone: true), 1)
+    }
+
     func testTheTopBarGlassFadesInAsTheListScrolls() {
         XCTAssertEqual(topBarGlass(firstItem: 0, offset: 0), 0)
         XCTAssertEqual(topBarGlass(firstItem: 0, offset: -4), 0)
