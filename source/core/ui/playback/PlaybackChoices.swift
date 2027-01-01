@@ -22,8 +22,18 @@ public func PlaybackChips(_ choices: PlaybackChoices, onOpen: @escaping (Playbac
     }
 }
 
+/// One chip: the platform's own small button (`PlatformChipButton`), else the app's dark one.
 @Composable
 private func PlaybackChip(_ setting: PlaybackSetting, text: String, changeable: Bool, onClick: @escaping () -> Void) {
+    PlatformChipButton(onClick: onClick, enabled: changeable, content: { ink in
+        ChipContent(setting, text: text, changeable: changeable, ink: ink)
+    }) {
+        OwnPlaybackChip(setting, text: text, changeable: changeable, onClick: onClick)
+    }
+}
+
+@Composable
+private func OwnPlaybackChip(_ setting: PlaybackSetting, text: String, changeable: Bool, onClick: @escaping () -> Void) {
     let source = remember { MutableInteractionSource() }
     let lit = isLit(source) && changeable
     let ink = lit ? Color(0xFF000000) : Color(0xFFFFFFFF)
@@ -31,7 +41,15 @@ private func PlaybackChip(_ setting: PlaybackSetting, text: String, changeable: 
         .clip(chipShape)
         .background(lit ? Color(0xFFFFFFFF) : Color(0, 0, 0, 0.55))
         .clickable(interactionSource: source, indication: pressIndication(), enabled: changeable, role: .button, onClick: onClick)
-        .padding(horizontal: 10, vertical: 5), horizontalArrangement: .spacedBy(6), verticalAlignment: .center) {
+        .padding(horizontal: 10, vertical: 5), verticalAlignment: .center) {
+        ChipContent(setting, text: text, changeable: changeable, ink: ink)
+    }
+}
+
+/// A chip's icon, the pick, and a lock where there's nothing else to pick. In a `Row`.
+@Composable
+private func ChipContent(_ setting: PlaybackSetting, text: String, changeable: Bool, ink: Color) {
+    Row(spacing: 6, verticalAlignment: .center) {
         PlaybackIcon(setting, size: chipIconSize, color: ink)
         // A long name gives way to the other chips.
         BasicText(text, modifier: Modifier.empty.widthIn(max: 320), style: LocalAppTypography.current.labelLarge.copy(color: ink),
