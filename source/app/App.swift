@@ -116,6 +116,8 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
     let retained = rememberViewModelStoreNavEntryDecorator(viewModelStoreOwner: component.retained)
     let backdrop = remember { Backdrop() }
 
+    PicksAccountWhenRejected(component.signInManager, navigator: navigator(backStack, for: Start()))
+
     CompositionLocalProvider(LocalBackdrop.provides(backdrop)) {
         BackdropBackground { hazeState in
             CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
@@ -126,6 +128,18 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
                            predictivePopTransitionSpec: { _, _ in screenFade },
                            entryProvider: appEntries(component: component, backStack: backStack))
             }
+        }
+    }
+}
+
+/// A server that rejects the token (401) ends the session under whatever screen shows, which would be left blank: pick a user on
+/// Accounts instead. (Kotlin's `AppNavigation`.)
+@Composable
+private func PicksAccountWhenRejected(_ signInManager: any SignInManager, navigator: any Navigator) {
+    LaunchedEffect(true) { _ in
+        for await _ in signInManager.observeKickedOut() {
+            guard !Task.isCancelled else { return }
+            navigator.goTo(Accounts())
         }
     }
 }
