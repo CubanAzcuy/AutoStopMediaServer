@@ -165,8 +165,10 @@ final class LibraryApiTests: XCTestCase {
         let file = streams.filter { $0.method == .directPlay }
         XCTAssertEqual(file.count, 1)
         let asked = http.requests.filter { $0.url.contains("/PlaybackInfo") }
-        // Three askings at once, in any order: as it is, repackaged, and encoded anew.
-        XCTAssertEqual(asked.count, 3)
+        // Three askings at once, in any order: as it is, repackaged, and encoded anew. Here the first answer has the server's stream,
+        // so the repackaged one isn't waited for: it is cancelled when the streams are returned, and may not have been sent by then.
+        XCTAssertEqual(asked.filter { json($0)["EnableDirectPlay"] as? Bool != false }.count, 1)
+        XCTAssertTrue((2 ... 3).contains(asked.count), "\(asked.count) askings")
         let anew = asked.filter { json($0)["AllowVideoStreamCopy"] as? Bool == false }
         XCTAssertEqual(anew.count, 1)
         XCTAssertEqual(json(anew[0])["EnableDirectPlay"] as? Bool, false)
