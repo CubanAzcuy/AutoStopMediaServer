@@ -70,8 +70,8 @@ private func OwnSearchField(hazeState: HazeState, query: String, onQueryChange: 
     let closedLit = isLit(closedSource)
     let isExpanded = expanded.value
     let isEditing = editing.value
-    SearchTypingEffects(isExpanded: isExpanded, isEditing: isEditing, typed: typed, startExpanded: startExpanded, editing: editing,
-                        textRequester: textRequester, editRequester: editRequester)
+    SearchTypingEffects(isExpanded: isExpanded, isEditing: isEditing, typed: typed, atOnce: atOnce, startExpanded: startExpanded,
+                        editing: editing, textRequester: textRequester, editRequester: editRequester)
 
     // Listening glow: a soft red bloom that breathes around the field, fading in and out with `listening`. Both are kept as State and read
     // only while drawing, so the pulse never recomposes the field.
@@ -106,7 +106,7 @@ private func OwnSearchField(hazeState: HazeState, query: String, onQueryChange: 
 
 /// Opening the field gives it the focus, or starts typing at once; typing shows the keyboard.
 @Composable
-private func SearchTypingEffects(isExpanded: Bool, isEditing: Bool, typed: Bool, startExpanded: Bool, editing: MutableState<Bool>,
+private func SearchTypingEffects(isExpanded: Bool, isEditing: Bool, typed: Bool, atOnce: Bool, startExpanded: Bool, editing: MutableState<Bool>,
                                  textRequester: FocusRequester, editRequester: FocusRequester) {
     let keyboard = LocalSoftwareKeyboardController.current
 
