@@ -56,37 +56,9 @@ public struct SearchPresenter: Presenter, Instantiable {
             }
         }
         if let graph {
-            let query = graph.searchQuery
-            StartedEffect(session) {
-                for await text in query.text.values {
-                    guard !Task.isCancelled else { return }
-                    words.value = text
-                }
-            }
-            StartedEffect(session) {
-                for await press in query.submitted.values {
-                    guard !Task.isCancelled else { return }
-                    guard let press, press.number != lastPress.value else { continue }
-                    lastPress.value = press.number
-                    if press.spoken {
-                        request.value = .spoken(press.text)
-                    } else if case .found(let found, _, _, _, _) = phase.value, found == press.text {
-                        // Already searched while typing: its results are on screen.
-                    } else if !press.text.allSatisfy(\.isWhitespace) {
-                        request.value = .pressed(press.text)
-                    }
-                }
-            }
+            self.FollowsSearchField(graph.searchQuery, session: session, words: words, lastPress: lastPress, request: request, phase: phase)
         }
-        // A new letter starts the pause again. Spoken text goes through the model (above), not straight to the server.
-        let typed = words.value
-        StartedEffect([AnyHashable(typed), AnyHashable(session)]) {
-            guard !typed.allSatisfy(\.isWhitespace) else { return }
-            try? await Task.sleep(for: typingPause)
-            guard !Task.isCancelled, typed != phase.value.heard else { return }
-            if case .found(let found, _, _, _, _) = phase.value, found == typed { return }
-            request.value = .typed(typed)
-        }
+        self.SearchesWhenTypingPauses(words.value, session: session, phase: phase, request: request)
         if let library {
             let findTitles = FindTitles(library: library.repository, model: languageModel)
             WhileSetEffect(request.value, key: session) { asked in
@@ -101,34 +73,81 @@ public struct SearchPresenter: Presenter, Instantiable {
         }
 
         let eventSink = rememberEventSink { (event: SearchEvent) in
-            switch event {
-            case .itemClicked(let itemId):
-                guard let library, case .found(_, _, _, let items, _) = phase.value, let media = items.first(where: { $0.id == itemId })
-                else { return }
-                // A movie or show opens its page; an episode (or another video) plays.
-                if media.type == .movie || media.type == .series {
-                    navigator.push(TitleDetails(itemId: media.id))
-                } else if !playerAsked.value {
-                    notice.value = refusalOf(media, clock: library.watchClock)
-                    if notice.value == nil {
-                        playerAsked.value = true
-                        navigator.push(TitlePlayer(itemId: media.id, startMs: startMsOf(media)))
-                    }
-                }
-            case .noticeClosed: notice.value = nil
-            case .timeUpOk: watchTime.confirmTimeUp()
-            case .queryChanged(let text, let submitted):
-                words.value = text
-                graph?.searchQuery.update(text, submitted: submitted)
-            case .askModelClicked:
-                if !words.value.allSatisfy(\.isWhitespace) { graph?.searchQuery.update(words.value, submitted: true, spoken: true) }
-            }
+            self.handle(event, navigator: navigator, graph: graph, library: library, phase: phase.value, words: words, notice: notice,
+                        playerAsked: playerAsked, watchTime: watchTime)
         }
 
         return Screen(SearchState(query: words.value, working: workingText(phase.value), error: errorText(phase.value),
                                   results: resultsOf(phase.value, made: made), modelNote: modelNote(modelStatus.value), notice: notice.value,
                                   timeUp: watchTime.timeUp?.timeUpMessage, askModel: askLabel(words.value, phase: phase.value)),
                       eventSink)
+    }
+
+    /// What's in the field, and each press of search.
+    @Composable
+    private func FollowsSearchField(_ query: SearchQuery, session: ObjectIdentifier?, words: MutableState<String>,
+                                    lastPress: MutableState<Int>, request: MutableState<SearchRequest?>,
+                                    phase: MutableState<SearchPhase>) {
+        StartedEffect(session) {
+            for await text in query.text.values {
+                guard !Task.isCancelled else { return }
+                words.value = text
+            }
+        }
+        StartedEffect(session) {
+            for await press in query.submitted.values {
+                guard !Task.isCancelled else { return }
+                guard let press, press.number != lastPress.value else { continue }
+                lastPress.value = press.number
+                if press.spoken {
+                    request.value = .spoken(press.text)
+                } else if case .found(let found, _, _, _, _) = phase.value, found == press.text {
+                    // Already searched while typing: its results are on screen.
+                } else if !press.text.allSatisfy(\.isWhitespace) {
+                    request.value = .pressed(press.text)
+                }
+            }
+        }
+    }
+
+    /// A new letter starts the pause again. Spoken text goes through the model, not straight to the server.
+    @Composable
+    private func SearchesWhenTypingPauses(_ typed: String, session: ObjectIdentifier?, phase: MutableState<SearchPhase>,
+                                          request: MutableState<SearchRequest?>) {
+        StartedEffect([AnyHashable(typed), AnyHashable(session)]) {
+            guard !typed.allSatisfy(\.isWhitespace) else { return }
+            try? await Task.sleep(for: typingPause)
+            guard !Task.isCancelled, typed != phase.value.heard else { return }
+            if case .found(let found, _, _, _, _) = phase.value, found == typed { return }
+            request.value = .typed(typed)
+        }
+    }
+
+    private func handle(_ event: SearchEvent, navigator: any Navigator, graph: SessionGraph?, library: SessionLibrary?, phase: SearchPhase,
+                        words: MutableState<String>, notice: MutableState<String?>, playerAsked: MutableState<Bool>,
+                        watchTime: WatchTime) {
+        switch event {
+        case .itemClicked(let itemId):
+            guard let library, case .found(_, _, _, let items, _) = phase, let media = items.first(where: { $0.id == itemId })
+            else { return }
+            // A movie or show opens its page; an episode (or another video) plays.
+            if media.type == .movie || media.type == .series {
+                navigator.push(TitleDetails(itemId: media.id))
+            } else if !playerAsked.value {
+                notice.value = refusalOf(media, clock: library.watchClock)
+                if notice.value == nil {
+                    playerAsked.value = true
+                    navigator.push(TitlePlayer(itemId: media.id, startMs: startMsOf(media)))
+                }
+            }
+        case .noticeClosed: notice.value = nil
+        case .timeUpOk: watchTime.confirmTimeUp()
+        case .queryChanged(let text, let submitted):
+            words.value = text
+            graph?.searchQuery.update(text, submitted: submitted)
+        case .askModelClicked:
+            if !words.value.allSatisfy(\.isWhitespace) { graph?.searchQuery.update(words.value, submitted: true, spoken: true) }
+        }
     }
 
     private func errorText(_ phase: SearchPhase) -> String? {

@@ -111,7 +111,7 @@ private func ResumingSession(_ signInManager: any SignInManager) {
 /// The back stack over the background. Each screen on it has its own saved and retained state, which go when the screen does.
 @Composable
 private func AppScreens(component: AppComponent, first: AnyNavKey) {
-    let keys = remember { screensToRead() }
+    let keys = remember { savedKeys() }             // to read a saved back stack
     let backStack = rememberNavBackStack(keys: [first], registry: keys)
     let retained = rememberViewModelStoreNavEntryDecorator(viewModelStoreOwner: component.retained)
     let backdrop = remember { Backdrop() }
@@ -124,69 +124,14 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
                            // Short, and only to explain: one screen fades into the next.
                            transitionSpec: { _ in screenFade }, popTransitionSpec: { _ in screenFade },
                            predictivePopTransitionSpec: { _, _ in screenFade },
-                           entryProvider: entryProvider {
-                    $0.entry(Start.self) { StartRoute(component.startPresenter, navigator: navigator(backStack, for: $0)) }
-                    $0.entry(Accounts.self) {
-                        AccountsRoute(component.accountsPresenter, navigator: navigator(backStack, for: $0),
-                                      canLeave: backStack.keys.first != AnyNavKey($0))
-                    }
-                    $0.entry(ServerAdd.self) {
-                        ServerAddRoute(key: $0, navigator: navigator(backStack, for: $0), presenters: component.serverAddPresenter,
-                                       canLeave: backStack.keys.first != AnyNavKey($0))
-                    }
-                    $0.entry(Main.self) { mainKey in
-                        // A title that's opened goes over the shell, on the app's own stack.
-                        MainRoute(component.mainPresenter, key: mainKey, navigator: navigator(backStack, for: mainKey),
-                                  onOpenTitle: { navigator(backStack, for: mainKey).push($0) }) { shell in
-                            shellEntries(component: component, shell: shell)
-                        }
-                    }
-                    $0.entry(TitleDetails.self) { key in
-                        RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                            TitleDetailsRoute(component.detailsPresenter, component.overviewPresenter, signInManager: component.signInManager,
-                                              itemId: key.itemId, navigator: navigator(backStack, for: key))
-                        }
-                    }
-                    $0.entry(GridSearch.self) { key in
-                        RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                            GridSearchRoute(component.gridSearchPresenter, navigator: navigator(backStack, for: key))
-                        }
-                    }
-                    $0.entry(TitlePlayer.self) { key in
-                        RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                            PlayerRoute(component.playerPresenter, key: key, navigator: navigator(backStack, for: key))
-                        }
-                    }
-                    $0.entry(Settings.self) {
-                        ResumingSession(component.signInManager)
-                        SettingsRoute(component.settingsPresenter, navigator: navigator(backStack, for: $0))
-                    }
-                    $0.entry(Attributions.self) { AttributionsRoute(navigator: navigator(backStack, for: $0)) }
-                    $0.entry(ComponentGallery.self) { ComponentGalleryRoute(navigator: navigator(backStack, for: $0)) }
-                    $0.entry(ComponentDemo.self) { ComponentDemoRoute(key: $0, navigator: navigator(backStack, for: $0)) }
-                    $0.entry(ParentalControls.self) { key in
-                        SignedInScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                            ParentalRoute(component.parentalPresenter, navigator: navigator(backStack, for: key))
-                        }
-                    }
-                    $0.entry(CommonSenseLibrary.self) { key in
-                        SignedInScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                            CommonSenseRoute(component.commonSensePresenter, navigator: navigator(backStack, for: key))
-                        }
-                    }
-                    $0.entry(Music.self) { key in
-                        RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                            MusicRoute(component.musicPresenter, navigator: navigator(backStack, for: key))
-                        }
-                    }
-                })
+                           entryProvider: appEntries(component: component, backStack: backStack))
             }
         }
     }
 }
 
-/// Every screen that can be on the back stack, to read a saved one.
-private func screensToRead() -> NavKeyRegistry {
+/// Every screen's key, so a saved back stack can be read.
+private func savedKeys() -> NavKeyRegistry {
     let keys = NavKeyRegistry()
     keys.register(Start.self)
     keys.register(Accounts.self)
@@ -203,6 +148,66 @@ private func screensToRead() -> NavKeyRegistry {
     keys.register(CommonSenseLibrary.self)
     keys.register(Music.self)
     return keys
+}
+
+/// The screens on the app's own back stack.
+private func appEntries(component: AppComponent, backStack: NavBackStack) -> (AnyNavKey) -> NavEntry {
+    entryProvider {
+        $0.entry(Start.self) { StartRoute(component.startPresenter, navigator: navigator(backStack, for: $0)) }
+        $0.entry(Accounts.self) {
+            AccountsRoute(component.accountsPresenter, navigator: navigator(backStack, for: $0),
+                          canLeave: backStack.keys.first != AnyNavKey($0))
+        }
+        $0.entry(ServerAdd.self) {
+            ServerAddRoute(key: $0, navigator: navigator(backStack, for: $0), presenters: component.serverAddPresenter,
+                           canLeave: backStack.keys.first != AnyNavKey($0))
+        }
+        $0.entry(Main.self) { mainKey in
+            // A title that's opened goes over the shell, on the app's own stack.
+            MainRoute(component.mainPresenter, key: mainKey, navigator: navigator(backStack, for: mainKey),
+                      onOpenTitle: { navigator(backStack, for: mainKey).push($0) }) { shell in
+                shellEntries(component: component, shell: shell)
+            }
+        }
+        $0.entry(TitleDetails.self) { key in
+            RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+                TitleDetailsRoute(component.detailsPresenter, component.overviewPresenter, signInManager: component.signInManager,
+                                  itemId: key.itemId, navigator: navigator(backStack, for: key))
+            }
+        }
+        $0.entry(GridSearch.self) { key in
+            RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+                GridSearchRoute(component.gridSearchPresenter, navigator: navigator(backStack, for: key))
+            }
+        }
+        $0.entry(TitlePlayer.self) { key in
+            RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+                PlayerRoute(component.playerPresenter, key: key, navigator: navigator(backStack, for: key))
+            }
+        }
+        $0.entry(Settings.self) {
+            ResumingSession(component.signInManager)
+            SettingsRoute(component.settingsPresenter, navigator: navigator(backStack, for: $0))
+        }
+        $0.entry(Attributions.self) { AttributionsRoute(navigator: navigator(backStack, for: $0)) }
+        $0.entry(ComponentGallery.self) { ComponentGalleryRoute(navigator: navigator(backStack, for: $0)) }
+        $0.entry(ComponentDemo.self) { ComponentDemoRoute(key: $0, navigator: navigator(backStack, for: $0)) }
+        $0.entry(ParentalControls.self) { key in
+            SignedInScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+                ParentalRoute(component.parentalPresenter, navigator: navigator(backStack, for: key))
+            }
+        }
+        $0.entry(CommonSenseLibrary.self) { key in
+            SignedInScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+                CommonSenseRoute(component.commonSensePresenter, navigator: navigator(backStack, for: key))
+            }
+        }
+        $0.entry(Music.self) { key in
+            RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+                MusicRoute(component.musicPresenter, navigator: navigator(backStack, for: key))
+            }
+        }
+    }
 }
 
 /// The screens under the shell's bar.

@@ -9,9 +9,9 @@ import SdkSession
 /// what differs is settings: the age limit (or none), the time (or none), whose watching (the server's for the owner, this device's for a sub
 /// account), whether it's linked to Trakt, and whether its lists are saved (the owner's).
 @Instantiable(fulfillingAdditionalTypes: [LibraryProviders.self])
-public final class DefaultLibraryProviders: LibraryProviders, Instantiable, @unchecked Sendable {
+public final class DefaultLibraryProviders: LibraryProviders, Instantiable {
     /// What was made for one session.
-    private struct Made {
+    private struct Made: Sendable {
         weak var graph: SessionGraph?
         var library: SessionLibrary
     }
@@ -23,8 +23,7 @@ public final class DefaultLibraryProviders: LibraryProviders, Instantiable, @unc
     @Received let traktSync: any TraktSync
     @Received let libraryClock: any LibraryClock
 
-    private let lock = NSLock()
-    private var made: Made?
+    private let made = Locked<Made?>(nil)
 
     public init(signInManager: any SignInManager, catalogStore: any CatalogStore, accountItemStore: any AccountItemStore,
                 endingReportStore: any EndingReportStore, traktSync: any TraktSync, libraryClock: any LibraryClock) {
@@ -37,7 +36,7 @@ public final class DefaultLibraryProviders: LibraryProviders, Instantiable, @unc
     }
 
     public func library(for graph: SessionGraph) -> SessionLibrary {
-        lock.withLock {
+        made.withLock { made in
             if let made, made.graph === graph { return made.library }
             let library = makeLibrary(graph)
             made = Made(graph: graph, library: library)
