@@ -94,13 +94,15 @@ public func SettingsAction(hazeState: HazeState, onClick: @escaping () -> Void, 
     }
 }
 
+/// Where a top bar's contents stand. `CornerBackButton` uses it too, so Back is at one place with a bar or without.
 @Composable
-private func BarFrame(modifier: Modifier, content: @escaping () -> Void) {
+func BarFrame(modifier: Modifier, content: @escaping () -> Void) {
     let side = screenSidePadding()
     if let line = windowButtonsLine() {
         // On the line of a Mac window's buttons, and right of them.
         Box(modifier
             .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
             .padding(start: max(side, windowButtonsInset().leading), top: max((line - TopAppBarDefaults.height) / 2, 0), end: side)
             .height(TopAppBarDefaults.height)) {
             content()
@@ -109,6 +111,7 @@ private func BarFrame(modifier: Modifier, content: @escaping () -> Void) {
         Box(modifier
             .fillMaxWidth()
             .windowInsetsPadding(.statusBars)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
             // Below a Mac window's buttons: only what the status bar inset hasn't taken already.
             .windowInsetsPadding(WindowInsets(top: windowButtonsInset().top))
             .padding(start: side, top: TopAppBarDefaults.topPadding, end: side)

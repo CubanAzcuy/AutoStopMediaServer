@@ -27,6 +27,7 @@ private func DetailsList(_ info: MovieItemInfo, state: MovieDetailsState, hazeSt
                          onEvent: @escaping (MovieDetailsEvent) -> Void, onOpenPlayback: @escaping (PlaybackSetting) -> Void) {
     let listState = rememberLazyListState()
     let bottom = screenSidePadding() + WindowInsets.navigationBars.asPaddingValues().bottom
+    TopBarFollowsList(listState)
     // No automatic scrolling: each section scrolls itself into place when focused (scrollsTo).
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(noScroll)) {
         LazyColumn(Modifier.empty.fillMaxSize(), state: listState,
@@ -54,12 +55,12 @@ private func Header(_ info: MovieItemInfo, state: MovieDetailsState, hazeState: 
     let description = remember { FocusRequester() }
     let chips = remember { FocusRequester() }
     let edge = screenSidePadding()
-    // On a Mac the column begins at the window's top: Back stands on the line of the window's buttons.
+    // On a Mac the column begins at the window's top: the room for Back is the line of the window's buttons.
     let top = windowButtonsLine() == nil ? max(edge + WindowInsets.statusBars.asPaddingValues().top, windowButtonsInset().top) : 0
     // Only the description keeps to the left part of the screen (lines that long are hard to read); the facts, what will play and the buttons
     // spread across, so nothing gets squeezed.
     Column(modifier.padding(start: edge, top: top, end: edge, bottom: 24), spacing: 14) {
-        HeaderBackSlot(columnStart: edge) { GlassBackButton(hazeState: hazeState, onClick: { onEvent(.backClicked) }) }
+        HeaderBackSlot(columnStart: edge) { BackButtonRoom() }
         TitleArt(info.title, info.logoUrl)
         MovieFacts(info, state: state, modifier: Modifier.empty.focusRequester(facts)) { event in
             opener.opening(facts)

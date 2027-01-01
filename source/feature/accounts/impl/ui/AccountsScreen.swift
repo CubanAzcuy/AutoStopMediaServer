@@ -59,39 +59,33 @@ private func TimeSheet(picker: TimePicker, eventSink: EventSink<AccountsEvent>) 
     }
 }
 
-/// The header, then the rows on a glass card, all scrolling. TV: at the start, as the Kotlin screen. Narrow: one column. Wider: a column in
-/// the middle.
+/// The header, then the rows on a glass card, all scrolling under Back. TV: at the start, as the Kotlin screen. Narrow: one column. Wider: a
+/// column in the middle.
 @Composable
 private func AccountList(state: AccountsState, eventSink: EventSink<AccountsEvent>, hazeState: HazeState, onBack: (() -> Void)?) {
     let television = LocalDeviceKind.current == .tv
     let side = screenSidePadding()
     let focused = remember { FocusRequester() }
     let focusIndex = state.rows.firstIndex { $0.signedIn } ?? 0
-    let scroll = rememberScrollState()
 
     LaunchedEffect(state.rows.count) { _ in _ = await focused.requestWhenReady() }
 
-    Box(Modifier.empty.fillMaxSize().safeDrawingPadding().verticalScroll(scroll), contentAlignment: television ? .topStart : .topCenter) {
-        Column(television ? Modifier.empty : Modifier.empty.widthIn(max: columnWidth + side * 2).fillMaxWidth(), spacing: 24) {
-            ScreenHeader("Accounts", hint: state.notice ?? (state.rows.isEmpty ? "No servers yet. Add your Jellyfin or Plex server to start." : nil),
-                         back: {
-                             if let onBack { GlassBackButton(hazeState: hazeState, onClick: onBack) }
-                         })
-            HourGlassCard(hazeState: hazeState,
-                          modifier: television
-                            ? Modifier.empty.padding(start: 96, bottom: 24).width(televisionRowWidth + 56)
-                            : Modifier.empty.padding(start: side, end: side, bottom: 24).fillMaxWidth(),
-                          spacing: 10, contentPadding: television ? 28 : 12) {
-                for (index, row) in state.rows.enumerated() {
-                    key("\(row.baseUrl) \(row.user?.userId ?? "") \(row.subAccount?.id ?? "")") {
-                        AccountRowItem(row: row,
-                                       modifier: index == focusIndex ? Modifier.empty.focusRequester(focused) : .empty) {
-                            eventSink(.accountClicked(baseUrl: row.baseUrl, userId: row.user?.userId, subAccountId: row.subAccount?.id))
-                        }
+    HeaderPage("Accounts", hint: state.notice ?? (state.rows.isEmpty ? "No servers yet. Add your Jellyfin or Plex server to start." : nil),
+               columnWidth: columnWidth, hazeState: hazeState, onBack: onBack) {
+        HourGlassCard(hazeState: hazeState,
+                      modifier: television
+                        ? Modifier.empty.padding(start: 96, bottom: 24).width(televisionRowWidth + 56)
+                        : Modifier.empty.padding(start: side, end: side, bottom: 24).fillMaxWidth(),
+                      spacing: 10, contentPadding: television ? 28 : 12) {
+            for (index, row) in state.rows.enumerated() {
+                key("\(row.baseUrl) \(row.user?.userId ?? "") \(row.subAccount?.id ?? "")") {
+                    AccountRowItem(row: row,
+                                   modifier: index == focusIndex ? Modifier.empty.focusRequester(focused) : .empty) {
+                        eventSink(.accountClicked(baseUrl: row.baseUrl, userId: row.user?.userId, subAccountId: row.subAccount?.id))
                     }
                 }
-                AddServerRow(modifier: state.rows.isEmpty ? Modifier.empty.focusRequester(focused) : .empty) { eventSink(.addServerClicked) }
             }
+            AddServerRow(modifier: state.rows.isEmpty ? Modifier.empty.focusRequester(focused) : .empty) { eventSink(.addServerClicked) }
         }
     }
 }

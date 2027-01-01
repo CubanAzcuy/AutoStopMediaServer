@@ -46,9 +46,10 @@ private func ControlsLaidOut(_ nowPlaying: NowPlaying, eventSink: @escaping (Pla
     let notes = [nowPlaying.picks, nowPlaying.notice].compactMap { $0 }.joined(separator: "\n")
 
     Box(Modifier.empty.fillMaxSize().safeDrawingPadding()) {
+        CornerBackButton(hazeState: hazeState, onClick: onBack, modifier: Modifier.empty.align(.topStart))
         Column(Modifier.empty.align(.topStart).onSizeChanged { onTitleHeight($0.height) }
                    .padding(start: edge, top: windowButtonsLine() == nil ? max(edge, windowButtonsInset().top) : 0, end: phone ? edge + 56 : edge), spacing: 12) {
-            HeaderBackSlot(columnStart: edge) { GlassBackButton(hazeState: hazeState, onClick: onBack) }
+            HeaderBackSlot(columnStart: edge) { BackButtonRoom() }
             TitleBlock(nowPlaying.title, notes, modifier: .empty)
         }
         // A phone's bar is full: the settings go to the top corner.

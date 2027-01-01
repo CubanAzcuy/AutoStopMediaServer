@@ -33,6 +33,7 @@ private func CardsBackground(content: @escaping (HazeState) -> Void) {
 @Composable
 func SampleShelves(top: CGFloat, bottom: CGFloat) {
     let scroll = rememberScrollState()
+    TopBarFollowsColumn(scroll)
     Column(Modifier.empty.fillMaxSize().verticalScroll(scroll).padding(top: top, bottom: bottom), spacing: 8) {
         SpotlightRow(gallerySampleCards("spot"), onClick: { _ in })
         WideShelf("Continue watching", gallerySampleCards("continue"), onClick: { _ in })

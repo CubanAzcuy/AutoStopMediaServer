@@ -2,7 +2,7 @@ import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 /// A screen title with an optional smaller `hint` under it, at the top left. `top`: the space above it (less for a screen that needs the
-/// height). `back` is a `GlassBackButton` over the title, for a screen that can be left.
+/// height). `back`: for a screen that can be left, the room over the title for its Back (`BackButtonRoom`).
 @Composable
 public func ScreenHeader(_ title: String, modifier: Modifier = .empty, hint: String? = nil, top: CGFloat? = nil,
                          back: @escaping () -> Void = {}) {

@@ -11,7 +11,7 @@ func TabBarsDemo(onBack: @escaping () -> Void) {
     let section = remember { mutableStateOf(0) }
     BackdropBackground(modifier: underPlatformTopBar()) { hazeState in
         CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
-            TabBarsShell(section: section, hazeState: hazeState, onBack: onBack)
+            ProvideTopBarScroll { TabBarsShell(section: section, hazeState: hazeState, onBack: onBack) }
         }
     }
 }
@@ -24,8 +24,6 @@ private func TabBarsShell(section: MutableState<Int>, hazeState: HazeState, onBa
     }
     let top: CGFloat = phone ? glassTopBarHeight() : tabBarHeight()
     let bottom: CGFloat = phone ? glassTabBarHeight() : 16
-    let windowLeading = windowButtonsInset().leading
-    let side = screenSidePadding()
     Box(Modifier.empty.fillMaxSize()) {
         Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) {
             key(section.value) {
@@ -44,9 +42,11 @@ private func TabBarsShell(section: MutableState<Int>, hazeState: HazeState, onBa
             })
             GlassTabBar(tabs, hazeState: hazeState, onClick: { section.value = $0.key }, modifier: Modifier.empty.align(.bottomCenter))
         } else {
+            if showsBackButton(layout: LocalLayoutStyle.current, input: LocalInputStyle.current) {
+                BarGlass(hazeState: hazeState)
+            }
             TabBar(tabs, hazeState: hazeState, onClick: { section.value = $0.key }, start: {
-                GlassBackButton(hazeState: hazeState, onClick: onBack,
-                                modifier: Modifier.empty.padding(start: max(windowLeading - side, 0)))
+                GlassBackButton(hazeState: hazeState, onClick: onBack)
             }, end: {
                 Avatar(userId: "Alex", name: "Alex", size: 40, onClick: {})
             })

@@ -16,8 +16,8 @@ public func MovieDetailsScreen(screen: Screen<MovieDetailsState, MovieDetailsEve
     let hazeState = LocalHazeState.current
     let state = screen.state
     FollowsTitle(state.itemInfo?.title, info: state.itemInfo)
-    // The loaded page has its own Back in the TV style, at the head of the header.
-    TitlePage(hazeState: hazeState, cornerBack: state.itemInfo == nil, onBack: { screen.eventSink(.backClicked) }) {
+    // Over the loaded page, Back is the first thing in the focus order, above the header.
+    TitlePage(hazeState: hazeState, backFirst: state.itemInfo != nil, onBack: { screen.eventSink(.backClicked) }) {
         DetailsOrStatus(state, hazeState: hazeState, events: screen.eventSink)
     }
     TimeUpPopup(state.timeUp?.timeUpMessage, onOk: { screen.eventSink(.timeUpOk) })

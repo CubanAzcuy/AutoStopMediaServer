@@ -11,8 +11,9 @@ func DemoPageBody(_ demo: Demo, hazeState: HazeState, onBack: @escaping () -> Vo
     let scroll = rememberScrollState()
     let first = remember { FocusRequester() }
     Box(Modifier.empty.fillMaxSize()) {
+        BackBar(hazeState: hazeState, onBack: onBack, modifier: Modifier.empty.zIndex(1))
         Column(Modifier.empty.fillMaxSize().windowInsetsPadding(.safeDrawing).padding(bottom: 16)) {
-            ScreenHeader(demo.title, hint: demo.hint, top: 24, back: { GlassBackButton(hazeState: hazeState, onClick: onBack) })
+            ScreenHeader(demo.title, hint: demo.hint, top: 24, back: { BackButtonRoom() })
             BoxWithConstraints(Modifier.empty.fillMaxWidth().weight(1)) { constraints in
                 Column(Modifier.empty.fillMaxSize().verticalScroll(scroll)) {
                     // In the middle while it fits.
