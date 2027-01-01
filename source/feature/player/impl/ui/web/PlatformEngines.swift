@@ -18,6 +18,8 @@ final class PlatformEngines: VideoEngineFactory, @unchecked Sendable {
     var sendsLoginWithFiles: Bool { false }
     /// Few browsers let a page pick among a file's sound tracks, and the player doesn't.
     var switchesFileSound: Bool { false }
+    /// A page in a covered or minimised window, or in another tab, is hidden; it goes on playing, as a browser's video does.
+    var keepsPlayingWhileHidden: Bool { true }
     func savedQuality(server: String) -> String? { BrowserKeyValueStore(prefix: qualityKey).string(forKey: server) }
     func saveQuality(_ code: String, server: String) { BrowserKeyValueStore(prefix: qualityKey).set(code, forKey: server) }
     /// A browser doesn't say whether the server was away or refused to talk to this page.

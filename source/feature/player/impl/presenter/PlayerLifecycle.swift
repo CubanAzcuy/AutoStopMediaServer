@@ -13,12 +13,13 @@ import SwiftMultiplatformRuntime
 // What lives with the shown screen: the video player, and what happens when the screen goes.
 extension PlayerPresenter {
     /// The video player holds a decoder: made while the screen shows, closed when it goes, after the server has been told where it
-    /// stopped. The system's keys go back only while the app's own rule lets a timed account rewind (`TimeGrace.canRewind`).
+    /// stopped (`PlayerEngineEffect` says when). The system's keys go back only while the app's own rule lets a timed account rewind
+    /// (`TimeGrace.canRewind`).
     func holdsVideoPlayer(_ scene: PlayerScene) {
         let held = scene.held
         let session = scene.session
         let controller = scene.controller
-        LifecycleStartEffect(2) {
+        PlayerEngineEffect(launch.engines) {
             let options = VideoEngineOptions(sessionGoesBack: TimeGrace.canRewind(session.watchClock.session))
             let made = PlaybackController(engine: launch.engines.makeEngine(options: options))
             controller.value = made

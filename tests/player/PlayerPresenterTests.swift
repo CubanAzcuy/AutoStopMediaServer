@@ -163,6 +163,22 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertTrue(now(screen).player.controller.engine === engine)
     }
 
+    func testAHiddenWindowKeepsThePlayerWhereTheEnginesSaySo() async throws {
+        engines.keepsPlayingWhileHidden = true
+        let screen = open(repository())
+        try await playing(screen)
+        engine.positionMs = 90_000
+        screen.cover()
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(engines.made[0].released)
+        XCTAssertEqual(engines.made.count, 1)
+
+        screen.show()
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(engines.made.count, 1)
+        XCTAssertTrue(now(screen).player.controller.engine === engines.made[0])
+    }
+
     func testPausedWhenLeftComesBackPaused() async throws {
         let screen = open(repository())
         try await playing(screen)

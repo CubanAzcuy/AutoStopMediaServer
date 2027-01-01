@@ -62,6 +62,9 @@ public protocol VideoEngineFactory: AnyObject, Sendable {
     /// The quality picked for a server, as `saveQuality` kept it on this device.
     func savedQuality(server: String) -> String?
     func saveQuality(_ code: String, server: String)
+    /// Whether the player goes on while the app is hidden: true in a web page and a Mac window, which stay open behind others; false in
+    /// a phone or TV app sent to the background, which closes its player then.
+    var keepsPlayingWhileHidden: Bool { get }
 }
 
 public extension VideoEngineFactory {
@@ -71,6 +74,7 @@ public extension VideoEngineFactory {
     var unansweredText: String { "The server stopped answering" }
     func savedQuality(server: String) -> String? { nil }
     func saveQuality(_ code: String, server: String) {}
+    var keepsPlayingWhileHidden: Bool { false }
 }
 
 /// What the player asks of an engine when one is made.
