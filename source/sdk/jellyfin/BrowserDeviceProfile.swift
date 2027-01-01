@@ -10,6 +10,7 @@ private let staticBitrate = 100_000_000
 /// - The settings of jellyfin-web's own (DTS, TrueHD, Hi10p, channels, burn-in, fMP4 preference): the app has none, so their
 ///   defaults hold.
 /// - ASS / SSA subtitles as files: the website draws them itself, we can't, so the server makes VTT of them.
+/// - DVD and DVB picture subtitles: the page draws PGS only, so the server puts these into the video.
 /// - iOS before 13 (its H.264 level in TS): no browser that runs the app is that old.
 func browserProfile(_ browser: JellyfinBrowser) -> DeviceProfile {
     let abilities = BrowserAbilities(browser)
@@ -64,7 +65,7 @@ func browserProfile(_ browser: JellyfinBrowser) -> DeviceProfile {
     return DeviceProfile(
         name: "Hour Glass TV", maxStreamingBitrate: streamingBitrate, maxStaticBitrate: staticBitrate, directPlayProfiles: direct,
         transcodingProfiles: transcoding, codecProfiles: codecProfiles,
-        subtitleProfiles: [SubtitleProfile(format: "vtt", method: "External")],
+        subtitleProfiles: [SubtitleProfile(format: "vtt", method: "External"), SubtitleProfile(format: "pgssub", method: "External")],
         responseProfiles: [ResponseProfile(type: "Video", container: "m4v", mimeType: "video/mp4")])
 }
 

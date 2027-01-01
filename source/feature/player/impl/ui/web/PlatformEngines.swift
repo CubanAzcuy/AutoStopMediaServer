@@ -12,8 +12,10 @@ final class PlatformEngines: VideoEngineFactory, @unchecked Sendable {
         let asked = PlayerOptions(mediaSession: options.mediaSession, sessionGoesBack: options.sessionGoesBack)
         return LibraryVideoEngine(WebVideoPlayer(driver: BrowserMediaDriver(), options: asked))
     }
-    /// The server puts picture subtitles into the video.
+    /// A video element shows no picture subtitles of a file; the page draws a PGS file's own. The server puts the other
+    /// kinds into the video.
     var drawsPictureSubtitles: Bool { false }
+    var drawsPgsFiles: Bool { true }
     /// A video element sends no login with a file.
     var sendsLoginWithFiles: Bool { false }
     /// Few browsers let a page pick among a file's sound tracks, and the player doesn't.

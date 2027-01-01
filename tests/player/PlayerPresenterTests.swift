@@ -469,6 +469,45 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(engine.opened.count, 1)
     }
 
+    /// A web page: it draws a PGS file's own pictures, and asks the server for nothing to be burned in.
+    private func web() -> MediaItem {
+        engines.drawsPictureSubtitles = false
+        engines.drawsPgsFiles = true
+        engines.sendsLoginWithFiles = false
+        var withPictures = mainVersion
+        withPictures.subtitles = [SubtitleTrack(id: "3", language: "eng", codec: "pgssub", picturesUrl: "http://den.media.example/3.pgssub")]
+        return film { $0.versions = [withPictures] }
+    }
+
+    func testAPgsTrackIsLoadedBesideTheFileAsItIs() async throws {
+        let screen = open(repository(web()))
+        try await playing(screen)
+        try await send(screen, .optionPicked(.subtitles, "3"), until: { engine.opened.last?.subtitle != nil })
+        XCTAssertEqual(now(screen).stream.method, .directPlay)
+        XCTAssertEqual(engine.opened.last?.subtitle?.url, "http://den.media.example/3.pgssub")
+        XCTAssertEqual(engine.opened.last?.subtitle?.mimeType, "application/pgs")
+    }
+
+    func testAPgsTrackIsLoadedBesideTheServersStream() async throws {
+        let item = web()
+        let screen = open(repository(item, streams: .content([transcode])))
+        try await playing(screen)
+        try await send(screen, .optionPicked(.subtitles, "3"), until: { engine.opened.last?.subtitle != nil })
+        XCTAssertEqual(engine.opened.last?.url, transcode.url)
+        XCTAssertEqual(engine.opened.last?.subtitle?.url, "http://den.media.example/3.pgssub")
+    }
+
+    func testNoPgsFileOverAPictureTheServerPutItInto() async throws {
+        let item = web()
+        var burned = transcode
+        burned.url += "?SubtitleStreamIndex=3&SubtitleMethod=Encode"
+        let screen = open(repository(item, streams: .content([burned])))
+        try await playing(screen)
+        try await send(screen, .optionPicked(.subtitles, "3"), until: { screen.current.nowPlaying?.subtitlesOff == false })
+        XCTAssertNil(now(screen).sidecarSubtitle)
+        XCTAssertTrue(engine.opened.allSatisfy { $0.subtitle == nil })
+    }
+
     func testABadEndingIsSaved() async throws {
         let screen = open(repository())
         try await playing(screen)

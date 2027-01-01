@@ -54,6 +54,7 @@ final class LibraryApiTests: XCTestCase {
                                                   spatial: .dolbyAtmos, isDefault: true)])
         XCTAssertEqual(version.subtitles.map(\.url), ["\(Made.address)/Videos/\(Made.movieUuid)/src1/Subtitles/2/0/Stream.vtt", nil])
         XCTAssertTrue(version.subtitles[1].isForced)
+        XCTAssertEqual(version.subtitles.map(\.picturesUrl), [nil, "\(Made.address)/Videos/\(Made.movieUuid)/src1/Subtitles/3/0/Stream.pgssub"])
         assertNoToken(http)
     }
 

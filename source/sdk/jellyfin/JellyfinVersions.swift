@@ -60,7 +60,8 @@ extension MediaStream {
     fileprivate func toSubtitleTrack(baseUrl: String, itemId: String, mediaSourceId: String) -> SubtitleTrack {
         SubtitleTrack(id: String(index ?? 0), language: language, title: title.flatMap(nonBlank) ?? displayTitle, codec: codec,
                       isDefault: isDefault ?? false, isForced: isForced ?? false, isExternal: isExternal ?? false,
-                      url: sidecarUrl(baseUrl: baseUrl, itemId: itemId, mediaSourceId: mediaSourceId))
+                      url: sidecarUrl(baseUrl: baseUrl, itemId: itemId, mediaSourceId: mediaSourceId),
+                      picturesUrl: picturesUrl(baseUrl: baseUrl, itemId: itemId, mediaSourceId: mediaSourceId))
     }
 
     /// Where a separate text subtitle file is fetched from (nil for one inside the video, or an image one). Built here: the server only fills
@@ -70,6 +71,17 @@ extension MediaStream {
         let textCodec = codec?.lowercased()
         guard isExternal == true, let textCodec, SubtitleTrack.textCodecs.contains(textCodec), nonBlank(mediaSourceId) != nil else { return nil }
         let format = textCodec == "ass" || textCodec == "ssa" ? "ass" : "vtt"
+        return subtitleUrl(baseUrl: baseUrl, itemId: itemId, mediaSourceId: mediaSourceId, format: format)
+    }
+
+    /// A PGS track, from inside the video or from its own file, which Jellyfin 10.9 on sends as it is. Only under its own name
+    /// for the format: asked for as `sup`, the server tries to convert it and fails.
+    private func picturesUrl(baseUrl: String, itemId: String, mediaSourceId: String) -> String? {
+        guard codec?.lowercased() == "pgssub", nonBlank(mediaSourceId) != nil else { return nil }
+        return subtitleUrl(baseUrl: baseUrl, itemId: itemId, mediaSourceId: mediaSourceId, format: "pgssub")
+    }
+
+    private func subtitleUrl(baseUrl: String, itemId: String, mediaSourceId: String, format: String) -> String {
         var base = baseUrl
         while base.hasSuffix("/") { base.removeLast() }
         return "\(base)/Videos/\(itemId)/\(mediaSourceId)/Subtitles/\(index ?? 0)/0/Stream.\(format)"

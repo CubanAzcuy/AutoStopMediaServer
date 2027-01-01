@@ -51,6 +51,9 @@ public protocol VideoEngineFactory: AnyObject, Sendable {
     func makeEngine(options: VideoEngineOptions) -> any VideoEngine
     /// Whether picture subtitles (PGS, DVD, DVB) in a file played as it is are seen; false: the server has to put them in the video.
     var drawsPictureSubtitles: Bool { get }
+    /// Whether a PGS track can be loaded as a file beside the video (`SidecarSubtitle`) and drawn over it, where the player
+    /// doesn't see the ones inside.
+    var drawsPgsFiles: Bool { get }
     /// Whether the login goes with a file played as it is; false (a web page): such a file is offered only where the server
     /// gives it without one (Jellyfin does) and says this browser plays it, and a subtitle file is loaded beside the server's
     /// stream too.
@@ -69,6 +72,7 @@ public protocol VideoEngineFactory: AnyObject, Sendable {
 
 public extension VideoEngineFactory {
     var drawsPictureSubtitles: Bool { true }
+    var drawsPgsFiles: Bool { false }
     var sendsLoginWithFiles: Bool { true }
     var switchesFileSound: Bool { true }
     var unansweredText: String { "The server stopped answering" }
