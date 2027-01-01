@@ -40,6 +40,8 @@ struct Situation {
     /// The film's own bitrate; nil: unknown.
     var filmBitrate: Int?
     var trouble: StreamTrouble?
+    /// What plays is the server converting the film at its own size (counted as 1080p, the first smaller rung being 1080p itself).
+    var fullSizeConversion = false
 
     /// The first rung from `rung` down that there is.
     func first(from rung: Rung) -> Rung? { Rung.allCases.first { $0 >= rung && offered.contains($0) } }
@@ -48,8 +50,9 @@ struct Situation {
 /// What to stream; nil: stay as it is.
 ///
 /// Auto takes the server's order and chooses nothing in front of it: the file as it is, else repackaged, else converted, asked
-/// for at no more than the network carries. It steps down only when the player says the network keeps stalling (see
-/// `repeatedStalls` in video.js), one rung, and only to less than the film itself. It never goes back up by itself.
+/// for at no more than the network carries. It steps down only when the player says it keeps stalling (see `repeatedStalls` in
+/// video.js), one rung: for the network, only to less than the film itself; for the server, only where it converts the picture,
+/// since a smaller one is less work for it, and from the film's own size to 1080p first. It never goes back up by itself.
 func chooseQuality(_ s: Situation) -> Rung? {
     var choice: Rung?
     switch s.wish {
@@ -58,11 +61,20 @@ func chooseQuality(_ s: Situation) -> Rung? {
     case .p1080, .p720, .p480:
         choice = s.first(from: s.wish == .p1080 ? .p1080 : s.wish == .p720 ? .p720 : .p480)
     case .auto:
-        guard let playing = s.playing, s.trouble == .network else { return nil }
-        let film = s.filmBitrate ?? .max
-        choice = Rung.allCases.first { $0 > playing && s.offered.contains($0) && $0.bitrate < film }
+        guard let playing = s.playing else { return nil }
+        switch s.trouble {
+        case .network?:
+            let film = s.filmBitrate ?? .max
+            choice = Rung.allCases.first { $0 > playing && s.offered.contains($0) && $0.bitrate < film }
+        case .server?:
+            guard playing != .original else { return nil }
+            let above = s.fullSizeConversion ? Rung.original : playing
+            choice = Rung.allCases.first { $0 > above && s.offered.contains($0) }
+        case .frames?, nil:
+            return nil
+        }
     }
-    return choice == s.playing ? nil : choice
+    return choice == s.playing && !s.fullSizeConversion ? nil : choice
 }
 
 /// Whether the server's stream at `url` carries the film's own picture, going by what its address says.
@@ -122,32 +134,60 @@ func fileFormat(_ version: MediaVersion?, audioId: String?) -> String {
 
 /// Why the server repackages a file it can copy the picture of, from the reasons in its address; empty when it names none.
 private func repackagingReasons(_ url: String) -> String {
-    let reasons = transcodeReasons(url)
     let words: [(reason: String, word: String)] = [
-        ("containernotsupported", "the container"), ("audiocodec", "the sound codec"), ("audiochannels", "the sound channels"),
-        ("audioprofile", "the sound profile"), ("audiosamplerate", "the sound rate"), ("secondaryaudio", "another sound track"),
-        ("videocodectag", "the picture's tag"), ("subtitle", "the subtitles"), ("directplayerror", "a failed direct play"),
+        ("containernotsupported", "the container"), ("audiocodecnotsupported", "the sound codec"),
+        ("audiochannelsnotsupported", "the sound channels"), ("audioprofilenotsupported", "the sound profile"),
+        ("audiosampleratenotsupported", "the sound rate"), ("secondaryaudionotsupported", "another sound track"),
+        ("videocodectagnotsupported", "the picture's tag"), ("subtitlecodecnotsupported", "the subtitles"),
+        ("directplayerror", "a failed direct play"),
     ]
-    return words.filter { reasons.contains($0.reason) }.map(\.word).joined(separator: " and ")
+    return named(transcodeReasons(url), by: words).joined(separator: " and ")
 }
 
-private func transcodeReasons(_ url: String) -> String {
+/// The server's reasons, each as it is written: `TranscodeReasons=A,B` in any case, its comma written out or not.
+private func transcodeReasons(_ url: String) -> [String] {
     let parts = url.lowercased().split(whereSeparator: { $0 == "?" || $0 == "&" })
-    return String(parts.first { $0.hasPrefix("transcodereasons=") }?.dropFirst("transcodereasons=".count) ?? "")
+    let list = parts.first { $0.hasPrefix("transcodereasons=") }?.dropFirst("transcodereasons=".count) ?? ""
+    var reasons: [String] = [], current = ""
+    var rest = Substring(list)
+    while let first = rest.first {
+        let comma = first == "," || rest.hasPrefix("%2c")
+        if comma {
+            if !current.isEmpty { reasons.append(current) }
+            current = ""
+            rest = rest.dropFirst(first == "," ? 1 : 3)
+        } else {
+            current.append(first)
+            rest = rest.dropFirst()
+        }
+    }
+    if !current.isEmpty { reasons.append(current) }
+    return reasons
 }
 
-/// Why the server converts the picture, from the reasons it writes into its address.
+/// The words for `reasons` in the order of `words`, each reason matched whole.
+private func named(_ reasons: [String], by words: [(reason: String, word: String)]) -> [String] {
+    words.filter { reasons.contains($0.reason) }.map(\.word)
+}
+
+/// Why the server converts the picture, from the reasons it writes into its address: each one it gives, so that a stats paste says
+/// which rule the file broke.
 private func conversionReason(_ url: String) -> String {
-    let parts = url.lowercased().split(whereSeparator: { $0 == "?" || $0 == "&" })
     let reasons = transcodeReasons(url)
     let words: [(reason: String, word: String)] = [
-        ("containerbitrate", "network too slow for it"), ("videocodec", "video codec"), ("videorange", "HDR kind"),
-        ("videoprofile", "video profile"), ("videolevel", "video level"), ("subtitle", "subtitles"), ("interlaced", "interlaced"),
-        ("anamorphic", "anamorphic"), ("videobitrate", "bitrate"),
+        ("containerbitrateexceedslimit", "network too slow for it"), ("videocodecnotsupported", "video codec"),
+        ("videocodectagnotsupported", "video codec tag"), ("videorangetypenotsupported", "HDR kind"),
+        ("videoprofilenotsupported", "video profile"), ("videolevelnotsupported", "video level"),
+        ("videobitdepthnotsupported", "bit depth"), ("videoresolutionnotsupported", "picture size"),
+        ("videoframeratenotsupported", "frame rate"), ("refframesnotsupported", "reference frames"),
+        ("subtitlecodecnotsupported", "subtitles"), ("interlacedvideonotsupported", "interlaced"),
+        ("anamorphicvideonotsupported", "anamorphic"), ("videobitratenotsupported", "bitrate"),
     ]
-    if let found = words.first(where: { reasons.contains($0.reason) }) { return found.word }
+    let found = named(reasons, by: words)
+    if !found.isEmpty { return found.joined(separator: ", ") }
     // Asked again after it didn't play.
-    return parts.contains("allowvideostreamcopy=false") ? "after an error" : "by the server"
+    if url.lowercased().contains("allowvideostreamcopy=false") { return "after an error" }
+    return reasons.isEmpty ? "by the server" : reasons.joined(separator: ", ")
 }
 
 /// What is happening, for the menu (and for a picture of it sent to whoever looks into a stutter): no address.

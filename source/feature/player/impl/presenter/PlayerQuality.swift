@@ -45,7 +45,10 @@ extension PlayerPresenter {
     func choose(_ kept: inout Kept, playing: Rung?, trouble: StreamTrouble?) -> Bool {
         let offered = Set(Rung.allCases.filter { index(of: $0, in: kept.streams.offered) != nil })
         let film = kept.item.flatMap { versionOf($0, kept.streams.picks)?.bitrateBps }.map { Int($0) }
-        let situation = Situation(wish: kept.wish, playing: playing, offered: offered, filmBitrate: film, trouble: trouble)
+        let current = kept.streams.playing
+        let fullSize = current.map { $0.height == nil && $0.method != .directPlay && ($0.converted || !copiesPicture($0.url)) } ?? false
+        let situation = Situation(wish: kept.wish, playing: playing, offered: offered, filmBitrate: film, trouble: trouble,
+                                  fullSizeConversion: playing != nil && fullSize)
         guard let choice = chooseQuality(situation), let at = index(of: choice, in: kept.streams.offered) else { return false }
         kept.streams.selected = at
         return true

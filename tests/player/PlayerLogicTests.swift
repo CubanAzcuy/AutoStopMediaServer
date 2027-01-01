@@ -114,7 +114,7 @@ final class PlayerLogicTests: XCTestCase {
         XCTAssertNil(chooseQuality(Situation(offered: [.p1080, .p720], filmBitrate: nil)))
     }
 
-    func testAutoGoesDownOnlyForTheNetwork() {
+    func testAutoGoesDownForTheNetworkToLessThanTheFilm() {
         func next(_ playing: Rung, _ trouble: StreamTrouble?, film: Int? = 30_000_000) -> Rung? {
             chooseQuality(Situation(playing: playing, offered: all, filmBitrate: film, trouble: trouble))
         }
@@ -128,6 +128,28 @@ final class PlayerLogicTests: XCTestCase {
         XCTAssertEqual(next(.original, .network, film: 3_000_000), .p480)
         XCTAssertNil(next(.original, .network, film: 1_500_000))
         XCTAssertEqual(next(.original, .network, film: nil), .p1080)
+    }
+
+    func testAutoGoesDownForASlowServerOnlyWhereItConverts() {
+        func next(_ playing: Rung, fullSize: Bool = false) -> Rung? {
+            chooseQuality(Situation(playing: playing, offered: all, filmBitrate: 80_000_000, trouble: .server, fullSizeConversion: fullSize))
+        }
+        // The film's own picture: a smaller one would be more work, not less.
+        XCTAssertNil(next(.original))
+        // Converted at the film's own size: 1080p first.
+        XCTAssertEqual(next(.p1080, fullSize: true), .p1080)
+        XCTAssertEqual(next(.p1080), .p720)
+        XCTAssertNil(next(.p480))
+    }
+
+    func testAllTheServersReasonsAreNamedEachMatchedWhole() {
+        var stream = PlaybackStream(method: .transcode, format: .hls, url: "https://media.example/m.m3u8?TranscodeReasons=VideoCodecTagNotSupported")
+        stream.converted = true
+        XCTAssertEqual(how(stream), "Converted (video codec tag)")
+        stream.url = "https://media.example/m.m3u8?TranscodeReasons=VideoRangeTypeNotSupported%2CAudioCodecNotSupported%2CVideoLevelNotSupported"
+        XCTAssertEqual(how(stream), "Converted (HDR kind, video level)")
+        stream.url = "https://media.example/m.m3u8?TranscodeReasons=SomethingNew"
+        XCTAssertEqual(how(stream), "Converted (somethingnew)")
     }
 
     func testAQualityPickedByHandStays() {
