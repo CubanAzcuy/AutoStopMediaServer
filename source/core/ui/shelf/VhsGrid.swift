@@ -50,14 +50,16 @@ public func VhsGrid(_ items: [ShelfCard], onClick: @escaping (ShelfCard) -> Void
     // No restorer: after a letter jump, moving back in goes to what's showing, not the last tape.
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(pageBringIntoView())) {
     WallPlaceholder(width: spineWidth, light: light) {
-        LazyVerticalGrid(columns: .adaptive(minSize: spineWidth), modifier.shelfFocus(spot, restores: false), state: gridState,
-                         contentPadding: padding, verticalArrangement: .spacedBy(CGFloat(vhsShelfGap) * scale),
-                         horizontalArrangement: .spacedBy(CGFloat(vhsSpineGap) * scale)) { grid in
-            grid.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "spine" }) { index, item in
-                VhsCard(item, width: spineWidth, spot: spot, filler: filler, index: index, isReturn: item.id == returnId.value, onClick: {
-                    spot.openedId = item.id
-                    onClick(item)
-                })
+        RestsHoverWhileScrolling(gridState, scrolling: { gridState.isScrollInProgress }) {
+            LazyVerticalGrid(columns: .adaptive(minSize: spineWidth), modifier.shelfFocus(spot, restores: false), state: gridState,
+                             contentPadding: padding, verticalArrangement: .spacedBy(CGFloat(vhsShelfGap) * scale),
+                             horizontalArrangement: .spacedBy(CGFloat(vhsSpineGap) * scale)) { grid in
+                grid.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "spine" }) { index, item in
+                    VhsCard(item, width: spineWidth, spot: spot, filler: filler, index: index, isReturn: item.id == returnId.value, onClick: {
+                        spot.openedId = item.id
+                        onClick(item)
+                    })
+                }
             }
         }
     }

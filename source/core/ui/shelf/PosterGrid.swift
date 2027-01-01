@@ -34,16 +34,18 @@ public func PosterGrid(_ items: [ShelfCard], onClick: @escaping (ShelfCard) -> V
     // Once for the grid, not in every card.
     let ink = rememberOnBackgroundColor()
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(pageBringIntoView())) {
-    LazyVerticalGrid(columns: .fixed(columns), modifier.fillMaxSize().shelfFocus(spot), state: gridState, contentPadding: padding,
-                     verticalArrangement: .spacedBy(gap), horizontalArrangement: .spacedBy(gap)) { grid in
-        if let header {
-            grid.item(key: "header", span: { scope in GridItemSpan(scope.maxLineSpan) }, contentType: "header") { header() }
-        }
-        grid.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "tile" }) { index, item in
-            PosterCard(item, ink: ink, spot: spot, index: index, isReturn: item.id == returnId, changesBackdrop: changesBackdrop, onClick: {
-                spot.openedId = item.id
-                onClick(item)
-            })
+    RestsHoverWhileScrolling(gridState, scrolling: { gridState.isScrollInProgress }) {
+        LazyVerticalGrid(columns: .fixed(columns), modifier.fillMaxSize().shelfFocus(spot), state: gridState, contentPadding: padding,
+                         verticalArrangement: .spacedBy(gap), horizontalArrangement: .spacedBy(gap)) { grid in
+            if let header {
+                grid.item(key: "header", span: { scope in GridItemSpan(scope.maxLineSpan) }, contentType: "header") { header() }
+            }
+            grid.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "tile" }) { index, item in
+                PosterCard(item, ink: ink, spot: spot, index: index, isReturn: item.id == returnId, changesBackdrop: changesBackdrop, onClick: {
+                    spot.openedId = item.id
+                    onClick(item)
+                })
+            }
         }
     }
     }
