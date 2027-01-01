@@ -29,13 +29,16 @@ private let tabSettleNanos: UInt64 = 300_000_000
 
 private var navigationBarHeight: CGFloat { CupertinoMetrics.isGlass ? 54 : 44 }
 
-/// The Cupertino components' colours, for the whole app: the system's dark ones, over the app's ground, tinted purple (before sign-in).
+/// The Cupertino components' look, for the whole app: the system's dark colours, over the app's ground, tinted purple (before sign-in), and
+/// on a Mac its controls in glass (an iPhone's and an iPad's are already).
 @Composable
 func PlatformTheme(content: @escaping () -> Void) {
     var colors = LocalColorScheme.current
     colors.background = barGround
-    ComposeTheme(colorScheme: colors) {
-        PlatformAccent(palette: .purple, content: content)
+    CompositionLocalProvider(LocalControlMaterial.provides(.glass)) {
+        ComposeTheme(colorScheme: colors) {
+            PlatformAccent(palette: .purple, content: content)
+        }
     }
 }
 
