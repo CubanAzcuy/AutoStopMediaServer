@@ -223,8 +223,16 @@ private func PanelHeading(_ text: String, small: Bool = false, onClick: (() -> V
     let strength: Float = small ? 0.7 : 1
     let ink = LocalGlassColors.current.onGlass.copy(alpha: strength)
     let resting = Modifier.empty.padding(start: 10, top: small ? 10 : 4, bottom: 6)
-    let modifier = onClick.map { action in resting.focusProperties { $0.canFocus = false }.clickable { action() } } ?? resting
-    BasicText(text, modifier: modifier, style: (small ? typography.labelSmall : typography.titleSmall).copy(color: ink))
+    let style = small ? typography.labelSmall : typography.titleSmall
+    if let onClick {
+        PlatformChipButton(onClick: onClick, enabled: true, content: { chipInk in
+            BasicText(text, style: style.copy(color: chipInk))
+        }) {
+            BasicText(text, modifier: resting.focusProperties { $0.canFocus = false }.clickable { onClick() }, style: style.copy(color: ink))
+        }
+    } else {
+        BasicText(text, modifier: resting, style: style.copy(color: ink))
+    }
 }
 
 /// A level 1 row: label, and the category's settings under it.
@@ -277,12 +285,16 @@ private func AdjustRow(label: String, value: String, hazeState: HazeState, modif
 
 @Composable
 private func StepArrow(_ arrow: String, onClick: @escaping () -> Void) {
-    BasicText(arrow, modifier: Modifier.empty
-        .clip(rowShape)
-        .focusProperties { $0.canFocus = false }
-        .clickable { onClick() }
-        .padding(horizontal: 12, vertical: 4),
-              style: LocalAppTypography.current.titleLarge.copy(color: LocalGlassColors.current.onGlass))
+    let style = LocalAppTypography.current.titleLarge
+    let ink = LocalGlassColors.current.onGlass
+    PlatformChipButton(onClick: onClick, enabled: true, content: { chipInk in BasicText(arrow, style: style.copy(color: chipInk)) }) {
+        BasicText(arrow, modifier: Modifier.empty
+            .clip(rowShape)
+            .focusProperties { $0.canFocus = false }
+            .clickable { onClick() }
+            .padding(horizontal: 12, vertical: 4),
+                  style: style.copy(color: ink))
+    }
 }
 
 /// A font in the list, its name drawn in that font. Focus previews it; OK picks it.

@@ -50,19 +50,19 @@ func ButtonsDemo(onBack: @escaping () -> Void) {
         DemoRow {
             for (name, icon) in demoIcons {
                 key(name) {
-                    CircleGlassButton(label: name, hazeState: hazeState, onClick: { lastClicked.value = "Circle \(name)" }) {
+                    HourGlassCircleButton(label: name, hazeState: hazeState, onClick: { lastClicked.value = "Circle \(name)" }) {
                         Glyph(icon)
                     }
                 }
             }
         }
         DemoRow {
-            CircleGlassButton(label: "Label before icon", hazeState: hazeState, onClick: { lastClicked.value = "Label before" },
+            HourGlassCircleButton(label: "Label before icon", hazeState: hazeState, onClick: { lastClicked.value = "Label before" },
                               labelBeforeIcon: true) {
                 GearIcon()
             }
             SettingsAction(hazeState: hazeState, onClick: { lastClicked.value = "Settings" })
-            CircleGlassButton(label: "", hazeState: hazeState, onClick: { lastClicked.value = "No label" }) {
+            HourGlassCircleButton(label: "", hazeState: hazeState, onClick: { lastClicked.value = "No label" }) {
                 MenuIcon()
             }
         }
