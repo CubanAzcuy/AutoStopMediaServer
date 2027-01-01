@@ -9,11 +9,16 @@ private let rowsWidth: CGFloat = 560
 /// The component test screens in the phone style: a list under a bar with Back.
 @Composable
 func GalleryListPhone(hazeState: HazeState, lastOpened: MutableState<Int>, onOpen: @escaping (Demo) -> Void, onBack: @escaping () -> Void) {
-    Box(Modifier.empty.fillMaxSize()) {
-        DemoList(hazeState: hazeState, top: glassTopBarHeight(), lastOpened: lastOpened, onOpen: onOpen)
-        GlassTopBar("Components", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-            HourGlassButton("Back", hazeState: hazeState, onClick: onBack)
-        })
+    ProvideTopBarScroll {
+        Box(Modifier.empty.fillMaxSize()) {
+            // What the bar's glass blurs as the buttons scroll under it.
+            Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) {
+                DemoList(hazeState: hazeState, top: glassTopBarHeight(), lastOpened: lastOpened, onOpen: onOpen)
+            }
+            GlassTopBar("Components", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
+                TopBarBackButton(hazeState: hazeState, onClick: onBack)
+            })
+        }
     }
 }
 

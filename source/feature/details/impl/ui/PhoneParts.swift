@@ -68,9 +68,14 @@ private func phoneLabel(_ button: DetailsButton) -> String {
 func PhoneBackBar(hazeState: HazeState, onBack: @escaping () -> Void, modifier: Modifier = .empty) {
     let ink = LocalGlassColors.current.onGlass
     GlassTopBar("", hazeState: hazeState, modifier: modifier, start: {
-        CircleGlassButton(label: "", hazeState: hazeState, onClick: onBack,
-                          modifier: Modifier.empty.semantics { $0.contentDescription = "Back" }) {
-            BackIcon(color: ink)
+        // On a Mac the round button of a wide window.
+        if windowButtonsLine() != nil {
+            GlassBackButton(hazeState: hazeState, onClick: onBack)
+        } else {
+            CircleGlassButton(label: "", hazeState: hazeState, onClick: onBack,
+                              modifier: Modifier.empty.semantics { $0.contentDescription = "Back" }) {
+                BackIcon(color: ink)
+            }
         }
     })
 }

@@ -105,8 +105,28 @@ public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> V
 
 /// The phone style's top bar: the library's navigation bar, clear at rest, its scroll edge coming as content goes under it. It draws nothing
 /// here: it declares the title and `end` to the page's bar. A pushed page gets the Cupertino back button where the screen has a `start`.
+/// A Mac has it over the tabs only (`LocalSystemTopBar`).
 @Composable
 func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, titleOnScroll: Bool, own: () -> Void) {
+    if usesSystemTopBar() {
+        CupertinoTopBar(title, start: start, end: end, titleOnScroll: titleOnScroll)
+    } else {
+        own()
+    }
+}
+
+@Composable
+private func usesSystemTopBar() -> Bool {
+    #if targetEnvironment(macCatalyst)
+    return LocalSystemTopBar.current
+    #else
+    return true
+    #endif
+}
+
+/// The page's Cupertino bar, as `PlatformTopBar` declares it.
+@Composable
+private func CupertinoTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, titleOnScroll: Bool) {
     let barScroll = LocalTopBarScroll.current
     // A new title: until the new tab's list is the one under the bar, the amount is still the old tab's, and its name would flash.
     let settled = remember(title) { mutableStateOf(false) }
@@ -150,14 +170,15 @@ private final class NoScrollConnection: NestedScrollConnection {}
 /// The room the content leaves at its top for the phone's bar; nil: the app's own bar's.
 @Composable
 func platformTopBarHeight() -> CGFloat? {
-    WindowInsets.systemBars.top + navigationBarHeight + barAir
+    usesSystemTopBar() ? WindowInsets.systemBars.top + navigationBarHeight + barAir : nil
 }
 
 /// On the outermost part of a screen with a top bar: the library's page starts its content under the bar, and this takes it back up to the
 /// top of the window, so it scrolls under the bar.
 @Composable
 public func underPlatformTopBar() -> Modifier {
-    let bar = LocalLayoutStyle.current == .phone ? WindowInsets.systemBars.top + navigationBarHeight : 0
+    let system = usesSystemTopBar()
+    let bar = LocalLayoutStyle.current == .phone && system ? WindowInsets.systemBars.top + navigationBarHeight : 0
     return Modifier.empty.layout { measurable, constraints in
         let placeable = measurable.measure(.fixed(width: constraints.maxW, height: constraints.maxH + bar))
         return layout(constraints.maxW, constraints.maxH) { _ in placeable.place(x: 0, y: -bar) }

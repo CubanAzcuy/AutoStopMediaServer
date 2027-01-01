@@ -17,34 +17,37 @@ func CommonSenseListPhone(_ state: CommonSenseState, hazeState: HazeState, onEve
     LaunchedEffect(asked) { _ in
         if asked.number > 0 { listState.scrollToItem(asked.index) }
     }
-    // The page starts under the platform's bar, where it has one: this takes it back up, so the title stands once.
-    Box(underPlatformTopBar().fillMaxSize()) {
-        Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1).windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
-            if !state.loading {
-                let railRoom = state.allTitles.isEmpty ? side : thumbRailWidth + 4
-                LazyColumn(Modifier.empty.fillMaxSize(), state: listState,
-                           contentPadding: EdgeInsets(left: side, top: top, right: railRoom, bottom: bottom),
-                           verticalArrangement: .spacedBy(8)) { list in
-                    list.item(key: "find", contentType: "find") {
-                        Column(Modifier.empty.fillMaxWidth(), spacing: 10) {
-                            OnBackgroundText(state.notice ?? commonSenseHint, ink: rememberOnBackgroundColor(), style: LocalAppTypography.current.bodyMedium,
-                                             alpha: 0.8)
-                            FindField(value: state.query, onValueChange: { onEvent(.queryChanged($0)) }, placeholder: "Search titles",
-                                      hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth())
-                            KindFilter(state.kind, hazeState: hazeState, onEvent: onEvent)
+    ProvideTopBarScroll {
+        TopBarFollowsList(listState)
+        // The page starts under the platform's bar, where it has one: this takes it back up, so the title stands once.
+        Box(underPlatformTopBar().fillMaxSize()) {
+            Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1).windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
+                if !state.loading {
+                    let railRoom = state.allTitles.isEmpty ? side : thumbRailWidth + 4
+                    LazyColumn(Modifier.empty.fillMaxSize(), state: listState,
+                               contentPadding: EdgeInsets(left: side, top: top, right: railRoom, bottom: bottom),
+                               verticalArrangement: .spacedBy(8)) { list in
+                        list.item(key: "find", contentType: "find") {
+                            Column(Modifier.empty.fillMaxWidth(), spacing: 10) {
+                                OnBackgroundText(state.notice ?? commonSenseHint, ink: rememberOnBackgroundColor(), style: LocalAppTypography.current.bodyMedium,
+                                                 alpha: 0.8)
+                                FindField(value: state.query, onValueChange: { onEvent(.queryChanged($0)) }, placeholder: "Search titles",
+                                          hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth())
+                                KindFilter(state.kind, hazeState: hazeState, onEvent: onEvent)
+                            }
                         }
+                        titleItems(list, state: state, lineModifier: Modifier.empty.fillMaxWidth(), first: first, onEvent: onEvent)
                     }
-                    titleItems(list, state: state, lineModifier: Modifier.empty.fillMaxWidth(), first: first, onEvent: onEvent)
-                }
-                if !state.allTitles.isEmpty {
-                    ThumbLetterRail(state.letters, onJump: { index in
-                        jump.value = ListJump(index: allTitlesStart(state, leading: 1) + index, number: jump.value.number + 1)
-                    }, modifier: Modifier.empty.align(.centerEnd).padding(top: top, bottom: bottom))
+                    if !state.allTitles.isEmpty {
+                        ThumbLetterRail(state.letters, onJump: { index in
+                            jump.value = ListJump(index: allTitlesStart(state, leading: 1) + index, number: jump.value.number + 1)
+                        }, modifier: Modifier.empty.align(.centerEnd).padding(top: top, bottom: bottom))
+                    }
                 }
             }
+            GlassTopBar("Common Sense", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
+                TopBarBackButton(hazeState: hazeState, onClick: { onEvent(.backPressed) })
+            })
         }
-        GlassTopBar("Common Sense", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-            HourGlassButton("Back", hazeState: hazeState, onClick: { onEvent(.backPressed) })
-        })
     }
 }

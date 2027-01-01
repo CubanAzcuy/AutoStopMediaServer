@@ -36,7 +36,7 @@ private func TabBarsShell(section: MutableState<Int>, hazeState: HazeState, onBa
         }
         if phone {
             GlassTopBar(sections[section.value].label, hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-                HourGlassButton("Back", hazeState: hazeState, onClick: onBack)
+                TopBarBackButton(hazeState: hazeState, onClick: onBack)
             }, end: {
                 Avatar(userId: "Alex", name: "Alex", size: 36, onClick: {})
             })

@@ -24,7 +24,7 @@ func TopBarDemoBodyPhone(state: MutableState<TopBarDemoState>, hazeState: HazeSt
             }
         }
         GlassTopBar("Top bar", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-            HourGlassButton("Back", hazeState: hazeState, onClick: onBack)
+            TopBarBackButton(hazeState: hazeState, onClick: onBack)
         }, end: bar.showSettings ? { SettingsAction(hazeState: hazeState, onClick: { state.value.settingsClicks += 1 }) } : nil,
            titleOnScroll: bar.titleOnScroll)
     }

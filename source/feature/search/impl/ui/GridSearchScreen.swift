@@ -33,17 +33,20 @@ private func StackedGridSearch(_ state: GridSearchState, hazeState: HazeState, o
     let line = phone ? nil : windowButtonsLine()
     let top = phone ? glassTopBarHeight() : line != nil ? 0 : max(32 + WindowInsets.statusBars.asPaddingValues().top, windowButtonsInset().top)
     // The phone's page starts under the platform's bar, where it has one: this takes it back up, so the title stands once.
-    Box(underPlatformTopBar().fillMaxSize()) {
-        Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1).windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
-            Column(Modifier.empty.fillMaxSize().padding(top: top), spacing: 16) {
-                SearchRow(state, hazeState: hazeState, line: line, padding: 0, onEvent: onEvent)
-                SearchFound(state, top: 0, onEvent: onEvent)
+    ProvideTopBarScroll {
+        Box(underPlatformTopBar().fillMaxSize()) {
+            Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
+                Column(Modifier.empty.fillMaxSize().padding(top: top), spacing: 16) {
+                    SearchRow(state, hazeState: hazeState, line: line, padding: 0, onEvent: onEvent)
+                    SearchFound(state, top: 0, onEvent: onEvent)
+                }
             }
-        }
-        if phone {
-            GlassTopBar("Search", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-                HourGlassButton("Back", hazeState: hazeState, onClick: { onEvent(.backClicked) })
-            })
+            if phone {
+                GlassTopBar("Search", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
+                    TopBarBackButton(hazeState: hazeState, onClick: { onEvent(.backClicked) })
+                })
+            }
         }
     }
 }
