@@ -24,3 +24,10 @@ local.properties
 # Swift Multiplatform app
 .build/
 platform/android/app/src/main/jniLibs/
+
+# Agent and plan files stay out of the public repo
+AGENTS.md
+CLAUDE.md
+docs/plan.md
+tools/remote/docs/plan-*.html
+.sourcekit-lsp/

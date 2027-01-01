@@ -87,8 +87,7 @@ Keys built into an app can be read out of it: don't share builds made with your 
 
 Swift, Swift Multiplatform, SafeDI (dependency injection), presenters that return a screen's
 state, GRDB. Modules are split by purpose (`sdk/`, `core/`, `data/`, `integrations/`,
-`feature/*/api` + `impl`) under `source/`, with tests in `tests/`. [AGENTS.md](AGENTS.md) has
-the full layout and conventions.
+`feature/*/api` + `impl`) under `source/`, with tests in `tests/`.
 
 ## License
 
