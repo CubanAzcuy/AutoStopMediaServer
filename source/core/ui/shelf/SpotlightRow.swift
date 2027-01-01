@@ -102,8 +102,10 @@ private func SpotlightCard(_ item: ShelfCard, size: CardSize, spot: ShelfSpot, i
     let ink = colors.onGlass
     let picture = item.backdropUrl ?? item.wideUrl
     // Given a requester, this card takes focus once it's on screen.
-    LaunchedEffect(initialFocus.map(ObjectIdentifier.init)) { _ in
-        if let initialFocus, await initialFocus.requestWhenReady() { onInitialFocus() }
+    if let initialFocus {
+        LaunchedEffect(ObjectIdentifier(initialFocus)) { _ in
+            if await initialFocus.requestWhenReady() { onInitialFocus() }
+        }
     }
     FollowsInBackdrop(id: item.id, imageUrl: item.widePicture, source: source)
     CardSurface(source: source,

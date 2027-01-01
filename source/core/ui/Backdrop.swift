@@ -75,8 +75,9 @@ extension Modifier {
                                             file: StaticString = #fileID, line: UInt = #line, column: UInt = #column) -> Modifier {
         let backdrop = LocalBackdrop.current
         let lit = isLitOrPressed(source)
-        LaunchedEffect(lit, id, file: file, line: line, column: column) { _ in
-            if lit { backdrop?.focus(id: id, imageUrl: imageUrl) }
+        // Only while lit: a card at rest starts no task as it scrolls in.
+        if lit {
+            LaunchedEffect(id, file: file, line: line, column: column) { _ in backdrop?.focus(id: id, imageUrl: imageUrl) }
         }
         return self
     }
