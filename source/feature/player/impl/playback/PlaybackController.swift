@@ -33,8 +33,9 @@ public final class PlaybackController: @unchecked Sendable {
     /// Rewinding or fast forwarding; nil when playing normally. State.
     public var scan: TapeScan? { deck.scan.value }
 
-    public func play(_ stream: PlaybackStream, startMs: Int64, title: String, startPaused: Bool, subtitle: SidecarSubtitle?) {
-        video.play(stream, startMs: startMs, title: title, startPaused: startPaused, subtitle: subtitle)
+    public func play(_ stream: PlaybackStream, startMs: Int64, title: String, startPaused: Bool, subtitle: SidecarSubtitle?,
+                     smoothly: Bool = false) {
+        video.play(stream, startMs: startMs, title: title, startPaused: startPaused, subtitle: subtitle, smoothly: smoothly)
     }
 
     public func retry() { video.retry() }

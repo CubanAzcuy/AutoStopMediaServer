@@ -109,6 +109,38 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(library.ended, ["one", "two"])
     }
 
+    func testAfterStepsDownForTheNetworkRoomStepsBackUpWithoutAPause() async throws {
+        var p1080 = PlaybackStream(method: .transcode, format: .hls, url: "http://den.media.example/1080", playSessionId: "a")
+        p1080.converted = true
+        p1080.height = 1080
+        var p720 = PlaybackStream(method: .transcode, format: .hls, url: "http://den.media.example/720", playSessionId: "b")
+        p720.converted = true
+        p720.height = 720
+        let library = repository(streams: .content([direct, p1080, p720]))
+        let screen = open(library)
+        try await playing(screen)
+
+        try await send(screen, .streamTrouble(.network), until: { self.engine.opened.last?.url == p1080.url })
+        try await send(screen, .streamTrouble(.network), until: { self.engine.opened.last?.url == p720.url })
+        XCTAssertEqual(library.ended, ["a"])
+        // Too little room: it stays.
+        try await send(screen, .streamRoom(11_000_000))
+        XCTAssertEqual(engine.switched, [])
+
+        engine.positionMs = 600_000
+        try await send(screen, .streamRoom(12_000_000), until: { self.engine.switched.count == 1 })
+        XCTAssertEqual(engine.switched.map(\.url), [p1080.url])
+        XCTAssertEqual(engine.switched.first?.startPositionMs, 600_000)
+        XCTAssertEqual(engine.opened.count, 3, "gone over to, not opened")
+        XCTAssertEqual(library.ended, ["a"], "the stream left still plays until the new one is ready")
+        XCTAssertEqual(now(screen).stream, p1080)
+
+        // Never above where it was before the network: the file itself came first, but its bitrate isn't known.
+        try await send(screen, .streamRoom(900_000_000))
+        XCTAssertEqual(engine.switched.count, 1)
+        XCTAssertEqual(engine.opened.count, 3)
+    }
+
     func testOpenedWithoutPicksUsesTheAccountsLastOnes() async throws {
         let library = repository()
         library.choices["m1"] = ItemChoice(versionId: "v1", audioId: "2", audioLanguage: "jpn", subtitleId: nil, subtitleLanguage: nil)
