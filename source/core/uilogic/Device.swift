@@ -28,8 +28,11 @@ public func layoutStyle(device: DeviceKind, window: WindowClass) -> LayoutStyle 
 }
 
 /// Whether a screen draws a Back button: the TV style worked by touch or a mouse. A remote and a keyboard have their Back key, and the
-/// phone style has its own bar.
-public func showsBackButton(layout: LayoutStyle, input: InputStyle) -> Bool { layout == .tv && input != .remote }
+/// phone style has its own bar, except where the app's bar stands on the line of a window's buttons (`onButtonsLine`, a Mac): there it is
+/// the same button in a window of any size.
+public func showsBackButton(layout: LayoutStyle, input: InputStyle, onButtonsLine: Bool = false) -> Bool {
+    (layout == .tv || onButtonsLine) && input != .remote
+}
 
 /// How a sheet shows: a panel at the side in the TV style, from the bottom in the phone style. `center` is for a sheet that asks for it.
 public enum SheetPlacement: Equatable, Sendable { case side, bottom, center }

@@ -14,11 +14,16 @@ public func ComponentGalleryScreen(onOpen: @escaping (Demo) -> Void, onBack: @es
     let lastOpened = rememberSaveable { mutableStateOf(0) }
     GeometricBackground(modifier: underPlatformTopBar()) { hazeState in
         if LocalLayoutStyle.current == .phone {
-            Box(Modifier.empty.fillMaxSize()) {
-                DemoList(hazeState: hazeState, top: glassTopBarHeight(), lastOpened: lastOpened, onOpen: onOpen)
-                GlassTopBar("Components", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-                    HourGlassButton("Back", hazeState: hazeState, onClick: onBack)
-                })
+            ProvideTopBarScroll {
+                Box(Modifier.empty.fillMaxSize()) {
+                    // What the bar's glass blurs as the buttons scroll under it.
+                    Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) {
+                        DemoList(hazeState: hazeState, top: glassTopBarHeight(), lastOpened: lastOpened, onOpen: onOpen)
+                    }
+                    GlassTopBar("Components", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
+                        TopBarBackButton(hazeState: hazeState, onClick: onBack)
+                    })
+                }
             }
         } else {
             ProvideTopBarScroll {

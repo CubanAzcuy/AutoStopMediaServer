@@ -26,12 +26,14 @@ public func AttributionsScreen(art: [Credit], openSource: [Credit], onBack: @esc
                 Toggle(label: "Open source (\(openSource.count))", key: 1, selected: tab.value == 1)]
     GeometricBackground(modifier: underPlatformTopBar()) { hazeState in
         if phone {
-            Box(Modifier.empty.fillMaxSize()) {
-                AttributionsContent(tabs, credits: credits, top: glassTopBarHeight(), hazeState: hazeState,
-                                    onTab: { tab.value = $0 })
-                GlassTopBar("Attributions", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-                    HourGlassButton("Back", hazeState: hazeState, onClick: onBack)
-                })
+            ProvideTopBarScroll {
+                Box(Modifier.empty.fillMaxSize()) {
+                    AttributionsContent(tabs, credits: credits, top: glassTopBarHeight(), hazeState: hazeState,
+                                        onTab: { tab.value = $0 })
+                    GlassTopBar("Attributions", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
+                        TopBarBackButton(hazeState: hazeState, onClick: onBack)
+                    })
+                }
             }
         } else {
             Scaffold(topBar: {

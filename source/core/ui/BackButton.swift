@@ -17,12 +17,22 @@ public func GlassBackButton(hazeState: HazeState, onClick: @escaping () -> Void,
     }
 }
 
+/// Back in a `GlassTopBar`: on a Mac the app's round button, as in a wide window; elsewhere a button that says it.
+@Composable
+public func TopBarBackButton(hazeState: HazeState, onClick: @escaping () -> Void) {
+    if windowButtonsLine() != nil {
+        GlassBackButton(hazeState: hazeState, onClick: onClick)
+    } else {
+        HourGlassButton("Back", hazeState: hazeState, onClick: onClick)
+    }
+}
+
 /// Whether `GlassBackButton` is there.
 @Composable
 func backButtonShown(inPhoneStyle: Bool) -> Bool {
     let layout = LocalLayoutStyle.current
     let input = LocalInputStyle.current
-    return showsBackButton(layout: inPhoneStyle ? .tv : layout, input: input)
+    return showsBackButton(layout: inPhoneStyle ? .tv : layout, input: input, onButtonsLine: windowButtonsLine() != nil)
 }
 
 /// The room `GlassBackButton` takes, left empty in a header under a `BackBar`. Nothing where the button isn't shown.

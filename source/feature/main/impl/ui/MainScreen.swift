@@ -20,10 +20,13 @@ public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping 
     // What the showing tab's list has scrolled under the phone's top bar.
     let topBarScroll = remember { TopBarScroll() }
     let palette: GeometricPalette = screen.state.serverKind == .plex ? .plex : .purple
-    BackdropBackground(palette: palette, modifier: underPlatformTopBar()) { hazeState in
-        CompositionLocalProvider(LocalHazeState.provides(hazeState), LocalTopBarScroll.provides(topBarScroll)) {
-            PlatformAccent(palette: palette) {
-                MainFrame(screen: screen, hazeState: hazeState, content: content)
+    // The platform's bar on a Mac too: the tabs are in it there.
+    CompositionLocalProvider(LocalSystemTopBar.provides(true)) {
+        BackdropBackground(palette: palette, modifier: underPlatformTopBar()) { hazeState in
+            CompositionLocalProvider(LocalHazeState.provides(hazeState), LocalTopBarScroll.provides(topBarScroll)) {
+                PlatformAccent(palette: palette) {
+                    MainFrame(screen: screen, hazeState: hazeState, content: content)
+                }
             }
         }
     }

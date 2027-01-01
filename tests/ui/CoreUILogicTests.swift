@@ -33,6 +33,9 @@ final class CoreUILogicTests: XCTestCase {
 
     func testBackButtonOnlyInTheTvStyleWithoutARemote() {
         XCTAssertTrue(showsBackButton(layout: .tv, input: .pointer))
+        // A Mac's narrow window: the app's bar and its Back, not the phone's.
+        XCTAssertTrue(showsBackButton(layout: .phone, input: .pointer, onButtonsLine: true))
+        XCTAssertFalse(showsBackButton(layout: .phone, input: .remote, onButtonsLine: true))
         XCTAssertTrue(showsBackButton(layout: .tv, input: .touch))
         XCTAssertFalse(showsBackButton(layout: .tv, input: .remote))
         for input in [InputStyle.remote, .touch, .pointer] {

@@ -47,24 +47,28 @@ private func ParentalPage(state: ParentalState, eventSink: EventSink<ParentalEve
     if LocalLayoutStyle.current == .phone {
         let ink = onBackgroundColor()
         let top = glassTopBarHeight()
-        Box(Modifier.empty.fillMaxSize()) {
-            Column(Modifier.empty
-                .fillMaxSize()
-                .verticalScroll(scroll)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(.bottom))
-                .padding(start: side, top: top, end: side, bottom: 24), spacing: 16) {
-                if let hint {
-                    BasicText(hint, style: LocalAppTypography.current.bodyMedium.copy(color: ink.copy(alpha: 0.75)))
-                }
-                if !state.loading {
-                    HourGlassCard(hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth(), spacing: 10, contentPadding: 12) {
-                        ParentalLines(lines: state.lines, eventSink: eventSink)
+        ProvideTopBarScroll {
+            Box(Modifier.empty.fillMaxSize()) {
+                TopBarFollowsColumn(scroll)
+                Column(Modifier.empty
+                    .fillMaxSize()
+                    .glassSource(hazeState, zIndex: 1)
+                    .verticalScroll(scroll)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(.bottom))
+                    .padding(start: side, top: top, end: side, bottom: 24), spacing: 16) {
+                    if let hint {
+                        BasicText(hint, style: LocalAppTypography.current.bodyMedium.copy(color: ink.copy(alpha: 0.75)))
+                    }
+                    if !state.loading {
+                        HourGlassCard(hazeState: hazeState, modifier: Modifier.empty.fillMaxWidth(), spacing: 10, contentPadding: 12) {
+                            ParentalLines(lines: state.lines, eventSink: eventSink)
+                        }
                     }
                 }
+                GlassTopBar(title, hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
+                    TopBarBackButton(hazeState: hazeState, onClick: { eventSink(.backPressed) })
+                })
             }
-            GlassTopBar(title, hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-                HourGlassButton("Back", hazeState: hazeState, onClick: { eventSink(.backPressed) })
-            })
         }
     } else {
         let television = LocalDeviceKind.current == .tv

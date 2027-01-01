@@ -25,7 +25,9 @@ public func CommonSenseScreen(screen: Screen<CommonSenseState, CommonSenseEvent>
     BackHandler { screen.eventSink(.backPressed) }
     GeometricBackground(palette: .purple) { hazeState in
         if LocalLayoutStyle.current == .phone {
-            PhoneCommonSense(state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
+            ProvideTopBarScroll {
+                PhoneCommonSense(state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
+            }
         } else {
             WideCommonSense(state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
         }
@@ -101,6 +103,7 @@ private func PhoneCommonSense(_ state: CommonSenseState, hazeState: HazeState, o
     LaunchedEffect(asked) { _ in
         if asked.number > 0 { listState.scrollToItem(asked.index) }
     }
+    TopBarFollowsList(listState)
     // The page starts under the platform's bar, where it has one: this takes it back up, so the title stands once.
     Box(underPlatformTopBar().fillMaxSize()) {
         Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1).windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
@@ -128,7 +131,7 @@ private func PhoneCommonSense(_ state: CommonSenseState, hazeState: HazeState, o
             }
         }
         GlassTopBar("Common Sense", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-            HourGlassButton("Back", hazeState: hazeState, onClick: { onEvent(.backPressed) })
+            TopBarBackButton(hazeState: hazeState, onClick: { onEvent(.backPressed) })
         })
     }
 }

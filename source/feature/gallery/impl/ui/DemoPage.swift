@@ -33,20 +33,24 @@ private func PhoneDemoPage(_ demo: Demo, hazeState: HazeState, onBack: @escaping
     let side = screenSidePadding()
     let scroll = rememberScrollState()
     let ink = onBackgroundColor()
-    Box(Modifier.empty.fillMaxSize()) {
-        Column(Modifier.empty
-            .fillMaxSize()
-            .verticalScroll(scroll)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(.bottom))
-            .padding(start: side, top: glassTopBarHeight(), end: side, bottom: 16), spacing: spacing, horizontalAlignment: .center) {
-            BasicText(demo.hint, modifier: Modifier.empty.fillMaxWidth(),
-                      style: LocalAppTypography.current.bodyMedium.copy(color: ink.copy(alpha: 0.75)))
-            content()
+    ProvideTopBarScroll {
+        Box(Modifier.empty.fillMaxSize()) {
+            TopBarFollowsColumn(scroll)
+            Column(Modifier.empty
+                .fillMaxSize()
+                .glassSource(hazeState, zIndex: 1)
+                .verticalScroll(scroll)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(.bottom))
+                .padding(start: side, top: glassTopBarHeight(), end: side, bottom: 16), spacing: spacing, horizontalAlignment: .center) {
+                BasicText(demo.hint, modifier: Modifier.empty.fillMaxWidth(),
+                          style: LocalAppTypography.current.bodyMedium.copy(color: ink.copy(alpha: 0.75)))
+                content()
+            }
+            overlay()
+            GlassTopBar(demo.title, hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
+                TopBarBackButton(hazeState: hazeState, onClick: onBack)
+            })
         }
-        overlay()
-        GlassTopBar(demo.title, hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-            HourGlassButton("Back", hazeState: hazeState, onClick: onBack)
-        })
     }
 }
 

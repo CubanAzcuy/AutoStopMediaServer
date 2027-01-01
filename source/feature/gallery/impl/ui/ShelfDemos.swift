@@ -37,7 +37,7 @@ private func DemoFullScreen(_ demo: Demo, hazeState: HazeState, onBack: @escapin
         Box(Modifier.empty.fillMaxSize()) {
             content(glassTopBarHeight())
             GlassTopBar(demo.title, hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-                HourGlassButton("Back", hazeState: hazeState, onClick: onBack)
+                TopBarBackButton(hazeState: hazeState, onClick: onBack)
             })
         }
     } else {

@@ -14,11 +14,16 @@ public func SettingsScreen(screen: Screen<SettingsState, SettingsEvent>) {
     let state = screen.state
     GeometricBackground(modifier: underPlatformTopBar()) { hazeState in
         if LocalLayoutStyle.current == .phone {
-            Box(Modifier.empty.fillMaxSize()) {
-                SettingsRows(state.rows, top: glassTopBarHeight(), onPick: { screen.eventSink(.settingPicked($0)) })
-                GlassTopBar("Settings", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
-                    HourGlassButton("Back", hazeState: hazeState, onClick: { screen.eventSink(.backPressed) })
-                })
+            ProvideTopBarScroll {
+                Box(Modifier.empty.fillMaxSize()) {
+                    // What the bar's glass blurs as the rows scroll under it.
+                    Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) {
+                        SettingsRows(state.rows, top: glassTopBarHeight(), onPick: { screen.eventSink(.settingPicked($0)) })
+                    }
+                    GlassTopBar("Settings", hazeState: hazeState, modifier: Modifier.empty.align(.topCenter), start: {
+                        TopBarBackButton(hazeState: hazeState, onClick: { screen.eventSink(.backPressed) })
+                    })
+                }
             }
         } else {
             ProvideTopBarScroll {
