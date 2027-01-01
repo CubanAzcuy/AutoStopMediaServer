@@ -29,16 +29,13 @@ private let tabSettleNanos: UInt64 = 300_000_000
 
 private var navigationBarHeight: CGFloat { CupertinoMetrics.isGlass ? 54 : 44 }
 
-/// The Cupertino components' look, for the whole app: the system's dark colours, over the app's ground, tinted purple (before sign-in), and
-/// on a Mac its controls in glass (an iPhone's and an iPad's are already).
+/// The Cupertino components' look, for the whole app: the system's dark colours, over the app's ground, tinted purple (before sign-in).
 @Composable
 func PlatformTheme(content: @escaping () -> Void) {
     var colors = LocalColorScheme.current
     colors.background = barGround
-    CompositionLocalProvider(LocalControlMaterial.provides(.glass)) {
-        ComposeTheme(colorScheme: colors) {
-            PlatformAccent(palette: .purple, content: content)
-        }
+    ComposeTheme(colorScheme: colors) {
+        PlatformAccent(palette: .purple, content: content)
     }
 }
 
@@ -77,7 +74,7 @@ func platformTabBarHeight() -> CGFloat? {
 }
 
 /// The tabs at the top in the TV style: in a full-size iPad window the library's floating pill, with `end` in line with it. A narrower
-/// window, a phone turned on its side and a Mac keep `own`, the app's tray.
+/// window, a phone turned on its side and a Mac keep `own`, the app's bar, its tabs a segmented control.
 @Composable
 public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, end: (() -> Void)? = nil, own: () -> Void) {
     let configuration = LocalConfiguration.current
