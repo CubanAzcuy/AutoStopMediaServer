@@ -256,12 +256,13 @@ private let macWindowButtonsWidth: CGFloat = 92
 private let macToolbarHeight: CGFloat = 52
 #endif
 
-/// The room a Mac window's buttons take at its top left: what starts there goes right of `leading` or below `top`. Always on, in full
-/// screen too (the library doesn't say when the window is). Zero everywhere else.
+/// The room a Mac window's buttons take at its top left: what starts there goes right of `leading` or below `top`. A window in full screen
+/// has no buttons, and `leading` is zero; the bar keeps its line, so `top` stays. Zero everywhere else.
 @Composable
 public func windowButtonsInset() -> (leading: CGFloat, top: CGFloat) {
     #if targetEnvironment(macCatalyst)
-    return (macWindowButtonsWidth, macToolbarHeight)
+    // The library's count is 0 in full screen. It counts only under `PassesTitleBarClicks`.
+    return (macWindowButtons > 0 ? macWindowButtonsWidth : 0, macToolbarHeight)
     #else
     return (0, 0)
     #endif
