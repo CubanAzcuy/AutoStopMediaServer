@@ -116,13 +116,16 @@ private func PinDots(filled: Int, ink: Color) {
     }
 }
 
-/// One key: white with black ink when focused, faint otherwise.
+/// One key: the platform's own button (`PlatformGlassButton`), else the app's, white with black ink when focused, faint otherwise.
 @Composable
 private func PinKey(_ label: String, width: CGFloat, height: CGFloat, modifier: Modifier, onClick: @escaping () -> Void) {
     let style = LocalAppTypography.current.titleLarge
-    HourGlassRow(onClick: onClick, modifier: modifier.size(width, height), contentAlignment: .center, cornerRadius: keyCorner,
-                 restingAlpha: 0.1, liftedScale: 1.08, horizontalPadding: 0, verticalPadding: 0) { ink in
-        BasicText(label, style: style.copy(color: ink))
+    PlatformGlassButton(label, onClick: onClick, modifier: modifier.width(width), enabled: true, prominent: false, iconSpacing: 0,
+                        icon: nil) {
+        HourGlassRow(onClick: onClick, modifier: modifier.size(width, height), contentAlignment: .center, cornerRadius: keyCorner,
+                     restingAlpha: 0.1, liftedScale: 1.08, horizontalPadding: 0, verticalPadding: 0) { ink in
+            BasicText(label, style: style.copy(color: ink))
+        }
     }
 }
 

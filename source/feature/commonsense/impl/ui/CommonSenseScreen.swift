@@ -34,20 +34,27 @@ private func TitleActionsSheet(_ sheet: TitleSheet, onEvent: @escaping (CommonSe
     HourGlassSheet(onDismiss: { onEvent(.sheetClosed) }) {
         let ink = LocalGlassColors.current.onGlass
         let typography = LocalAppTypography.current
-        let first = remember { FocusRequester() }
+        let choices = sheet.actions.map { action in PlatformChoice(action.label, action: { onEvent(action.onOk) }) }
         BasicText(sheet.title, style: typography.headlineSmall.copy(color: ink))
         BasicText(sheet.summary, style: typography.bodyMedium.copy(color: ink.copy(alpha: 0.85)))
         Spacer(Modifier.empty.height(16))
-        Column(spacing: 4) {
-            for (index, action) in sheet.actions.enumerated() {
-                key(action.label) {
-                    ChoiceLine(name: nil, value: action.label, detail: nil, onClick: { onEvent(action.onOk) },
-                               modifier: index == 0 ? Modifier.empty.focusRequester(first) : .empty)
-                }
+        PlatformSheetRows(choices) { OwnTitleActions(choices) }
+    }
+}
+
+/// The app's own lines, the first focused for a remote.
+@Composable
+private func OwnTitleActions(_ choices: [PlatformChoice]) {
+    let first = remember { FocusRequester() }
+    Column(spacing: 4) {
+        for (index, choice) in choices.enumerated() {
+            key(choice.label) {
+                ChoiceLine(name: nil, value: choice.label, detail: nil, onClick: choice.action,
+                           modifier: index == 0 ? Modifier.empty.focusRequester(first) : .empty)
             }
         }
-        LaunchedEffect(true) { _ in _ = await first.requestWhenReady() }
     }
+    LaunchedEffect(true) { _ in _ = await first.requestWhenReady() }
 }
 
 /// The ages to set by hand, the one set now ticked and focused.

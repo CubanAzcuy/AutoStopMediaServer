@@ -86,14 +86,17 @@ func StatsPanel(_ facts: StatsFacts, engine: any VideoEngine, top: CGFloat, onCl
 
 /// Every character as wide as the next, so that nothing jumps as the numbers change.
 @Composable
-private func StatsText(_ text: String, size: CGFloat = statsTextSize, lineHeight: CGFloat = statsLineHeight, modifier: Modifier = .empty) {
+private func StatsText(_ text: String, size: CGFloat = statsTextSize, lineHeight: CGFloat = statsLineHeight, modifier: Modifier = .empty,
+                       color: Color = Color(0xFFFFFFFF)) {
     BasicText(text, modifier: modifier,
-              style: LocalAppTypography.current.labelSmall.copy(color: Color(0xFFFFFFFF), fontSize: size.sp,
+              style: LocalAppTypography.current.labelSmall.copy(color: color, fontSize: size.sp,
                                                                 fontFamily: .Monospace, lineHeight: lineHeight.sp))
 }
 
 @Composable
 private func StatsButton(_ label: String, onClick: @escaping () -> Void) {
-    StatsText(label, modifier: Modifier.empty.clickable { onClick() }.background(Color(1, 1, 1, 0.18), shape: .rounded(4))
-                  .padding(horizontal: 8, vertical: 4))
+    PlatformChipButton(onClick: onClick, enabled: true, content: { ink in StatsText(label, color: ink) }) {
+        StatsText(label, modifier: Modifier.empty.clickable { onClick() }.background(Color(1, 1, 1, 0.18), shape: .rounded(4))
+                      .padding(horizontal: 8, vertical: 4))
+    }
 }

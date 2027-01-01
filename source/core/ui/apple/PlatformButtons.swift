@@ -80,7 +80,7 @@ func platformCircleButtonSize() -> CGFloat? { circleSize }
 
 /// A small chip to press: the system's small button. `content` gets the button's ink.
 @Composable
-func PlatformChipButton(onClick: @escaping () -> Void, enabled: Bool, content: @escaping (Color) -> Void, own: () -> Void) {
+public func PlatformChipButton(onClick: @escaping () -> Void, enabled: Bool, content: @escaping (Color) -> Void, own: () -> Void) {
     Button(action: onClick, style: chipStyle, controlSize: chipControlSize, enabled: enabled) {
         InButtonInk(content)
     }
@@ -109,7 +109,7 @@ func PlatformCircleButton(_ label: String, onClick: @escaping () -> Void, modifi
 func platformCircleButtonSize() -> CGFloat? { nil }
 
 @Composable
-func PlatformChipButton(onClick: @escaping () -> Void, enabled: Bool, content: @escaping (Color) -> Void, own: () -> Void) {
+public func PlatformChipButton(onClick: @escaping () -> Void, enabled: Bool, content: @escaping (Color) -> Void, own: () -> Void) {
     own()
 }
 
