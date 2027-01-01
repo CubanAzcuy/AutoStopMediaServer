@@ -88,7 +88,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-android.git",
       "state" : {
         "branch" : "main",
-        "revision" : "26ee40e9fe13570e045db1508dcc8875442ebd8f"
+        "revision" : "8860bfbc90674c7815c1db761490156749d38c81"
       }
     },
     {
@@ -97,7 +97,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-http.git",
       "state" : {
         "branch" : "main",
-        "revision" : "e09b2ce97fdc917cbf74f50fabd7f719fa0637d4"
+        "revision" : "bcc16ee1946633b3e993121739bd4ca940ae2d35"
       }
     },
     {
@@ -106,7 +106,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-navigation.git",
       "state" : {
         "branch" : "main",
-        "revision" : "f64ca115807a1124c30a34b69f06f121f090a756"
+        "revision" : "7d44004d38edd7e2a07299850f1ce8baa0bffc0e"
       }
     },
     {
@@ -115,7 +115,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-player.git",
       "state" : {
         "branch" : "main",
-        "revision" : "c31fff4bdf9e739082400e688b2905de80d4a2b7"
+        "revision" : "eab686d0c2d610f1e73ac2e2e845dd4826e563d2"
       }
     },
     {
@@ -124,7 +124,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-storage.git",
       "state" : {
         "branch" : "main",
-        "revision" : "59523877e7c4021d42cd9a49d026e6e4f8397db7"
+        "revision" : "95d2c16e7ea45e53531a615b951f654c628cdfb7"
       }
     },
     {
@@ -133,7 +133,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-udp.git",
       "state" : {
         "branch" : "main",
-        "revision" : "3adff917c191550689cbd5adff7130ee48ab243b"
+        "revision" : "0a28b6e57c58eef2a707ef96f3e9d55c1981e915"
       }
     },
     {
@@ -142,7 +142,7 @@
       "location" : "https://github.com/CubanAzcuy/swift-multiplatform-video.git",
       "state" : {
         "branch" : "main",
-        "revision" : "19f0527d9932e41f7b6b4731df81b4e5d3e9c7f6"
+        "revision" : "54cb2003d5fbe01f19b3910445515380429dbbbc"
       }
     },
     {
