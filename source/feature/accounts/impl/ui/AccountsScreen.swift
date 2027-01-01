@@ -71,7 +71,7 @@ private func AccountList(state: AccountsState, eventSink: EventSink<AccountsEven
     LaunchedEffect(state.rows.count) { _ in _ = await focused.requestWhenReady() }
 
     HeaderPage("Accounts", hint: state.notice ?? (state.rows.isEmpty ? "No servers yet. Add your Jellyfin or Plex server to start." : nil),
-               columnWidth: columnWidth, hazeState: hazeState, onBack: onBack) {
+               columnWidth: columnWidth, hazeState: hazeState, onBack: onBack, inPhoneStyle: true) {
         HourGlassCard(hazeState: hazeState,
                       modifier: television
                         ? Modifier.empty.padding(start: 96, bottom: 24).width(televisionRowWidth + 56)

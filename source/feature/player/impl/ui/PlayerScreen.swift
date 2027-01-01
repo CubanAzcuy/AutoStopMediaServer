@@ -30,7 +30,7 @@ public func PlayerScreen(screen: Screen<PlayerState, PlayerEvent>, onBack: @esca
         }
         // With a picture, Back is one of the controls.
         if state.nowPlaying == nil {
-            CornerBackButton(hazeState: hazeState, onClick: onBack)
+            CornerBackButton(hazeState: hazeState, onClick: onBack, inPhoneStyle: true)
         }
     }
 }
