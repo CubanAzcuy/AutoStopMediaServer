@@ -76,7 +76,8 @@ extension PlayerPresenter {
     /// picked one, so it goes first there. Picture subtitles the player can't draw need the server's stream too.
     func needsServerStream(_ title: MediaItem, _ picks: Picks, kind: ServerKind) -> Bool {
         if kind == .plex && hasUnloadableSubtitles(title, picks) { return true }
-        // Nothing here draws a picture subtitle: the server puts it in the video.
-        return !launch.engines.drawsPictureSubtitles && subtitlesOf(title, picks)?.isPicture == true
+        // Nothing here draws this picture subtitle: the server puts it in the video.
+        guard !launch.engines.drawsPictureSubtitles, let subtitles = subtitlesOf(title, picks), subtitles.isPicture else { return false }
+        return !drawnFromItsFile(subtitles, kind: kind)
     }
 }

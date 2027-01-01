@@ -55,6 +55,8 @@ final class FakeEngines: VideoEngineFactory, @unchecked Sendable {
     var made: [FakeEngine] = []
     var options: [VideoEngineOptions] = []
     var drawsPictureSubtitles = true
+    var drawsPgsFiles = false
+    var sendsLoginWithFiles = true
     var keepsPlayingWhileHidden = false
 
     func makeEngine(options: VideoEngineOptions) -> any VideoEngine {

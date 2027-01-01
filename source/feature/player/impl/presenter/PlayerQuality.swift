@@ -26,8 +26,10 @@ extension PlayerPresenter {
     func stepDown(_ trouble: StreamTrouble, held: PlayerKept) {
         var next = held.kept.value
         guard next.wish == .auto, let playing = next.streams.playing, let now = rung(of: playing) else { return }
+        let fullSize = playing.height == nil && now == .p1080
         guard choose(&next, playing: now, trouble: trouble) else { return }
-        next.steps.append(stepLine(from: now, to: rung(of: next.streams.playing ?? playing), trouble))
+        if trouble == .server { next.steppedForServer = true }
+        next.steps.append(stepLine(from: fullSize ? nil : now, to: rung(of: next.streams.playing ?? playing), trouble))
         held.kept.value = next
     }
 
@@ -48,7 +50,7 @@ extension PlayerPresenter {
         let current = kept.streams.playing
         let fullSize = current.map { $0.height == nil && $0.method != .directPlay && ($0.converted || !copiesPicture($0.url)) } ?? false
         let situation = Situation(wish: kept.wish, playing: playing, offered: offered, filmBitrate: film, trouble: trouble,
-                                  fullSizeConversion: playing != nil && fullSize)
+                                  fullSizeConversion: playing != nil && fullSize, steppedForServer: kept.steppedForServer)
         guard let choice = chooseQuality(situation), let at = index(of: choice, in: kept.streams.offered) else { return false }
         kept.streams.selected = at
         return true
@@ -62,8 +64,9 @@ extension PlayerPresenter {
         return Task { await library.endConversion(playSessionId: left) }
     }
 
-    private func stepLine(from: Rung, to: Rung?, _ trouble: StreamTrouble) -> String {
-        "Auto: \(rungName(from)) to \(to.map { rungName($0) } ?? "?"), \(troubleName(trouble))"
+    /// `from` nil: the film's own size, converted.
+    private func stepLine(from: Rung?, to: Rung?, _ trouble: StreamTrouble) -> String {
+        "Auto: \(from.map { rungName($0) } ?? "full size") to \(to.map { rungName($0) } ?? "?"), \(troubleName(trouble))"
     }
 
     private func rungName(_ rung: Rung) -> String {

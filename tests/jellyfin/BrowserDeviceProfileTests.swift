@@ -110,7 +110,7 @@ final class BrowserDeviceProfileTests: XCTestCase {
         XCTAssertEqual(profile.transcodingProfiles[0].videoCodec, "av1,hevc,h264,vp9")
         XCTAssertEqual(profile.transcodingProfiles[0].audioCodec, "aac,mp2,opus,flac")
         XCTAssertEqual(profile.transcodingProfiles[0].conditions, [], "no size or bitrate of our own")
-        XCTAssertEqual(profile.subtitleProfiles.map { "\($0.format) \($0.method)" }, ["vtt External"])
+        XCTAssertEqual(profile.subtitleProfiles.map { "\($0.format) \($0.method)" }, ["vtt External", "pgssub External"])
         XCTAssertTrue(profile.codecProfiles.contains { $0.type == "VideoAudio" && $0.codec == nil
             && $0.conditions.map(\.property) == ["IsSecondaryAudio"] })
     }

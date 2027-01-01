@@ -15,6 +15,13 @@ extension SubtitleTrack {
     }
 }
 
+extension SubtitleTrack {
+    /// This PGS track as a file for a player that draws one; nil when the server gives none.
+    func toPgsSidecar() -> SidecarSubtitle? {
+        picturesUrl.map { SidecarSubtitle(id: SidecarSubtitle.idPrefix + id, url: $0, mimeType: "application/pgs", language: language, label: title) }
+    }
+}
+
 private func subtitleMimeType(_ format: String) -> String? {
     switch format.lowercased() {
     case "srt", "subrip": "application/x-subrip"

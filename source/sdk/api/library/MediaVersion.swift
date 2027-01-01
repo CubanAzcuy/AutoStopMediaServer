@@ -160,9 +160,12 @@ public struct SubtitleTrack: Hashable, Sendable {
     public var isExternal: Bool
     /// Where to fetch a subtitle kept in a separate file (absolute, with no token in it); nil for one inside the video file.
     public var url: String?
+    /// Where a PGS track is fetched from as a file of pictures (absolute, with no token in it), one inside the video too; nil
+    /// where the server gives none.
+    public var picturesUrl: String?
 
     public init(id: String, language: String? = nil, title: String? = nil, codec: String? = nil, isDefault: Bool = false,
-                isForced: Bool = false, isExternal: Bool = false, url: String? = nil) {
+                isForced: Bool = false, isExternal: Bool = false, url: String? = nil, picturesUrl: String? = nil) {
         self.id = id
         self.language = language
         self.title = title
@@ -171,6 +174,7 @@ public struct SubtitleTrack: Hashable, Sendable {
         self.isForced = isForced
         self.isExternal = isExternal
         self.url = url
+        self.picturesUrl = picturesUrl
     }
 
     /// The `codec`s that are text: a separate file of one of these can be fetched and drawn by the player.

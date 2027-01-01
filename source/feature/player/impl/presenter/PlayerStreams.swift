@@ -64,9 +64,20 @@ extension PlayerPresenter {
     /// (a web page), a Jellyfin stream gets the file beside it: for that device it sends text subtitles as files.
     func sidecarOf(_ title: MediaItem?, _ streams: Streams, kind: ServerKind) -> SidecarSubtitle? {
         guard let title, let playing = streams.playing else { return nil }
-        let beside = !launch.engines.sendsLoginWithFiles && kind == .jellyfin && subtitlesOf(title, streams.picks)?.isPicture != true
-        guard playing.method == .directPlay || beside else { return nil }
-        return subtitlesOf(title, streams.picks)?.toSidecar()
+        let subtitles = subtitlesOf(title, streams.picks)
+        let beside = !launch.engines.sendsLoginWithFiles && kind == .jellyfin
+        if let subtitles, drawnFromItsFile(subtitles, kind: kind) {
+            // Not over a picture the server has put them into already (it does where it can't cut the track out).
+            let burnedIn = playing.method != .directPlay && playing.url.lowercased().contains("subtitlemethod=encode")
+            return burnedIn ? nil : subtitles.toPgsSidecar()
+        }
+        guard playing.method == .directPlay || (beside && subtitles?.isPicture != true) else { return nil }
+        return subtitles?.toSidecar()
+    }
+
+    /// A PGS track the player draws from a file of its own.
+    func drawnFromItsFile(_ subtitles: SubtitleTrack, kind: ServerKind) -> Bool {
+        kind == .jellyfin && launch.engines.drawsPgsFiles && subtitles.picturesUrl != nil
     }
 
     func versionOf(_ title: MediaItem, _ picks: Picks) -> MediaVersion? {
