@@ -14,6 +14,11 @@ public enum WindowClass: Equatable, Sendable {
     public static let mediumLowerBound: Double = 600
     public static let expandedLowerBound: Double = 840
 
+    /// A phone turned sideways is wide but low (Google's compact height, under 480): it stays compact, so it keeps the phone's layout.
+    public init(width: Double, height: Double, device: DeviceKind) {
+        if device == .phone && height < 480 { self = .compact } else { self.init(width: width) }
+    }
+
     public init(width: Double) {
         self = width < Self.mediumLowerBound ? .compact : width < Self.expandedLowerBound ? .medium : .expanded
     }

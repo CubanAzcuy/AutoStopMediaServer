@@ -14,7 +14,8 @@ public let LocalScreenForm = compositionLocalOf { ScreenForm.phone }
 @Composable
 public func HourGlassTheme(colors: GlassColors = GlassColors(), content: @escaping () -> Void) {
     let device = platformDeviceKind()
-    let windowClass = WindowClass(width: Double(LocalWindowInfo.current.containerSize.width))
+    let size = LocalWindowInfo.current.containerSize
+    let windowClass = WindowClass(width: Double(size.width), height: Double(size.height), device: device)
     let lastPointer = remember { mutableStateOf(nil as PointerKind?) }
     let typography = remember(device) { appTypography(device: device) }
     CompositionLocalProvider(LocalDeviceKind.provides(device),
