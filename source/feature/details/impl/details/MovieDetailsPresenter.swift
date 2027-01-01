@@ -63,6 +63,8 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         let kept = rememberRetained(key: session) { mutableStateOf(DetailsKept()) }
         let tracks = rememberRetained(key: session) { TrackPicks() }
         let attempt = rememberRetained { mutableStateOf(0) }
+        // The shelves as last made, handed on while the page is the same.
+        let made = rememberRetained(key: session) { DetailsMadeShelves() }
         // Shows up mid-visit if a background sync rates it.
         let rating = rememberAgeRating(catalogStore, baseUrl: graph?.active.baseUrl, itemId: itemId)
         let time = rememberWatchTime(library?.watchClock, session: session, navigator: navigator)
@@ -84,7 +86,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         }
 
         return Screen(self.stateOf(kept.value, picks: tracks.picks, accent: graph?.active.kind == .plex ? .plex : .jellyfin,
-                                   rating: rating, canLinkReview: canLinkReview, timeUp: time.timeUp),
+                                   rating: rating, canLinkReview: canLinkReview, timeUp: time.timeUp, made: made),
                       eventSink)
     }
 
@@ -164,7 +166,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
     }
 
     private func stateOf(_ kept: DetailsKept, picks: Picks, accent: LoadingAccent, rating: AgeRating, canLinkReview: Bool,
-                         timeUp: EndReason?) -> MovieDetailsState {
+                         timeUp: EndReason?, made: DetailsMadeShelves) -> MovieDetailsState {
         let shown = kept.page
         var state = MovieDetailsState()
         if shown == nil && kept.error == nil {
@@ -176,7 +178,7 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
                                            subtitleId: picks.subtitleId)
         state.actions = DetailsActions(buttons: shown.map { buttonsOf($0, favoritesSupported: kept.favoritesSupported) } ?? [],
                                        notice: kept.notice)
-        state.shelves = shown.map(shelvesOf) ?? []
+        state.shelves = shown.map(made.shelves(of:)) ?? []
         if let shown { state.sheet = kept.openSheet(shown: shown, review: rating.review, canLinkReview: canLinkReview) }
         state.commonSense = rating.review
         state.ownAge = rating.ownAge

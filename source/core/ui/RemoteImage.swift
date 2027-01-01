@@ -38,13 +38,16 @@ public func rememberRemoteBitmap(_ url: String?, width: Int, height: Int, forGla
     let key = url.map { "\($0)@\(width)x\(height)" }
     // Kept with its address, so a reused card never shows the one before's for a frame.
     let loaded = remember(key ?? "") { mutableStateOf(key.flatMap { decodedPictures[$0] }) }
-    LaunchedEffect(key ?? "") { _ in
-        guard let url, let key, loaded.value == nil else { return }
-        let request = ImageRequest(urlString: url).resized(.fixed(width, height))
-        guard let bitmap = await SingletonImageLoader.get().execute(request).success?.image.toSwiftMultiplatformBitmap() else { return }
-        if forGlass { _ = await GlassBackground.prepare(bitmap) }
-        decodedPictures.insert(bitmap, for: key, cost: bitmap.width * bitmap.height * 4)
-        loaded.value = bitmap
+    // No effect without an address: cards ask with none where glass blurs live, and would each start a task as they scroll in.
+    if let url, let key {
+        LaunchedEffect(key) { _ in
+            guard loaded.value == nil else { return }
+            let request = ImageRequest(urlString: url).resized(.fixed(width, height))
+            guard let bitmap = await SingletonImageLoader.get().execute(request).success?.image.toSwiftMultiplatformBitmap() else { return }
+            if forGlass { _ = await GlassBackground.prepare(bitmap) }
+            decodedPictures.insert(bitmap, for: key, cost: bitmap.width * bitmap.height * 4)
+            loaded.value = bitmap
+        }
     }
     return loaded.value
 }
