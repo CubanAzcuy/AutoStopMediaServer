@@ -19,26 +19,26 @@ public func PlaybackBar(hazeState: HazeState, onPrevious: (() -> Void)?, onPlayP
     let ink = LocalGlassColors.current.onGlass
     Row(modifier, spacing: buttonGap) {
         if let onPreviousChapter {
-            CircleGlassButton(label: "Previous chapter", hazeState: hazeState, onClick: onPreviousChapter) {
+            HourGlassCircleButton(label: "Previous chapter", hazeState: hazeState, onClick: onPreviousChapter) {
                 SkipIcon(forward: false)
             }
         }
         if let onPrevious {
-            CircleGlassButton(label: "Rewind", hazeState: hazeState, onClick: onPrevious) {
+            HourGlassCircleButton(label: "Rewind", hazeState: hazeState, onClick: onPrevious) {
                 RewindIcon(size: barIconSize, color: ink)
             }
         }
-        CircleGlassButton(label: "", hazeState: hazeState, onClick: onPlayPause,
+        HourGlassCircleButton(label: "", hazeState: hazeState, onClick: onPlayPause,
                           // Icon only, so its name is said here.
                           modifier: Modifier.empty.focusRequester(playPauseRequester ?? ownRequester)
-                              .semantics { $0.contentDescription = isPlaying ? "Pause" : "Play" }) {
+                              .semantics { $0.contentDescription = isPlaying ? "Pause" : "Play" }, prominent: true) {
             PlayPauseIcon(morph: { CGFloat(morph.value) })
         }
-        CircleGlassButton(label: "Fast forward", hazeState: hazeState, onClick: onNext, labelBeforeIcon: true) {
+        HourGlassCircleButton(label: "Fast forward", hazeState: hazeState, onClick: onNext, labelBeforeIcon: true) {
             FastForwardIcon(size: barIconSize, color: ink)
         }
         if let onNextChapter {
-            CircleGlassButton(label: "Next chapter", hazeState: hazeState, onClick: onNextChapter, labelBeforeIcon: true) {
+            HourGlassCircleButton(label: "Next chapter", hazeState: hazeState, onClick: onNextChapter, labelBeforeIcon: true) {
                 SkipIcon(forward: true)
             }
         }

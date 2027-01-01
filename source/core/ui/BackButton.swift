@@ -11,7 +11,7 @@ private let backButtonSize: CGFloat = 40
 public func GlassBackButton(hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier = .empty, inPhoneStyle: Bool = false) {
     if backButtonShown(inPhoneStyle: inPhoneStyle) {
         let ink = LocalGlassColors.current.onGlass
-        CircleGlassButton(label: "Back", hazeState: hazeState, onClick: onClick, modifier: modifier) {
+        HourGlassCircleButton(label: "Back", hazeState: hazeState, onClick: onClick, modifier: modifier) {
             BackIcon(color: ink)
         }
     }
@@ -39,7 +39,7 @@ func backButtonShown(inPhoneStyle: Bool) -> Bool {
 @Composable
 public func BackButtonRoom(inPhoneStyle: Bool = false) {
     if backButtonShown(inPhoneStyle: inPhoneStyle) {
-        Spacer(Modifier.empty.size(backButtonSize))
+        Spacer(Modifier.empty.size(platformCircleButtonSize() ?? backButtonSize))
     }
 }
 

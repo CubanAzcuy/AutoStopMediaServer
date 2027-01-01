@@ -97,7 +97,7 @@ func PlaybackTimeline(position: MutableState<Int64>, loaded: MutableState<Int64>
 func PlaybackSettingsButton(hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier = .empty) {
     let ink = LocalGlassColors.current.onGlass
     let path = remember { PathParser().parsePathString(streamsData).toPath() }
-    CircleGlassButton(label: "Playback", hazeState: hazeState, onClick: onClick, modifier: modifier, labelBeforeIcon: true) {
+    HourGlassCircleButton(label: "Playback", hazeState: hazeState, onClick: onClick, modifier: modifier, labelBeforeIcon: true) {
         Canvas(Modifier.empty.size(20)) { scope in
             scope.scale(scope.size.width / 24, scope.size.height / 24, pivot: .zero) {
                 scope.drawPath(path, color: ink)
