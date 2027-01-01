@@ -199,12 +199,9 @@ private func PanelArea(panel: ServerAddPanel, height: CGFloat?, hazeState: HazeS
         if let method = signInMethod(panel) {
             // Outside the cross-fade, so it keeps the focus while the panel under it changes. With a remote the code panel has nothing
             // else to hold it.
-            PlatformSegmented(toggleLabels.map(\.label), selected: toggleLabels.firstIndex { $0.method == method } ?? 0,
-                              onSelect: { index in events(.methodPicked(toggleLabels[index].method)) }) {
-                ToggleGroup(toggleLabels.enumerated().map { Toggle(label: $0.element.label, key: $0.offset, selected: $0.element.method == method) },
-                            hazeState: hazeState, onClick: { toggle in events(.methodPicked(toggleLabels[toggle.key].method)) },
-                            requestInitialFocus: television && method == .quickConnect)
-            }
+            ToggleGroup(toggleLabels.enumerated().map { Toggle(label: $0.element.label, key: $0.offset, selected: $0.element.method == method) },
+                        hazeState: hazeState, onClick: { toggle in events(.methodPicked(toggleLabels[toggle.key].method)) },
+                        requestInitialFocus: television && method == .quickConnect)
         }
         AnimatedContent(panel, modifier: Modifier.empty.fillMaxWidth(),
                         transitionSpec: { scope in panelTransition(from: scope.initialState, to: scope.targetState) },

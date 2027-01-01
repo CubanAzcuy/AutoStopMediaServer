@@ -20,14 +20,26 @@ private let toggleCorner: CGFloat = 14
 /// The room the tray keeps at each side.
 let traySideRoom: CGFloat = 16
 
+/// One of a few tabs: the platform's segmented control (`PlatformSegmented`), else the app's glass tray (`OwnToggleGroup`), which alone
+/// takes `modifier` and `solidBlur`. `inTray`: it stands where the search field opens, and takes that much height.
+@Composable
+public func ToggleGroup(_ toggles: [Toggle], hazeState: HazeState, onClick: @escaping (Toggle) -> Void, modifier: Modifier = .empty,
+                        requestInitialFocus: Bool = false, solidBlur: Bool = false, inTray: Bool = false) {
+    PlatformSegmented(toggles.map(\.label), selected: toggles.firstIndex(where: \.selected) ?? 0, onSelect: { onClick(toggles[$0]) },
+                      requestInitialFocus: requestInitialFocus, inTray: inTray) {
+        OwnToggleGroup(toggles, hazeState: hazeState, onClick: onClick, modifier: modifier, requestInitialFocus: requestInitialFocus,
+                       solidBlur: solidBlur)
+    }
+}
+
 /// A glass tray of tabs; one is selected, with a pill behind it that slides to the tab picked and can be dragged to another with a finger or
 /// a mouse (`slidingPill`). Focus moves along them without selecting. In a compact window the tray fills the width and the tabs
 /// share it; in a wider one too narrow for them they scroll.
 /// `requestInitialFocus`: focus the selected tab as the group appears, for a group that's the first thing to focus. `solidBlur`: for a tray
 /// that content scrolls under, so its text doesn't show through.
 @Composable
-public func ToggleGroup(_ toggles: [Toggle], hazeState: HazeState, onClick: @escaping (Toggle) -> Void, modifier: Modifier = .empty,
-                        requestInitialFocus: Bool = false, solidBlur: Bool = false) {
+private func OwnToggleGroup(_ toggles: [Toggle], hazeState: HazeState, onClick: @escaping (Toggle) -> Void, modifier: Modifier,
+                            requestInitialFocus: Bool, solidBlur: Bool) {
     // One requester per tab, always attached: adding or removing one on selection moves the focus a tab along.
     let requesters = remember(toggles.count) { FocusRequester.createRefs(toggles.count) }
     let selectedIndex = max(toggles.firstIndex { $0.selected } ?? 0, 0)

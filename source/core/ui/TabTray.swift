@@ -127,14 +127,14 @@ public func TabTray(_ tabs: [Toggle], onTabSelected: @escaping (Toggle) -> Void,
                     draw.clipRect(left: edge) { draw.drawContent() }
                 }
             }) {
-                TrayTabs(allTabs, hazeState: hazeState, requestInitialFocus: tabsTakeFocus, solidBlur: solidBlur) { toggle in
+                ToggleGroup(allTabs, hazeState: hazeState, onClick: { toggle in
                     if toggle.key == searchTabKey {
                         tray.openSearch()
                         onSearchActiveChange(true)
                     } else {
                         onTabSelected(toggle)
                     }
-                }
+                }, requestInitialFocus: tabsTakeFocus, solidBlur: solidBlur, inTray: true)
             }
         }
         if showSearch.value {
@@ -163,15 +163,5 @@ public func TabTray(_ tabs: [Toggle], onTabSelected: @escaping (Toggle) -> Void,
                                      }, listening: listening, expandedWidth: nil, height: nil, showsMic: showsMic)
             }
         }
-    }
-}
-
-/// The tray's tabs: the platform's segmented control (`PlatformSegmented`), else the app's `ToggleGroup`.
-@Composable
-private func TrayTabs(_ tabs: [Toggle], hazeState: HazeState, requestInitialFocus: Bool, solidBlur: Bool,
-                      onClick: @escaping (Toggle) -> Void) {
-    PlatformSegmented(tabs.map(\.label), selected: tabs.firstIndex(where: \.selected) ?? 0, onSelect: { onClick(tabs[$0]) },
-                      requestInitialFocus: requestInitialFocus, inTray: true) {
-        ToggleGroup(tabs, hazeState: hazeState, onClick: onClick, requestInitialFocus: requestInitialFocus, solidBlur: solidBlur)
     }
 }
