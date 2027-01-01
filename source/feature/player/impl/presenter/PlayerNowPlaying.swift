@@ -12,6 +12,37 @@ import SwiftMultiplatformRuntime
 
 // What the screen shows of the title playing.
 extension PlayerPresenter {
+    func stateOf(_ scene: PlayerScene) -> PlayerState {
+        let held = scene.held
+        let shownKept = held.kept.value
+        let accent: LoadingAccent = scene.active.kind == .plex ? .plex : .jellyfin
+        let error = held.failure.value ?? shownKept.error
+        let loading = shownKept.item == nil && error == nil
+        return PlayerState(loadingMessage: loading ? phrases.message(.playback, accent: accent) : nil,
+                           error: error, nowPlaying: readyNowPlaying(scene, accent: accent), canRetry: held.failure.value != nil)
+    }
+
+    /// Ready once there's something to play: the item, and at least one stream.
+    private func readyNowPlaying(_ scene: PlayerScene, accent: LoadingAccent) -> NowPlaying? {
+        let held = scene.held
+        let shownKept = held.kept.value
+        let clock = scene.session.watchClock
+        guard let item = shownKept.item, let playing = shownKept.streams.playing, let player = scene.controller.value,
+              held.failure.value == nil else { return nil }
+        var shown = nowPlayingOf(item, shownKept.streams, playing, scene.tracks.picks, player, held.startMs.value, kind: scene.active.kind)
+        shown.hasNextEpisode = shownKept.neighbours.next.map { mayPlay($0, clock: clock, session: scene.watchSession) } == true
+        shown.hasPreviousEpisode = scene.rewindAllowed
+            && shownKept.neighbours.previous.map { mayPlay($0, clock: clock, session: scene.watchSession) } == true
+        shown.rewindAllowed = scene.rewindAllowed
+        shown.scan = scene.scan
+        shown.waitMessage = phrases.message(.playback, accent: accent)
+        shown.ended = held.ended.value
+        shown.notice = held.notice.value
+        shown.controls = held.controls.value.shown
+        addQualityAndStats(to: &shown, item, playing, held: held)
+        return shown
+    }
+
     /// The title, the picks as the details page's chips word them, the settings, and where the tracks are.
     func nowPlayingOf(_ item: MediaItem, _ streams: Streams, _ playing: PlaybackStream, _ picks: Picks, _ player: PlaybackController,
                               _ startMs: Int64, kind: ServerKind) -> NowPlaying {

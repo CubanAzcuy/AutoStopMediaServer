@@ -2,7 +2,6 @@
 # Lower or remove a line when its file or function gets smaller. Never raise one.
 312 source/data/library/impl/repository/DefaultLibraryRepository.swift
 346 source/feature/gallery/impl/ui/TypographyDemo.swift
-230 source/feature/player/impl/presenter/PlayerPresenter.swift#playing
 86 source/feature/serveradd/impl/ServerAddPresenter.swift#present
 354 source/feature/serveradd/impl/SignInSteps.swift
 1585 source/feature/settings/impl/LicenseTexts.swift

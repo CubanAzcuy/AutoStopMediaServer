@@ -51,19 +51,6 @@ extension PlayerPresenter {
         return true
     }
 
-    /// The Quality choice, where there is one, and the facts for the stats while they are open.
-    func addQualityAndStats(to shown: inout NowPlaying, _ item: MediaItem, _ playing: PlaybackStream, held: PlayerKept) {
-        let kept = held.kept.value
-        let picks = kept.streams.picks
-        let version = versionOf(item, picks)
-        if hasQualities(kept.streams.offered) {
-            shown.quality = QualityShown(wish: kept.wish, how: how(playing, format: fileFormat(version, audioId: picks.audioId)))
-        }
-        if held.statsOpen.value {
-            shown.stats = StatsFacts(stream: playing, version: version, audioId: picks.audioId, answerMs: kept.answerMs, steps: kept.steps)
-        }
-    }
-
     /// Has the server stop making the stream that is left, before it is asked for `next` (nil: none follows). In a task of its own: the
     /// screen going, or another switch meanwhile, must not cut the asking off.
     @discardableResult

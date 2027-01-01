@@ -88,3 +88,22 @@ struct PlayerKept {
     /// Paused now; a new video player starts that way, as the last one was left.
     var paused: MutableState<Bool>
 }
+
+extension PlayerPresenter {
+    func rememberKept(startingAt openedMs: Int64) -> PlayerKept {
+        // Each in a statement of its own: what is kept is found by the statement that asks for it.
+        let kept = rememberRetained { mutableStateOf(Kept()) }
+        let asking = rememberRetained { mutableStateOf(Asking?.none) }
+        let ended = rememberRetained { mutableStateOf(false) }
+        let optionsOpen = rememberRetained { mutableStateOf(false) }
+        let notice = rememberRetained { mutableStateOf(String?.none) }
+        let failure = rememberRetained { mutableStateOf(String?.none) }
+        let controls = rememberRetained { mutableStateOf(Controls()) }
+        let startMs = rememberRetained { mutableStateOf(openedMs) }
+        let paused = rememberRetained { mutableStateOf(false) }
+        let pointerHeld = rememberRetained { mutableStateOf(false) }
+        let statsOpen = rememberRetained { mutableStateOf(statsMemory.open) }
+        return PlayerKept(kept: kept, asking: asking, ended: ended, optionsOpen: optionsOpen, pointerHeld: pointerHeld,
+                          statsOpen: statsOpen, notice: notice, failure: failure, controls: controls, startMs: startMs, paused: paused)
+    }
+}
