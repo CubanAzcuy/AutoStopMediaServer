@@ -102,8 +102,6 @@ public func TabTray(
     let remembered = rememberTabTrayState()
     let tray = state ?? remembered
     let atEnd = searchPosition == .end
-    let search = Toggle(label: "Search", key: searchTabKey, selected: false)
-    let allTabs = atEnd ? tabs + [search] : [search] + tabs
     // The tabs take focus the first time the tray is shown, not on coming back to the screen.
     let tabsShownBefore = rememberSaveable { mutableStateOf(false) }
     let wipe = searchWipe(tray)
@@ -120,19 +118,14 @@ public func TabTray(
     Box(framed, contentAlignment: .centerStart) {
         if showTabs.value {
             TrayTabs(
-                allTabs,
+                withSearch(tabs, atEnd: atEnd),
+                tray: tray,
                 hazeState: hazeState,
                 edge: TabsEdge(atEnd: atEnd, wipe: { wipe.value }),
-                focus: TabsFocus(
-                    asked: requestInitialFocus,
-                    shownBefore: tabsShownBefore.value,
-                    hasFocus: tray.hasFocus,
-                    onShown: { tabsShownBefore.value = true },
-                ),
-                onSearchPicked: {
-                    tray.openSearch()
-                    onSearchActiveChange(true)
-                },
+                requestInitialFocus: requestInitialFocus,
+                shownBefore: tabsShownBefore.value,
+                onShown: { tabsShownBefore.value = true },
+                calls: searchCalls,
                 onTabSelected: onTabSelected,
                 solidBlur: solidBlur,
             )
@@ -148,6 +141,11 @@ public func TabTray(
             )
         }
     }
+}
+
+private func withSearch(_ tabs: [Toggle], atEnd: Bool) -> [Toggle] {
+    let search = Toggle(label: "Search", key: searchTabKey, selected: false)
+    return atEnd ? tabs + [search] : [search] + tabs
 }
 
 /// The tray as one focus group: requestFocus() enters it, and ToggleGroup's onEnter puts focus on
@@ -180,36 +178,32 @@ private struct TabsEdge {
     let wipe: () -> Float
 }
 
-/// Whether the tabs take the focus as they appear.
-private struct TabsFocus {
-    let asked: Bool
-    let shownBefore: Bool
-    let hasFocus: Bool
-    let onShown: () -> Void
-}
-
 /// The tabs, which show only on the far side of the wipe edge (it moves away from Search's end).
 @Composable
 private func TrayTabs(
     _ tabs: [Toggle],
+    tray: TabTrayState,
     hazeState: HazeState,
     edge: TabsEdge,
-    focus: TabsFocus,
-    onSearchPicked: @escaping () -> Void,
+    requestInitialFocus: Bool,
+    shownBefore: Bool,
+    onShown: @escaping () -> Void,
+    calls: TraySearchCalls,
     onTabSelected: @escaping (Toggle) -> Void,
     solidBlur: Bool,
 ) {
     // The first time, or back from search with focus still in the tray (Back closed it). Not when
     // focus left the field, e.g. to the settings button.
-    let takesFocus = remember { (focus.asked && !focus.shownBefore) || focus.hasFocus }
-    LaunchedEffect(runOnce) { _ in focus.onShown() }
+    let takesFocus = remember { (requestInitialFocus && !shownBefore) || tray.hasFocus }
+    LaunchedEffect(runOnce) { _ in onShown() }
     Box(tabsClip(atEnd: edge.atEnd, wipe: edge.wipe)) {
         ToggleGroup(
             tabs,
             hazeState: hazeState,
             onClick: { toggle in
                 if toggle.key == searchTabKey {
-                    onSearchPicked()
+                    tray.openSearch()
+                    calls.onSearchActiveChange(true)
                 } else {
                     onTabSelected(toggle)
                 }
