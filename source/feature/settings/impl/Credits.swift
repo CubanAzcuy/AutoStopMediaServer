@@ -1,4 +1,4 @@
-// swiftlint:disable line_length - license and credit texts, kept as their authors wrote them
+// swiftlint:disable line_length - license and credit texts, as written
 // Art and software the app uses that someone else made. Add an entry here for every image, icon,
 // sound or library that needs credit. The license texts are in LicenseTexts.swift; what only one
 // platform's build has is in that platform's folder.

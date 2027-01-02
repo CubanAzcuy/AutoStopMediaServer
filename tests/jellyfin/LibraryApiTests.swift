@@ -1,4 +1,4 @@
-// swiftlint:disable line_length - test fixtures and expected output, kept as they are on the wire or the screen
+// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 import SdkApi
 import SwiftMultiplatformHttp
 import XCTest

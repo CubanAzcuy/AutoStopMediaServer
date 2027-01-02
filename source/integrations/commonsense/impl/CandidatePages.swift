@@ -30,7 +30,7 @@ struct CandidatePages {
             Give the Common Sense Media review page URLs for the \(kind) \
             \"\(item.title)\"\(year).\u{20}
             """
-            + """
+                + """
                 It may be listed under its US title. Reply with only up to \(suggestions) URLs on \
                 commonsensemedia.org, best first, one per line.
                 """

@@ -57,7 +57,7 @@ public struct PageServerAddresses: ServerAddressRules {
             \(error.message). If that address redirects (from http to https, or to a longer \
             path), enter the final address.\u{20}
             """
-            + """
+                + """
                 The browser or the computer may also be blocking your home network: try the \
                 address in a new tab.
                 """

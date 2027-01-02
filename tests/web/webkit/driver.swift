@@ -1,4 +1,4 @@
-// swiftlint:disable line_length - test fixtures and expected output, kept as they are on the wire or the screen
+// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 // Apple's web engine (Safari's) driven over stdin and stdout, for checks on a page: nothing is
 // stored, and only this computer's own addresses are loaded. One JSON object a line in {id, op,
 // tab, value}, one out {id, value | error}. Built by `webkit.ts`: swiftc driver.swift -o driver

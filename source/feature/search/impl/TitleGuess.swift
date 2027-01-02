@@ -46,7 +46,7 @@ public func titlePrompt(_ info: String) -> String {
     """
         + "way Jellyfin and Plex can find them in a search. One per line, as: Title (Year)\n\n"
         + "Description: a hacker learns reality is a simulation run by machines\nAnswer:\n"
-        + """
+            + """
             The Matrix (1999)\nThe Thirteenth Floor (1999)\nDark City (1998)\neXistenZ \
             (1999)\nInception (2010)\n\n
             """

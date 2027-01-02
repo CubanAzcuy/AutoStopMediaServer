@@ -1,4 +1,4 @@
-// swiftlint:disable line_length - license and credit texts, kept as their authors wrote them
+// swiftlint:disable line_length - license and credit texts, as written
 /// What only the Apple builds have: the player and what it decodes with.
 let platformCredits: [Credit] = [
     Credit(
