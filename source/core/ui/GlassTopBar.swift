@@ -76,7 +76,6 @@ private func OwnTopBar(
     let side = screenSidePadding()
     let line = windowButtonsLine()
     let leading = max(side, windowButtonsInset().leading)
-    let style = LocalAppTypography.current.titleLarge
     let absorbing = remember { MutableInteractionSource() }
     let scroll = LocalTopBarScroll.current
     let ink = rememberOnBackgroundColor()
@@ -113,29 +112,17 @@ private func OwnTopBar(
         ) {
             Row(horizontalArrangement: .spacedBy(10), verticalAlignment: .center) {
                 start?()
-                // `titleOnScroll`: the name comes with the glass, as content goes under the bar.
-                // Each name keeps its own rule while the two cross-fade: one that was hidden must
-                // not show as it leaves.
-                Crossfade(
+                BarName(
                     BarTitle(text: title, onScroll: titleOnScroll),
-                    animationSpec: .tween(durationMillis: 220),
-                ) { shown in
                     // The background's own ink while the bar is clear.
-                    BasicText(
-                        shown.text,
-                        modifier: Modifier.empty.graphicsLayer {
-                            $0.alpha =
-                                !shown.onScroll
-                                ? 1
-                                : shown.text == title && settled.value
-                                    ? CGFloat(amount() * nameShown.value) : 0
-                        },
-                        style: style,
-                        overflow: .ellipsis,
-                        maxLines: 1,
-                        color: { amount() < 0.5 ? ink.value : colors.onGlass },
-                    )
-                }
+                    color: { amount() < 0.5 ? ink.value : colors.onGlass },
+                    alpha: { shown in
+                        !shown.onScroll
+                            ? 1
+                            : shown.text == title && settled.value
+                                ? CGFloat(amount() * nameShown.value) : 0
+                    },
+                )
             }
             // A page's own name (a bar without a section's title), as its big title goes under the
             // bar.
@@ -149,5 +136,27 @@ private func OwnTopBar(
             Modifier.empty.fillMaxWidth().height(0.5)
                 .drawBehind { scope in scope.drawRect(Color(1, 1, 1, 0.14 * amount())) }
         ) {}
+    }
+}
+
+/// The bar's name. `titleOnScroll`: the name comes with the glass, as content goes under the bar.
+/// Each name keeps its own rule while the two cross-fade: one that was hidden must not show as it
+/// leaves.
+@Composable
+private func BarName(
+    _ title: BarTitle,
+    color: @escaping () -> Color,
+    alpha: @escaping (BarTitle) -> CGFloat,
+) {
+    let style = LocalAppTypography.current.titleLarge
+    Crossfade(title, animationSpec: .tween(durationMillis: 220)) { shown in
+        BasicText(
+            shown.text,
+            modifier: Modifier.empty.graphicsLayer { $0.alpha = alpha(shown) },
+            style: style,
+            overflow: .ellipsis,
+            maxLines: 1,
+            color: color,
+        )
     }
 }

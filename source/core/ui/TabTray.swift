@@ -126,23 +126,7 @@ public func TabTray(
         .focusRequester(tray.focusRequester)
         .onFocusChanged { tray.hasFocus = $0.hasFocus }
         .focusGroup()
-        .layout { child, constraints in
-            var measured = constraints
-            let tabsShown = showTabs.value
-            if !tabsShown {
-                measured.minW = min(max(tray.trayWidth, constraints.minW), constraints.maxW)
-                measured.minH = min(max(tray.trayHeight, constraints.minH), constraints.maxH)
-            }
-            let placeable = child.measure(measured)
-            if tabsShown {
-                // The area stays this size once only the search field remains.
-                tray.trayWidth = placeable.width
-                tray.trayHeight = placeable.height
-            }
-            return SwiftMultiplatform.layout(placeable.width, placeable.height) { _ in
-                placeable.place(x: 0, y: 0)
-            }
-        }
+        .then(keepsSize(tray, tabsShown: { showTabs.value }))
     Box(framed, contentAlignment: .centerStart) {
         if showTabs.value {
             // As the tabs appear: the first time, or back from search with focus still in the tray
@@ -153,16 +137,7 @@ public func TabTray(
             LaunchedEffect(runOnce) { _ in tabsShownBefore.value = true }
             // The tabs show only on the far side of the wipe edge (it moves away from Search's
             // end).
-            Box(
-                Modifier.empty.drawWithContent { draw in
-                    let edge = draw.size.width * CGFloat(wipe.value)
-                    if atEnd {
-                        draw.clipRect(right: draw.size.width - edge) { draw.drawContent() }
-                    } else {
-                        draw.clipRect(left: edge) { draw.drawContent() }
-                    }
-                }
-            ) {
+            Box(tabsClip(atEnd: atEnd, wipe: { wipe.value })) {
                 ToggleGroup(
                     allTabs,
                     hazeState: hazeState,
@@ -181,31 +156,10 @@ public func TabTray(
             }
         }
         if showSearch.value {
-            // The search field shows only on Search's side of the wipe edge. Only that edge is
-            // clipped, and only while wiping: once open, nothing is, so the voice glow spills past
-            // every side.
+            // The search field shows only on Search's side of the wipe edge.
             Box(
                 Modifier.empty.matchParentSize()
-                    .drawWithContent { draw in
-                        let bleed = draw.size.height
-                        let edge = draw.size.width * CGFloat(wipe.value)
-                        let open = wipe.value >= 1
-                        if atEnd {
-                            draw.clipRect(
-                                left: open ? -bleed : draw.size.width - edge,
-                                top: -bleed,
-                                right: draw.size.width + bleed,
-                                bottom: draw.size.height + bleed,
-                            ) { draw.drawContent() }
-                        } else {
-                            draw.clipRect(
-                                left: -bleed,
-                                top: -bleed,
-                                right: open ? draw.size.width + bleed : edge,
-                                bottom: draw.size.height + bleed,
-                            ) { draw.drawContent() }
-                        }
-                    },
+                    .then(searchClip(atEnd: atEnd, wipe: { wipe.value })),
                 contentAlignment: .centerStart,
             ) {
                 HourGlassSearchField(
@@ -231,6 +185,63 @@ public func TabTray(
                     showsMic: showsMic,
                 )
             }
+        }
+    }
+}
+
+/// The size the tabs measure, kept for the tray once only the search field is in it.
+private func keepsSize(_ tray: TabTrayState, tabsShown: @escaping () -> Bool) -> Modifier {
+    Modifier.empty.layout { child, constraints in
+        var measured = constraints
+        let shown = tabsShown()
+        if !shown {
+            measured.minW = min(max(tray.trayWidth, constraints.minW), constraints.maxW)
+            measured.minH = min(max(tray.trayHeight, constraints.minH), constraints.maxH)
+        }
+        let placeable = child.measure(measured)
+        if shown {
+            // The area stays this size once only the search field remains.
+            tray.trayWidth = placeable.width
+            tray.trayHeight = placeable.height
+        }
+        return SwiftMultiplatform.layout(placeable.width, placeable.height) { _ in
+            placeable.place(x: 0, y: 0)
+        }
+    }
+}
+
+private func tabsClip(atEnd: Bool, wipe: @escaping () -> Float) -> Modifier {
+    Modifier.empty.drawWithContent { draw in
+        let edge = draw.size.width * CGFloat(wipe())
+        if atEnd {
+            draw.clipRect(right: draw.size.width - edge) { draw.drawContent() }
+        } else {
+            draw.clipRect(left: edge) { draw.drawContent() }
+        }
+    }
+}
+
+/// Only the wipe's edge is clipped, and only while wiping: once open, nothing is, so the voice glow
+/// spills past every side.
+private func searchClip(atEnd: Bool, wipe: @escaping () -> Float) -> Modifier {
+    Modifier.empty.drawWithContent { draw in
+        let bleed = draw.size.height
+        let edge = draw.size.width * CGFloat(wipe())
+        let open = wipe() >= 1
+        if atEnd {
+            draw.clipRect(
+                left: open ? -bleed : draw.size.width - edge,
+                top: -bleed,
+                right: draw.size.width + bleed,
+                bottom: draw.size.height + bleed,
+            ) { draw.drawContent() }
+        } else {
+            draw.clipRect(
+                left: -bleed,
+                top: -bleed,
+                right: open ? draw.size.width + bleed : edge,
+                bottom: draw.size.height + bleed,
+            ) { draw.drawContent() }
         }
     }
 }

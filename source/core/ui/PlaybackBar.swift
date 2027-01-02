@@ -33,13 +33,7 @@ public func PlaybackBar(
     let ink = LocalGlassColors.current.onGlass
     Row(modifier, spacing: buttonGap) {
         if let onPreviousChapter {
-            HourGlassCircleButton(
-                label: "Previous chapter",
-                hazeState: hazeState,
-                onClick: onPreviousChapter,
-            ) {
-                SkipIcon(forward: false)
-            }
+            ChapterButton(forward: false, hazeState: hazeState, onClick: onPreviousChapter)
         }
         if let onPrevious {
             HourGlassCircleButton(label: "Rewind", hazeState: hazeState, onClick: onPrevious) {
@@ -66,14 +60,19 @@ public func PlaybackBar(
             FastForwardIcon(size: barIconSize, color: ink)
         }
         if let onNextChapter {
-            HourGlassCircleButton(
-                label: "Next chapter",
-                hazeState: hazeState,
-                onClick: onNextChapter,
-                labelBeforeIcon: true,
-            ) {
-                SkipIcon(forward: true)
-            }
+            ChapterButton(forward: true, hazeState: hazeState, onClick: onNextChapter)
         }
+    }
+}
+
+@Composable
+private func ChapterButton(forward: Bool, hazeState: HazeState, onClick: @escaping () -> Void) {
+    HourGlassCircleButton(
+        label: forward ? "Next chapter" : "Previous chapter",
+        hazeState: hazeState,
+        onClick: onClick,
+        labelBeforeIcon: forward,
+    ) {
+        SkipIcon(forward: forward)
     }
 }

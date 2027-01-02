@@ -60,9 +60,7 @@ private func OwnGlassButton(
     let colors = LocalGlassColors.current
     let lift = animateFloatState(lit ? 1.03 : 1)
     let shadow = Color(0xFF0A_1030).copy(alpha: 0.35)
-    let litTint = (colors.isDark ? Color(0xFFB8_C0E8) : Color(0xFF3A_4670)).copy(alpha: 0.2)
-    let restingTint =
-        colors.isDark ? Color(0xFFE6_E6E6).copy(alpha: 0.22) : Color(0xFF20_2020).copy(alpha: 0.36)
+    let tint = buttonTint(lit: lit, isDark: colors.isDark)
     let opener = sheetOpenerModifier()
     Box(
         modifier
@@ -90,20 +88,32 @@ private func OwnGlassButton(
             .hourGlass(
                 hazeState,
                 shape: buttonShape,
-                tint: lit ? litTint : restingTint,
+                tint: tint,
                 blurRadius: lit ? 16 : 6,
                 borderAlpha: lit ? 0.5 : 0.35,
             )
             .padding(horizontal: 28, vertical: 12),
         contentAlignment: contentAlignment,
     ) {
-        Row(spacing: iconSpacing, verticalAlignment: .center) {
-            icon?()
-            BasicText(
-                label,
-                style: LocalAppTypography.current.labelLarge.copy(color: colors.onGlass),
-                maxLines: 1,
-            )
-        }
+        ButtonFace(label, iconSpacing: iconSpacing, icon: icon)
+    }
+}
+
+private func buttonTint(lit: Bool, isDark: Bool) -> Color {
+    if lit { return (isDark ? Color(0xFFB8_C0E8) : Color(0xFF3A_4670)).copy(alpha: 0.2) }
+    return isDark
+        ? Color(0xFFE6_E6E6).copy(alpha: 0.22) : Color(0xFF20_2020).copy(alpha: 0.36)
+}
+
+@Composable
+private func ButtonFace(_ label: String, iconSpacing: CGFloat, icon: (() -> Void)?) {
+    let colors = LocalGlassColors.current
+    Row(spacing: iconSpacing, verticalAlignment: .center) {
+        icon?()
+        BasicText(
+            label,
+            style: LocalAppTypography.current.labelLarge.copy(color: colors.onGlass),
+            maxLines: 1,
+        )
     }
 }

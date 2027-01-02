@@ -44,7 +44,6 @@ private func PinPad(_ title: String, message: String?, onEntered: @escaping (Str
     let pad = remember { FocusRequester() }
     let remote = LocalInputStyle.current == .remote
     let ink = LocalGlassColors.current.onGlass
-    let typography = LocalAppTypography.current
     let compact = LocalWindowClass.current == .compact
     let keyWidth: CGFloat = compact ? 88 : keyHeightAll
     let keyHeight = keyHeightAll
@@ -62,31 +61,11 @@ private func PinPad(_ title: String, message: String?, onEntered: @escaping (Str
 
     Column(
         Modifier.empty.fillMaxWidth()
-            .onPreviewKeyEvent { event in
-                if event.type != .KeyDown { return false }
-                if let digit = digitKeys[event.key] {
-                    typeDigit(digit, into: digits, onEntered: onEntered)
-                    return true
-                }
-                if event.key == .Backspace || event.key == .Delete {
-                    digits.value = String(digits.value.dropLast())
-                    return true
-                }
-                return false
-            }
+            .onPreviewKeyEvent { heard($0, into: digits, onEntered: onEntered) }
             .then(target),
         horizontalAlignment: .center,
     ) {
-        BasicText(title, style: typography.headlineSmall.copy(color: ink, textAlign: .center))
-        if let message {
-            BasicText(
-                message,
-                style: typography.bodyMedium.copy(
-                    color: ink.copy(alpha: 0.85),
-                    textAlign: .center,
-                ),
-            )
-        }
+        PinHeading(title, message: message)
         Spacer(Modifier.empty.height(20))
         PinDots(filled: digits.value.count, ink: ink)
         Spacer(Modifier.empty.height(24))
@@ -94,8 +73,7 @@ private func PinPad(_ title: String, message: String?, onEntered: @escaping (Str
             width: keyWidth,
             height: keyHeight,
             firstKey: firstKey,
-            digits: digits,
-            onEntered: onEntered,
+            onKey: { press($0, into: digits, onEntered: onEntered) },
         )
     }
 }
@@ -106,8 +84,7 @@ private func PinKeys(
     width keyWidth: CGFloat,
     height keyHeight: CGFloat,
     firstKey: FocusRequester,
-    digits: MutableState<String>,
-    onEntered: @escaping (String) -> Void,
+    onKey: @escaping (String) -> Void,
 ) {
     Column(spacing: 10) {
         for (rowIndex, row) in padRows.enumerated() {
@@ -125,15 +102,7 @@ private func PinKeys(
                                     modifier: label == "1"
                                         ? Modifier.empty.focusRequester(firstKey) : .empty,
                                 ) {
-                                    if label == deleteKey {
-                                        digits.value = String(digits.value.dropLast())
-                                    } else {
-                                        typeDigit(
-                                            Character(label),
-                                            into: digits,
-                                            onEntered: onEntered,
-                                        )
-                                    }
+                                    onKey(label)
                                 }
                             }
                         }
@@ -142,6 +111,50 @@ private func PinKeys(
             }
         }
     }
+}
+
+@Composable
+private func PinHeading(_ title: String, message: String?) {
+    let ink = LocalGlassColors.current.onGlass
+    let typography = LocalAppTypography.current
+    BasicText(title, style: typography.headlineSmall.copy(color: ink, textAlign: .center))
+    if let message {
+        BasicText(
+            message,
+            style: typography.bodyMedium.copy(color: ink.copy(alpha: 0.85), textAlign: .center),
+        )
+    }
+}
+
+/// A key of the pad pressed: delete, or a digit.
+private func press(
+    _ label: String,
+    into digits: MutableState<String>,
+    onEntered: (String) -> Void,
+) {
+    if label == deleteKey {
+        digits.value = String(digits.value.dropLast())
+    } else {
+        typeDigit(Character(label), into: digits, onEntered: onEntered)
+    }
+}
+
+/// A key of a keyboard or a remote: true when it was the pad's.
+private func heard(
+    _ event: KeyEvent,
+    into digits: MutableState<String>,
+    onEntered: (String) -> Void,
+) -> Bool {
+    if event.type != .KeyDown { return false }
+    if let digit = digitKeys[event.key] {
+        typeDigit(digit, into: digits, onEntered: onEntered)
+        return true
+    }
+    if event.key == .Backspace || event.key == .Delete {
+        press(deleteKey, into: digits, onEntered: onEntered)
+        return true
+    }
+    return false
 }
 
 /// `filled` of `pinLength` dots filled.
