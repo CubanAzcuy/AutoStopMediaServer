@@ -177,7 +177,7 @@ private func trayFocus(
 /// The tray's glass, a little smaller while `scale` says so.
 @Composable
 private func trayFrame(
-    _ tray: Modifier,
+    _ trayModifier: Modifier,
     hazeState: HazeState,
     scale: @escaping () -> Float,
     compact: Bool,
@@ -185,7 +185,7 @@ private func trayFrame(
 ) -> Modifier {
     let colors = LocalGlassColors.current
     let value =
-        tray
+        trayModifier
         .graphicsLayer {
             $0.scaleX = CGFloat(scale())
             $0.scaleY = CGFloat(scale())

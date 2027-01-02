@@ -19,7 +19,7 @@ let openMillis = 260
 /// field collapsed (focus left while empty). `listening`: voice input is on, so the field glows red
 /// and the mic pulses. `expandedWidth`: width when open; nil fills the width it's given (the tray
 /// uses this to match its own size). `height`: open or closed; nil fills the height it's given.
-@Composable
+@Composable  // composelint:ignore ModifierNotUsedAtRoot, ModifierReused - one is drawn
 public func HourGlassSearchField(
     hazeState: HazeState,
     query: String,
@@ -162,7 +162,7 @@ private func OwnSearchField(
 /// The field's glass, its edge while listening, and the closed button's focus and click.
 @Composable
 private func searchShell(
-    _ size: Modifier,
+    _ sizeModifier: Modifier,
     _ state: SearchFieldState,
     glow: ListeningGlow,
     hazeState: HazeState,
@@ -177,7 +177,7 @@ private func searchShell(
     // Fully round ends at any height.
     let shape = Shape.circle
     let value =
-        size
+        sizeModifier
         .clip(shape)
         .hourGlass(
             hazeState,
@@ -201,7 +201,7 @@ private func searchShell(
 /// The mic, the search icon and the text, in a row.
 @Composable
 private func SearchRow(
-    _ sized: Modifier,
+    _ sizedModifier: Modifier,
     _ state: SearchFieldState,
     field: TextFieldValue,
     query: String,
@@ -214,7 +214,7 @@ private func SearchRow(
     onQueryChange: @escaping (String) -> Void,
     onSubmit: @escaping (String) -> Void,
 ) {
-    Row(sized, verticalAlignment: .center) {
+    Row(sizedModifier, verticalAlignment: .center) {
         // Voice sits on the left, before the search icon and the text.
         AnimatedVisibility(
             isExpanded,
