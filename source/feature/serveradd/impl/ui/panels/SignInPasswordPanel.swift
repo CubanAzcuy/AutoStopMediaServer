@@ -41,21 +41,20 @@ func SignInPasswordPanel(
                 onImeAction: onSignIn,
             )
         }
-        let modifier = panelButton()
-        PlatformButton(
-            "Sign in",
+        SignInButton(busy: panel.busy, hazeState: hazeState, onSignIn: onSignIn)
+    }
+}
+
+@Composable
+private func SignInButton(busy: Bool, hazeState: HazeState, onSignIn: @escaping () -> Void) {
+    let modifier = panelButton()
+    PlatformButton("Sign in", onClick: onSignIn, modifier: modifier, enabled: !busy, busy: busy) {
+        HourGlassButton(
+            busy ? "Signing in…" : "Sign in",
+            hazeState: hazeState,
             onClick: onSignIn,
             modifier: modifier,
-            enabled: !panel.busy,
-            busy: panel.busy,
-        ) {
-            HourGlassButton(
-                panel.busy ? "Signing in…" : "Sign in",
-                hazeState: hazeState,
-                onClick: onSignIn,
-                modifier: modifier,
-                enabled: !panel.busy,
-            )
-        }
+            enabled: !busy,
+        )
     }
 }

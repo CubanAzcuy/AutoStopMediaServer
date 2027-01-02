@@ -10,11 +10,6 @@ private let panelWidth: CGFloat = 560
 private let serverAddSteps = 3
 /// The widest the man on the sofa gets where the panel is under him.
 private let centredSofaWidth: CGFloat = 300
-/// What Jellyfin's two ways in, or Back, takes of the panel's height with the space beside it.
-private let panelExtraHeight: CGFloat = 68
-private let toggleLabels: [(method: SignInMethod, label: String)] = [
-    (.password, "Password"), (.quickConnect, "Quick Connect"),
-]
 
 /// The background and title stay; only the panel for `ServerAddState.panel` changes (each lives in
 /// `panels/`). One drawing that adapts: two halves on TV, one scrolling column in a narrow window,
@@ -27,23 +22,8 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>, canLeave:
     // At the first step the system's back is left alone: it pops the screen, or leaves the app
     // where this is the first one.
     let canStepBack = state.panel != .chooseType
-    // While it looks for servers the step before stays up, and the searching step with its loading
-    // board only comes if the search takes a moment: a search that ends at once would otherwise
-    // flash two changes in a row.
-    let searching = isSearching(state.panel)
-    let lastShown = remember { mutableStateOf(state.panel) }
-    let slowSearch = remember { mutableStateOf(false) }
-    let panel = searching && !slowSearch.value ? lastShown.value : state.panel
-    SideEffect {
-        events(.shownOn(serverAddDevice(device)))
-        if !searching && lastShown.value != state.panel { lastShown.value = state.panel }
-    }
-    LaunchedEffect(searching) { _ in
-        slowSearch.value = false
-        guard searching else { return }
-        try? await Task.sleep(nanoseconds: 350_000_000)
-        if !Task.isCancelled { slowSearch.value = true }
-    }
+    let panel = rememberShownPanel(state.panel)
+    SideEffect { events(.shownOn(serverAddDevice(device))) }
     #if os(Android) || os(Linux) || os(iOS) || os(tvOS) || os(WASI)
     BackHandler(enabled: canStepBack) { events(.backPressed) }
     #endif
@@ -68,20 +48,7 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>, canLeave:
         ) {
             // Back after the panel in the focus order, as where it stood under it.
             BackPage(hazeState: hazeState, onBack: onBack, backFirst: false, inPhoneStyle: true) {
-                if device == .tv {
-                    TwoHalves(panel: panel, hazeState: hazeState, events: events)
-                } else if LocalWindowClass.current == .compact {
-                    OneColumn(panel: panel, hazeState: hazeState, events: events)
-                } else if let sitsBeside = platformPanelSitsBeside {
-                    WindowPanel(
-                        panel: panel,
-                        sitsBeside: sitsBeside,
-                        hazeState: hazeState,
-                        events: events,
-                    )
-                } else {
-                    CentredPanel(panel: panel, hazeState: hazeState, events: events)
-                }
+                LaidOut(panel: panel, hazeState: hazeState, events: events)
             }
             SettingsAction(
                 hazeState: hazeState,
@@ -90,6 +57,44 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>, canLeave:
                     .padding(top: TopAppBarDefaults.topPadding, end: screenSidePadding()),
             )
         }
+    }
+}
+
+/// While it looks for servers the step before stays up, and the searching step with its loading
+/// board only comes if the search takes a moment: a search that ends at once would otherwise flash
+/// two changes in a row.
+@Composable
+private func rememberShownPanel(_ panel: ServerAddPanel) -> ServerAddPanel {
+    let searching = isSearching(panel)
+    let lastShown = remember { mutableStateOf(panel) }
+    let slowSearch = remember { mutableStateOf(false) }
+    SideEffect {
+        if !searching && lastShown.value != panel { lastShown.value = panel }
+    }
+    LaunchedEffect(searching) { _ in
+        slowSearch.value = false
+        guard searching else { return }
+        try? await Task.sleep(nanoseconds: 350_000_000)
+        if !Task.isCancelled { slowSearch.value = true }
+    }
+    return searching && !slowSearch.value ? lastShown.value : panel
+}
+
+/// The drawing for this device and window.
+@Composable
+private func LaidOut(
+    panel: ServerAddPanel,
+    hazeState: HazeState,
+    events: EventSink<ServerAddEvent>,
+) {
+    if LocalDeviceKind.current == .tv {
+        TwoHalves(panel: panel, hazeState: hazeState, events: events)
+    } else if LocalWindowClass.current == .compact {
+        OneColumn(panel: panel, hazeState: hazeState, events: events)
+    } else if let sitsBeside = platformPanelSitsBeside {
+        WindowPanel(panel: panel, sitsBeside: sitsBeside, hazeState: hazeState, events: events)
+    } else {
+        CentredPanel(panel: panel, hazeState: hazeState, events: events)
     }
 }
 
@@ -236,43 +241,59 @@ private func WindowPanel(
                 contentAlignment: .center,
             ) {
                 if beside {
-                    Row(
-                        Modifier.empty.widthIn(max: 2 * panelWidth).fillMaxWidth()
-                            .padding(horizontal: 24, vertical: short ? 8 : 24),
-                        horizontalArrangement: .spacedBy(48),
-                        verticalAlignment: .center,
-                    ) {
-                        Column(Modifier.empty.weight(1), spacing: 24, horizontalAlignment: .center)
-                        { CentredHeading(panel: panel) }
-                        Column(
-                            Modifier.empty.weight(1),
-                            spacing: short ? 12 : 24,
-                            horizontalAlignment: .center,
-                        ) {
-                            CompositionLocalProvider(LocalShortWindow.provides(short)) {
-                                PanelArea(
-                                    panel: panel,
-                                    height: nil,
-                                    hazeState: hazeState,
-                                    events: events,
-                                )
-                            }
-                            StepDots(count: serverAddSteps, current: panelStep(panel))
-                        }
-                    }
+                    PanelBeside(panel: panel, short: short, hazeState: hazeState, events: events)
                 } else {
-                    Column(
-                        Modifier.empty.widthIn(max: panelWidth).fillMaxWidth().padding(24),
-                        spacing: 24,
-                        horizontalAlignment: .center,
-                    ) {
-                        CentredHeading(panel: panel)
-                        PanelArea(panel: panel, height: nil, hazeState: hazeState, events: events)
-                        StepDots(count: serverAddSteps, current: panelStep(panel))
-                    }
+                    PanelUnder(panel: panel, hazeState: hazeState, events: events)
                 }
             }
         }
+    }
+}
+
+/// The title and the sofa on the left, the panel on the right.
+@Composable
+private func PanelBeside(
+    panel: ServerAddPanel,
+    short: Bool,
+    hazeState: HazeState,
+    events: EventSink<ServerAddEvent>,
+) {
+    Row(
+        Modifier.empty.widthIn(max: 2 * panelWidth).fillMaxWidth()
+            .padding(horizontal: 24, vertical: short ? 8 : 24),
+        horizontalArrangement: .spacedBy(48),
+        verticalAlignment: .center,
+    ) {
+        Column(Modifier.empty.weight(1), spacing: 24, horizontalAlignment: .center) {
+            CentredHeading(panel: panel)
+        }
+        Column(
+            Modifier.empty.weight(1),
+            spacing: short ? 12 : 24,
+            horizontalAlignment: .center,
+        ) {
+            CompositionLocalProvider(LocalShortWindow.provides(short)) {
+                PanelArea(panel: panel, height: nil, hazeState: hazeState, events: events)
+            }
+            StepDots(count: serverAddSteps, current: panelStep(panel))
+        }
+    }
+}
+
+@Composable
+private func PanelUnder(
+    panel: ServerAddPanel,
+    hazeState: HazeState,
+    events: EventSink<ServerAddEvent>,
+) {
+    Column(
+        Modifier.empty.widthIn(max: panelWidth).fillMaxWidth().padding(24),
+        spacing: 24,
+        horizontalAlignment: .center,
+    ) {
+        CentredHeading(panel: panel)
+        PanelArea(panel: panel, height: nil, hazeState: hazeState, events: events)
+        StepDots(count: serverAddSteps, current: panelStep(panel))
     }
 }
 
@@ -289,147 +310,4 @@ private func CentredHeading(panel: ServerAddPanel) {
         )
     }
     ManOnSofa(modifier: Modifier.empty.widthIn(max: centredSofaWidth).fillMaxWidth())
-}
-
-/// Set where the window is so low that the code panel has to be small.
-let LocalShortWindow = compositionLocalOf { false }
-
-/// Jellyfin's choice of how to sign in, the panel for this step (cross-fading between steps), and
-/// with a remote, Back (elsewhere it is the screen's `BackBar`).
-@Composable
-private func PanelArea(
-    panel: ServerAddPanel,
-    height: CGFloat?,
-    hazeState: HazeState,
-    events: EventSink<ServerAddEvent>,
-) {
-    let television = LocalDeviceKind.current == .tv
-    // Where the height is given, every step's panel takes all of it: the searching board sits at
-    // the bottom, the others in the middle.
-    let back = television && showsBack(panel, television: television)
-    let extras = (signInMethod(panel) != nil ? panelExtraHeight : 0) + (back ? panelExtraHeight : 0)
-    let panelHeight = max((height ?? 0) - extras, 0)
-    Column(
-        Modifier.empty.fillMaxWidth(),
-        spacing: LocalShortWindow.current ? 10 : 20,
-        horizontalAlignment: .center,
-    ) {
-        if let method = signInMethod(panel) {
-            // Outside the cross-fade, so it keeps the focus while the panel under it changes. With
-            // a remote the code panel has nothing else to hold it.
-            ToggleGroup(
-                toggleLabels.enumerated()
-                    .map {
-                        Toggle(
-                            label: $0.element.label,
-                            key: $0.offset,
-                            selected: $0.element.method == method,
-                        )
-                    },
-                hazeState: hazeState,
-                onClick: { toggle in events(.methodPicked(toggleLabels[toggle.key].method)) },
-                requestInitialFocus: television && method == .quickConnect,
-            )
-        }
-        AnimatedContent(
-            panel,
-            modifier: Modifier.empty.fillMaxWidth(),
-            transitionSpec: { scope in
-                panelTransition(from: scope.initialState, to: scope.targetState)
-            },
-            contentAlignment: .topCenter,
-            // Typing or a new server found updates the panel in place; only a new step animates.
-            contentKey: { panelName($0) },
-        ) { _, shown in
-            Box(
-                Modifier.empty.fillMaxWidth().heightIn(min: panelHeight),
-                contentAlignment: isSearching(shown) ? .bottomCenter : .center,
-            ) {
-                PanelFor(panel: shown, hazeState: hazeState, events: events)
-            }
-        }
-        if back {
-            BackButton(
-                hazeState: hazeState,
-                takesFocus: television,
-                onClick: { events(.backPressed) },
-            )
-        }
-    }
-}
-
-/// The panel for this step, given just the callbacks it uses.
-@Composable
-private func PanelFor(
-    panel: ServerAddPanel,
-    hazeState: HazeState,
-    events: EventSink<ServerAddEvent>,
-) {
-    switch panel {
-        case .chooseType:
-            ChooseTypePanel(
-                hazeState: hazeState,
-                onPicked: { events(.typePicked($0)) },
-                onHovered: { events(.typeHovered($0)) },
-            )
-        case .searching(_, let message):
-            SearchingPanel(message: message, hazeState: hazeState)
-        case .serversFound(let kind, let servers):
-            ServersFoundPanel(
-                kind: kind,
-                servers: servers,
-                hazeState: hazeState,
-                onServerPicked: { events(.serverPicked($0)) },
-                onEnterAddress: { events(.enterAddressClicked) },
-            )
-        case .accountServers(let kind, let servers, let ticked, let error):
-            AccountServersPanel(
-                kind: kind,
-                servers: servers,
-                ticked: ticked,
-                error: error,
-                hazeState: hazeState,
-                onServerToggled: { events(.serverToggled($0)) },
-                onConnect: { events(.connectSelectedClicked) },
-                onEnterAddress: { events(.enterAddressClicked) },
-            )
-        case .enterAddress(_, let address, let error):
-            EnterAddressPanel(
-                address: address,
-                error: error,
-                hazeState: hazeState,
-                onAddressChanged: { events(.addressChanged($0)) },
-                onConnect: { events(.connectClicked) },
-            )
-        case .connecting(_, let name):
-            ConnectingPanel(name: name, hazeState: hazeState)
-        case .connectedPartly(_, let name, let notice):
-            ConnectingPanel(name: name, hazeState: hazeState, notice: notice)
-        case .signInCode(let code):
-            SignInCodePanel(
-                panel: code,
-                hazeState: hazeState,
-                onNewCode: { events(.newCodeClicked) },
-            )
-        case .signInPassword(let form):
-            SignInPasswordPanel(
-                panel: form,
-                hazeState: hazeState,
-                onNameChanged: { events(.nameChanged($0)) },
-                onPasswordChanged: { events(.passwordChanged($0)) },
-                onSignIn: { events(.signInClicked) },
-            )
-    }
-}
-
-@Composable
-private func BackButton(hazeState: HazeState, takesFocus: Bool, onClick: @escaping () -> Void) {
-    let focus = remember { FocusRequester() }
-    LaunchedEffect(takesFocus) { _ in
-        if takesFocus { _ = await focus.requestWhenReady() }
-    }
-    let modifier = panelButton().focusRequester(focus)
-    PlatformButton("Back", onClick: onClick, modifier: modifier, prominent: false) {
-        HourGlassButton("Back", hazeState: hazeState, onClick: onClick, modifier: modifier)
-    }
 }

@@ -31,23 +31,33 @@ func ServersFoundPanel(
             "\(serverLabel(kind)) servers found",
             style: LocalAppTypography.current.titleLarge.copy(color: ink),
         )
-        Column(Modifier.empty.fillMaxWidth(), spacing: 8) {
-            for (index, server) in servers.enumerated() {
-                key(server.id) {
-                    ServerRow(
-                        server: server,
-                        onClick: { onServerPicked(server) },
-                        modifier: index == 0 ? Modifier.empty.focusRequester(first) : .empty,
-                    )
-                }
-            }
-        }
+        ServerRows(servers, first: first, onServerPicked: onServerPicked)
         HourGlassButton(
             "Enter an address",
             hazeState: hazeState,
             onClick: onEnterAddress,
             modifier: panelButton(),
         )
+    }
+}
+
+/// The found servers, the first of them taking `first`.
+@Composable
+private func ServerRows(
+    _ servers: [DiscoveredServer],
+    first: FocusRequester,
+    onServerPicked: @escaping (DiscoveredServer) -> Void,
+) {
+    Column(Modifier.empty.fillMaxWidth(), spacing: 8) {
+        for (index, server) in servers.enumerated() {
+            key(server.id) {
+                ServerRow(
+                    server: server,
+                    onClick: { onServerPicked(server) },
+                    modifier: index == 0 ? Modifier.empty.focusRequester(first) : .empty,
+                )
+            }
+        }
     }
 }
 
@@ -79,18 +89,7 @@ func AccountServersPanel(
             style: LocalAppTypography.current.titleLarge.copy(color: ink),
         )
         if let error { PanelMessage(error) }
-        Column(Modifier.empty.fillMaxWidth(), spacing: 8) {
-            for (index, server) in servers.enumerated() {
-                key(server.id) {
-                    TickedServerRow(
-                        server: server,
-                        ticked: ticked.contains(server.id),
-                        onClick: { onServerToggled(server) },
-                        modifier: index == 0 ? Modifier.empty.focusRequester(first) : .empty,
-                    )
-                }
-            }
-        }
+        TickedRows(servers, ticked: ticked, first: first, onServerToggled: onServerToggled)
         HourGlassButton(
             count == 1 ? "Connect 1 server" : "Connect \(count) servers",
             hazeState: hazeState,
@@ -104,6 +103,28 @@ func AccountServersPanel(
             onClick: onEnterAddress,
             modifier: panelButton(),
         )
+    }
+}
+
+/// The account's servers, the first of them taking `first`.
+@Composable
+private func TickedRows(
+    _ servers: [DiscoveredServer],
+    ticked: Set<String>,
+    first: FocusRequester,
+    onServerToggled: @escaping (DiscoveredServer) -> Void,
+) {
+    Column(Modifier.empty.fillMaxWidth(), spacing: 8) {
+        for (index, server) in servers.enumerated() {
+            key(server.id) {
+                TickedServerRow(
+                    server: server,
+                    ticked: ticked.contains(server.id),
+                    onClick: { onServerToggled(server) },
+                    modifier: index == 0 ? Modifier.empty.focusRequester(first) : .empty,
+                )
+            }
+        }
     }
 }
 

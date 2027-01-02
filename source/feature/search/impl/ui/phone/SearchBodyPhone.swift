@@ -48,15 +48,30 @@ func SearchBodyPhone(
                     .padding(start: side, top: top + phoneFieldRoom, end: side),
             )
         }
-        FindField(
-            value: state.query,
-            onValueChange: { onEvent(.queryChanged($0, submitted: false)) },
-            placeholder: "Search",
+        PhoneFind(
+            query: state.query,
             hazeState: hazeState,
-            onSubmit: { onEvent(.queryChanged(state.query, submitted: true)) },
+            onEvent: onEvent,
             modifier: Modifier.empty.align(.topCenter).padding(start: side, top: top, end: side),
         )
     }
+}
+
+@Composable
+private func PhoneFind(
+    query: String,
+    hazeState: HazeState,
+    onEvent: @escaping (SearchEvent) -> Void,
+    modifier: Modifier = .empty,
+) {
+    FindField(
+        value: query,
+        onValueChange: { onEvent(.queryChanged($0, submitted: false)) },
+        placeholder: "Search",
+        hazeState: hazeState,
+        onSubmit: { onEvent(.queryChanged(query, submitted: true)) },
+        modifier: modifier,
+    )
 }
 
 /// Without a grid: the model's button, then what is going on.
