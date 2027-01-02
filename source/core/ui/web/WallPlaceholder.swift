@@ -2,31 +2,8 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// A tape is a few dozen elements in a browser, too many to make while a wall is thrown past: it is
-/// a stub first.
-let wallUsesStubs = true
-
-/// A resting wall composes two windows ahead and one behind, as stubs, so that a scroll finds them
-/// there.
-func keepTapesReady(_ state: LazyGridState) {
-    state.cacheWindow = LazyLayoutCacheWindow(aheadFraction: 2, behindFraction: 1)
-}
-
-/// How far a wall has scrolled, in rows of `pitch`, and the index of the item in the middle of the
-/// window.
-func wallPosition(_ state: LazyGridState, pitch: CGFloat) -> WallPosition {
-    let layout = state.layoutInfo
-    let first = state.firstVisibleItemIndex
-    let columns = max(layout.maxSpan, 1)
-    let visible = layout.visibleItemsInfo
-    return WallPosition(
-        rows: Double(first / columns) + Double(state.firstVisibleItemScrollOffset / max(pitch, 1)),
-        middle: visible.isEmpty ? first : visible[visible.count / 2].index,
-        // Filled whole: what is in view and about a window on each side.
-        reach: max(visible.count, columns) * 3 / 2,
-    )
-}
-
+/// A tape is a few dozen elements in a browser, too many to make a row of them in one frame: with
+/// this they come a few a frame.
 /// Where tapes are not composed yet, the browser paints an empty one for each: `width` as the
 /// wall's, `light` for a wall that is mostly rental cases, so that it doesn't flash from dark to
 /// white.

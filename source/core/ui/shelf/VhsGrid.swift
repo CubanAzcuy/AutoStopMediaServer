@@ -20,8 +20,6 @@ public func VhsGrid(
 ) {
     let side = screenSidePadding()
     let spineWidth = tapeWidth()
-    // The gaps between tapes go with their width.
-    let scale = spineWidth / CGFloat(vhsCouchSpineWidth)
     let padding =
         contentPadding ?? EdgeInsets(left: side, top: 16, right: CGFloat(vhsRailGap), bottom: 48)
     let ownState = rememberLazyGridState()
@@ -43,15 +41,9 @@ public func VhsGrid(
     let light = remember(items) {
         items.lazy.filter { $0.spine.color == nil }.count * 2 > items.count
     }
-    let filler = remember { TapeFiller() }
-    KeepsTapesFilled(
-        filler,
-        gridState: gridState,
-        pitch: spineWidth * CGFloat(vhsSpineAspect) + CGFloat(vhsShelfGap) * scale,
-    )
     TapeWall(
         shown,
-        look: TapeLook(width: spineWidth, spot: spot, filler: filler),
+        look: TapeLook(width: spineWidth, spot: spot),
         gridState: gridState,
         padding: padding,
         light: light,
@@ -97,24 +89,13 @@ private func ShowsReturnTape(
     }
 }
 
-/// Fills tapes in as the wall rests.
-@Composable
-private func KeepsTapesFilled(_ filler: TapeFiller, gridState: LazyGridState, pitch: CGFloat) {
-    LaunchedEffect(ObjectIdentifier(gridState)) { _ in keepTapesReady(gridState) }
-    if wallUsesStubs {
-        TapeFillLoop(filler, state: gridState, pitch: pitch)
-    }
-}
-
 /// One tape: its spine (title art, poster window, badges), focusable like a card. Focused or under
-/// the pointer it grows a little and gets a white edge. Where walls use stubs, it is one until
-/// `filler` says otherwise, and whole from then on.
+/// the pointer it grows a little and gets a white edge.
 @Composable
 private func VhsCard(
     _ item: ShelfCard,
     width: CGFloat,
     spot: ShelfSpot,
-    filler: TapeFiller,
     index: Int,
     isReturn: Bool,
     onClick: @escaping () -> Void,
@@ -124,16 +105,7 @@ private func VhsCard(
     let lit = isLit(source)
     let lift = animateFloatState(lit ? 1.05 : 1)
     let spineShape = Shape.rounded(width / 10)
-    let filled = remember { mutableStateOf(!wallUsesStubs) }
-    if wallUsesStubs && !filled.value {
-        DisposableEffect(index) {
-            filler.wait(index, fill: { filled.value = true }, empty: { filled.value = false })
-            return { filler.leave(index) }
-        }
-    }
-    if filled.value || lit {
-        FollowsInBackdrop(id: item.id, imageUrl: item.wideUrl, source: source)
-    }
+    FollowsInBackdrop(id: item.id, imageUrl: item.wideUrl, source: source)
     Box(
         Modifier.empty
             .cardFocus(
@@ -151,11 +123,7 @@ private func VhsCard(
                 onClick: onClick,
             )
     ) {
-        if filled.value {
-            VhsSpine(item.title, look: item.spine, width: width, clips: false)
-        } else {
-            VhsStub(item.title, look: item.spine, width: width)
-        }
+        VhsSpine(item.title, look: item.spine, width: width, clips: false)
     }
 }
 
@@ -232,7 +200,6 @@ private func tapeWidth() -> CGFloat {
 private struct TapeLook {
     let width: CGFloat
     let spot: ShelfSpot
-    let filler: TapeFiller
 }
 
 private func tapeItems(
@@ -249,7 +216,6 @@ private func tapeItems(
             item,
             width: look.width,
             spot: look.spot,
-            filler: look.filler,
             index: index,
             isReturn: item.id == returnId,
             onClick: {

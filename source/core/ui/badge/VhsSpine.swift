@@ -15,7 +15,7 @@ let rentalInk = rgb(0x141414)
 
 /// A little shading: lighter at the top, scuffed darker at the bottom, like card stock. One for all
 /// spines: they are the same size.
-let cardStock = Brush.verticalGradient([
+private let cardStock = Brush.verticalGradient([
     Color(1, 1, 1, 0.08), Color(0, 0, 0, 0), Color(0, 0, 0, 0.22),
 ])
 
@@ -23,23 +23,16 @@ let cardStock = Brush.verticalGradient([
 private let logoMaxWidth = 320
 private let logoMaxHeight = 120
 
-/// Where the title lies on a spine of this `width`: what is above it (the window) and below it (a
-/// rental case's barcode, the badges, the foot), and how long it can be between them. All of it
-/// comes of the width, so nothing waits to be measured, which on the web takes the page a round for
-/// every tape.
-struct TitleRoom {
-    let above: CGFloat
-    let below: CGFloat
-    let length: CGFloat
-
-    init(look: SpineLook, width: CGFloat) {
-        let pad = width * 0.1
-        let badges = CGFloat(look.badges.count)
-        let stack = badges * width * 0.4 + max(badges - 1, 0) * width * 0.06
-        above = (look.posterUrl == nil ? 0 : width - pad) + pad
-        below = (look.color == nil ? width * 0.9 : 0) + pad * 2 + stack + width * 0.2 + pad
-        length = width * CGFloat(vhsSpineAspect) - above - below
-    }
+/// How long the title can be on a spine of this `width`: between what is above it (the window) and
+/// below it (a rental case's barcode, the badges, the foot). All of it comes of the width, so
+/// nothing waits to be measured, which on the web takes the page a round for every tape.
+private func titleLength(_ look: SpineLook, width: CGFloat) -> CGFloat {
+    let pad = width * 0.1
+    let badges = CGFloat(look.badges.count)
+    let stack = badges * width * 0.4 + max(badges - 1, 0) * width * 0.06
+    let above = (look.posterUrl == nil ? 0 : width - pad) + pad
+    let below = (look.color == nil ? width * 0.9 : 0) + pad * 2 + stack + width * 0.2 + pad
+    return width * CGFloat(vhsSpineAspect) - above - below
 }
 
 /// A spine in the movie's colours with its title art running down it, a picture window, its badges
@@ -66,7 +59,7 @@ public func VhsSpine(
     let ink = spineTakesBlackInk(color: look.color) ? Color(0, 0, 0) : Color(1, 1, 1)
     let pad = width * 0.1
     let shape = Shape.rounded(width * 0.04)
-    let length = TitleRoom(look: look, width: width).length
+    let length = titleLength(look, width: width)
     let sized = modifier.size(width, width * CGFloat(vhsSpineAspect))
     Column(
         (clips ? sized.clip(shape) : sized)
