@@ -6,7 +6,7 @@ private let noticeMillis = 3000
 
 /// The bottom line of a screen: the notice while there is one, else the keys.
 @Composable
-public func StatusLine(keys: String) {
+public func StatusLine(keys: String, modifier: Modifier = .empty) {
     let notices = LocalNotices.current
     let notice = notices.text
     LaunchedEffect(notices.number) { _ in
@@ -14,8 +14,8 @@ public func StatusLine(keys: String) {
         if !Task.isCancelled { notices.clear() }
     }
     if notice.isEmpty {
-        Text(keys, style: .dim, maxLines: 1)
+        Text(keys, modifier: modifier, style: .dim, maxLines: 1)
     } else {
-        Text(notice, color: .yellow, maxLines: 1)
+        Text(notice, modifier: modifier, color: .yellow, maxLines: 1)
     }
 }

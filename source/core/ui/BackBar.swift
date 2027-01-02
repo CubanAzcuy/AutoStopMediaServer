@@ -34,7 +34,11 @@ public func BackBar(
 /// (`TopBarFollows…`, under `ProvideTopBarScroll`) and is a source of `hazeState`. It takes no
 /// touches, so a Mac window is still dragged by it.
 @Composable
-public func BarGlass(hazeState: HazeState, height: CGFloat? = nil) {
+public func BarGlass(
+    hazeState: HazeState,
+    modifier: Modifier = .empty,
+    height: CGFloat? = nil,
+) {
     let colors = LocalGlassColors.current
     let scroll = LocalTopBarScroll.current
     // Read only while drawing.
@@ -45,7 +49,7 @@ public func BarGlass(hazeState: HazeState, height: CGFloat? = nil) {
         + TopAppBarDefaults.height
     let line = windowButtonsLine()
     Box(
-        Modifier.empty
+        modifier
             .fillMaxWidth()
             .height(height ?? line ?? below)
             .topBarFoot(scroll)
@@ -79,12 +83,13 @@ public func ProvideTopBarScroll(content: @escaping () -> Void) {
 public func BackPage(
     hazeState: HazeState,
     onBack: (() -> Void)?,
+    modifier: Modifier = .empty,
     backFirst: Bool = true,
     inPhoneStyle: Bool = false,
     content: @escaping () -> Void,
 ) {
     ProvideTopBarScroll {
-        Box(Modifier.empty.fillMaxSize()) {
+        Box(modifier.fillMaxSize()) {
             if backFirst, let onBack {
                 BackBar(
                     hazeState: hazeState,

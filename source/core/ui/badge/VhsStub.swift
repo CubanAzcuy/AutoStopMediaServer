@@ -8,7 +8,12 @@ import TileUI
 /// `VhsSpine` has it. No pictures, badges, barcode or drawing, and nothing in it is measured: every
 /// size comes from `width`.
 @Composable
-public func VhsStub(_ title: String, look: SpineLook, width: CGFloat) {
+public func VhsStub(
+    _ title: String,
+    look: SpineLook,
+    width: CGFloat,
+    modifier: Modifier = .empty,
+) {
     let ink =
         look.color == nil
         ? rentalInk : spineTakesBlackInk(color: look.color) ? Color(0, 0, 0) : Color(1, 1, 1)
@@ -26,7 +31,7 @@ public func VhsStub(_ title: String, look: SpineLook, width: CGFloat) {
     // A rental case's category is a second line, beside the title, which so stands off the middle.
     let aside = look.color == nil && look.category != nil ? width * 0.11 : 0
     Box(
-        Modifier.empty
+        modifier
             .width(width)
             .height(height)
             .clip(shape)

@@ -166,10 +166,15 @@ private func WrittenTitle(_ title: String, ink: Color, width: CGFloat) {
 /// The "VHS" mark from a tape's spine: the letters in the spine's ink, or in a box (`boxed`), like
 /// the logo printed at the bottom of most spines.
 @Composable
-public func VhsMark(ink: Color = Color(1, 1, 1), height: CGFloat = 16, boxed: Bool = false) {
+public func VhsMark(
+    modifier: Modifier = .empty,
+    ink: Color = Color(1, 1, 1),
+    height: CGFloat = 16,
+    boxed: Bool = false,
+) {
     let size = LocalDensity.current.toSp(height * 0.72)
     Box(
-        Modifier.empty
+        modifier
             .height(height)
             .border(boxed ? height * 0.08 : 0, ink.copy(alpha: boxed ? 1 : 0))
             .padding(horizontal: boxed ? height * 0.25 : 0),

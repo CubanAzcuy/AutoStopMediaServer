@@ -32,11 +32,15 @@ public func GlassBackButton(
 /// Back in a `GlassTopBar`: on a Mac the app's round button, as in a wide window; elsewhere a
 /// button that says it.
 @Composable
-public func TopBarBackButton(hazeState: HazeState, onClick: @escaping () -> Void) {
+public func TopBarBackButton(
+    hazeState: HazeState,
+    onClick: @escaping () -> Void,
+    modifier: Modifier = .empty,
+) {
     if windowButtonsLine() != nil {
-        GlassBackButton(hazeState: hazeState, onClick: onClick)
+        GlassBackButton(hazeState: hazeState, onClick: onClick, modifier: modifier)
     } else {
-        HourGlassButton("Back", hazeState: hazeState, onClick: onClick)
+        HourGlassButton("Back", hazeState: hazeState, onClick: onClick, modifier: modifier)
     }
 }
 
@@ -55,16 +59,16 @@ func backButtonShown(inPhoneStyle: Bool) -> Bool {
 /// The room `GlassBackButton` takes, left empty in a header under a `BackBar`. Nothing where the
 /// button isn't shown.
 @Composable
-public func BackButtonRoom(inPhoneStyle: Bool = false) {
+public func BackButtonRoom(modifier: Modifier = .empty, inPhoneStyle: Bool = false) {
     if backButtonShown(inPhoneStyle: inPhoneStyle) {
-        Spacer(Modifier.empty.size(platformCircleButtonSize() ?? backButtonSize))
+        Spacer(modifier.size(platformCircleButtonSize() ?? backButtonSize))
     }
 }
 
 /// The place of the Back button that is first in a header's column. On a Mac it stands on the line
 /// of the window's buttons and right of them: the column must begin at the window's top then,
 /// `columnStart` from its left edge. Elsewhere the button stands as it is.
-@Composable
+@Composable  // composelint:ignore ModifierMissing - a slot for its content
 public func HeaderBackSlot(columnStart: CGFloat, content: @escaping () -> Void) {
     if let line = windowButtonsLine() {
         Box(

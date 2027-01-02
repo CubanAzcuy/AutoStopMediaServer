@@ -12,6 +12,7 @@ public func HeaderPage(
     columnWidth: CGFloat,
     hazeState: HazeState,
     onBack: (() -> Void)?,
+    modifier: Modifier = .empty,
     inPhoneStyle: Bool = false,
     content: @escaping () -> Void,
 ) {
@@ -28,7 +29,12 @@ public func HeaderPage(
         onBack == nil
         ? Modifier.empty.fillMaxSize().safeDrawingPadding().verticalScroll(scroll)
         : Modifier.empty.fillMaxSize().verticalScroll(scroll).safeDrawingPadding()
-    BackPage(hazeState: hazeState, onBack: onBack, inPhoneStyle: inPhoneStyle) {
+    BackPage(
+        hazeState: hazeState,
+        onBack: onBack,
+        modifier: modifier,
+        inPhoneStyle: inPhoneStyle,
+    ) {
         TopBarFollowsColumn(scroll)
         Box(page, contentAlignment: alignment) {
             Column(column, spacing: 24) {
