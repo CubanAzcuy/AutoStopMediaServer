@@ -23,38 +23,12 @@ extension PlayerPresenter {
             sayRewindOff(held, clock: session.watchClock)
             return
         }
-        let kept = held.kept.value
+        if transport(event, held: held, player: player) { return }
+        if onScreen(event, scene) { return }
+        if picks(event, scene) { return }
         switch event {
-            case .streamTrouble(let trouble): stepDown(trouble, held: held)
-            case .streamRoom(let bps): stepUp(bps, held: held)
-            case .qualityPicked(let wish):
-                pickQuality(wish, held: held, server: scene.active.baseUrl)
-            case .streamSelected(let index): selectStream(index, held: held, player: player)
-            case .optionPicked(let setting, let id): pickOption(setting, id, scene)
-            case .pausedChanged(let paused):
-                held.paused.value = paused
-                if let player {
-                    scene.reporter.paused(
-                        position: .milliseconds(player.positionMs),
-                        paused: paused,
-                    )
-                }
-            case .nextEpisode: goTo(kept.neighbours.next, scene)
-            case .previousEpisode: goTo(kept.neighbours.previous, scene)
-            case .tapePressed(let direction): player?.tapePressed(direction)
-            case .skip(let forward): player?.skip(forward: forward)
-            case .skipEnded: player?.endSkipping()
-            case .seekTo(let positionMs): player?.seek(toMs: positionMs)
-            case .previousChapter: player?.seekToPreviousChapter(chapterStartsOf(kept.item))
-            case .nextChapter: player?.seekToNextChapter(chapterStartsOf(kept.item))
-            case .playPause:
-                if player?.scan != nil {
-                    player?.playNormally()
-                } else if held.ended.value {
-                    player?.playAgain()
-                } else {
-                    player?.togglePlayPause()
-                }
+            case .nextEpisode: goTo(held.kept.value.neighbours.next, scene)
+            case .previousEpisode: goTo(held.kept.value.neighbours.previous, scene)
             case .ended:
                 reachedEnd(
                     held: held,
@@ -62,9 +36,47 @@ extension PlayerPresenter {
                     reporter: scene.reporter,
                     clock: session.watchClock,
                 )
-            case .replaying: held.ended.value = false
             case .playbackFailed(let error): failed(error, scene)
+            case .reportBadEnding(let positionMs): reportBadEnding(positionMs, scene)
+            default: break  // taken above
+        }
+    }
+
+    /// Moving through the video, playing and pausing. False: not one of those.
+    private func transport(_ event: PlayerEvent, held: PlayerKept, player: PlaybackController?)
+        -> Bool
+    {
+        switch event {
+            case .tapePressed(let direction): player?.tapePressed(direction)
+            case .skip(let forward): player?.skip(forward: forward)
+            case .skipEnded: player?.endSkipping()
+            case .seekTo(let positionMs): player?.seek(toMs: positionMs)
+            case .previousChapter:
+                player?.seekToPreviousChapter(chapterStartsOf(held.kept.value.item))
+            case .nextChapter: player?.seekToNextChapter(chapterStartsOf(held.kept.value.item))
+            case .playPause: playPause(held: held, player: player)
             case .retry: tryAgain(held: held, player: player)
+            default: return false
+        }
+        return true
+    }
+
+    private func playPause(held: PlayerKept, player: PlaybackController?) {
+        if player?.scan != nil {
+            player?.playNormally()
+        } else if held.ended.value {
+            player?.playAgain()
+        } else {
+            player?.togglePlayPause()
+        }
+    }
+
+    /// What is over the video, and whether it plays. False: not one of those.
+    private func onScreen(_ event: PlayerEvent, _ scene: PlayerScene) -> Bool {
+        let held = scene.held
+        switch event {
+            case .pausedChanged(let paused): pausedChanged(paused, scene)
+            case .replaying: held.ended.value = false
             case .showControls(let shown):
                 held.controls.value = Controls(
                     shown: shown,
@@ -74,8 +86,32 @@ extension PlayerPresenter {
             case .pointer(let use): pointer(use, held: held)
             case .optionsShown(let open): held.optionsOpen.value = open
             case .statsShown(let open): showStats(open, held: held)
-            case .reportBadEnding(let positionMs): reportBadEnding(positionMs, scene)
+            default: return false
         }
+        return true
+    }
+
+    private func pausedChanged(_ paused: Bool, _ scene: PlayerScene) {
+        scene.held.paused.value = paused
+        if let player = scene.controller.value {
+            scene.reporter.paused(position: .milliseconds(player.positionMs), paused: paused)
+        }
+    }
+
+    /// The stream and what is picked of it. False: not one of those.
+    private func picks(_ event: PlayerEvent, _ scene: PlayerScene) -> Bool {
+        let held = scene.held
+        switch event {
+            case .streamTrouble(let trouble): stepDown(trouble, held: held)
+            case .streamRoom(let bps): stepUp(bps, held: held)
+            case .qualityPicked(let wish):
+                pickQuality(wish, held: held, server: scene.active.baseUrl)
+            case .streamSelected(let index):
+                selectStream(index, held: held, player: scene.controller.value)
+            case .optionPicked(let setting, let id): pickOption(setting, id, scene)
+            default: return false
+        }
+        return true
     }
 
     /// Swaps this player for the episode's (BACK still goes to where the first one started).
