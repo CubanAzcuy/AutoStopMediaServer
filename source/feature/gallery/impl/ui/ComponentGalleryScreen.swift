@@ -13,6 +13,14 @@ public func ComponentGalleryScreen(onOpen: @escaping (Demo) -> Void, onBack: @es
     // The demo opened last, so Back lands on it instead of the first button.
     let lastOpened = rememberSaveable { mutableStateOf(0) }
     GeometricBackground(modifier: underPlatformTopBar()) { hazeState in
-        GalleryList(hazeState: hazeState, lastOpened: lastOpened, onOpen: onOpen, onBack: onBack)
+        GalleryList(
+            hazeState: hazeState,
+            lastOpened: lastOpened.value,
+            onOpen: { demo in
+                lastOpened.value = Demo.allCases.firstIndex(of: demo) ?? 0
+                onOpen(demo)
+            },
+            onBack: onBack,
+        )
     }
 }

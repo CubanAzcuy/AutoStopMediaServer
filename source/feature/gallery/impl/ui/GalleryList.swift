@@ -8,7 +8,7 @@ import SwiftMultiplatformRuntime
 @Composable
 func GalleryList(
     hazeState: HazeState,
-    lastOpened: MutableState<Int>,
+    lastOpened: Int,
     onOpen: @escaping (Demo) -> Void,
     onBack: @escaping () -> Void,
 ) {
@@ -52,7 +52,7 @@ private func GalleryTitle() {
 private func DemoButtons(
     hazeState: HazeState,
     top: CGFloat,
-    lastOpened: MutableState<Int>,
+    lastOpened: Int,
     onOpen: @escaping (Demo) -> Void,
 ) {
     let scroll = rememberScrollState()
@@ -77,29 +77,43 @@ private func DemoButtons(
                 galleryIntro + " BACK returns here.",
                 style: LocalAppTypography.current.bodyMedium.copy(color: ink.copy(alpha: 0.75)),
             )
-            for (index, demos) in rows.enumerated() {
-                key(index) {
-                    Row(spacing: 24) {
-                        for demo in demos {
-                            key(demo) {
-                                let place = Demo.allCases.firstIndex(of: demo) ?? 0
-                                HourGlassButton(
-                                    demo.title,
-                                    hazeState: hazeState,
-                                    onClick: {
-                                        lastOpened.value = place
-                                        onOpen(demo)
-                                    },
-                                    modifier: place == lastOpened.value
-                                        ? Modifier.empty.focusRequester(first) : .empty,
-                                )
-                            }
-                        }
+            DemoRows(
+                rows,
+                hazeState: hazeState,
+                lastOpened: lastOpened,
+                first: first,
+                onOpen: onOpen,
+            )
+        }
+    }
+    // Refused in touch mode, so nothing is lit under a finger.
+    LaunchedEffect(runOnce) { _ in _ = await first.requestWhenReady() }
+}
+
+@Composable
+private func DemoRows(
+    _ rows: [[Demo]],
+    hazeState: HazeState,
+    lastOpened: Int,
+    first: FocusRequester,
+    onOpen: @escaping (Demo) -> Void,
+) {
+    for (index, demos) in rows.enumerated() {
+        key(index) {
+            Row(spacing: 24) {
+                for demo in demos {
+                    key(demo) {
+                        let place = Demo.allCases.firstIndex(of: demo) ?? 0
+                        HourGlassButton(
+                            demo.title,
+                            hazeState: hazeState,
+                            onClick: { onOpen(demo) },
+                            modifier: place == lastOpened
+                                ? Modifier.empty.focusRequester(first) : .empty,
+                        )
                     }
                 }
             }
         }
     }
-    // Refused in touch mode, so nothing is lit under a finger.
-    LaunchedEffect(runOnce) { _ in _ = await first.requestWhenReady() }
 }

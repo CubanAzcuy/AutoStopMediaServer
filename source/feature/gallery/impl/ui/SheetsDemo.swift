@@ -27,7 +27,12 @@ func SheetsDemo(onBack: @escaping () -> Void) {
         onBack: onBack,
         spacing: 12,
         overlay: { _ in
-            OpenSheet(sheet: sheet, address: address)
+            OpenSheet(
+                sheet.value,
+                address: address.value,
+                onAddressChange: { address.value = $0 },
+                onClose: { sheet.value = nil },
+            )
         },
     ) { _ in
         let style = LocalAppTypography.current.labelLarge
@@ -45,53 +50,72 @@ func SheetsDemo(onBack: @escaping () -> Void) {
 }
 
 @Composable
-private func OpenSheet(sheet: MutableState<SheetKind?>, address: MutableState<String>) {
-    switch sheet.value {
+private func OpenSheet(
+    _ sheet: SheetKind?,
+    address: String,
+    onAddressChange: @escaping (String) -> Void,
+    onClose: @escaping () -> Void,
+) {
+    switch sheet {
         case .confirm:
             ConfirmSheet(
                 title: "Leave?",
                 message: "Watching time keeps counting while you are away.",
                 confirmLabel: "Leave",
                 cancelLabel: "Keep watching",
-                onConfirm: { sheet.value = nil },
-                onDismiss: { sheet.value = nil },
+                onConfirm: onClose,
+                onDismiss: onClose,
             )
         case .notice:
             NoticeSheet(
                 title: "Can't play this now",
                 message: "It is past bedtime.",
-                onOk: { sheet.value = nil },
+                onOk: onClose,
             )
         case .pin:
             PinSheet(
                 "Enter Alex's PIN",
                 message: "Any four digits.",
-                onEntered: { _ in sheet.value = nil },
-                onDismiss: { sheet.value = nil },
+                onEntered: { _ in onClose() },
+                onDismiss: onClose,
             )
         case .address:
-            AddressSheet(
-                title: "Where is the server?",
-                message: "A made-up sheet: type an address.",
-                address: address.value,
-                label: "Address",
-                submitLabel: "Look it up",
-                notice: address.value.isEmpty ? nil : "Looking it up…",
-                onAddressChange: { address.value = $0 },
-                onSubmit: {},
-                onDismiss: { sheet.value = nil },
-            )
+            DemoAddressSheet(address, onAddressChange: onAddressChange, onClose: onClose)
         case .linkCode:
-            LinkCodeSheet(
-                title: "Link a service",
-                message: "Scan the code, or type it at media.example/link.",
-                code: "K7QX2M",
-                url: "https://media.example/link",
-                actionLabel: "Cancel",
-                onAction: { sheet.value = nil },
-                onClose: { sheet.value = nil },
-            )
+            DemoLinkCodeSheet(onClose: onClose)
         case nil:
             break
     }
+}
+
+@Composable
+private func DemoAddressSheet(
+    _ address: String,
+    onAddressChange: @escaping (String) -> Void,
+    onClose: @escaping () -> Void,
+) {
+    AddressSheet(
+        title: "Where is the server?",
+        message: "A made-up sheet: type an address.",
+        address: address,
+        label: "Address",
+        submitLabel: "Look it up",
+        notice: address.isEmpty ? nil : "Looking it up…",
+        onAddressChange: onAddressChange,
+        onSubmit: {},
+        onDismiss: onClose,
+    )
+}
+
+@Composable
+private func DemoLinkCodeSheet(onClose: @escaping () -> Void) {
+    LinkCodeSheet(
+        title: "Link a service",
+        message: "Scan the code, or type it at media.example/link.",
+        code: "K7QX2M",
+        url: "https://media.example/link",
+        actionLabel: "Cancel",
+        onAction: onClose,
+        onClose: onClose,
+    )
 }

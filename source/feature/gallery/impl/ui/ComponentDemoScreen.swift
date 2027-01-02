@@ -2,6 +2,8 @@ import SwiftMultiplatformRuntime
 
 /// One component test screen. `onBack` is the phone style's Back button.
 @Composable
+// A table: one line for each screen.
+// swiftlint:disable:next cyclomatic_complexity
 public func ComponentDemoScreen(_ demo: Demo, onBack: @escaping () -> Void) {
     switch demo {
         case .tabTray: TabTrayDemo(onBack: onBack)

@@ -10,7 +10,8 @@ private let boardSizes: [CGFloat] = [0.4, 0.45, 0.5, 0.55]
 /// every form without its own version draws. Back is the remote's or the keyboard's here.
 @Composable
 func BoardDemoBody(
-    state: MutableState<BoardDemoState>,
+    state: BoardDemoState,
+    update: @escaping Update<BoardDemoState>,
     hazeState: HazeState,
     onBack: @escaping () -> Void,
 ) {
@@ -28,7 +29,12 @@ func BoardDemoBody(
                         spacing: 14,
                         horizontalAlignment: .center,
                     ) {
-                        BoardOptions(state: state, hazeState: hazeState, withSize: true)
+                        BoardOptions(
+                            settings: state,
+                            update: update,
+                            hazeState: hazeState,
+                            withSize: true,
+                        )
                     }
                 }
             }
@@ -36,10 +42,10 @@ func BoardDemoBody(
         // The loading board: bottom right, 32dp in, at the picked width (half the screen by
         // default).
         BoardShown(
-            settings: state.value,
+            settings: state,
             hazeState: hazeState,
             modifier: Modifier.empty.align(.bottomEnd).padding(32)
-                .fillMaxWidth(boardSizes[state.value.size]),
+                .fillMaxWidth(boardSizes[state.size]),
         )
     }
     LaunchedEffect(runOnce) { _ in _ = await first.requestWhenReady() }

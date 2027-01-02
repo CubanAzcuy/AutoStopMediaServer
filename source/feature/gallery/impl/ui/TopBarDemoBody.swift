@@ -10,22 +10,23 @@ private let outline = Shape.rounded(12)
 /// own version draws.
 @Composable
 func TopBarDemoBody(
-    state: MutableState<TopBarDemoState>,
+    state: TopBarDemoState,
+    update: @escaping Update<TopBarDemoState>,
     hazeState: HazeState,
     onBack: @escaping () -> Void,
 ) {
     Scaffold(topBar: {
-        if state.value.centered {
+        if state.centered {
             CoreUI.CenterAlignedTopAppBar(
                 center: {
                     ToggleGroup(
-                        demoToggles(barTabs, selected: state.value.tab),
+                        demoToggles(barTabs, selected: state.tab),
                         hazeState: hazeState,
-                        onClick: { state.value.tab = $0.key },
+                        onClick: { toggle in update { $0.with { next in next.tab = toggle.key } } },
                     )
                 },
                 navigationIcon: { GlassBackButton(hazeState: hazeState, onClick: onBack) },
-                actions: { TopBarActions(state: state, hazeState: hazeState) },
+                actions: { TopBarActions(state: state, update: update, hazeState: hazeState) },
             )
         } else {
             CoreUI.TopAppBar(
@@ -38,29 +39,36 @@ func TopBarDemoBody(
                     )
                 },
                 navigationIcon: { GlassBackButton(hazeState: hazeState, onClick: onBack) },
-                actions: { TopBarActions(state: state, hazeState: hazeState) },
+                actions: { TopBarActions(state: state, update: update, hazeState: hazeState) },
             )
         }
     }) { insets in
-        TopBarContent(state: state, hazeState: hazeState, insets: insets)
+        TopBarContent(state: state, update: update, hazeState: hazeState, insets: insets)
     }
 }
 
 @Composable
-private func TopBarActions(state: MutableState<TopBarDemoState>, hazeState: HazeState) {
-    if state.value.showSettings {
-        SettingsAction(hazeState: hazeState, onClick: { state.value.settingsClicks += 1 })
+private func TopBarActions(
+    state: TopBarDemoState,
+    update: @escaping Update<TopBarDemoState>,
+    hazeState: HazeState,
+) {
+    if state.showSettings {
+        SettingsAction(
+            hazeState: hazeState,
+            onClick: { update { $0.with { next in next.settingsClicks += 1 } } },
+        )
     }
 }
 
 /// The outline shows exactly the area the Scaffold hands to content.
 @Composable
 private func TopBarContent(
-    state: MutableState<TopBarDemoState>,
+    state: TopBarDemoState,
+    update: @escaping Update<TopBarDemoState>,
     hazeState: HazeState,
     insets: EdgeInsets,
 ) {
-    let bar = state.value
     let line = LocalGlassColors.current.onGlass.copy(alpha: 0.35)
     Box(
         Modifier.empty.fillMaxSize().padding(insets).border(1, line, shape: outline),
@@ -69,18 +77,18 @@ private func TopBarContent(
         Column(spacing: 20, horizontalAlignment: .center) {
             DemoRow {
                 HourGlassButton(
-                    bar.centered ? "Title: centred tabs" : "Title: start text",
+                    state.centered ? "Title: centred tabs" : "Title: start text",
                     hazeState: hazeState,
-                    onClick: { state.value.centered.toggle() },
+                    onClick: { update { $0.with { next in next.centered.toggle() } } },
                 )
                 HourGlassButton(
-                    bar.showSettings ? "Settings: on" : "Settings: off",
+                    state.showSettings ? "Settings: on" : "Settings: off",
                     hazeState: hazeState,
-                    onClick: { state.value.showSettings.toggle() },
+                    onClick: { update { $0.with { next in next.showSettings.toggle() } } },
                 )
             }
             Readout(
-                "Tab: \(barTabs[bar.tab])  ·  Settings pressed \(bar.settingsClicks)×  ·  "
+                "Tab: \(barTabs[state.tab])  ·  Settings pressed \(state.settingsClicks)×  ·  "
                     + "bar \(Int(TvSafeArea.top)) + \(Int(TopAppBarDefaults.height))dp"
             )
         }

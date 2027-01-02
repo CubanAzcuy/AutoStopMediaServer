@@ -4,7 +4,7 @@ import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 /// What the top bar demo has been set to.
-struct TopBarDemoState: Equatable {
+struct TopBarDemoState: DemoState {
     var centered = true
     var showSettings = true
     var tab = 0
@@ -19,6 +19,11 @@ struct TopBarDemoState: Equatable {
 func TopBarDemo(onBack: @escaping () -> Void) {
     let state = remember { mutableStateOf(TopBarDemoState()) }
     GeometricBackground(modifier: underPlatformTopBar()) { hazeState in
-        TopBarDemoBody(state: state, hazeState: hazeState, onBack: onBack)
+        TopBarDemoBody(
+            state: state.value,
+            update: { change in state.value = change(state.value) },
+            hazeState: hazeState,
+            onBack: onBack,
+        )
     }
 }

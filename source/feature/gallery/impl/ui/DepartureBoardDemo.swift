@@ -10,7 +10,7 @@ private let badgeStyles: [BadgeStyle] = [.filled, .outline, .plain]
 private let destinations: [Destination] = [.loading, .addServer, .selectUser, .home, .settings]
 
 /// What the board demo has been set to.
-struct BoardDemoState: Equatable {
+struct BoardDemoState: DemoState {
     var size = 2
     var look = 0
     var frame = 1
@@ -36,43 +36,57 @@ func DepartureBoardDemo(onBack: @escaping () -> Void) {
         palette: state.value.plex ? .plex : .purple,
         modifier: underPlatformTopBar(),
     ) { hazeState in
-        BoardDemoBody(state: state, hazeState: hazeState, onBack: onBack)
+        BoardDemoBody(
+            state: state.value,
+            update: { change in state.value = change(state.value) },
+            hazeState: hazeState,
+            onBack: onBack,
+        )
     }
 }
 
 /// The rows of choices. `withSize`: the row that sets the board's width too.
 @Composable
-func BoardOptions(state: MutableState<BoardDemoState>, hazeState: HazeState, withSize: Bool) {
-    let settings = state.value
+func BoardOptions(
+    settings: BoardDemoState,
+    update: @escaping Update<BoardDemoState>,
+    hazeState: HazeState,
+    withSize: Bool,
+) {
     let phrases = DefaultLoadingPhrases()
     if withSize {
-        BoardChoice(sizeNames, selected: settings.size, hazeState: hazeState) {
-            state.value.size = $0
+        BoardChoice(sizeNames, selected: settings.size, hazeState: hazeState) { pick in
+            update { $0.with { next in next.size = pick } }
         }
     }
-    BoardChoice(looks.map(\.name), selected: settings.look, hazeState: hazeState) {
-        state.value.look = $0
+    BoardChoice(looks.map(\.name), selected: settings.look, hazeState: hazeState) { pick in
+        update { $0.with { next in next.look = pick } }
     }
     BoardChoice(["Solid frame", "Glass frame"], selected: settings.frame, hazeState: hazeState) {
-        state.value.frame = $0
+        pick in
+        update { $0.with { next in next.frame = pick } }
     }
     BoardChoice(
         ["Filled 1", "Outline 1", "Plain 1"],
         selected: settings.badge,
         hazeState: hazeState,
-    ) { state.value.badge = $0 }
+    ) { pick in
+        update { $0.with { next in next.badge = pick } }
+    }
     BoardChoice(["Jellyfin", "Plex"], selected: settings.plex ? 1 : 0, hazeState: hazeState) {
-        state.value.plex = $0 == 1
+        pick in
+        update { $0.with { next in next.plex = pick == 1 } }
     }
     BoardChoice(["日本語", "English"], selected: settings.english ? 1 : 0, hazeState: hazeState) {
-        state.value.english = $0 == 1
+        pick in
+        update { $0.with { next in next.english = pick == 1 } }
     }
     BoardChoice(
         destinations.map { phrases.destination($0, settings.language) },
         selected: settings.destination,
         hazeState: hazeState,
-    ) {
-        state.value.destination = $0
+    ) { pick in
+        update { $0.with { next in next.destination = pick } }
     }
 }
 

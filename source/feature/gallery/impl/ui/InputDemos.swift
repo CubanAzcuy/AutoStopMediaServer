@@ -73,11 +73,45 @@ func SearchFieldDemo(onBack: @escaping () -> Void) {
 }
 
 /// What has been typed in the fields.
-private struct TextFieldDemoState: Equatable {
+private struct TextFieldDemoState: DemoState {
     var address = ""
     var password = ""
     var pin = "12"
     var submitted = "Nothing submitted yet"
+}
+
+/// The address and the password, each saying what it was submitted with.
+@Composable
+private func SignInFields(
+    fields: TextFieldDemoState,
+    update: @escaping Update<TextFieldDemoState>,
+) {
+    HourGlassTextField(
+        value: fields.address,
+        onValueChange: { text in update { $0.with { next in next.address = text } } },
+        modifier: Modifier.empty.fillMaxWidth(),
+        label: "Server address",
+        placeholder: "http://media.example:8096",
+        supportingText: "Include the port, e.g. 8096 for Jellyfin",
+        keyboardOptions: KeyboardOptions(keyboardType: .uri, imeAction: .next),
+        onImeAction: {
+            update { $0.with { next in next.submitted = "Address: \(next.address)" } }
+        },
+    )
+    HourGlassTextField(
+        value: fields.password,
+        onValueChange: { text in update { $0.with { next in next.password = text } } },
+        modifier: Modifier.empty.fillMaxWidth(),
+        label: "Password",
+        placeholder: "Password",
+        visualTransformation: PasswordVisualTransformation(),
+        keyboardOptions: KeyboardOptions(keyboardType: .password, imeAction: .done),
+        onImeAction: {
+            update {
+                $0.with { next in next.submitted = "Password: \(next.password.count) characters" }
+            }
+        },
+    )
 }
 
 @Composable
@@ -90,28 +124,7 @@ func TextFieldDemo(onBack: @escaping () -> Void) {
             hazeState: hazeState,
             modifier: Modifier.empty.widthIn(max: 520).fillMaxWidth(),
         ) {
-            HourGlassTextField(
-                value: fields.address,
-                onValueChange: { state.value.address = $0 },
-                modifier: Modifier.empty.fillMaxWidth(),
-                label: "Server address",
-                placeholder: "http://media.example:8096",
-                supportingText: "Include the port, e.g. 8096 for Jellyfin",
-                keyboardOptions: KeyboardOptions(keyboardType: .uri, imeAction: .next),
-                onImeAction: { state.value.submitted = "Address: \(state.value.address)" },
-            )
-            HourGlassTextField(
-                value: fields.password,
-                onValueChange: { state.value.password = $0 },
-                modifier: Modifier.empty.fillMaxWidth(),
-                label: "Password",
-                placeholder: "Password",
-                visualTransformation: PasswordVisualTransformation(),
-                keyboardOptions: KeyboardOptions(keyboardType: .password, imeAction: .done),
-                onImeAction: {
-                    state.value.submitted = "Password: \(state.value.password.count) characters"
-                },
-            )
+            SignInFields(fields: fields, update: { change in state.value = change(state.value) })
             HourGlassTextField(
                 value: fields.pin,
                 onValueChange: { state.value.pin = galleryPinDigits($0) },

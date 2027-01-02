@@ -10,7 +10,7 @@ private let glassSizes = ["Glass card", "Full-screen glass"]
 private let cardShape = Shape.rounded(24)
 
 /// What the backdrop demo has been set to.
-private struct BackdropDemoState: Equatable {
+private struct BackdropDemoState: DemoState {
     var source = 1
     var mode = 0
     var fullScreen = 0
@@ -36,12 +36,24 @@ func BackdropDemo(onBack: @escaping () -> Void) {
         // Picture: the image itself. Colour field: only its 5x5 colours, stretched smooth.
         if state.value.mode == 0 {
             BackgroundImage(image, modifier: underPlatformTopBar()) { hazeState in
-                BackdropBody(state: state, image: image, hazeState: hazeState, onBack: onBack)
+                BackdropBody(
+                    state: state.value,
+                    update: { change in state.value = change(state.value) },
+                    image: image,
+                    hazeState: hazeState,
+                    onBack: onBack,
+                )
             }
         } else {
             let colors = remember(ObjectIdentifier(image)) { image.sampleColors() }
             ColorFieldBackground(colors, modifier: underPlatformTopBar()) { hazeState in
-                BackdropBody(state: state, image: image, hazeState: hazeState, onBack: onBack)
+                BackdropBody(
+                    state: state.value,
+                    update: { change in state.value = change(state.value) },
+                    image: image,
+                    hazeState: hazeState,
+                    onBack: onBack,
+                )
             }
         }
     }
@@ -51,62 +63,75 @@ func BackdropDemo(onBack: @escaping () -> Void) {
 /// controls sit on it, so their glass frosts the blurred layer (on every Android version).
 @Composable
 private func BackdropBody(
-    state: MutableState<BackdropDemoState>,
+    state: BackdropDemoState,
+    update: @escaping Update<BackdropDemoState>,
     image: ImageBitmap,
     hazeState: HazeState,
     onBack: @escaping () -> Void,
 ) {
-    if state.value.fullScreen == 1 {
+    if state.fullScreen == 1 {
         FullScreenGlass(
             hazeState,
-            blurRadius: CGFloat(state.value.blur),
+            blurRadius: CGFloat(state.blur),
             tint: LocalGlassColors.current.tint(0.10),
         ) { layer in
-            BackdropControls(state: state, image: image, hazeState: layer, onBack: onBack)
+            BackdropControls(
+                state: state,
+                update: update,
+                image: image,
+                hazeState: layer,
+                onBack: onBack,
+            )
         }
     } else {
-        BackdropControls(state: state, image: image, hazeState: hazeState, onBack: onBack)
+        BackdropControls(
+            state: state,
+            update: update,
+            image: image,
+            hazeState: hazeState,
+            onBack: onBack,
+        )
     }
 }
 
 @Composable
 private func BackdropControls(
-    state: MutableState<BackdropDemoState>,
+    state: BackdropDemoState,
+    update: @escaping Update<BackdropDemoState>,
     image: ImageBitmap,
     hazeState: HazeState,
     onBack: @escaping () -> Void,
 ) {
-    let settings = state.value
     DemoPage(.backdrop, hazeState: hazeState, onBack: onBack, spacing: 20) {
         ToggleGroup(
-            demoToggles(pictureSources, selected: settings.source),
+            demoToggles(pictureSources, selected: state.source),
             hazeState: hazeState,
-            onClick: { state.value.source = $0.key },
+            onClick: { toggle in update { $0.with { next in next.source = toggle.key } } },
         )
         ToggleGroup(
-            demoToggles(backgroundModes, selected: settings.mode),
+            demoToggles(backgroundModes, selected: state.mode),
             hazeState: hazeState,
-            onClick: { state.value.mode = $0.key },
+            onClick: { toggle in update { $0.with { next in next.mode = toggle.key } } },
         )
         ToggleGroup(
-            demoToggles(glassSizes, selected: settings.fullScreen),
+            demoToggles(glassSizes, selected: state.fullScreen),
             hazeState: hazeState,
-            onClick: { state.value.fullScreen = $0.key },
+            onClick: { toggle in update { $0.with { next in next.fullScreen = toggle.key } } },
         )
         DemoRow(spacing: 20) {
             GlassSlider(
-                value: settings.blur,
-                onValueChange: { state.value.blur = $0 },
+                value: state.blur,
+                onValueChange: { blur in update { $0.with { next in next.blur = blur } } },
                 hazeState: hazeState,
                 modifier: Modifier.empty.width(220),
                 range: 0...40,
                 step: 1,
             )
-            Readout("Glass blur \(Int(settings.blur))dp")
+            Readout("Glass blur \(Int(state.blur))dp")
         }
         // Glass card: a big card whose blurRadius is the slider (with full-screen glass, it's
         // plain).
-        BackdropCard(settings: settings, image: image, hazeState: hazeState)
+        BackdropCard(settings: state, image: image, hazeState: hazeState)
     }
 }
 

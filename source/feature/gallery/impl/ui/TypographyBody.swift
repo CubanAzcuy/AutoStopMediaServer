@@ -10,7 +10,8 @@ private let menuWidth: CGFloat = 270
 /// form without its own version draws. Back is the remote's or the keyboard's here.
 @Composable
 func TypographyBody(
-    state: MutableState<TypographyState>,
+    state: TypographyState,
+    update: @escaping Update<TypographyState>,
     hazeState: HazeState,
     onBack: @escaping () -> Void,
 ) {
@@ -22,12 +23,13 @@ func TypographyBody(
     ) {
         TypePanel(
             state: state,
+            update: update,
             hazeState: hazeState,
             modifier: Modifier.empty.width(menuWidth).fillMaxHeight(),
         )
         Box(Modifier.empty.weight(1).fillMaxHeight(), contentAlignment: .centerStart) {
             Column(Modifier.empty.verticalScroll(scroll)) {
-                TypeResult(state: state.value, hazeState: hazeState)
+                TypeResult(state: state, hazeState: hazeState)
             }
         }
     }

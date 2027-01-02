@@ -10,7 +10,7 @@ private let rowsWidth: CGFloat = 560
 @Composable
 func GalleryListPhone(
     hazeState: HazeState,
-    lastOpened: MutableState<Int>,
+    lastOpened: Int,
     onOpen: @escaping (Demo) -> Void,
     onBack: @escaping () -> Void,
 ) {
@@ -41,7 +41,7 @@ func GalleryListPhone(
 private func DemoList(
     hazeState: HazeState,
     top: CGFloat,
-    lastOpened: MutableState<Int>,
+    lastOpened: Int,
     onOpen: @escaping (Demo) -> Void,
 ) {
     let side = screenSidePadding()
@@ -65,11 +65,8 @@ private func DemoList(
             for (index, demo) in Demo.allCases.enumerated() {
                 key(demo) {
                     HourGlassRow(
-                        onClick: {
-                            lastOpened.value = index
-                            onOpen(demo)
-                        },
-                        modifier: (index == lastOpened.value
+                        onClick: { onOpen(demo) },
+                        modifier: (index == lastOpened
                             ? Modifier.empty.focusRequester(first) : .empty)
                             .fillMaxWidth(),
                     ) { rowInk in

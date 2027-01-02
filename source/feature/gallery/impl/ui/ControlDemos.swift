@@ -60,51 +60,69 @@ func StepDotsDemo(onBack: @escaping () -> Void) {
 func ButtonsDemo(onBack: @escaping () -> Void) {
     let lastClicked = remember { mutableStateOf("nothing yet") }
     DemoScreen(.buttons, onBack: onBack, spacing: 32) { hazeState in
-        DemoRow(spacing: 24) {
-            HourGlassButton(
-                "Glass button",
-                hazeState: hazeState,
-                onClick: { lastClicked.value = "Glass button" },
-            )
-            HourGlassButton(
-                "Another one",
-                hazeState: hazeState,
-                onClick: { lastClicked.value = "Another one" },
-            )
-            HourGlassButton("Disabled", hazeState: hazeState, onClick: {}, enabled: false)
-        }
-        DemoRow {
-            for (name, icon) in demoIcons {
-                key(name) {
-                    HourGlassCircleButton(
-                        label: name,
-                        hazeState: hazeState,
-                        onClick: { lastClicked.value = "Circle \(name)" },
-                    ) {
-                        Glyph(icon)
-                    }
+        GlassButtons(hazeState: hazeState, onClicked: { lastClicked.value = $0 })
+        CircleButtons(hazeState: hazeState, onClicked: { lastClicked.value = $0 })
+        LabelledButtons(hazeState: hazeState, onClicked: { lastClicked.value = $0 })
+        Readout("Last clicked: \(lastClicked.value)")
+    }
+}
+
+/// Buttons with words.
+@Composable
+private func GlassButtons(hazeState: HazeState, onClicked: @escaping (String) -> Void) {
+    DemoRow(spacing: 24) {
+        HourGlassButton(
+            "Glass button",
+            hazeState: hazeState,
+            onClick: { onClicked("Glass button") },
+        )
+        HourGlassButton(
+            "Another one",
+            hazeState: hazeState,
+            onClick: { onClicked("Another one") },
+        )
+        HourGlassButton("Disabled", hazeState: hazeState, onClick: {}, enabled: false)
+    }
+}
+
+/// A round button for each icon.
+@Composable
+private func CircleButtons(hazeState: HazeState, onClicked: @escaping (String) -> Void) {
+    DemoRow {
+        for (name, icon) in demoIcons {
+            key(name) {
+                HourGlassCircleButton(
+                    label: name,
+                    hazeState: hazeState,
+                    onClick: { onClicked("Circle \(name)") },
+                ) {
+                    Glyph(icon)
                 }
             }
         }
-        DemoRow {
-            HourGlassCircleButton(
-                label: "Label before icon",
-                hazeState: hazeState,
-                onClick: { lastClicked.value = "Label before" },
-                labelBeforeIcon: true,
-            ) {
-                GearIcon()
-            }
-            SettingsAction(hazeState: hazeState, onClick: { lastClicked.value = "Settings" })
-            HourGlassCircleButton(
-                label: "",
-                hazeState: hazeState,
-                onClick: { lastClicked.value = "No label" },
-            ) {
-                MenuIcon()
-            }
+    }
+}
+
+/// Labels before the icon, and none.
+@Composable
+private func LabelledButtons(hazeState: HazeState, onClicked: @escaping (String) -> Void) {
+    DemoRow {
+        HourGlassCircleButton(
+            label: "Label before icon",
+            hazeState: hazeState,
+            onClick: { onClicked("Label before") },
+            labelBeforeIcon: true,
+        ) {
+            GearIcon()
         }
-        Readout("Last clicked: \(lastClicked.value)")
+        SettingsAction(hazeState: hazeState, onClick: { onClicked("Settings") })
+        HourGlassCircleButton(
+            label: "",
+            hazeState: hazeState,
+            onClick: { onClicked("No label") },
+        ) {
+            MenuIcon()
+        }
     }
 }
 
@@ -216,22 +234,7 @@ func PanelsDemo(onBack: @escaping () -> Void) {
         .panels,
         onBack: onBack,
         overlay: { hazeState in
-            Box(Modifier.empty.fillMaxSize()) {
-                HourGlassSidePanel(
-                    visible: panels.leftOpen,
-                    side: .start,
-                    hazeState: hazeState,
-                    modifier: Modifier.empty.align(.centerStart),
-                    size: size.size,
-                ) { PanelOptions() }
-                HourGlassSidePanel(
-                    visible: panels.rightOpen,
-                    side: .end,
-                    hazeState: hazeState,
-                    modifier: Modifier.empty.align(.centerEnd),
-                    size: size.size,
-                ) { PanelOptions() }
-            }
+            SidePanels(panels, size: size.size, hazeState: hazeState)
         },
     ) { hazeState in
         DemoRow(spacing: 24) {
@@ -251,6 +254,26 @@ func PanelsDemo(onBack: @escaping () -> Void) {
                 onClick: { state.value.rightOpen.toggle() },
             )
         }
+    }
+}
+
+@Composable
+private func SidePanels(_ panels: PanelDemoState, size: PanelSize, hazeState: HazeState) {
+    Box(Modifier.empty.fillMaxSize()) {
+        HourGlassSidePanel(
+            visible: panels.leftOpen,
+            side: .start,
+            hazeState: hazeState,
+            modifier: Modifier.empty.align(.centerStart),
+            size: size,
+        ) { PanelOptions() }
+        HourGlassSidePanel(
+            visible: panels.rightOpen,
+            side: .end,
+            hazeState: hazeState,
+            modifier: Modifier.empty.align(.centerEnd),
+            size: size,
+        ) { PanelOptions() }
     }
 }
 
