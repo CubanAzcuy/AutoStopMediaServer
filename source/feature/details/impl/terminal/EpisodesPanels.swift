@@ -33,20 +33,13 @@ func EpisodesPanels(
 
     let keys: (KeyEvent) -> Bool = { event in
         if list.handle(event.key, count: rows.count) { return true }
-        switch event.key {
-            case .control("d"): scroll.handle(.pageDown)
-            case .control("u"): scroll.handle(.pageUp)
-            case .control("t"): if let selected { onEvent(.playTheOtherWay(selected)) }
-            case .left:
-                guard found.value.isEmpty else { return false }
-                onEvent(.leave)
-            // Never the screen's Back from here: Escape empties the box, then leaves the show.
-            case .escape: if found.value.isEmpty { onEvent(.leave) } else { found.value = "" }
-            // The tabs are the list's.
-            case .tab, .backTab: break
-            default: return false
-        }
-        return true
+        return episodeKey(
+            event.key,
+            selected: selected,
+            scroll: scroll,
+            found: found,
+            onEvent: onEvent,
+        )
     }
     let episodeCard = selected.map {
         ShelfCard(id: $0.still.id, title: $0.still.title, subtitle: $0.still.subtitle)
@@ -71,17 +64,59 @@ func EpisodesPanels(
             }
         },
         bottom: {
-            Panel("Find in \(show.title)", modifier: Modifier.fillMaxWidth()) {
-                TextField(
-                    found.value,
-                    onValueChange: { found.value = $0 },
-                    modifier: Modifier.focusedWhenShown().fillMaxWidth(),
-                    placeholder: "type to find an episode",
-                    onPreviewKey: keys,
-                    onSubmit: { if let selected { onEvent(.play(selected)) } },
-                )
-            }
+            FindEpisode(
+                show.title,
+                words: found.value,
+                onWordsChange: { found.value = $0 },
+                onKey: keys,
+                onPlay: { if let selected { onEvent(.play(selected)) } },
+            )
         },
     )
     StatusLine(keys: episodesKeyLine)
+}
+
+/// A key the list did not take. False: it is not used here.
+private func episodeKey(
+    _ key: Key,
+    selected: EpisodeRow?,
+    scroll: ScrollState,
+    found: MutableState<String>,
+    onEvent: (EpisodesEvent) -> Void,
+) -> Bool {
+    switch key {
+        case .control("d"): scroll.handle(.pageDown)
+        case .control("u"): scroll.handle(.pageUp)
+        case .control("t"): if let selected { onEvent(.playTheOtherWay(selected)) }
+        case .left:
+            guard found.value.isEmpty else { return false }
+            onEvent(.leave)
+        // Never the screen's Back from here: Escape empties the box, then leaves the show.
+        case .escape: if found.value.isEmpty { onEvent(.leave) } else { found.value = "" }
+        // The tabs are the list's.
+        case .tab, .backTab: break
+        default: return false
+    }
+    return true
+}
+
+/// The box that finds among the show's episodes.
+@Composable
+private func FindEpisode(
+    _ show: String,
+    words: String,
+    onWordsChange: @escaping (String) -> Void,
+    onKey: @escaping (KeyEvent) -> Bool,
+    onPlay: @escaping () -> Void,
+) {
+    Panel("Find in \(show)", modifier: Modifier.fillMaxWidth()) {
+        TextField(
+            words,
+            onValueChange: onWordsChange,
+            modifier: Modifier.focusedWhenShown().fillMaxWidth(),
+            placeholder: "type to find an episode",
+            onPreviewKey: onKey,
+            onSubmit: onPlay,
+        )
+    }
 }

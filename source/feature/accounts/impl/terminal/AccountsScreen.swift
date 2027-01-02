@@ -19,7 +19,6 @@ func AccountsScreen(
 ) {
     let notices = LocalNotices.current
     let rows = state.rows
-    let choices = rows.map(choiceOf) + [Choice(id: addServerRow, label: "Add a server")]
     let asksPin = state.pinPrompt != nil
 
     // A timed profile is never signed in here, so there is no time to pick: should the presenter
@@ -39,28 +38,7 @@ func AccountsScreen(
                     WaitingLine("Reading the saved accounts…", style: .dim)
                 } else if !asksPin {
                     Text("Who is watching?")
-                    ChoiceList(
-                        choices,
-                        modifier: Modifier.weight(1),
-                        onPicked: { index in
-                            guard index < rows.count else {
-                                send(.addServerClicked)
-                                return
-                            }
-                            let row = rows[index]
-                            if row.subAccount?.timed == true {
-                                notices.show(timedProfilesRefused)
-                            } else {
-                                send(
-                                    .accountClicked(
-                                        baseUrl: row.baseUrl,
-                                        userId: row.user?.userId,
-                                        subAccountId: row.subAccount?.id,
-                                    )
-                                )
-                            }
-                        },
-                    )
+                    WhoIsWatching(rows, modifier: Modifier.weight(1), eventSink: send)
                 }
             }
         }
@@ -73,4 +51,36 @@ func AccountsScreen(
     if !canLeave { QuitsOnSecondEscape() }
     BackHandler(enabled: canLeave) { send(.backPressed) }
     if let prompt = state.pinPrompt { PinDialog(prompt, send: send) }
+}
+
+/// The saved accounts, then adding a server.
+@Composable
+private func WhoIsWatching(
+    _ rows: [AccountRow],
+    modifier: Modifier = .empty,
+    eventSink send: EventSink<AccountsEvent>,
+) {
+    let notices = LocalNotices.current
+    ChoiceList(
+        rows.map(choiceOf) + [Choice(id: addServerRow, label: "Add a server")],
+        modifier: modifier,
+        onPicked: { index in
+            guard index < rows.count else {
+                send(.addServerClicked)
+                return
+            }
+            let row = rows[index]
+            if row.subAccount?.timed == true {
+                notices.show(timedProfilesRefused)
+            } else {
+                send(
+                    .accountClicked(
+                        baseUrl: row.baseUrl,
+                        userId: row.user?.userId,
+                        subAccountId: row.subAccount?.id,
+                    )
+                )
+            }
+        },
+    )
 }

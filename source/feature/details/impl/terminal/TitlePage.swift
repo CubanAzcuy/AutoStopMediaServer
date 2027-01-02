@@ -55,6 +55,12 @@ func TitlePage(
             }
         }
     }
+    TitleShortcuts(state, onEvent: onEvent)
+}
+
+@Composable
+private func TitleShortcuts(_ state: MovieDetailsState, onEvent: EventSink<MovieDetailsEvent>) {
+    let isLoaded = state.itemInfo != nil
     let offersRestart = state.actions.buttons.contains { $0.action == .restart }
     Shortcut(.control("b"), "from the beginning", enabled: offersRestart) {
         onEvent(.buttonClicked(.restart))

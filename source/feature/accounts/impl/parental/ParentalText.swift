@@ -51,20 +51,9 @@ enum ParentalText {
         traktLinks: [String: TraktLink],
     ) -> OptionPicker? {
         switch step {
-            case .subLook(let name, _):
-                return OptionPicker(title: "\(name)'s look", options: lookOptions, selected: nil)
-            case .subTimed(let name, _, _):
-                return OptionPicker(
-                    title: "A time limit for \(name)?",
-                    options: timedOptions,
-                    selected: nil,
-                )
-            case .subAge(let name, _, _, _):
-                return OptionPicker(
-                    title: "\(name)'s age limit",
-                    options: ageOptions,
-                    selected: nil,
-                )
+            case .subLook, .subTimed, .subAge: return newAccountPicker(step)
+            case .changeLook, .changeTimed, .changeAge:
+                return editPicker(step, subAccounts: subAccounts)
             case .change(let id):
                 let traktLink = traktLinks[id] ?? .notLinked
                 let options = ChangeChoice.offered(traktLink: traktLink)
@@ -80,6 +69,35 @@ enum ParentalText {
                     options: confirmRemoveOptions,
                     selected: nil,
                 )
+            case .currentPin, .newPin, .confirmPin, .subName, .subPin, .subConfirmPin, nil:
+                return nil
+        }
+    }
+
+    /// The choices for an account being added.
+    private static func newAccountPicker(_ step: Step?) -> OptionPicker? {
+        switch step {
+            case .subLook(let name, _):
+                return OptionPicker(title: "\(name)'s look", options: lookOptions, selected: nil)
+            case .subTimed(let name, _, _):
+                return OptionPicker(
+                    title: "A time limit for \(name)?",
+                    options: timedOptions,
+                    selected: nil,
+                )
+            case .subAge(let name, _, _, _):
+                return OptionPicker(
+                    title: "\(name)'s age limit",
+                    options: ageOptions,
+                    selected: nil,
+                )
+            default: return nil
+        }
+    }
+
+    /// The choices for changing a saved account's look, time limit or age limit.
+    private static func editPicker(_ step: Step?, subAccounts: [SubAccount]) -> OptionPicker? {
+        switch step {
             case .changeLook(let id):
                 let account = subAccounts.first { $0.id == id }
                 return OptionPicker(
@@ -101,8 +119,7 @@ enum ParentalText {
                     options: ageOptions,
                     selected: account.flatMap { ages.firstIndex(of: $0.maxAge) },
                 )
-            case .currentPin, .newPin, .confirmPin, .subName, .subPin, .subConfirmPin, nil:
-                return nil
+            default: return nil
         }
     }
 
