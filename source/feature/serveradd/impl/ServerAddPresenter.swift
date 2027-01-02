@@ -132,8 +132,7 @@ public struct ServerAddPresenter: Presenter, Instantiable {
             if isLeaving { return }
             if case .signedIn(_, let shown) = now {
                 await self.leave(after: shown, navigator: navigator)
-                let value =
-                return value
+                return ()
             }
             await self.work(now, steps: steps, states: states)
         }

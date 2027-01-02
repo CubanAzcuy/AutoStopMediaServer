@@ -67,8 +67,7 @@ private func WhoIsWatching(
         onPicked: { index in
             guard index < rows.count else {
                 send(.addServerClicked)
-                let value =
-                return value
+                return ()
             }
             let row = rows[index]
             if row.subAccount?.timed == true {

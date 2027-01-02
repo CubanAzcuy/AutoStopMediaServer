@@ -34,8 +34,7 @@ public func TitleListPanels(
 
     if let show = kept.openShow.value {
         OpenedShow(show, kept: kept, titles: titles)
-        let value =
-        return value
+        return ()
     }
 
     let listKeys = TitleListKeys(
