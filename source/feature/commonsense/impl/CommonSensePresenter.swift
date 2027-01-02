@@ -11,6 +11,12 @@ import SwiftMultiplatformRuntime
 /// The ages that can be set by hand.
 private let ownAges = Array(2...18)
 
+/// What the presenter keeps between compositions.
+private struct CommonSenseStates {
+    let kept: MutableState<CommonSenseKept>
+    let progress: MutableState<SyncProgress>
+}
+
 /// Common Sense for the owner's library: Sync now (in the background, following its progress), the
 /// titles a sync couldn't find, and every title. Picking any title offers:
 /// - its review's address, read in the background (taken whatever its year): the fix for a title
@@ -37,7 +43,8 @@ public struct CommonSensePresenter: Presenter, Instantiable {
         let progress = remember(session) { mutableStateOf(commonSense?.sync.progress ?? .idle) }
 
         if let commonSense {
-            self.FollowsSync(commonSense, session: session, kept: kept, progress: progress)
+            let states = CommonSenseStates(kept: kept, progress: progress)
+            self.FollowsSync(commonSense, session: session, states: states)
         }
 
         let eventSink = rememberEventSink { (event: CommonSenseEvent) in
@@ -57,9 +64,10 @@ public struct CommonSensePresenter: Presenter, Instantiable {
     private func FollowsSync(
         _ commonSense: SessionCommonSense,
         session: ObjectIdentifier?,
-        kept: MutableState<CommonSenseKept>,
-        progress: MutableState<SyncProgress>,
+        states: CommonSenseStates,
     ) {
+        let kept = states.kept
+        let progress = states.progress
         StartedEffect([AnyHashable("titles"), AnyHashable(session)]) {
             for await rated in commonSense.ratings.library() {
                 guard !Task.isCancelled else { return }

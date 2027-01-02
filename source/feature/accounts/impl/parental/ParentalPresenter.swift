@@ -10,7 +10,13 @@ import SdkSession
 import SwiftMultiplatformRuntime
 
 private let readFailed = "Couldn't read the saved accounts."
-private let changeFailed = "That didn't work. Try again."
+
+/// What the presenter keeps between compositions.
+private struct ParentalStates {
+    let progress: MutableState<ParentalProgress>
+    /// Each sub account's Trakt link, by its id.
+    let traktLinks: MutableState<[String: TraktLink]>
+}
 
 /// The signed-in owner's PIN and sub accounts. Each change is a few steps (one sheet at a time);
 /// signed in already, so the owner's PIN is only asked for to change it:
@@ -38,6 +44,13 @@ public struct ParentalPresenter: Presenter, Instantiable {
         self.traktAccounts = traktAccounts
     }
 
+    private var answers: ParentalAnswers {
+        ParentalAnswers(
+            subAccountRepository: subAccountRepository,
+            traktAccounts: traktAccounts,
+        )
+    }
+
     @Composable
     public func present(navigator: any Navigator) -> Screen<ParentalState, ParentalEvent> {
         let graph = rememberSignedIn(signInManager)
@@ -51,57 +64,64 @@ public struct ParentalPresenter: Presenter, Instantiable {
         let subAccountIds = subAccounts.map(\.id)
         let baseUrl = active?.baseUrl ?? ""
 
-        self.ReadsSaved(session: session, progress: progress)
+        let states = ParentalStates(progress: progress, traktLinks: traktLinks)
+        self.ReadsSaved(session: session, states: states)
         self.FollowsTraktLinks(
             session: session,
             subAccountIds: subAccountIds,
             baseUrl: baseUrl,
-            progress: progress,
-            traktLinks: traktLinks,
+            states: states,
         )
 
         let eventSink = rememberEventSink { (event: ParentalEvent) in
-            self.handle(
-                event,
-                navigator: navigator,
-                baseUrl: baseUrl,
-                progress: progress,
-                traktLinks: traktLinks,
-            )
+            self.handle(event, navigator: navigator, baseUrl: baseUrl, states: states)
         }
 
-        let now = progress.value
-        let newName: String? = if case .subName(let name) = now.step { name } else { nil }
         return Screen(
-            ParentalState(
-                loading: now.saved == .loading,
+            stateOf(
+                progress.value,
                 userName: active?.displayName ?? "",
-                lines: saved.map { $0.lines(userName: active?.displayName ?? "") } ?? [],
-                pinPrompt: ParentalText.pinPromptFor(
-                    now.step,
-                    wrong: now.wrong,
-                    lockedFor: now.lockedFor,
-                ),
-                newName: newName,
-                picker: ParentalText.pickerFor(
-                    now.step,
-                    subAccounts: subAccounts,
-                    traktLinks: traktLinks.value,
-                ),
-                notice: now.notice,
-                traktPanel: now.traktLinking.flatMap {
-                    TraktText.panel(traktLinks.value[$0] ?? .starting)
-                },
+                traktLinks: traktLinks.value,
             ),
             eventSink,
         )
     }
 
+    private func stateOf(
+        _ now: ParentalProgress,
+        userName: String,
+        traktLinks: [String: TraktLink],
+    ) -> ParentalState {
+        let saved = now.saved.saved
+        let newName: String? = if case .subName(let name) = now.step { name } else { nil }
+        return ParentalState(
+            loading: now.saved == .loading,
+            userName: userName,
+            lines: saved.map { $0.lines(userName: userName) } ?? [],
+            pinPrompt: ParentalText.pinPromptFor(
+                now.step,
+                wrong: now.wrong,
+                lockedFor: now.lockedFor,
+            ),
+            newName: newName,
+            picker: ParentalText.pickerFor(
+                now.step,
+                subAccounts: saved?.subAccounts ?? [],
+                traktLinks: traktLinks,
+            ),
+            notice: now.notice,
+            traktPanel: now.traktLinking.flatMap {
+                TraktText.panel(traktLinks[$0] ?? .starting)
+            },
+        )
+    }
+
     @Composable
-    private func ReadsSaved(session: ObjectIdentifier?, progress: MutableState<ParentalProgress>) {
+    private func ReadsSaved(session: ObjectIdentifier?, states: ParentalStates) {
+        let progress = states.progress
         StartedEffect(session) {
             do {
-                let read = try await self.readSaved()
+                let read = try await self.answers.readSaved()
                 guard !Task.isCancelled else { return }
                 let pinMissing = !read.hasPin && !read.subAccounts.isEmpty
                 progress.value = progress.value.copy {
@@ -123,14 +143,15 @@ public struct ParentalPresenter: Presenter, Instantiable {
         session: ObjectIdentifier?,
         subAccountIds: [String],
         baseUrl: String,
-        progress: MutableState<ParentalProgress>,
-        traktLinks: MutableState<[String: TraktLink]>,
+        states: ParentalStates,
     ) {
+        let progress = states.progress
+        let traktLinks = states.traktLinks
         StartedEffect([AnyHashable(session), AnyHashable(subAccountIds)]) {
             await withTaskGroup(of: Void.self) { group in
                 for subAccountId in subAccountIds {
                     let links = self.traktAccounts.link(
-                        account: self.traktKey(of: subAccountId, baseUrl: baseUrl)
+                        account: self.answers.traktKey(of: subAccountId, baseUrl: baseUrl)
                     )
                     group.addTask { @MainActor in
                         for await link in links {
@@ -151,28 +172,28 @@ public struct ParentalPresenter: Presenter, Instantiable {
         _ event: ParentalEvent,
         navigator: any Navigator,
         baseUrl: String,
-        progress: MutableState<ParentalProgress>,
-        traktLinks: MutableState<[String: TraktLink]>,
+        states: ParentalStates,
     ) {
+        let progress = states.progress
         switch event {
             case .pinEntered, .optionPicked:
                 guard !progress.value.isAnswering, let asked = progress.value.step else { return }
                 progress.value = progress.value.copy { $0.isAnswering = true }
                 // Not an effect: a save that has started is finished, also when the screen is left.
                 Task { @MainActor in
-                    await self.answer(
+                    await self.answers.answer(
                         event,
                         asked: asked,
                         baseUrl: baseUrl,
                         progress: progress,
-                        traktLinks: traktLinks.value,
+                        traktLinks: states.traktLinks.value,
                     )
                 }
             case .backPressed:
                 navigator.back()
             case .traktPanelAnswered(let retry):
                 guard let subAccountId = progress.value.traktLinking else { return }
-                let account = traktKey(of: subAccountId, baseUrl: baseUrl)
+                let account = answers.traktKey(of: subAccountId, baseUrl: baseUrl)
                 if retry {
                     traktAccounts.startLinking(account: account)
                 } else {
@@ -183,205 +204,5 @@ public struct ParentalPresenter: Presenter, Instantiable {
                 .cancelled:
                 progress.value = progress.value.after(event)
         }
-    }
-
-    private func readSaved() async throws -> ParentalSaved {
-        ParentalSaved(
-            hasPin: try await subAccountRepository.hasPin(),
-            subAccounts: try await subAccountRepository.subAccounts(),
-        )
-    }
-
-    /// A typed PIN or a picked option for the step `asked`, from asking the repository to what the
-    /// screen shows next.
-    @MainActor
-    private func answer(
-        _ event: ParentalEvent,
-        asked: Step,
-        baseUrl: String,
-        progress: MutableState<ParentalProgress>,
-        traktLinks: [String: TraktLink],
-    ) async {
-        do {
-            let result: ParentalAnswerResult
-            switch event {
-                case .pinEntered(let pin): result = try await answerPin(asked, pin: pin)
-                case .optionPicked(let index):
-                    result = try await answerOption(asked, index: index, traktLinks: traktLinks)
-                default: result = .ignored
-            }
-            try await apply(
-                result,
-                asked: asked,
-                baseUrl: baseUrl,
-                progress: progress,
-                traktLinks: traktLinks,
-            )
-        } catch {
-            progress.value = progress.value.copy {
-                $0.step = nil
-                $0.wrong = false
-                $0.notice = changeFailed
-            }
-        }
-        progress.value = progress.value.copy { $0.isAnswering = false }
-    }
-
-    /// Takes what came of answering `asked` into `progress`. A step that was cancelled meanwhile
-    /// asks for nothing more.
-    @MainActor
-    private func apply(
-        _ result: ParentalAnswerResult,
-        asked: Step,
-        baseUrl: String,
-        progress: MutableState<ParentalProgress>,
-        traktLinks: [String: TraktLink],
-    ) async throws {
-        switch result {
-            case .askNext(let step, let wrong, let lockedFor):
-                guard progress.value.step == asked else { return }
-                progress.value = progress.value.copy {
-                    $0.step = step
-                    $0.wrong = wrong
-                    $0.lockedFor = lockedFor
-                }
-            case .done(let notice):
-                let read = try await readSaved()
-                progress.value = progress.value.copy {
-                    $0.saved = .loaded(read)
-                    if $0.step == asked { $0.step = nil }
-                    $0.wrong = false
-                    $0.notice = notice
-                }
-            case .pinSetThenAsk(let step):
-                let read = try await readSaved()
-                progress.value = progress.value.copy {
-                    $0.saved = .loaded(read)
-                    if $0.step == asked { $0.step = step }
-                    $0.wrong = false
-                    $0.lockedFor = nil
-                }
-            // Links the sub account (its code panel shows), or unlinks it.
-            case .changeTrakt(let subAccountId):
-                let account = traktKey(of: subAccountId, baseUrl: baseUrl)
-                progress.value = progress.value.copy {
-                    $0.step = nil
-                    $0.wrong = false
-                }
-                switch traktLinks[subAccountId] ?? .notLinked {
-                    case .notLinked, .failed, .starting, .waiting:
-                        traktAccounts.startLinking(account: account)
-                        progress.value = progress.value.copy {
-                            $0.notice = nil
-                            $0.traktLinking = subAccountId
-                        }
-                    case .linked:
-                        try await traktAccounts.unlink(account: account)
-                        progress.value = progress.value.copy { $0.notice = "Trakt unlinked" }
-                    case .unavailable:
-                        progress.value = progress.value.copy {
-                            $0.notice = TraktText.rowDetail(.unavailable)
-                        }
-                }
-            case .cancelled:
-                progress.value = progress.value.copy {
-                    $0.step = nil
-                    $0.wrong = false
-                }
-            case .ignored:
-                break
-        }
-    }
-
-    /// Saves once the last step is answered.
-    private func answerPin(_ step: Step, pin: String) async throws -> ParentalAnswerResult {
-        switch step {
-            case .currentPin:
-                if try await subAccountRepository.checkPin(pin) { return .askNext(.newPin()) }
-                return .askNext(
-                    .currentPin,
-                    wrong: true,
-                    lockedFor: subAccountRepository.pinLockedFor(),
-                )
-            case .newPin(let reason):
-                return .askNext(.confirmPin(first: pin, reason: reason))
-            case .confirmPin(let first, let reason):
-                if pin != first { return .askNext(.newPin(reason: reason), wrong: true) }
-                try await subAccountRepository.setPin(pin)
-                return reason == .addingSubAccount
-                    ? .pinSetThenAsk(.subName(name: "")) : .done(notice: "PIN set")
-            case .subPin(let name):
-                return .askNext(.subConfirmPin(name: name, first: pin))
-            case .subConfirmPin(let name, let first):
-                return pin != first
-                    ? .askNext(.subPin(name: name), wrong: true)
-                    : .askNext(.subLook(name: name, pin: pin))
-            default:
-                return .ignored
-        }
-    }
-
-    /// Saves once the last step is answered. An index that isn't one of the step's options is
-    /// ignored.
-    private func answerOption(_ step: Step, index: Int, traktLinks: [String: TraktLink])
-        async throws -> ParentalAnswerResult
-    {
-        let look: SubAccountLook? =
-            SubAccountLook.allCases.indices.contains(index) ? SubAccountLook.allCases[index] : nil
-        switch step {
-            case .subLook(let name, let pin):
-                guard let look else { return .ignored }
-                return .askNext(.subTimed(name: name, pin: pin, look: look))
-            case .subTimed(let name, let pin, let picked):
-                return .askNext(.subAge(name: name, pin: pin, look: picked, timed: index == 1))
-            case .subAge(let name, let pin, let picked, let timed):
-                guard ParentalText.ages.indices.contains(index) else { return .ignored }
-                _ = try await subAccountRepository.addSubAccount(
-                    name: name,
-                    pin: pin,
-                    maxAge: ParentalText.ages[index],
-                    look: picked,
-                    timed: timed,
-                )
-                return .done(notice: "\(name)'s account added: pick it on the Accounts screen")
-            case .change(let subAccountId):
-                return .ofChange(
-                    subAccountId: subAccountId,
-                    index: index,
-                    traktLink: traktLinks[subAccountId] ?? .notLinked,
-                )
-            case .changeLook(let subAccountId):
-                guard let look else { return .ignored }
-                try await subAccountRepository.setLook(id: subAccountId, look: look)
-                return .done(notice: "Look changed")
-            case .changeTimed(let subAccountId):
-                try await subAccountRepository.setTimed(id: subAccountId, timed: index == 1)
-                return .done(
-                    notice: index == 1
-                        ? "Time limit on: a time is asked at sign-in" : "Time limit off"
-                )
-            case .changeAge(let subAccountId):
-                guard ParentalText.ages.indices.contains(index) else { return .ignored }
-                try await subAccountRepository.setMaxAge(
-                    id: subAccountId,
-                    maxAge: ParentalText.ages[index],
-                )
-                return .done(notice: "Age limit changed")
-            case .confirmRemove(let subAccountId):
-                switch index {
-                    case 0: return .cancelled
-                    case 1:
-                        try await subAccountRepository.remove(id: subAccountId)
-                        return .done(notice: "Account removed")
-                    default: return .ignored
-                }
-            default:
-                return .ignored
-        }
-    }
-
-    /// A sub account's key, for its Trakt link.
-    private func traktKey(of subAccountId: String, baseUrl: String) -> AccountKey {
-        AccountKey(baseUrl: baseUrl, accountId: SubAccountSession.accountIdOf(subAccountId))
     }
 }

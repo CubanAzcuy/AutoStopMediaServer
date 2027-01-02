@@ -22,6 +22,18 @@ private let signInFailed = "That didn't work. Try again."
 private let timeOptions = [15, 30, 45, 60, 90, 105, 120, 180]
     .map { TimeOption(label: AccountsText.timeLabel($0), minutes: $0) }
 
+/// What the presenter keeps between compositions.
+private struct AccountsStates {
+    /// The saved servers in their saved order, each with its users (tokens stay in here) and their
+    /// sub accounts.
+    let saved: MutableState<AccountsSavedAccounts>
+    let asking: MutableState<AccountsAsking?>
+    let request: MutableState<AccountsRequest?>
+    let failure: MutableState<String?>
+    let current: MutableState<AccountSession?>
+    let notice: MutableState<String?>
+}
+
 /// Every saved account in one list (server, then user, then that user's sub accounts), the one in
 /// use marked. Picking one signs it in with the saved token and opens Home; a user with a PIN, and
 /// every sub account, asks for its PIN first. A server with no one saved, or Add server, opens the
@@ -45,123 +57,112 @@ public struct AccountsPresenter: Presenter, Instantiable {
 
     @Composable
     public func present(navigator: any Navigator) -> Screen<AccountsState, AccountsEvent> {
-        // The saved servers in their saved order, each with its users (tokens stay in here) and
-        // their sub accounts.
+        let states = self.rememberStates()
+
+        self.FollowsAccounts(states)
+        self.AnswersRequests(states, navigator: navigator)
+
+        let eventSink = rememberEventSink { (event: AccountsEvent) in
+            self.handle(event, navigator: navigator, states: states)
+        }
+
+        let saved = states.saved.value
+        return Screen(
+            self.stateOf(
+                saved: saved,
+                asking: states.asking.value,
+                current: states.current.value,
+                notice: states.failure.value
+                    ?? (saved == .failed ? readFailed : states.notice.value),
+            ),
+            eventSink,
+        )
+    }
+
+    @Composable
+    private func rememberStates() -> AccountsStates {
         let saved = rememberRetained { mutableStateOf(AccountsSavedAccounts.loading) }
         let asking = rememberRetained { mutableStateOf(AccountsAsking?.none) }
         let request = rememberRetained { mutableStateOf(AccountsRequest?.none) }
         let failure = rememberRetained { mutableStateOf(String?.none) }
         let current = remember { mutableStateOf(signInManager.signedIn?.active) }
         let notice = remember { mutableStateOf(signInManager.signOutNotice) }
-
-        self.FollowsAccounts(saved: saved, current: current, notice: notice)
-        self.AnswersRequests(
-            request: request,
+        return AccountsStates(
+            saved: saved,
             asking: asking,
+            request: request,
             failure: failure,
-            navigator: navigator,
-        )
-
-        let eventSink = rememberEventSink { (event: AccountsEvent) in
-            self.handle(
-                event,
-                navigator: navigator,
-                saved: saved,
-                asking: asking,
-                request: request,
-                failure: failure,
-            )
-        }
-
-        return Screen(
-            self.stateOf(
-                saved: saved.value,
-                asking: asking.value,
-                current: current.value,
-                notice: failure.value ?? (saved.value == .failed ? readFailed : notice.value),
-            ),
-            eventSink,
+            current: current,
+            notice: notice,
         )
     }
 
     /// The saved accounts, the one in use, and why the last sign-out happened.
     @Composable
-    private func FollowsAccounts(
-        saved: MutableState<AccountsSavedAccounts>,
-        current: MutableState<AccountSession?>,
-        notice: MutableState<String?>,
-    ) {
+    private func FollowsAccounts(_ states: AccountsStates) {
         // Read each time it's shown: coming back from adding a server lists it.
         StartedEffect(0) {
             do {
                 let accounts = try await self.accountRepository.accounts()
                 guard !Task.isCancelled else { return }
-                saved.value = .loaded(accounts)
+                states.saved.value = .loaded(accounts)
             } catch {
-                saved.value = .failed
+                states.saved.value = .failed
             }
         }
         StartedEffect(1) {
             for await graph in self.signInManager.observeSignedIn() {
-                current.value = graph?.active
+                states.current.value = graph?.active
             }
         }
         StartedEffect(2) {
             for await why in self.signInManager.observeSignOutNotice() {
-                notice.value = why
+                states.notice.value = why
             }
         }
     }
 
     /// Does what is asked of the repository, and takes what comes of it.
     @Composable
-    private func AnswersRequests(
-        request: MutableState<AccountsRequest?>,
-        asking: MutableState<AccountsAsking?>,
-        failure: MutableState<String?>,
-        navigator: any Navigator,
-    ) {
-        WhileSetEffect(request.value) { wanted in
+    private func AnswersRequests(_ states: AccountsStates, navigator: any Navigator) {
+        WhileSetEffect(states.request.value) { wanted in
             let outcome = await self.run(wanted.job)
             guard !Task.isCancelled else { return }
             switch outcome {
                 case .ask(let next):
-                    asking.value = next
+                    states.asking.value = next
                 case .signedIn:
-                    asking.value = nil
+                    states.asking.value = nil
                     navigator.goTo(Main())
                 case .openAddServer(let baseUrl):
-                    asking.value = nil
+                    states.asking.value = nil
                     navigator.push(ServerAdd(baseUrl: baseUrl))
                 case .failed:
-                    asking.value = nil
-                    failure.value = signInFailed
+                    states.asking.value = nil
+                    states.failure.value = signInFailed
             }
-            request.value = nil
+            states.request.value = nil
         }
     }
 
     private func handle(
         _ event: AccountsEvent,
         navigator: any Navigator,
-        saved: MutableState<AccountsSavedAccounts>,
-        asking: MutableState<AccountsAsking?>,
-        request: MutableState<AccountsRequest?>,
-        failure: MutableState<String?>,
+        states: AccountsStates,
     ) {
         if case .backPressed = event {
             navigator.back()
             return
         }
         let model = AccountsModel(
-            asking: asking.value,
-            request: request.value,
-            failure: failure.value,
+            asking: states.asking.value,
+            request: states.request.value,
+            failure: states.failure.value,
         )
-        let next = model.after(event, servers: saved.value.servers)
-        failure.value = next.failure
-        asking.value = next.asking
-        request.value = next.request
+        let next = model.after(event, servers: states.saved.value.servers)
+        states.failure.value = next.failure
+        states.asking.value = next.asking
+        states.request.value = next.request
     }
 
     private func stateOf(
@@ -197,27 +198,40 @@ public struct AccountsPresenter: Presenter, Instantiable {
                         pin: pin,
                         allowance: allowance,
                     )
-                    return switch result {
-                        case .signedIn: .signedIn
-                        case .pinNeeded: .ask(.pin(account, wrong: false))
-                        case .parentPinNeeded: .ask(.pin(account, wrong: false, forParent: true))
-                        case .wrongPin: .ask(.pin(account, wrong: true, forParent: forParent))
-                        case .lockedOut(let wait):
-                            .ask(.pin(account, wrong: true, lockedFor: wait, forParent: forParent))
-                        case .timeNeeded: .ask(.time(account, pin: pin))
-                    }
+                    return outcome(of: result, account: account, pin: pin, forParent: forParent)
                 case .addServer(let baseUrl, let pin):
-                    // A parent's PIN first when the TV has child profiles.
-                    return switch try await accountRepository.checkParentPin(pin) {
-                        case .passed: .openAddServer(baseUrl: baseUrl)
-                        case .needed: .ask(.addServer(baseUrl: baseUrl, wrong: false))
-                        case .wrong: .ask(.addServer(baseUrl: baseUrl, wrong: true))
-                        case .lockedOut(let wait):
-                            .ask(.addServer(baseUrl: baseUrl, wrong: true, lockedFor: wait))
-                    }
+                    return try await addServer(baseUrl, pin: pin)
             }
         } catch {
             return .failed
+        }
+    }
+
+    private func outcome(
+        of result: SignInResult,
+        account: AccountsPicked,
+        pin: String?,
+        forParent: Bool,
+    ) -> AccountsOutcome {
+        switch result {
+            case .signedIn: .signedIn
+            case .pinNeeded: .ask(.pin(account, wrong: false))
+            case .parentPinNeeded: .ask(.pin(account, wrong: false, forParent: true))
+            case .wrongPin: .ask(.pin(account, wrong: true, forParent: forParent))
+            case .lockedOut(let wait):
+                .ask(.pin(account, wrong: true, lockedFor: wait, forParent: forParent))
+            case .timeNeeded: .ask(.time(account, pin: pin))
+        }
+    }
+
+    /// A parent's PIN first when the TV has child profiles.
+    private func addServer(_ baseUrl: String?, pin: String?) async throws -> AccountsOutcome {
+        switch try await accountRepository.checkParentPin(pin) {
+            case .passed: .openAddServer(baseUrl: baseUrl)
+            case .needed: .ask(.addServer(baseUrl: baseUrl, wrong: false))
+            case .wrong: .ask(.addServer(baseUrl: baseUrl, wrong: true))
+            case .lockedOut(let wait):
+                .ask(.addServer(baseUrl: baseUrl, wrong: true, lockedFor: wait))
         }
     }
 
