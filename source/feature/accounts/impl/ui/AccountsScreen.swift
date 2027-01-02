@@ -18,7 +18,7 @@ private let addServerIconSize: CGFloat = 24
 
 /// Presentational only: every saved account as a row, the one in use first focused (else the
 /// first), then Add server.
-@Composable
+@Composable  // composelint:ignore ModifierMissing - a whole screen
 public func AccountsScreen(screen: Screen<AccountsState, AccountsEvent>, onBack: (() -> Void)?) {
     let state = screen.state
     // Its own drawn background: accounts are about servers, so the colours of the last title looked

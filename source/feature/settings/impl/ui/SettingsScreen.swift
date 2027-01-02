@@ -7,7 +7,7 @@ import SwiftMultiplatformRuntime
 /// Presentational only: the rows in the middle, the first focused for a remote. In the phone style
 /// under a top bar with Back: `SettingsList` is the one for the form now (the general one beside
 /// this file, the phone's in the folder `phone`; the build writes the chooser).
-@Composable
+@Composable  // composelint:ignore ModifierMissing - a whole screen
 public func SettingsScreen(screen: Screen<SettingsState, SettingsEvent>) {
     let state = screen.state
     GeometricBackground(modifier: underPlatformTopBar()) { hazeState in

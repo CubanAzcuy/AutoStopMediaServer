@@ -30,7 +30,7 @@ func PlatformSearchField(
 /// One of a few, all shown: the system's segmented control. `requestInitialFocus`: a keyboard
 /// starts at the selected segment. `inTray`: it stands where the app's tray would, and takes that
 /// much height.
-@Composable
+@Composable  // composelint:ignore ModifierMissing - `own` is placed by its caller
 public func PlatformSegmented(
     _ labels: [String],
     selected: Int,

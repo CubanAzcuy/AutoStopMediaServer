@@ -12,7 +12,7 @@ import SwiftMultiplatformRuntime
 /// on the description opens all of it. A phone has it down the screen: `OverviewContent` and
 /// `TitleBack` are the ones for the form now (the general ones beside this file, the phone's in the
 /// folder `phone`; the build writes the choosers).
-@Composable
+@Composable  // composelint:ignore ModifierMissing - a whole screen
 public func TitleOverviewScreen(screen: Screen<TitleOverviewState, TitleOverviewEvent>) {
     let hazeState = LocalHazeState.current
     let state = screen.state

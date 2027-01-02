@@ -11,7 +11,7 @@ import SwiftMultiplatformRuntime
 ///
 /// D-pad: Up/Down moves through the list and the right pane follows. OK (or Right) moves into the
 /// text, where Up/Down scroll it. Left goes back to the list.
-@Composable
+@Composable  // composelint:ignore ModifierMissing - a whole screen
 public func AttributionsScreen(art: [Credit], openSource: [Credit], onBack: @escaping () -> Void) {
     let tab = rememberSaveable { mutableStateOf(0) }
     let credits = tab.value == 0 ? art : openSource

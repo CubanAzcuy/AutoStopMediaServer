@@ -5,7 +5,7 @@ import SafeDI
 import SwiftMultiplatformRuntime
 
 /// `key` says what to play.
-@Composable
+@Composable  // composelint:ignore ModifierMissing - a whole screen
 public func PlayerRoute(
     _ presenters: Instantiator<PlayerPresenter>,
     key: TitlePlayer,

@@ -7,7 +7,7 @@ import SwiftMultiplatformRuntime
 /// The player: the app's own presenter over a player that is another program (`playing`), which
 /// shows the video in a window of its own or draws it on the terminal. Leaving the screen closes
 /// the player.
-@Composable
+@Composable  // composelint:ignore ModifierMissing - a whole screen
 public func PlayerRoute(
     _ presenters: Instantiator<PlayerPresenter>,
     key: TitlePlayer,

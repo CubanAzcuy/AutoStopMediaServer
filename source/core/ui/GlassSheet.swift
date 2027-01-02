@@ -71,7 +71,7 @@ private func OwnSheet(
 }
 
 /// The dialog's window: a tap outside the sheet closes it, and the sheet slides in once.
-@Composable
+@Composable  // composelint:ignore MultipleContentEmitters - scrim and panel layers
 private func SheetWindow(
     placement: SheetPlacement,
     fromStart: Bool,

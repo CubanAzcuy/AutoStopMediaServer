@@ -13,7 +13,7 @@ private let headerTop: CGFloat = 32
 
 /// The titles under the header, the A–Z rail the whole height beside them: the TV style, and what
 /// every form without its own version draws.
-@Composable
+@Composable  // composelint:ignore MultipleContentEmitters - layers of the page
 func CommonSenseList(
     _ state: CommonSenseState,
     hazeState: HazeState,

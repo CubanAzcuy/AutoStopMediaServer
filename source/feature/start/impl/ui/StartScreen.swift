@@ -23,7 +23,7 @@ private struct BootSizes {
 /// The start screen: the boot log over the blurred background. Presentational only:
 /// `StartPresenter` drives the typing and decides where to go next. OK, Enter, a tap or a click is
 /// `StartEvent.skip`.
-@Composable
+@Composable  // composelint:ignore ModifierMissing - a whole screen
 public func StartScreen(screen: Screen<StartState, StartEvent>) {
     let state = screen.state
     let focus = remember { FocusRequester() }

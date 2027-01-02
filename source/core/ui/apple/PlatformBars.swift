@@ -76,7 +76,7 @@ func PlatformTabBar(
     own: () -> Void,
 ) {
     TabView(selection: tabSelection(tabs, onClick: onClick), modifier: modifier.fillMaxSize()) {
-        for tab in tabs {
+        for tab in tabs {  // composelint:ignore MissingKeyInLoop - only describes a tab
             Tab(tab.label, systemImage: symbolOf(tab.icon)) {}
         }
     }
@@ -93,7 +93,7 @@ func platformTabBarHeight() -> CGFloat? {
 /// The tabs at the top in the TV style: in a full-size iPad window the library's floating pill,
 /// with `end` in line with it. A narrower window, a phone turned on its side and a Mac keep `own`,
 /// the app's bar, its tabs a segmented control.
-@Composable
+@Composable  // composelint:ignore ModifierMissing - `own` is placed by its caller
 public func PlatformTopTabs(
     _ tabs: [TabItem],
     onClick: @escaping (TabItem) -> Void,
@@ -115,7 +115,7 @@ public func PlatformTopTabs(
         colors.background = Color(0, 0, 0, 0)
         ComposeTheme(colorScheme: colors) {
             TabView(selection: tabSelection(tabs, onClick: onClick)) {
-                for tab in tabs {
+                for tab in tabs {  // composelint:ignore MissingKeyInLoop - only describes a tab
                     Tab(tab.label, systemImage: symbolOf(tab.icon)) {}
                 }
             }

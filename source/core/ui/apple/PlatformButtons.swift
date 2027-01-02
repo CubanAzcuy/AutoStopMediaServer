@@ -117,7 +117,7 @@ func PlatformCircleButton(
 func platformCircleButtonSize() -> CGFloat? { circleSize }
 
 /// A small chip to press: the system's small button. `content` gets the button's ink.
-@Composable
+@Composable  // composelint:ignore ModifierMissing - `own` is placed by its caller
 public func PlatformChipButton(
     onClick: @escaping () -> Void,
     enabled: Bool,

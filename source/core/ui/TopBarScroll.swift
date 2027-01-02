@@ -1,3 +1,4 @@
+// composelint:ignore-file FrequentlyChangedStateReadInComposition - read later, in closures
 import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformGlass

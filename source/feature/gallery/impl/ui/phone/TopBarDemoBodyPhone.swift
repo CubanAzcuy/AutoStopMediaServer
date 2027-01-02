@@ -47,7 +47,7 @@ func TopBarDemoBodyPhone(
     }
 }
 
-@Composable
+@Composable  // composelint:ignore MultipleContentEmitters - the page's rows
 private func TopBarChoices(
     state: TopBarDemoState,
     update: @escaping Update<TopBarDemoState>,

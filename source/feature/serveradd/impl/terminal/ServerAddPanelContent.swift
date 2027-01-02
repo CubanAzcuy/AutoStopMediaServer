@@ -35,7 +35,7 @@ func ServerAddPanelContent(
     }
 }
 
-@Composable
+@Composable  // composelint:ignore MultipleContentEmitters - the panel's lines
 private func ChooseKind(send: EventSink<ServerAddEvent>) {
     Text("Which kind of server?")
     ChoiceList(
@@ -51,7 +51,7 @@ private func ChooseKind(send: EventSink<ServerAddEvent>) {
     )
 }
 
-@Composable
+@Composable  // composelint:ignore MultipleContentEmitters - the panel's lines
 private func FoundServers(
     _ kind: ServerKind,
     servers: [DiscoveredServer],
@@ -72,7 +72,7 @@ private func FoundServers(
     )
 }
 
-@Composable
+@Composable  // composelint:ignore MultipleContentEmitters - the panel's lines
 private func AccountServers(
     _ servers: [DiscoveredServer],
     ticked: Set<String>,
@@ -94,7 +94,7 @@ private func AccountServers(
     if let error { Text(error, color: .red) }
 }
 
-@Composable
+@Composable  // composelint:ignore MultipleContentEmitters - the panel's lines
 private func EnterAddress(
     _ kind: ServerKind,
     address: String,

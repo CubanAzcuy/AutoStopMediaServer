@@ -7,7 +7,7 @@ import SwiftMultiplatformTerminal
 /// the list's place (`titles.show`). What it keeps is in the store it is composed in.
 /// `opensEveryRow`: every row is a show, so Enter opens its episodes without asking its page.
 /// `ownKeys`: the list's own keys, asked after the arrows; true when it took the key.
-@Composable
+@Composable  // composelint:ignore ModifierMissing - a screen's whole layout
 public func TitleListPanels(
     _ rows: ListRows,
     find: FindBox,

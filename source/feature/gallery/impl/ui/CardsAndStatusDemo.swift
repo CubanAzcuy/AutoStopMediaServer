@@ -65,7 +65,7 @@ private func ScrollingCard(hazeState: HazeState) {
     }
 }
 
-@Composable
+@Composable  // composelint:ignore MultipleContentEmitters - the page's rows
 private func SampleStatus(hazeState: HazeState) {
     let message = remember {
         DefaultLoadingPhrases().message(.addServer, accent: .jellyfin, language: .english)
