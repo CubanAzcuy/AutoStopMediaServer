@@ -14,7 +14,7 @@ func ServerAddScreen(
     let atFirstStep = state.panel == .chooseType
     Column(Modifier.fillMaxSize()) {
         Panel("Add a server", modifier: Modifier.weight(1).fillMaxWidth()) {
-            Column(Modifier.fillMaxSize().padding(horizontal: 1), spacing: 1) {
+            Column(Modifier.fillMaxSize().padding(horizontal: 1)) {
                 ServerAddPanelContent(state.panel, send: send, openLink: openLink)
             }
         }

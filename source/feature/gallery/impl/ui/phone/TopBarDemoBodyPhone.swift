@@ -47,21 +47,22 @@ func TopBarDemoBodyPhone(
     }
 }
 
-// composelint:ignore MultipleContentEmitters - the page's rows
 @Composable
 private func TopBarChoices(
     state: TopBarDemoState,
     update: @escaping Update<TopBarDemoState>,
     hazeState: HazeState,
 ) {
-    HourGlassButton(
-        state.titleOnScroll ? "Title: on scroll" : "Title: always",
-        hazeState: hazeState,
-        onClick: { update { $0.with { next in next.titleOnScroll.toggle() } } },
-    )
-    HourGlassButton(
-        state.showSettings ? "Settings: on" : "Settings: off",
-        hazeState: hazeState,
-        onClick: { update { $0.with { next in next.showSettings.toggle() } } },
-    )
+    Column(spacing: 20) {
+        HourGlassButton(
+            state.titleOnScroll ? "Title: on scroll" : "Title: always",
+            hazeState: hazeState,
+            onClick: { update { $0.with { next in next.titleOnScroll.toggle() } } },
+        )
+        HourGlassButton(
+            state.showSettings ? "Settings: on" : "Settings: off",
+            hazeState: hazeState,
+            onClick: { update { $0.with { next in next.showSettings.toggle() } } },
+        )
+    }
 }

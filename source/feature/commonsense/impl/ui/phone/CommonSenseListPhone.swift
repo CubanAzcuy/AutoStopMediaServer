@@ -11,6 +11,7 @@ import SwiftMultiplatformRuntime
 func CommonSenseListPhone(
     _ state: CommonSenseState,
     hazeState: HazeState,
+    modifier: Modifier = .empty,
     onEvent: @escaping (CommonSenseEvent) -> Void,
 ) {
     let top = glassTopBarHeight()
@@ -23,7 +24,7 @@ func CommonSenseListPhone(
         TopBarFollowsList(listState)
         // The page starts under the platform's bar, where it has one: this takes it back up, so the
         // title stands once.
-        Box(underPlatformTopBar().fillMaxSize()) {
+        Box(modifier.then(underPlatformTopBar()).fillMaxSize()) {
             Box(
                 Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))

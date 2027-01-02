@@ -13,11 +13,11 @@ private let headerTop: CGFloat = 32
 
 /// The titles under the header, the A–Z rail the whole height beside them: the TV style, and what
 /// every form without its own version draws.
-/// composelint:ignore MultipleContentEmitters - layers of the page
 @Composable
 func CommonSenseList(
     _ state: CommonSenseState,
     hazeState: HazeState,
+    modifier: Modifier = .empty,
     onEvent: @escaping (CommonSenseEvent) -> Void,
 ) {
     let start = LocalDeviceKind.current == .tv ? televisionStartPadding : screenSidePadding()
@@ -26,36 +26,38 @@ func CommonSenseList(
     let first = remember { FocusRequester() }
     let remote = LocalInputStyle.current == .remote
     FollowsJumps(jump.value, list: listState, first: first, focusesFirst: remote && !state.loading)
-    BackBar(
-        hazeState: hazeState,
-        onBack: { onEvent(.backPressed) },
-        modifier: Modifier.empty.zIndex(1),
-    )
-    Row(Modifier.empty.fillMaxSize().safeDrawingPadding()) {
-        Column(Modifier.empty.weight(1)) {
-            ScreenHeader(
-                "Common Sense",
-                hint: state.notice ?? commonSenseHint,
-                top: headerTop,
-                back: { BackButtonRoom() },
-            )
-            FindRow(
-                state,
-                hazeState: hazeState,
-                onEvent: onEvent,
-                modifier: Modifier.empty.padding(start: start, top: 8, end: 24),
-            )
-            if !state.loading {
-                TitleColumn(state, start: start, list: listState, first: first, onEvent: onEvent)
+    Box(modifier.fillMaxSize()) {
+        BackBar(
+            hazeState: hazeState,
+            onBack: { onEvent(.backPressed) },
+            modifier: Modifier.empty.zIndex(1),
+        )
+        Row(Modifier.empty.fillMaxSize().safeDrawingPadding()) {
+            Column(Modifier.empty.weight(1)) {
+                ScreenHeader(
+                    "Common Sense",
+                    hint: state.notice ?? commonSenseHint,
+                    top: headerTop,
+                    back: { BackButtonRoom() },
+                )
+                FindRow(
+                    state,
+                    hazeState: hazeState,
+                    onEvent: onEvent,
+                    modifier: Modifier.empty.padding(start: start, top: 8, end: 24),
+                )
+                if !state.loading {
+                    TitleColumn(state, start: start, list: listState, first: first, onEvent: onEvent)
+                }
             }
-        }
-        // The whole height of the screen, beside everything.
-        if !state.allTitles.isEmpty {
-            LetterRail(
-                state.letters,
-                onJump: { jump.value = nextJump($0, in: state, leading: 0, after: jump.value) },
-                modifier: Modifier.empty.padding(top: 24, end: 24, bottom: 24),
-            )
+            // The whole height of the screen, beside everything.
+            if !state.allTitles.isEmpty {
+                LetterRail(
+                    state.letters,
+                    onJump: { jump.value = nextJump($0, in: state, leading: 0, after: jump.value) },
+                    modifier: Modifier.empty.padding(top: 24, end: 24, bottom: 24),
+                )
+            }
         }
     }
 }

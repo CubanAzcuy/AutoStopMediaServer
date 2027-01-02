@@ -59,7 +59,6 @@ func ShelfItem(
 
 /// What a widened poster shows over its picture: its badges in the top corner, and its title on a
 /// glass panel in the display font, as wide as the title up to 70% of the card.
-/// composelint:ignore MultipleContentEmitters - overlays on the card
 @Composable
 private func FocusedPanel(_ item: ShelfCard, cardHaze: HazeState, width: CGFloat) {
     let colors = LocalGlassColors.current
@@ -69,26 +68,28 @@ private func FocusedPanel(_ item: ShelfCard, cardHaze: HazeState, width: CGFloat
         fontSize: .sp(typography.bodySmall.fontSize.value + 3),
         lineHeight: .sp(typography.bodySmall.lineHeight.value + 3),
     )
-    // Left of the watched mark, and above the progress strip.
-    Box(
-        Modifier.empty.fillMaxSize().padding(top: 6, end: item.watched ? 32 : 6),
-        contentAlignment: .topEnd,
-    ) {
-        MediaBadgeRow(item.badges, height: 14)
-    }
-    Box(
-        Modifier.empty.fillMaxSize().padding(start: 6, bottom: item.shownProgress == nil ? 6 : 14),
-        contentAlignment: .bottomStart,
-    ) {
-        HourGlassCard(
-            hazeState: cardHaze,
-            modifier: Modifier.empty.widthIn(max: width * 0.7),
-            contentPadding: 6,
-            blurRadius: 8,
-            shape: focusedPanelShape,
-            tint: colors.shade(0.4),
+    Box(Modifier.empty.fillMaxSize()) {
+        // Left of the watched mark, and above the progress strip.
+        Box(
+            Modifier.empty.fillMaxSize().padding(top: 6, end: item.watched ? 32 : 6),
+            contentAlignment: .topEnd,
         ) {
-            BasicText(item.title, style: display, overflow: .ellipsis, maxLines: 1)
+            MediaBadgeRow(item.badges, height: 14)
+        }
+        Box(
+            Modifier.empty.fillMaxSize().padding(start: 6, bottom: item.shownProgress == nil ? 6 : 14),
+            contentAlignment: .bottomStart,
+        ) {
+            HourGlassCard(
+                hazeState: cardHaze,
+                modifier: Modifier.empty.widthIn(max: width * 0.7),
+                contentPadding: 6,
+                blurRadius: 8,
+                shape: focusedPanelShape,
+                tint: colors.shade(0.4),
+            ) {
+                BasicText(item.title, style: display, overflow: .ellipsis, maxLines: 1)
+            }
         }
     }
 }

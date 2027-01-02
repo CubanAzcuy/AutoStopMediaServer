@@ -65,16 +65,17 @@ private func ScrollingCard(hazeState: HazeState) {
     }
 }
 
-// composelint:ignore MultipleContentEmitters - the page's rows
 @Composable
 private func SampleStatus(hazeState: HazeState) {
     let message = remember {
         DefaultLoadingPhrases().message(.addServer, accent: .jellyfin, language: .english)
     }
-    Box(Modifier.empty.fillMaxWidth().height(180)) {
-        ScreenLoading(message, hazeState: hazeState)
-    }
-    Box(Modifier.empty.fillMaxWidth().height(120)) {
-        ScreenError("The server didn't answer.")
+    Column(spacing: 24, horizontalAlignment: .center) {
+        Box(Modifier.empty.fillMaxWidth().height(180)) {
+            ScreenLoading(message, hazeState: hazeState)
+        }
+        Box(Modifier.empty.fillMaxWidth().height(120)) {
+            ScreenError("The server didn't answer.")
+        }
     }
 }

@@ -25,27 +25,28 @@ func ScenesDemo(onBack: @escaping () -> Void) {
     }
 }
 
-// composelint:ignore MultipleContentEmitters - the page's rows
 @Composable
 private func SceneBoards(hazeState: HazeState) {
     let lines = remember { DefaultLoadingPhrases().phrases(.japanese) }
     let english = remember { DefaultLoadingPhrases().phrases(.english) }
-    LoadingBoard(
-        destination: "映画",
-        phrases: lines,
-        accent: LoadingAccent.jellyfin.color,
-        size: .medium,
-        frame: .glass,
-        hazeState: hazeState,
-    )
-    LoadingBoard(
-        destination: "Shows",
-        phrases: english,
-        accent: LoadingAccent.plex.color,
-        size: .medium,
-        style: .led,
-        text: .english,
-    )
+    Column(spacing: 24, horizontalAlignment: .center) {
+        LoadingBoard(
+            destination: "映画",
+            phrases: lines,
+            accent: LoadingAccent.jellyfin.color,
+            size: .medium,
+            frame: .glass,
+            hazeState: hazeState,
+        )
+        LoadingBoard(
+            destination: "Shows",
+            phrases: english,
+            accent: LoadingAccent.plex.color,
+            size: .medium,
+            style: .led,
+            text: .english,
+        )
+    }
 }
 
 @Composable

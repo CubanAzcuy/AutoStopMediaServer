@@ -71,7 +71,6 @@ private func OwnSheet(
 }
 
 /// The dialog's window: a tap outside the sheet closes it, and the sheet slides in once.
-/// composelint:ignore MultipleContentEmitters - scrim and panel layers
 @Composable
 private func SheetWindow(
     placement: SheetPlacement,
@@ -87,32 +86,34 @@ private func SheetWindow(
     let shown = remember { MutableTransitionState(false) }
     let windowHeight = LocalWindowInfo.current.containerSize.height
     shown.targetState = true
-    Box(
-        Modifier.empty.fillMaxSize()
-            .focusProperties { $0.canFocus = false }
-            .clickable(interactionSource: outside, indication: nil, onClick: onDismiss)
-    ) {}
-    // A panel in the middle stays clear of the system's bars as a whole; one that touches an edge
-    // keeps only its content clear.
-    Box(
-        placement == .center
-            ? Modifier.empty.fillMaxSize().safeDrawingPadding() : Modifier.empty.fillMaxSize(),
-        contentAlignment: sheetAlignment(placement, fromStart: fromStart),
-    ) {
-        AnimatedVisibility(
-            visibleState: shown,
-            enter: sheetEnter(placement, fromStart: fromStart),
-        ) { _ in
-            SheetColumn(
-                placement: placement,
-                fromStart: fromStart,
-                size: size,
-                spacing: spacing,
-                shade: shade,
-                hazeState: hazeState,
-                maxHeight: windowHeight * sheetHeightShare,
-                content: content,
-            )
+    Box(Modifier.empty.fillMaxSize()) {
+        Box(
+            Modifier.empty.fillMaxSize()
+                .focusProperties { $0.canFocus = false }
+                .clickable(interactionSource: outside, indication: nil, onClick: onDismiss)
+        ) {}
+        // A panel in the middle stays clear of the system's bars as a whole; one that touches an edge
+        // keeps only its content clear.
+        Box(
+            placement == .center
+                ? Modifier.empty.fillMaxSize().safeDrawingPadding() : Modifier.empty.fillMaxSize(),
+            contentAlignment: sheetAlignment(placement, fromStart: fromStart),
+        ) {
+            AnimatedVisibility(
+                visibleState: shown,
+                enter: sheetEnter(placement, fromStart: fromStart),
+            ) { _ in
+                SheetColumn(
+                    placement: placement,
+                    fromStart: fromStart,
+                    size: size,
+                    spacing: spacing,
+                    shade: shade,
+                    hazeState: hazeState,
+                    maxHeight: windowHeight * sheetHeightShare,
+                    content: content,
+                )
+            }
         }
     }
 }
