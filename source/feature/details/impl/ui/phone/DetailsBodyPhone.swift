@@ -27,22 +27,7 @@ func DetailsBodyPhone(
         contentPadding: EdgeInsets(left: 0, top: 0, right: 0, bottom: bottom),
         verticalArrangement: .spacedBy(14),
     ) { list in
-        list.item(key: "title", contentType: "title") { PhoneTitle(info) }
-        list.item(key: "facts", contentType: "facts") {
-            Box(Modifier.empty.padding(horizontal: side)) {
-                MovieFacts(info, state: state, onEvent: onEvent)
-            }
-        }
-        list.item(key: "buttons", contentType: "buttons") {
-            Column(Modifier.empty.padding(horizontal: side), spacing: 10) {
-                PhoneButtons(
-                    state.actions.buttons,
-                    hazeState: hazeState,
-                    onClick: { onEvent(.buttonClicked($0)) },
-                )
-                MovieNotice(state.actions.notice)
-            }
-        }
+        topItems(list, info, state: state, hazeState: hazeState, onEvent: onEvent)
         if let overview = info.overview {
             list.item(key: "overview", contentType: "overview") {
                 TitleDescription(
@@ -67,6 +52,33 @@ func DetailsBodyPhone(
             contentType: { _, row in shelfContentType(row.content) },
         ) { _, row in
             MovieShelf(row, onEvent: onEvent)
+        }
+    }
+}
+
+/// The art, the facts and the buttons.
+@MainActor
+private func topItems(
+    _ list: LazyListScope,
+    _ info: MovieItemInfo,
+    state: MovieDetailsState,
+    hazeState: HazeState,
+    onEvent: @escaping (MovieDetailsEvent) -> Void,
+) {
+    list.item(key: "title", contentType: "title") { PhoneTitle(info) }
+    list.item(key: "facts", contentType: "facts") {
+        Box(Modifier.empty.padding(horizontal: screenSidePadding())) {
+            MovieFacts(info, state: state, onEvent: onEvent)
+        }
+    }
+    list.item(key: "buttons", contentType: "buttons") {
+        Column(Modifier.empty.padding(horizontal: screenSidePadding()), spacing: 10) {
+            PhoneButtons(
+                state.actions.buttons,
+                hazeState: hazeState,
+                onClick: { onEvent(.buttonClicked($0)) },
+            )
+            MovieNotice(state.actions.notice)
         }
     }
 }

@@ -41,10 +41,6 @@ func PhoneButtons(
     onClick: @escaping (DetailsAction) -> Void,
 ) {
     let ink = LocalGlassColors.current.onGlass
-    let style = LocalAppTypography.current.labelSmall.copy(
-        color: onBackgroundColor(),
-        textAlign: .center,
-    )
     let play = buttons.first { $0.action == .play }
     let others = buttons.filter { $0.action != .play }
     Column(Modifier.empty.fillMaxWidth(), spacing: 14) {
@@ -62,27 +58,35 @@ func PhoneButtons(
         Row(Modifier.empty.fillMaxWidth(), horizontalArrangement: .spaceBetween) {
             for button in others {
                 key(button.action) {
-                    Column(spacing: 4, horizontalAlignment: .center) {
-                        HourGlassCircleButton(
-                            label: "",
-                            hazeState: hazeState,
-                            onClick: { onClick(button.action) },
-                            modifier: Modifier.empty.semantics {
-                                $0.contentDescription = button.label
-                            },
-                        ) {
-                            DetailsIcon(button, color: ink)
-                        }
-                        BasicText(
-                            phoneLabel(button),
-                            style: style,
-                            overflow: .ellipsis,
-                            maxLines: 1,
-                        )
-                    }
+                    NamedButton(button, hazeState: hazeState, onClick: onClick)
                 }
             }
         }
+    }
+}
+
+/// A button's small glass circle with its name under it.
+@Composable
+private func NamedButton(
+    _ button: DetailsButton,
+    hazeState: HazeState,
+    onClick: @escaping (DetailsAction) -> Void,
+) {
+    let ink = LocalGlassColors.current.onGlass
+    let style = LocalAppTypography.current.labelSmall.copy(
+        color: onBackgroundColor(),
+        textAlign: .center,
+    )
+    Column(spacing: 4, horizontalAlignment: .center) {
+        HourGlassCircleButton(
+            label: "",
+            hazeState: hazeState,
+            onClick: { onClick(button.action) },
+            modifier: Modifier.empty.semantics { $0.contentDescription = button.label },
+        ) {
+            DetailsIcon(button, color: ink)
+        }
+        BasicText(phoneLabel(button), style: style, overflow: .ellipsis, maxLines: 1)
     }
 }
 

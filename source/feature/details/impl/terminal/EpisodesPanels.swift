@@ -25,35 +25,24 @@ func EpisodesPanels(
     let rows = episodes(all, matching: words)
     let selected = rows.isEmpty ? nil : rows[min(list.selected, rows.count - 1)]
     let scroll = remember(selected?.still.id) { ScrollState() }
-    // Other words: the first match. The same words again (back from the player) keep the row.
-    SideEffect {
-        if keptRows.ids != [words] { list.selected = 0 }
-        keptRows.ids = [words]
-    }
+    ResetsSelection(keptRows, words: words)
 
-    let keys: (KeyEvent) -> Bool = { event in
-        if list.handle(event.key, count: rows.count) { return true }
-        return episodeKey(
-            event.key,
-            selected: selected,
-            scroll: scroll,
-            found: found,
-            onEvent: onEvent,
-        )
-    }
-    let episodeCard = selected.map {
-        ShelfCard(id: $0.still.id, title: $0.still.title, subtitle: $0.still.subtitle)
-    }
-
+    let keys = episodeKeys(
+        list,
+        count: rows.count,
+        selected: selected,
+        scroll: scroll,
+        found: found,
+        onEvent: onEvent,
+    )
+    let episodeCard = selected.map(cardOf)
     ThreePanels(
         left: { modifier in
-            EpisodesList(
-                state: state,
-                title: all.isEmpty ? show.title : "\(show.title) · \(rows.count)",
+            ShowList(
+                state,
+                show: show.title,
                 rows: rows,
-                nothing: state.episodesLoading
-                    ? "Loading…"
-                    : all.isEmpty ? "No episodes here." : "No episode matches “\(found.value)”.",
+                words: found.value,
                 list: list,
                 modifier: modifier,
             )
@@ -74,6 +63,63 @@ func EpisodesPanels(
         },
     )
     StatusLine(keys: episodesKeyLine)
+}
+
+private func cardOf(_ row: EpisodeRow) -> ShelfCard {
+    ShelfCard(id: row.still.id, title: row.still.title, subtitle: row.still.subtitle)
+}
+
+/// The list's keys first, then the screen's own.
+private func episodeKeys(
+    _ list: ListState,
+    count: Int,
+    selected: EpisodeRow?,
+    scroll: ScrollState,
+    found: MutableState<String>,
+    onEvent: @escaping (EpisodesEvent) -> Void,
+) -> (KeyEvent) -> Bool {
+    { event in
+        if list.handle(event.key, count: count) { return true }
+        return episodeKey(
+            event.key,
+            selected: selected,
+            scroll: scroll,
+            found: found,
+            onEvent: onEvent,
+        )
+    }
+}
+
+/// Other words: the first match. The same words again (back from the player) keep the row.
+@Composable
+private func ResetsSelection(_ kept: RowsKept, words: String) {
+    SideEffect {
+        if kept.ids != [words] { kept.list.selected = 0 }
+        kept.ids = [words]
+    }
+}
+
+/// The show's episodes that match `words`, or why there are none.
+@Composable
+private func ShowList(
+    _ state: MovieDetailsState,
+    show: String,
+    rows: [EpisodeRow],
+    words: String,
+    list: ListState,
+    modifier: Modifier = .empty,
+) {
+    let all = episodesOf(state)
+    EpisodesList(
+        state: state,
+        title: all.isEmpty ? show : "\(show) · \(rows.count)",
+        rows: rows,
+        nothing: state.episodesLoading
+            ? "Loading…"
+            : all.isEmpty ? "No episodes here." : "No episode matches “\(words)”.",
+        list: list,
+        modifier: modifier,
+    )
 }
 
 /// A key the list did not take. False: it is not used here.

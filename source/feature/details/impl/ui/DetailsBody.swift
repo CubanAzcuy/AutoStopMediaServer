@@ -119,18 +119,13 @@ private func Header(
                 modifier: Modifier.empty.focusRequester(description).fillMaxWidth(overviewWidth),
             )
         }
-        // What will play: 4K HDR10 (HEVC)  🔈 English (DTS 5.1)  ▭ Off
-        // A show has none (its episodes have the files).
-        if state.playback.hasPick {
-            PlaybackChips(
-                state.playback,
-                onOpen: { setting in
-                    opener.opening(chips)
-                    onOpenPlayback(setting)
-                },
-                modifier: Modifier.empty.focusRequester(chips).focusGroup(),
-            )
-        }
+        PlaybackRow(
+            state.playback,
+            opener: opener,
+            onOpen: onOpenPlayback,
+            requester: chips,
+            modifier: Modifier.empty.focusRequester(chips),
+        )
         ActionButtons(
             state.actions.buttons,
             hazeState: hazeState,
@@ -138,5 +133,27 @@ private func Header(
             onClick: { onEvent(.buttonClicked($0)) },
         )
         MovieNotice(state.actions.notice)
+    }
+}
+
+/// What will play: 4K HDR10 (HEVC)  🔈 English (DTS 5.1)  ▭ Off
+/// A show has none (its episodes have the files).
+@Composable
+private func PlaybackRow(
+    _ playback: PlaybackChoices,
+    opener: SheetOpener,
+    onOpen: @escaping (PlaybackSetting) -> Void,
+    requester: FocusRequester,
+    modifier: Modifier = .empty,
+) {
+    if playback.hasPick {
+        PlaybackChips(
+            playback,
+            onOpen: { setting in
+                opener.opening(requester)
+                onOpen(setting)
+            },
+            modifier: modifier.focusGroup(),
+        )
     }
 }
