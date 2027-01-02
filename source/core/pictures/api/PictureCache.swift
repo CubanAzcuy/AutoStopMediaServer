@@ -83,9 +83,13 @@ public final class PictureCache {
 
     private func hold(_ source: PictureSource) -> FetchedPicture {
         clock += 1
-        entries[source]!.holders += 1
-        entries[source]!.used = clock
-        let picture = entries[source]!.picture
+        guard var entry = entries[source] else {
+            preconditionFailure("Only a picture the cache has is held")
+        }
+        entry.holders += 1
+        entry.used = clock
+        entries[source] = entry
+        let picture = entry.picture
         trim()
         return picture
     }

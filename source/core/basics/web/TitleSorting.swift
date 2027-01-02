@@ -1,3 +1,4 @@
+// swiftlint:disable force_unwrapping - browser built-ins: there, or the page cannot run
 import JavaScriptKit
 
 /// The browser's comparison for the last locale asked for: making one is what costs.

@@ -1,0 +1,6 @@
+# On top of the package's .swiftlint.yml. A crash is how a test fails, so tests may force.
+disabled_rules:
+  - force_unwrapping
+  - force_cast
+  - force_try
+  - implicitly_unwrapped_optional

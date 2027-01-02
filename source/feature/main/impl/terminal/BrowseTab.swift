@@ -45,11 +45,12 @@ public enum BrowseTab: String, CaseIterable {
 
     /// The tab that Tab goes to, and the one Shift-Tab goes to.
     public var next: BrowseTab {
-        Self.allCases[(Self.allCases.firstIndex(of: self)! + 1) % Self.allCases.count]
+        Self.allCases[((Self.allCases.firstIndex(of: self) ?? 0) + 1) % Self.allCases.count]
     }
     public var previous: BrowseTab {
         Self.allCases[
-            (Self.allCases.firstIndex(of: self)! + Self.allCases.count - 1) % Self.allCases.count
+            ((Self.allCases.firstIndex(of: self) ?? 0) + Self.allCases.count - 1)
+                % Self.allCases.count
         ]
     }
 }

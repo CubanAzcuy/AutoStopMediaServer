@@ -1,3 +1,4 @@
+// swiftlint:disable force_unwrapping - browser built-ins: there, or the page cannot run
 import JavaScriptKit
 
 /// A short buzz, where the machine and the browser have one; nothing otherwise.

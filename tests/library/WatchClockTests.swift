@@ -12,7 +12,6 @@ final class WatchClockTests: XCTestCase {
             FakeLibraryApi(),
             as: childSession(maxAge: 8, allowance: minutes(30)),
         )
-        // swiftlint:disable:next force_cast - a test: a crash is a failure
         return (setup, session.watchClock as! DefaultWatchClock)
     }
 

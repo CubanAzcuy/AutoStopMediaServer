@@ -531,7 +531,6 @@ extension TerminalTest {
 
 func newFolder() -> String {
     let folder = NSTemporaryDirectory() + "hourglass-terminal-tests-" + UUID().uuidString
-    // swiftlint:disable:next force_try - test set-up: a crash is a failure
     try! FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
     return folder
 }

@@ -307,7 +307,6 @@ struct LibrarySetup {
     func repository(_ server: FakeLibraryApi, as active: AccountSession = ownerSession())
         -> DefaultLibraryRepository
     {
-        // swiftlint:disable:next force_cast - a test: a crash is a failure
         signIn(server, as: active).repository as! DefaultLibraryRepository
     }
 

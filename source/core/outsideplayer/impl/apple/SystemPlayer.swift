@@ -144,9 +144,8 @@ final class SocketChannel: PlayerChannel, @unchecked Sendable {
 
     init(socket: Int32) {
         self.socket = socket
-        var feed: AsyncStream<String>.Continuation!
-        lines = AsyncStream { feed = $0 }
-        let found = feed!
+        let (stream, found) = AsyncStream<String>.makeStream()
+        lines = stream
         Thread.detachNewThread {
             var cutter = LineCutter()
             var buffer = [UInt8](repeating: 0, count: 65536)

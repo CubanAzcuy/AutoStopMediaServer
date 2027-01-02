@@ -35,10 +35,10 @@ struct TrackSelection: Equatable {
             }
         let selected = text.first { $0.isSelected }
         let subtitle: SubtitleSelection =
-            if subtitlesOff || wantedText == nil {
-                selected == nil ? .unchanged : .off
+            if !subtitlesOff, let wantedText {
+                wantedText.id == selected?.id ? .unchanged : .track(wantedText.id)
             } else {
-                wantedText?.id == selected?.id ? .unchanged : .track(wantedText!.id)
+                selected == nil ? .unchanged : .off
             }
         return TrackSelection(
             audio: wantedAudio?.isSelected == false ? wantedAudio?.id : nil,

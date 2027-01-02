@@ -17,7 +17,6 @@ let hook = """
     """
 
 func out(_ object: [String: Any]) {
-    // swiftlint:disable:next force_try - test set-up: a crash is a failure
     var line = try! JSONSerialization.data(withJSONObject: object)
     line.append(10)
     FileHandle.standardOutput.write(line)

@@ -1,3 +1,4 @@
+// swiftlint:disable force_unwrapping - browser built-ins: there, or the page cannot run
 import JavaScriptKit
 
 // The few things the shared code asks of a string that FoundationEssentials hasn't got, with

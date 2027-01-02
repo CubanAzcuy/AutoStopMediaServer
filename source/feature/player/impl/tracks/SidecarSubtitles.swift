@@ -11,7 +11,7 @@ extension SubtitleTrack {
         let path = address.prefix { $0 != "?" }
         let file = path.split(separator: "/").last ?? ""
         let parts = file.split(separator: ".")
-        let fileExtension = parts.count > 1 ? String(parts.last!) : ""
+        let fileExtension = parts.count > 1 ? String(parts.last ?? "") : ""
         guard let mimeType = subtitleMimeType(fileExtension) ?? subtitleMimeType(codec ?? "") else {
             return nil
         }

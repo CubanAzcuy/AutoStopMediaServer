@@ -31,7 +31,7 @@ disabled_rules:
 
 # Data files (icons, license texts, test fixtures) turn line_length off for the whole file.
 blanket_disable_command:
-  allowed_rules: [file_header, file_length, file_name, file_name_no_space, single_test_class, line_length]
+  allowed_rules: [file_header, file_length, file_name, file_name_no_space, single_test_class, line_length, force_unwrapping]
 
 function_body_length:
   warning: 40

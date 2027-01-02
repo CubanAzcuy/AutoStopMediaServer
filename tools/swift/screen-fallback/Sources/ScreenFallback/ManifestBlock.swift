@@ -21,7 +21,7 @@ public func manifestBlock(_ replaced: [String: [String]]) -> String {
         lines.append("let replacedFiles: [String: [String]] = [")
         for platform in replaced.keys.sorted() {
             lines.append("    \"\(platform)\": [")
-            lines += replaced[platform]!.map { "        \"\($0)\"," }
+            lines += replaced[platform, default: []].map { "        \"\($0)\"," }
             lines.append("    ],")
         }
         lines.append("]")

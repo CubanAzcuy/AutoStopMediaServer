@@ -1034,7 +1034,7 @@ switch render == .native ? platform : nil {
 if isTestingLogic {
     let only = Context.environment["HG_TESTS"]
         .map { Set($0.split(separator: ",").map(String.init)) }
-    package.targets.removeAll { $0.type == .test && only != nil && !only!.contains($0.name) }
+    package.targets.removeAll { $0.type == .test && only?.contains($0.name) == false }
     var needed: Set<String> = ["GeminiKeyPlugin"]
     var next = package.targets.filter { $0.type == .test }.map(\.name)
     while let name = next.popLast() {

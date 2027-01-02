@@ -1,3 +1,4 @@
+// swiftlint:disable force_unwrapping - browser built-ins: there, or the page cannot run
 import JavaScriptKit
 
 /// "Tue, Mar 3, 2026, 21:05", as the browser writes it in `locale`.

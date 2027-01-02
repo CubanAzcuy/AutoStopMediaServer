@@ -7,10 +7,14 @@ struct Declaration: Equatable {
     /// After the parentheses and before the body: " -> Int", or "".
     var tail: String
 
-    /// The same with spaces and line ends evened out, to compare two.
+    /// The same with spaces, line ends and a last comma evened out, to compare two.
     var normalized: [String] {
-        [prefix, parameters, tail]
-            .map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        let list = topLevelParts(of: parameters, separatedBy: ",").map(evened)
+        return [evened(prefix), list.joined(separator: ", "), evened(tail)]
+    }
+
+    private func evened(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     /// The arguments that pass every parameter on: "left: left, right, &count".

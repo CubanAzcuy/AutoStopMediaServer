@@ -1,3 +1,4 @@
+// swiftlint:disable force_unwrapping - browser built-ins: there, or the page cannot run
 import JavaScriptKit
 
 /// The part of Foundation's `Locale` the shared code uses, from the browser.

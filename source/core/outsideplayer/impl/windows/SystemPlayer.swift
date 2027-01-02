@@ -104,9 +104,8 @@ final class PipeChannel: PlayerChannel, @unchecked Sendable {
 
     init(pipe: FileHandle) {
         self.pipe = pipe
-        var feed: AsyncStream<String>.Continuation!
-        lines = AsyncStream { feed = $0 }
-        let found = feed!
+        let (stream, found) = AsyncStream<String>.makeStream()
+        lines = stream
         Thread.detachNewThread {
             var cutter = LineCutter()
             while true {
