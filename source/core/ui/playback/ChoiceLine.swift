@@ -45,32 +45,54 @@ public func ChoiceLine(
                 style: typography.labelSmall.copy(color: ink.copy(alpha: 0.7)),
             )
         }
-        Column(Modifier.empty.weight(1), spacing: 2) {
+        ChoiceWords(
+            value,
+            detail: detail,
+            ink: ink,
+            detailLines: detailLines,
+            modifier: Modifier.empty.weight(1),
+        )
+        ChoiceMark(picked: picked, named: name != nil, opens: onClick != nil, lit: lit, ink: ink)
+    }
+}
+
+@Composable
+private func ChoiceWords(
+    _ value: String,
+    detail: String?,
+    ink: Color,
+    detailLines: Int,
+    modifier: Modifier = .empty,
+) {
+    let typography = LocalAppTypography.current
+    Column(modifier, spacing: 2) {
+        BasicText(
+            value,
+            style: typography.labelLarge.copy(color: ink),
+            overflow: .ellipsis,
+            maxLines: 1,
+        )
+        if let detail, !detail.isEmpty {
             BasicText(
-                value,
-                style: typography.labelLarge.copy(color: ink),
+                detail,
+                style: typography.bodySmall.copy(color: ink.copy(alpha: 0.75)),
                 overflow: .ellipsis,
-                maxLines: 1,
+                maxLines: detailLines,
             )
-            if let detail, !detail.isEmpty {
-                BasicText(
-                    detail,
-                    style: typography.bodySmall.copy(color: ink.copy(alpha: 0.75)),
-                    overflow: .ellipsis,
-                    maxLines: detailLines,
-                )
-            }
         }
-        if picked {
-            BasicText("✓", style: typography.labelLarge.copy(color: ink))
-        } else if name != nil && onClick != nil {
-            BasicText(
-                "›",
-                style: typography.labelLarge.copy(color: ink.copy(alpha: lit ? 1 : 0.6)),
-            )
-        } else if name != nil {
-            // Nothing else to pick: the only version or track there is.
-            LockIcon(size: lockSize, color: ink.copy(alpha: 0.7), contentDescription: "Only one")
-        }
+    }
+}
+
+/// A tick on the picked one; on a named line, an arrow, or a lock when there is nothing else.
+@Composable
+private func ChoiceMark(picked: Bool, named: Bool, opens: Bool, lit: Bool, ink: Color) {
+    let typography = LocalAppTypography.current
+    if picked {
+        BasicText("✓", style: typography.labelLarge.copy(color: ink))
+    } else if named && opens {
+        BasicText("›", style: typography.labelLarge.copy(color: ink.copy(alpha: lit ? 1 : 0.6)))
+    } else if named {
+        // Nothing else to pick: the only version or track there is.
+        LockIcon(size: lockSize, color: ink.copy(alpha: 0.7), contentDescription: "Only one")
     }
 }

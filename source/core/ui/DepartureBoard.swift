@@ -53,7 +53,6 @@ public func DepartureBoard(
             fontScale: fontScale,
         )
         let unit = CGFloat(layout.scale)
-        let led = style == .led
         let shape = Shape.rounded(10 * unit)
         let framed: Modifier =
             if frame == .glass, let hazeState {
@@ -69,56 +68,78 @@ public func DepartureBoard(
                 Modifier.empty.width(CGFloat(layout.width)).clip(shape).background(frameColor)
                     .border(3 * unit, frameEdge, shape: shape)
             }
+        let look = BoardLook(layout: layout, style: style, accent: accent, text: text)
         Column(framed.padding(horizontal: 22 * unit, vertical: 16 * unit), spacing: 12 * unit) {
             // [1] 発車ごあんない
             Row(spacing: 10 * unit, verticalAlignment: .center) {
                 PlatformBadge(number: platform, style: badge, accent: accent, unit: unit)
                 BoardLetters(text.header, color: accent, fontSize: 28 * unit, weight: .Bold)
             }
-            // The dark panel: 行先 and the destination, then the message.
-            Column(
-                Modifier.empty.fillMaxWidth().clip(.rounded(4 * unit))
-                    .background(led ? ledPanel : panelColor)
-                    .padding(horizontal: 16 * unit, vertical: 14 * unit),
-                spacing: 10 * unit,
-            ) {
-                // Both rows use the same tile size, so the tiles line up in one grid.
-                Row(Modifier.empty.fillMaxWidth(), spacing: 3 * unit, verticalAlignment: .center) {
-                    // 行先: on its own tiles in the accent colour; it never changes.
-                    FlapText(
-                        text.destinationLabel,
-                        fontSize: 30 * unit,
-                        style: style,
-                        color: accent,
-                        gap: 3 * unit,
-                        ledPitch: 3 * unit,
-                        wide: text.wideCells,
-                    )
-                    FlapText(
-                        destination,
-                        fontSize: 30 * unit,
-                        modifier: Modifier.empty.weight(1),
-                        style: style,
-                        color: led ? ledOrange : tileText,
-                        gap: 3 * unit,
-                        ledPitch: 3 * unit,
-                        wide: text.wideCells,
-                        cells: layout.destinationCells,
-                    )
-                }
-                FlapText(
-                    message,
-                    fontSize: 30 * unit,
-                    modifier: Modifier.empty.fillMaxWidth(),
-                    style: style,
-                    color: led ? ledRed : tileText,
-                    gap: 3 * unit,
-                    ledPitch: 3 * unit,
-                    wide: text.wideCells,
-                    cells: layout.rowCells,
-                )
-            }
+            BoardPanel(destination: destination, message: message, look: look)
         }
+    }
+}
+
+/// What both rows of the dark panel are drawn with.
+private struct BoardLook {
+    let layout: BoardLayout
+    let style: BoardStyle
+    let accent: Color
+    let text: BoardText
+}
+
+/// The dark panel: 行先 and the destination, then the message.
+@Composable
+private func BoardPanel(destination: String, message: String, look: BoardLook) {
+    let unit = CGFloat(look.layout.scale)
+    let led = look.style == .led
+    Column(
+        Modifier.empty.fillMaxWidth().clip(.rounded(4 * unit))
+            .background(led ? ledPanel : panelColor)
+            .padding(horizontal: 16 * unit, vertical: 14 * unit),
+        spacing: 10 * unit,
+    ) {
+        // Both rows use the same tile size, so the tiles line up in one grid.
+        DestinationRow(destination, look: look)
+        FlapText(
+            message,
+            fontSize: 30 * unit,
+            modifier: Modifier.empty.fillMaxWidth(),
+            style: look.style,
+            color: led ? ledRed : tileText,
+            gap: 3 * unit,
+            ledPitch: 3 * unit,
+            wide: look.text.wideCells,
+            cells: look.layout.rowCells,
+        )
+    }
+}
+
+@Composable
+private func DestinationRow(_ destination: String, look: BoardLook) {
+    let unit = CGFloat(look.layout.scale)
+    Row(Modifier.empty.fillMaxWidth(), spacing: 3 * unit, verticalAlignment: .center) {
+        // 行先: on its own tiles in the accent colour; it never changes.
+        FlapText(
+            look.text.destinationLabel,
+            fontSize: 30 * unit,
+            style: look.style,
+            color: look.accent,
+            gap: 3 * unit,
+            ledPitch: 3 * unit,
+            wide: look.text.wideCells,
+        )
+        FlapText(
+            destination,
+            fontSize: 30 * unit,
+            modifier: Modifier.empty.weight(1),
+            style: look.style,
+            color: look.style == .led ? ledOrange : tileText,
+            gap: 3 * unit,
+            ledPitch: 3 * unit,
+            wide: look.text.wideCells,
+            cells: look.layout.destinationCells,
+        )
     }
 }
 
@@ -268,32 +289,7 @@ private func FlapCell(
     let shown = remember { mutableStateOf(target) }
     let fold = remember { Animatable(Float(1)) }
     LaunchedEffect(target) { _ in
-        // Flips cut short leave the flap part shut: it opens again even when there is nothing left
-        // to change.
-        if shown.value == target {
-            await fold.animateTo(1, animationSpec: .tween(durationMillis: Flaps.openMillis))
-            return
-        }
-        try? await Task.sleep(nanoseconds: UInt64(delayMillis) * 1_000_000)
-        for character in Flaps.sequence(from: shown.value, to: target) {
-            if Task.isCancelled { return }
-            await fold.animateTo(
-                0,
-                animationSpec: .tween(
-                    durationMillis: Flaps.closeMillis,
-                    easing: FastOutLinearInEasing,
-                ),
-            )
-            if Task.isCancelled { return }
-            shown.value = character
-            await fold.animateTo(
-                1,
-                animationSpec: .tween(
-                    durationMillis: Flaps.openMillis,
-                    easing: LinearOutSlowInEasing,
-                ),
-            )
-        }
+        await flip(to: target, shown: shown, fold: fold, delayMillis: delayMillis)
     }
     Box(
         Modifier.empty.width(width).height(height).clip(.rounded(3))
@@ -348,5 +344,38 @@ extension Modifier {
                 )
             }
         }
+    }
+}
+
+/// Flips through the characters from the one shown to `target`.
+@MainActor
+private func flip(
+    to target: Character,
+    shown: MutableState<Character>,
+    fold: Animatable<Float>,
+    delayMillis: Int,
+) async {
+    // Flips cut short leave the flap part shut: it opens again even when there is nothing left to
+    // change.
+    if shown.value == target {
+        await fold.animateTo(1, animationSpec: .tween(durationMillis: Flaps.openMillis))
+        return
+    }
+    try? await Task.sleep(nanoseconds: UInt64(delayMillis) * 1_000_000)
+    for character in Flaps.sequence(from: shown.value, to: target) {
+        if Task.isCancelled { return }
+        await fold.animateTo(
+            0,
+            animationSpec: .tween(
+                durationMillis: Flaps.closeMillis,
+                easing: FastOutLinearInEasing,
+            ),
+        )
+        if Task.isCancelled { return }
+        shown.value = character
+        await fold.animateTo(
+            1,
+            animationSpec: .tween(durationMillis: Flaps.openMillis, easing: LinearOutSlowInEasing),
+        )
     }
 }

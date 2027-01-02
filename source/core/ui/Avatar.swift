@@ -30,16 +30,7 @@ public func Avatar(
             $0.scaleY = CGFloat(lift.value)
         }
         .clip(.circle)
-    let clickable =
-        onClick.map {
-            resting.clickable(
-                interactionSource: source,
-                indication: pressIndication(),
-                onClickLabel: name,
-                role: .button,
-                onClick: $0,
-            )
-        } ?? resting
+    let clickable = avatarButton(resting, source: source, name: name, onClick: onClick)
     Box(
         clickable.background(avatarColorFor(userId), in: .circle)
             .border(lit ? 3 : 1, Color(1, 1, 1, lit ? 0.9 : 0.25), shape: .circle),
@@ -58,4 +49,20 @@ public func Avatar(
             )
         }
     }
+}
+
+private func avatarButton(
+    _ resting: Modifier,
+    source: MutableInteractionSource,
+    name: String,
+    onClick: (() -> Void)?,
+) -> Modifier {
+    guard let onClick else { return resting }
+    return resting.clickable(
+        interactionSource: source,
+        indication: pressIndication(),
+        onClickLabel: name,
+        role: .button,
+        onClick: onClick,
+    )
 }
