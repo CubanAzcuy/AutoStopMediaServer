@@ -342,6 +342,12 @@ let videoBrowser = Target.Dependency.product(
     name: "SwiftMultiplatformVideoBrowser",
     package: "swift-multiplatform-video",
 )
+// Linux's player, over libmpv, which is loaded while the app runs.
+let videoMpv = Target.Dependency.product(
+    name: "SwiftMultiplatformVideoMpv",
+    package: "swift-multiplatform-video",
+    condition: .when(platforms: [.linux]),
+)
 // What a browser has in their place.
 let keyValue = Target.Dependency.product(
     name: "SwiftMultiplatformKeyValue",
@@ -712,7 +718,8 @@ let package = Package(
             "source/feature/player",
             api: ["CoreUILogic", "CorePresenter", "DataLibraryApi", "SdkApi", runtime],
             impl: ["CoreUILogic", "SdkSession", "DataLibraryApi", "DataEmailApi", "FeatureMainApi"]
-                + (render == .native ? (isWeb ? [video, videoBrowser, keyValue] : [video]) : []),
+                + (render == .native
+                    ? (isWeb ? [video, videoBrowser, keyValue] : [video, videoMpv]) : []),
             // Its terminal screen knows a player that is another program by its protocols, not
             // which program.
             terminal: ["CoreOutsidePlayerApi"],

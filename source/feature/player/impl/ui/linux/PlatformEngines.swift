@@ -2,12 +2,13 @@
 import FeaturePlayerApi
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformVideo
+import SwiftMultiplatformVideoMpv
 
 /// libmpv.
 final class PlatformEngines: VideoEngineFactory, @unchecked Sendable {
     func makeEngine(options: VideoEngineOptions) -> any VideoEngine {
         LibraryVideoEngine(
-            MpvEngine(
+            MpvPlayerEngine(
                 options: PlayerOptions(
                     mediaSession: options.mediaSession,
                     sessionGoesBack: options.sessionGoesBack,
