@@ -81,14 +81,7 @@ private func PlayerContent(
             titleHeight: titleHeight.readOnly,
             onClose: { send.value(.statsShown(false)) },
         )
-        // Under the controls and over the stats, always shown (the video's surface draws no
-        // subtitles itself).
-        PlayerSubtitles(
-            engine: engine,
-            controlsShown: controls != .hidden,
-            controlsHeight: controlsHeight.readOnly,
-            modifier: Modifier.empty.fillMaxSize(),
-        )
+        SubtitlesOver(nowPlaying, controlsHeight: controlsHeight.readOnly)
         BufferingSign(nowPlaying, hazeState: hazeState)
         TapeCorner(nowPlaying, modifier: Modifier.empty.align(.topEnd))
         FadingControls(
@@ -132,6 +125,18 @@ private func ActsOnPlayback(
     BackHandler(enabled: nowPlaying.controls != .hidden && !nowPlaying.ended) {
         send.value(.hideControls)
     }
+}
+
+/// Under the controls and over the stats, always shown (the video's surface draws no subtitles
+/// itself).
+@Composable
+private func SubtitlesOver(_ nowPlaying: NowPlaying, controlsHeight: ReadState<CGFloat>) {
+    PlayerSubtitles(
+        engine: nowPlaying.player.controller.engine,
+        controlsShown: nowPlaying.controls != .hidden,
+        controlsHeight: controlsHeight,
+        modifier: Modifier.empty.fillMaxSize(),
+    )
 }
 
 /// The tape running fast: "▶▶ 3×" in the corner, controls up or not (like a VCR's screen).
