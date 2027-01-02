@@ -38,9 +38,9 @@ public func RemoteImage(
             AsyncImage(
                 urlString: url,
                 contentDescription: contentDescription,
+                modifier: Modifier.empty.fillMaxSize(),
                 placeholder: waiting,
                 error: waiting,
-                modifier: Modifier.empty.fillMaxSize(),
                 contentScale: contentScale,
             )
         }
