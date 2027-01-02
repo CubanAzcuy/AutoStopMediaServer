@@ -180,24 +180,26 @@ final class MpvLink: @unchecked Sendable {
     /// Takes mpv down: `quitLine` asks it; if it is still there in a moment it is stopped. Returns
     /// when the program is gone and what was made for its channel is removed.
     func close(quitLine: String) async {
-        let (process, channel, place, reading):
-            // swiftlint:disable:next large_tuple - a local grouping of values
-            ((any PlayerProcess)?, (any PlayerChannel)?, ChannelPlace?, Task<Void, Never>?) =
-                lock.withLock {
-                    closing = true
-                    waiting = []
-                    return (self.process, self.channel, self.place, self.reading)
-                }
-        channel?.send(quitLine)
-        if let process {
+        let running = lock.withLock {
+            closing = true
+            waiting = []
+            return Running(
+                process: self.process,
+                channel: self.channel,
+                place: self.place,
+                reading: self.reading,
+            )
+        }
+        running.channel?.send(quitLine)
+        if let process = running.process {
             if await !ends(process, within: Self.quitsWithin) {
                 process.stop()
                 _ = await ends(process, within: Self.stopsWithin)
             }
         }
-        channel?.close()
-        await reading?.value
-        if let place { channels.remove(place) }
+        running.channel?.close()
+        await running.reading?.value
+        if let place = running.place { channels.remove(place) }
     }
 
     /// Looks again every few moments: waiting on the program's end itself could not be given up

@@ -1,4 +1,3 @@
-// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 import DataLibraryApi
 import Foundation
 import SwiftMultiplatformHttp
@@ -50,7 +49,8 @@ final class TraktClientTests: XCTestCase {
 
     func testStartingDeviceSignInSendsTheClientId() async throws {
         let http = replying(
-            #"{"device_code":"d","user_code":"U","verification_url":"https://trakt.tv/activate","expires_in":600,"interval":5}"#
+            #"{"device_code":"d","user_code":"U","verification_url":"https://trakt.tv/activate","#
+                + #""expires_in":600,"interval":5}"#
         )
         let answer = try await client(http).startDeviceAuth()
         XCTAssertEqual(
@@ -212,7 +212,8 @@ final class TraktClientTests: XCTestCase {
         let http = FakeHttp { request in
             if request.url.contains("/sync/watched/shows") {
                 return FakeHttp.Reply(
-                    #"[{"show":{"ids":{"trakt":1,"tvdb":121361}},"seasons":[{"number":1,"episodes":[{"number":1,"plays":1}]}]},"#
+                    #"[{"show":{"ids":{"trakt":1,"tvdb":121361}},"seasons":"#
+                        + #"[{"number":1,"episodes":[{"number":1,"plays":1}]}]},"#
                         + #"{"show":{"ids":{"tmdb":5}}}]"#
                 )
             }

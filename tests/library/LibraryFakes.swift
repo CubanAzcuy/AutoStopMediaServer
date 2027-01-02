@@ -167,16 +167,20 @@ final class FakeSignInManager: SignInManager, @unchecked Sendable {
     func resumeLastSession() async -> Bool { false }
 }
 
+struct SentScrobble {
+    let action: ScrobbleAction
+    let media: TraktMedia
+    let progressPercent: Double
+}
+
 final class FakeTrakt: TraktSync, @unchecked Sendable {
     private let lock = NSLock()
     var linked: Set<AccountKey> = []
     var watchedBy: [AccountKey: TraktWatched] = [:]
-    // swiftlint:disable:next large_tuple - a local grouping of values
-    private var sentScrobbles: [(ScrobbleAction, TraktMedia, Double)] = []
+    private var sentScrobbles: [SentScrobble] = []
     private var sentMarks: [(TraktMedia, Bool)] = []
 
-    // swiftlint:disable:next large_tuple - a local grouping of values
-    var scrobbles: [(ScrobbleAction, TraktMedia, Double)] { lock.withLock { sentScrobbles } }
+    var scrobbles: [SentScrobble] { lock.withLock { sentScrobbles } }
     var marked: [(TraktMedia, Bool)] { lock.withLock { sentMarks } }
 
     func isLinked(account: AccountKey) async -> Bool { linked.contains(account) }
@@ -187,7 +191,8 @@ final class FakeTrakt: TraktSync, @unchecked Sendable {
         media: TraktMedia,
         progressPercent: Double,
     ) async {
-        lock.withLock { sentScrobbles.append((action, media, progressPercent)) }
+        let sent = SentScrobble(action: action, media: media, progressPercent: progressPercent)
+        lock.withLock { sentScrobbles.append(sent) }
     }
 
     func setWatched(account: AccountKey, media: TraktMedia, watched: Bool) async {

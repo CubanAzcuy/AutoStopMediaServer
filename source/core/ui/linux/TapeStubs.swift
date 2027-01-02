@@ -4,11 +4,10 @@ import SwiftMultiplatformRuntime
 /// A wall's tapes are whole from the start.
 let wallUsesStubs = false
 
-// swiftlint:disable large_tuple - a local grouping of values
 /// Only for stubs: not asked here.
-func wallPosition(_ state: LazyGridState, pitch: CGFloat) -> (rows: Double, middle: Int, reach: Int)
-{ (0, 0, 0) }
-// swiftlint:enable large_tuple
+func wallPosition(_ state: LazyGridState, pitch: CGFloat) -> WallPosition {
+    WallPosition(rows: 0, middle: 0, reach: 0)
+}
 
 func keepTapesReady(_ state: LazyGridState) {}
 

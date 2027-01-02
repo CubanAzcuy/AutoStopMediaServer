@@ -140,21 +140,15 @@ private func videoCodecName(_ codec: String) -> String {
     }
 }
 
-// swiftlint:disable:next cyclomatic_complexity - a table: one row a case
+private let audioCodecNames = [
+    "truehd": "Dolby TrueHD", "eac3": "Dolby Digital+", "ac3": "Dolby Digital", "dts": "DTS",
+    "dca": "DTS", "dts-hd ma": "DTS-HD MA", "dtshd": "DTS-HD MA", "dts-hd": "DTS-HD MA",
+    "aac": "AAC", "flac": "FLAC", "opus": "Opus", "mp3": "MP3", "pcm": "PCM", "lpcm": "PCM",
+]
+
 private func audioCodecName(_ codec: String) -> String {
-    switch codec.lowercased() {
-        case "truehd": "Dolby TrueHD"
-        case "eac3": "Dolby Digital+"
-        case "ac3": "Dolby Digital"
-        case "dts", "dca": "DTS"
-        case "dts-hd ma", "dtshd", "dts-hd": "DTS-HD MA"
-        case "aac": "AAC"
-        case "flac": "FLAC"
-        case "opus": "Opus"
-        case "mp3": "MP3"
-        case "pcm", "lpcm": "PCM"
-        default: codec.lowercased().hasPrefix("pcm") ? "PCM" : codec.uppercased()
-    }
+    let name = codec.lowercased()
+    return audioCodecNames[name] ?? (name.hasPrefix("pcm") ? "PCM" : codec.uppercased())
 }
 
 /// The chip form: "TrueHD", "DD+", "DTS-HD MA"…

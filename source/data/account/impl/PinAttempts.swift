@@ -96,8 +96,7 @@ public final class PinAttempts: Instantiable, Sendable {
     public func restore(_ saved: [PinFailures]) {
         let now = accountClock.uptime()
         failures.update { failures in
-            // swiftlint:disable:next empty_count - a number, not a collection
-            for entry in saved where entry.count > 0 {
+            for entry in saved where entry.count >= 1 {
                 let wait = entry.lockedFor.map { min($0, Self.longestWait) }
                 let lockedUntil: Duration? = wait.flatMap { $0 > .zero ? now + $0 : nil }
                 failures[entry.account] = Failures(

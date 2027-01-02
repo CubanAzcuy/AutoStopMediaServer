@@ -36,8 +36,7 @@ final class SlidingPillPlaces {
             return TabSlots(width: Double(width), count: count, rightToLeft: rightToLeft)
         }
         let inOrder = (0..<count).compactMap { measured[$0] }
-        // swiftlint:disable:next empty_count - a number, not a collection
-        return count > 0 && inOrder.count == count
+        return !inOrder.isEmpty && inOrder.count == count
             ? TabSlots(inOrder, rightToLeft: rightToLeft) : nil
     }
 

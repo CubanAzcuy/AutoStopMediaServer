@@ -2,6 +2,14 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
+/// How far a wall has scrolled, in rows, the index of the item in the middle of the window, and how
+/// many items on each side of it are filled whole.
+struct WallPosition {
+    let rows: Double
+    let middle: Int
+    let reach: Int
+}
+
 /// The tapes of one wall, by their index: those that are stubs and wait, and those filled in.
 final class TapeFiller {
     /// A tape's two ways: filled in, and back to a stub.

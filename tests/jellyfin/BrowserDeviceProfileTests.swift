@@ -1,4 +1,3 @@
-// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 import XCTest
 
 @testable import SdkJellyfin
@@ -17,7 +16,8 @@ enum MadeBrowser {
     /// Chrome on a Mac: Matroska, no Dolby sound, AV1.
     static let chrome = JellyfinBrowser(
         userAgent:
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+            + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         plays: Set(
             common + [Question.mkv, Question.opus, Question.vp8, Question.vp9, Question.h264High10]
                 + Question.av1
@@ -28,7 +28,8 @@ enum MadeBrowser {
     /// Safari on a Mac: no Matroska, Dolby sound and Dolby Vision, no AV1.
     static let safari = JellyfinBrowser(
         userAgent:
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+            + "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
         plays: Set(
             common + [
                 Question.ac3, Question.eac3, Question.ac3InHlsApple, Question.hlsApple,
@@ -115,29 +116,53 @@ final class BrowserDeviceProfileTests: XCTestCase {
         XCTAssertEqual([edge.edge, edge.chrome], [true, false])
     }
 
+    /// A file and how it reaches each browser.
+    private struct Reaches {
+        let file: MadeFile
+        let chrome: String
+        let safari: String
+    }
+
     /// Each file, and how it reaches Chrome and Safari. The profile is jellyfin-web's, so its
     /// website goes the same way, but for what is noted.
     func testWhereKnownFilesGo() {
-        // swiftlint:disable:next large_tuple - a local grouping of values
-        let files: [(MadeFile, chrome: String, safari: String)] = [
+        let files = [
             // The container, the picture and the sound are all taken.
-            (
-                MadeFile(name: "H.264 AAC mp4", container: "mp4", video: "h264", audio: "aac"),
-                "Direct", "Direct",
+            Reaches(
+                file: MadeFile(
+                    name: "H.264 AAC mp4",
+                    container: "mp4",
+                    video: "h264",
+                    audio: "aac",
+                ),
+                chrome: "Direct",
+                safari: "Direct",
             ),
             // Chrome takes Matroska but no AC3: the picture is copied, the sound converted. Safari
             // takes no Matroska.
-            (
-                MadeFile(name: "H.264 AC3 mkv", container: "mkv", video: "h264", audio: "ac3"),
-                "Repackaged", "Repackaged",
+            Reaches(
+                file: MadeFile(
+                    name: "H.264 AC3 mkv",
+                    container: "mkv",
+                    video: "h264",
+                    audio: "ac3",
+                ),
+                chrome: "Repackaged",
+                safari: "Repackaged",
             ),
-            (
-                MadeFile(name: "H.264 AAC mkv", container: "mkv", video: "h264", audio: "aac"),
-                "Direct", "Repackaged",
+            Reaches(
+                file: MadeFile(
+                    name: "H.264 AAC mkv",
+                    container: "mkv",
+                    video: "h264",
+                    audio: "aac",
+                ),
+                chrome: "Direct",
+                safari: "Repackaged",
             ),
             // Safari wants the tag "hvc1" of a file it plays itself.
-            (
-                MadeFile(
+            Reaches(
+                file: MadeFile(
                     name: "HEVC HDR10 mkv",
                     container: "mkv",
                     video: "hevc",
@@ -145,10 +170,12 @@ final class BrowserDeviceProfileTests: XCTestCase {
                     profile: "main 10",
                     level: 153,
                     range: "HDR10",
-                ), "Direct", "Repackaged",
+                ),
+                chrome: "Direct",
+                safari: "Repackaged",
             ),
-            (
-                MadeFile(
+            Reaches(
+                file: MadeFile(
                     name: "HEVC HDR10 mp4",
                     container: "mp4",
                     video: "hevc",
@@ -157,11 +184,13 @@ final class BrowserDeviceProfileTests: XCTestCase {
                     level: 153,
                     range: "HDR10",
                     tag: "hev1",
-                ), "Direct", "Repackaged",
+                ),
+                chrome: "Direct",
+                safari: "Repackaged",
             ),
             // Chrome is told no Dolby Vision: the server copies the HDR10 picture under it.
-            (
-                MadeFile(
+            Reaches(
+                file: MadeFile(
                     name: "HEVC Dolby Vision 8.1 mkv",
                     container: "mkv",
                     video: "hevc",
@@ -169,11 +198,13 @@ final class BrowserDeviceProfileTests: XCTestCase {
                     profile: "main 10",
                     level: 153,
                     range: "DOVIWithHDR10",
-                ), "Repackaged", "Repackaged",
+                ),
+                chrome: "Repackaged",
+                safari: "Repackaged",
             ),
             // Dolby Vision with nothing under it: only Safari.
-            (
-                MadeFile(
+            Reaches(
+                file: MadeFile(
                     name: "HEVC Dolby Vision 5 mp4",
                     container: "mp4",
                     video: "hevc",
@@ -182,28 +213,33 @@ final class BrowserDeviceProfileTests: XCTestCase {
                     level: 153,
                     range: "DOVI",
                     tag: "dvh1",
-                ), "Converted", "Direct",
+                ),
+                chrome: "Converted",
+                safari: "Direct",
             ),
-            (
-                MadeFile(
+            Reaches(
+                file: MadeFile(
                     name: "AV1 mp4",
                     container: "mp4",
                     video: "av1",
                     audio: "aac",
                     profile: "main",
                     level: 13,
-                ), "Direct", "Converted",
+                ),
+                chrome: "Direct",
+                safari: "Converted",
             ),
         ]
-        for (file, chrome, safari) in files {
+        for reaches in files {
+            let file = reaches.file
             XCTAssertEqual(
                 way(file, browserProfile(MadeBrowser.chrome)),
-                chrome,
+                reaches.chrome,
                 "\(file.name) in Chrome",
             )
             XCTAssertEqual(
                 way(file, browserProfile(MadeBrowser.safari)),
-                safari,
+                reaches.safari,
                 "\(file.name) in Safari",
             )
         }

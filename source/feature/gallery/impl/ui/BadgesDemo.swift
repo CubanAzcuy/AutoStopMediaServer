@@ -12,12 +12,20 @@ private let tallTape = [
     MediaBadge.hdr(.dolbyVision, dolbyVisionProfile: 8),
 ]
 private let plainTape = [MediaBadge.ageRating("PG"), MediaBadge.quality(.hd720p)]
-// swiftlint:disable:next large_tuple - a local grouping of values
-private let tapes: [(title: String, badges: [MediaBadge], color: Int)] = [
-    ("I Come in Peace", tallTape, 0x2BB3C9), ("The Last Horror Movie", tallTape, 0x221A1A),
-    ("Robocop", tallTape, 0x1E3A8A),
-    ("Hellraiser: Inferno", tallTape, 0x141414), ("Ghost World", plainTape, 0x3FB27F),
-    ("Doug's 1st Movie", plainTape, 0xE8EEF2),
+/// One tape of the demo's shelf.
+private struct Tape {
+    let title: String
+    let badges: [MediaBadge]
+    let color: Int
+}
+
+private let tapes = [
+    Tape(title: "I Come in Peace", badges: tallTape, color: 0x2BB3C9),
+    Tape(title: "The Last Horror Movie", badges: tallTape, color: 0x221A1A),
+    Tape(title: "Robocop", badges: tallTape, color: 0x1E3A8A),
+    Tape(title: "Hellraiser: Inferno", badges: tallTape, color: 0x141414),
+    Tape(title: "Ghost World", badges: plainTape, color: 0x3FB27F),
+    Tape(title: "Doug's 1st Movie", badges: plainTape, color: 0xE8EEF2),
 ]
 
 /// Every badge, at card size and large, to check they scale cleanly.

@@ -1,4 +1,3 @@
-// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 import SdkApi
 import SdkJellyfin
 import SwiftMultiplatformHttp
@@ -6,7 +5,8 @@ import XCTest
 
 final class ServerApiTests: XCTestCase {
     private let signedIn = """
-        {"AccessToken":"made-up-token","User":{"Id":"11111111222233334444555555555555","Name":"Viewer","HasPassword":false,"PrimaryImageTag":"t1"}}
+        {"AccessToken":"made-up-token","User":{"Id":"11111111222233334444555555555555",\
+        "Name":"Viewer","HasPassword":false,"PrimaryImageTag":"t1"}}
         """
 
     func testAServerSaysItsNameAndVersion() async throws {
@@ -37,12 +37,14 @@ final class ServerApiTests: XCTestCase {
             api.requestHeaders(accessToken: nil),
             [
                 "Authorization":
-                    #"MediaBrowser Client="Hour+Glass+TV", Version="2.0", DeviceId="device-1", Device="Sam%27s+%22TV%22+upstairs""#
+                    #"MediaBrowser Client="Hour+Glass+TV", Version="2.0", "#
+                    + #"DeviceId="device-1", Device="Sam%27s+%22TV%22+upstairs""#
             ],
         )
         XCTAssertEqual(
             client(server([:])).requestHeaders(accessToken: Made.token)["Authorization"],
-            #"MediaBrowser Client="Hour+Glass+TV", Version="2.0", DeviceId="device-1", Device="Living+Room+TV", Token="made-up-token""#,
+            #"MediaBrowser Client="Hour+Glass+TV", Version="2.0", "#
+                + #"DeviceId="device-1", Device="Living+Room+TV", Token="made-up-token""#,
         )
     }
 

@@ -178,16 +178,11 @@ public actor DefaultSignInManager: SignInManager, Instantiable {
         do {
             for server in try await serverStore.servers() {
                 for user in try await serverStore.users(baseUrl: server.baseUrl) {
-                    // swiftlint:disable:next for_where - where cannot try or await
-                    if try await
-                        !accountLockStore.subAccounts(
-                            baseUrl: server.baseUrl,
-                            parentUserId: user.userId,
-                        )
-                        .isEmpty
-                    {
-                        return true
-                    }
+                    let children = try await accountLockStore.subAccounts(
+                        baseUrl: server.baseUrl,
+                        parentUserId: user.userId,
+                    )
+                    if !children.isEmpty { return true }
                 }
             }
             return false

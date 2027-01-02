@@ -1,4 +1,3 @@
-// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 import CoreStorageApi
 import Foundation
 import IntegrationsCommonSenseApi
@@ -24,7 +23,8 @@ final class ApifyRowsTests: XCTestCase {
     func testOneOddRowDoesNotLoseTheRest() throws {
         let rows = """
             [
-              {"title": "The Blue Kettle", "release_year": "2001", "age_recommendation": 8, "parents_say_rating": 4.5, "kids_say_rating": "N/A"},
+              {"title": "The Blue Kettle", "release_year": "2001", \
+            "age_recommendation": 8, "parents_say_rating": 4.5, "kids_say_rating": "N/A"},
               {"title": "", "release_year": 1999},
               {"release_year": 1999},
               "not a row",
@@ -49,10 +49,14 @@ final class CommonSenseItemTests: XCTestCase {
     /// A record as the actor sends it: content_domains is a string holding JSON.
     func testReadsTheContentLevelsFromTheirString() throws {
         let output = #"""
-            [{"title": "Zootopia", "release_year": 2016, "media_type": "movie", "age_recommendation": 8, "mpaa_esrb_rating": "PG",
-              "csm_overall_rating": 4, "parents_say_rating": 4, "kids_say_rating": 4, "one_line_verdict": "Charming.",
+            [{"title": "Zootopia", "release_year": 2016, "media_type": "movie", \#
+            "age_recommendation": 8, "mpaa_esrb_rating": "PG",
+              "csm_overall_rating": 4, "parents_say_rating": 4, "kids_say_rating": 4, \#
+            "one_line_verdict": "Charming.",
               "csm_url": "https://www.commonsensemedia.org/movie-reviews/zootopia", "matched_query": "Zootopia",
-              "content_domains": "{\"positive_messages\":4,\"positive_role_models\":4,\"violence\":3,\"sex\":1,\"language\":2,\"consumerism\":1,\"drinking_drugs_smoking\":0,\"diverse_representations\":2}"}]
+              "content_domains": "{\"positive_messages\":4,\"positive_role_models\":4,\#
+            \"violence\":3,\"sex\":1,\"language\":2,\"consumerism\":1,\#
+            \"drinking_drugs_smoking\":0,\"diverse_representations\":2}"}]
             """#
         let item = try XCTUnwrap(try readItems(Data(output.utf8)).items.first)
         XCTAssertEqual(item.title, "Zootopia")

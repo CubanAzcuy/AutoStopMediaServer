@@ -1,4 +1,3 @@
-// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 import Foundation
 import SdkApi
 import SwiftMultiplatformHttp
@@ -72,7 +71,8 @@ final class PlexParsingTest: XCTestCase {
 
     func testARowWithoutAnIdIsSkippedNotFatal() throws {
         let reply =
-            #"{"MediaContainer": {"Metadata": [{"type": "movie"}, {"ratingKey": "1", "type": "movie"}]}}"#
+            #"{"MediaContainer": {"Metadata": [{"type": "movie"}, "#
+            + #"{"ratingKey": "1", "type": "movie"}]}}"#
 
         XCTAssertEqual(try items(reply).map(\.id), ["1"])
     }
@@ -90,7 +90,8 @@ final class PlexParsingTest: XCTestCase {
 
     func testBooleansComeThreeWays() throws {
         let reply =
-            #"[{"owned": true}, {"owned": 1}, {"owned": "1"}, {"owned": "true"}, {"owned": 0}, {"owned": "0"}, {"owned": null}, {}]"#
+            #"[{"owned": true}, {"owned": 1}, {"owned": "1"}, {"owned": "true"}, "#
+            + #"{"owned": 0}, {"owned": "0"}, {"owned": null}, {}]"#
 
         XCTAssertEqual(
             try decode([PlexResource].self, reply).map(\.owned),

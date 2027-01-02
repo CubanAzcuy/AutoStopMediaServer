@@ -1,4 +1,3 @@
-// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 import XCTest
 
 @testable import ScreenFallback
@@ -66,7 +65,8 @@ final class ReplacedFilesTests: XCTestCase {
         XCTAssertTrue(next.hasPrefix("let before = 1\n// screen-fallback:begin"))
         XCTAssertTrue(
             next.contains(
-                "    \"linux\": [\n        \"m/ui/Bar.swift\",\n    ],\n]\n// screen-fallback:end\nlet after = 2\n"
+                "    \"linux\": [\n        \"m/ui/Bar.swift\",\n    ],\n]\n"
+                    + "// screen-fallback:end\nlet after = 2\n"
             )
         )
         XCTAssertNil(

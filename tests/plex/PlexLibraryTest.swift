@@ -1,4 +1,3 @@
-// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 import SdkApi
 import SwiftMultiplatformHttp
 import XCTest
@@ -165,7 +164,8 @@ final class PlexLibraryTest: XCTestCase {
 
     private func plex() -> FakeHttp {
         let other = """
-            {"MediaContainer": {"totalSize": 1, "Metadata": [{"ratingKey": "103", "type": "movie", "title": "Quiet Pier"}]}}
+            {"MediaContainer": {"totalSize": 1, \
+            "Metadata": [{"ratingKey": "103", "type": "movie", "title": "Quiet Pier"}]}}
             """
         return fakePlex([
             "/library/sections": FakeHttp.Reply(Self.sections),

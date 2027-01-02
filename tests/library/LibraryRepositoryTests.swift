@@ -598,8 +598,8 @@ final class LibraryRepositoryTests: XCTestCase {
         library.reportPlayback(report: playback(.stopped, 130, id: "m9", length: 136))
         await library.reporting.finished()
 
-        XCTAssertEqual(setup.trakt.scrobbles.map { $0.0 }, [.start, .pause, .stop])
-        XCTAssertEqual(setup.trakt.scrobbles.first?.1, .movie(TraktIds(tmdb: 603)))
+        XCTAssertEqual(setup.trakt.scrobbles.map(\.action), [.start, .pause, .stop])
+        XCTAssertEqual(setup.trakt.scrobbles.first?.media, .movie(TraktIds(tmdb: 603)))
     }
 
     func testMarkingWatchedGoesToTrakt() async throws {

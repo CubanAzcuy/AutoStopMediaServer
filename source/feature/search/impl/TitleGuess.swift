@@ -9,8 +9,8 @@ public let maxGuesses = 5
 
 /// How a model talks before (or instead of) its list.
 private let chatterOpening =
-    // swiftlint:disable:next line_length - one regular expression
-    #"^(sure[,!.]|okay[,!.]|here (is|are)\b|here's (a|an|some|my|the)\b|i think[,:]?\s+(it|this|that|these|the)\b)"#
+    #"^(sure[,!.]|okay[,!.]|here (is|are)\b|here's (a|an|some|my|the)\b"#
+    + #"|i think[,:]?\s+(it|this|that|these|the)\b)"#
 /// "The Martian (2015)", with any "Title:", quotes or ** around it.
 private let titleAndYear = #"^(.+?)\s*\((\d{4})\)"#
 private let label = #"^(title|movie|show|answer)\s*:\s*"#

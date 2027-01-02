@@ -1,4 +1,3 @@
-// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 import CoreStorageApi
 import Foundation
 import GRDB
@@ -63,14 +62,18 @@ final class SqlDatabaseTests: XCTestCase {
         try String.fetchAll(
             db,
             sql: """
-                SELECT m.name || ': ' || c.name || ' ' || c.type || ' ' || c."notnull" || ' ' || c.pk || ' ' || COALESCE(c.dflt_value, '')
+                SELECT m.name || ': ' || c.name || ' ' || c.type || ' ' \
+                || c."notnull" || ' ' || c.pk || ' ' || COALESCE(c.dflt_value, '')
                 FROM sqlite_master AS m JOIN pragma_table_info(m.name) AS c
                 WHERE m.type = 'table' AND m.name NOT LIKE 'grdb_%' AND m.name NOT LIKE 'sqlite_%'
                 UNION ALL
-                SELECT m.name || ' references ' || f."table" || ' ' || f."from" || ' ' || f.on_delete
-                FROM sqlite_master AS m JOIN pragma_foreign_key_list(m.name) AS f WHERE m.type = 'table'
+                SELECT m.name || ' references ' || f."table" || ' ' || f."from" \
+                || ' ' || f.on_delete
+                FROM sqlite_master AS m JOIN pragma_foreign_key_list(m.name) AS f \
+                WHERE m.type = 'table'
                 UNION ALL
-                SELECT 'index ' || name || ' ' || tbl_name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%'
+                SELECT 'index ' || name || ' ' || tbl_name \
+                FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%'
                 ORDER BY 1
                 """,
         )

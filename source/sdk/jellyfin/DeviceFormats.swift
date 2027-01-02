@@ -2,18 +2,17 @@
 /// MIME types, and the profile and level numbers of `MediaCodecInfo.CodecProfileLevel`. The app
 /// fills it from the video library's `DeviceMedia`.
 public struct DeviceFormats: Equatable, Sendable {
-    public struct Decoder: Equatable, Sendable {
-        // swiftlint:disable:next nesting - the name the server gives it
-        public struct ProfileLevel: Equatable, Sendable {
-            public var profile: Int
-            public var level: Int
+    public struct ProfileLevel: Equatable, Sendable {
+        public var profile: Int
+        public var level: Int
 
-            public init(profile: Int, level: Int) {
-                self.profile = profile
-                self.level = level
-            }
+        public init(profile: Int, level: Int) {
+            self.profile = profile
+            self.level = level
         }
+    }
 
+    public struct Decoder: Equatable, Sendable {
         public var mimeType: String
         /// Software decoders stutter with large videos on a TV box.
         public var isHardware: Bool

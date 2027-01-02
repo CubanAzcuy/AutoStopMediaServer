@@ -118,6 +118,7 @@ custom_rules:
   compose_mutable_parameters:
     name: "ComposeMutableParameters"
     regex: '@Composable\s+(?:@\w+\s+)*(?:(?:public|private|internal|fileprivate|package)\s+)?func\s+\w+(?:<[^>]*>)?\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*?:\s*(?:inout\s|MutableState<)'
+    excluded_match_kinds: [comment, string]
     message: "Don't pass mutable state to a composable: pass the value and a callback"
     severity: warning
   compose_modifier_composed:

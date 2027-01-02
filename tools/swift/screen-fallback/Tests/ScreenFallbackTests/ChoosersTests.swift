@@ -1,13 +1,16 @@
-// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 import XCTest
 
 @testable import ScreenFallback
 
 final class ChoosersTests: XCTestCase {
     private let wide =
-        "import Runtime\n\n/// Side by side.\n@Composable\npublic func PanelsWide(left: @escaping (Modifier) -> Void, _ count: inout Int) {\n}\n"
+        "import Runtime\n\n/// Side by side.\n@Composable\n"
+        + "public func PanelsWide(left: @escaping (Modifier) -> Void, "
+        + "_ count: inout Int) {\n}\n"
     private let narrow =
-        "import Runtime\nimport Text\n\n@Composable\npublic func PanelsNarrow(left: @escaping (Modifier) -> Void,\n                         _ count: inout Int) {\n}\n"
+        "import Runtime\nimport Text\n\n@Composable\n"
+        + "public func PanelsNarrow(left: @escaping (Modifier) -> Void,\n"
+        + "                         _ count: inout Int) {\n}\n"
 
     func testAChooserCallsEachFormsVersionAndPassesEveryParameterOn() throws {
         let fixture = Fixture()
@@ -31,8 +34,6 @@ final class ChoosersTests: XCTestCase {
             ],
         )
         XCTAssertTrue(text.contains("import Runtime\nimport Text\nimport TextControls\n"), text)
-        // The chooser under test keeps an inout parameter: it is text, not a composable.
-        // swiftlint:disable compose_mutable_parameters
         XCTAssertTrue(
             text.contains(
                 """
@@ -48,7 +49,6 @@ final class ChoosersTests: XCTestCase {
             ),
             text,
         )
-        // swiftlint:enable compose_mutable_parameters
     }
 
     func testTheModuleThatDeclaresTheFormIsNotImportedIntoItself() throws {
@@ -65,12 +65,13 @@ final class ChoosersTests: XCTestCase {
         XCTAssertFalse(text.contains("import TextControls"), text)
     }
 
+    private let home =
+        "import UI\n\nfunc Home(_ title: String) -> Int {\n    helper()\n}\n\n"
+        + "private func helper() -> Int { 1 }\n"
+
     func testAFormWithoutAVersionFallsBackAsSetAndThenToACopyOfTheGeneralScreen() throws {
         let fixture = Fixture()
-        fixture.write(
-            "ui/Home.swift",
-            "import UI\n\nfunc Home(_ title: String) -> Int {\n    helper()\n}\n\nprivate func helper() -> Int { 1 }\n",
-        )
+        fixture.write("ui/Home.swift", home)
         fixture.write(
             "ui/tv/HomeTv.swift",
             "import UI\nfunc HomeTv(_ title: String) -> Int { 2 }\n",
@@ -85,7 +86,9 @@ final class ChoosersTests: XCTestCase {
         let copy = written.generals["HomeGeneral.generated.swift"] ?? ""
         XCTAssertTrue(
             copy.contains(
-                "#sourceLocation(file: \"\(fixture.folder)/ui/Home.swift\", line: 1)\nimport UI\n\nfunc HomeGeneral(_ title: String) -> Int {\n    helper()\n}\n\nprivate func helper() -> Int { 1 }\n#sourceLocation()"
+                "#sourceLocation(file: \"\(fixture.folder)/ui/Home.swift\", line: 1)\nimport UI\n\n"
+                    + "func HomeGeneral(_ title: String) -> Int {\n    helper()\n}\n\n"
+                    + "private func helper() -> Int { 1 }\n#sourceLocation()"
             ),
             copy,
         )
@@ -142,7 +145,8 @@ final class ChoosersTests: XCTestCase {
                 ["ui/tv/HomeTv.swift": "func HomeTv() {}\n"],
                 compiled: ["ui/tv/HomeTv.swift"],
             ),
-            "ui/tv/HomeTv.swift:1:1: error: Home has no version for `phone` and no general one: add ui/phone/HomePhone.swift or ui/Home.swift",
+            "ui/tv/HomeTv.swift:1:1: error: Home has no version for `phone` and no general one: "
+                + "add ui/phone/HomePhone.swift or ui/Home.swift",
         )
         XCTAssertTrue(
             problem(

@@ -1,4 +1,3 @@
-// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 import DataEmailApi
 import Foundation
 import XCTest
@@ -40,8 +39,10 @@ final class GmailSenderTests: XCTestCase {
                 "MAIL FROM:<owner@mail.example>",
                 "RCPT TO:<owner@mail.example>",
                 "DATA",
-                "From: Hour Glass TV <owner@mail.example>\r\nTo: <owner@mail.example>\r\nSubject: =?UTF-8?B?SGVsbG8=?=\r\nMIME-Version: 1.0\r\n"
-                    + "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nOne\r\nTwo\r\n.",
+                "From: Hour Glass TV <owner@mail.example>\r\nTo: <owner@mail.example>\r\n"
+                    + "Subject: =?UTF-8?B?SGVsbG8=?=\r\nMIME-Version: 1.0\r\n"
+                    + "Content-Type: text/plain; charset=UTF-8\r\n"
+                    + "Content-Transfer-Encoding: 8bit\r\n\r\nOne\r\nTwo\r\n.",
                 "QUIT",
             ],
         )

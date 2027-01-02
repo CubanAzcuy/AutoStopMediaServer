@@ -230,11 +230,16 @@ final class PinTriesTests: XCTestCase {
 
     // MARK: The whole app, with its real stores
 
-    // swiftlint:disable large_tuple - a local grouping of values
+    /// One start of the command: what is behind it, its screen and its saved tries.
+    private struct Started {
+        let world: World
+        let screen: TerminalTest
+        let file: PinTriesFile
+    }
+
     /// The command started over `folder`: the app as the tests have it, with its accounts kept as
     /// the terminal's wiring keeps them.
-    private func commandStarted() -> (world: World, screen: TerminalTest, file: PinTriesFile) {
-        // swiftlint:enable large_tuple
+    private func commandStarted() -> Started {
         let world = World(folder: folder, library: filledLibrary())
         let database = StorageDatabase(
             databaseFile: DatabaseFile(path: folder + "/" + DatabaseFile.fileName)
@@ -256,10 +261,12 @@ final class PinTriesTests: XCTestCase {
             AccountsPresenter(accountRepository: accounts, signInManager: signIns)
         }
         let wired = parts
-        return (
-            world,
-            TerminalTest(columns: 100, rows: 24, fullscreen: true) { HourGlassTerminal(wired) },
-            file,
+        return Started(
+            world: world,
+            screen: TerminalTest(columns: 100, rows: 24, fullscreen: true) {
+                HourGlassTerminal(wired)
+            },
+            file: file,
         )
     }
 

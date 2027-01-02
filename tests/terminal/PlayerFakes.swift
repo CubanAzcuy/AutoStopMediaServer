@@ -1,4 +1,3 @@
-// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 import CoreAiApi
 import CoreHostApi
 import CoreOutsidePlayerApi
@@ -146,22 +145,27 @@ final class FakeRun: PlayerProcess, PlayerChannel, @unchecked Sendable {
             case "loadfile":
                 if mpv.refusesLoads {
                     say(
-                        #"{"request_id":\#(id),"error":"success","data":{"playlist_entry_id":\#(nextEntry())}}"#
+                        #"{"request_id":\#(id),"error":"success","#
+                            + #""data":{"playlist_entry_id":\#(nextEntry())}}"#
                     )
                     say(#"{"event":"start-file","playlist_entry_id":\#(entries)}"#)
                     say(
-                        #"{"event":"end-file","playlist_entry_id":\#(entries),"reason":"error","file_error":"loading failed"}"#
+                        #"{"event":"end-file","playlist_entry_id":\#(entries),"reason":"error","#
+                            + #""file_error":"loading failed"}"#
                     )
                 } else {
                     say(
-                        #"{"request_id":\#(id),"error":"success","data":{"playlist_entry_id":\#(nextEntry())}}"#
+                        #"{"request_id":\#(id),"error":"success","#
+                            + #""data":{"playlist_entry_id":\#(nextEntry())}}"#
                     )
                     say(#"{"event":"start-file","playlist_entry_id":\#(entries)}"#)
                     say(#"{"event":"file-loaded"}"#)
                     property("duration", "\(mpv.length)")
                     property(
                         "track-list",
-                        #"[{"id":1,"type":"video","selected":true,"codec":"h264"},{"id":1,"type":"audio","selected":true,"lang":"eng","codec":"aac"}]"#,
+                        #"[{"id":1,"type":"video","selected":true,"codec":"h264"},"#
+                            + #"{"id":1,"type":"audio","selected":true,"lang":"eng","#
+                            + #""codec":"aac"}]"#,
                     )
                     say(#"{"event":"playback-restart"}"#)
                 }

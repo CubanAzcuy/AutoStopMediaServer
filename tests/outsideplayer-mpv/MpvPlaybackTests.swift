@@ -1,4 +1,3 @@
-// swiftlint:disable line_length - fixtures and expected output, as on the wire or screen
 import FeaturePlayerApi
 import XCTest
 
@@ -79,7 +78,8 @@ final class MpvPlaybackTests: XCTestCase {
         XCTAssertFalse(line.contains("\n"))
         XCTAssertEqual(
             line,
-            #"{"command":["set_property","http-header-fields",["A: say \"hi\"\tnow"]],"request_id":1}"#,
+            #"{"command":["set_property","http-header-fields","#
+                + #"["A: say \"hi\"\tnow"]],"request_id":1}"#,
         )
     }
 
@@ -230,7 +230,13 @@ final class MpvPlaybackTests: XCTestCase {
         let opened = playback.open(source())
         _ = load(&playback, opened)
         let line =
-            #"{"event":"property-change","id":6,"name":"track-list","data":[{"id":1,"type":"video","codec":"hevc","selected":true},{"id":2,"type":"audio","lang":"jpn","title":"Commentary","codec":"dts","demux-channel-count":6,"selected":false,"default":true,"ff-index":3},{"id":1,"type":"sub","lang":"eng","codec":"subrip","selected":true,"forced":true,"external":true}]}"#
+            #"{"event":"property-change","id":6,"name":"track-list","#
+            + #""data":[{"id":1,"type":"video","codec":"hevc","selected":true},"#
+            + #"{"id":2,"type":"audio","lang":"jpn","title":"Commentary","#
+            + #""codec":"dts","demux-channel-count":6,"selected":false,"#
+            + #""default":true,"ff-index":3},"#
+            + #"{"id":1,"type":"sub","lang":"eng","codec":"subrip","selected":true,"#
+            + #""forced":true,"external":true}]}"#
         _ = playback.take(mpvMessage(line)!)
         XCTAssertEqual(
             playback.tracks,
@@ -290,7 +296,8 @@ final class MpvPlaybackTests: XCTestCase {
         )
         XCTAssertEqual(
             mpvMessage(
-                #"{"event":"end-file","reason":"error","playlist_entry_id":2,"file_error":"loading failed"}"#
+                #"{"event":"end-file","reason":"error","playlist_entry_id":2,"#
+                    + #""file_error":"loading failed"}"#
             ),
             .event("end-file", entry: 2, reason: "error", error: "loading failed"),
         )

@@ -48,17 +48,16 @@ public enum ColorPosters {
         let chroma = value * saturation
         let second = chroma * (1 - abs(sector.truncatingRemainder(dividingBy: 2) - 1))
         let base = value - chroma
-        // swiftlint:disable:next large_tuple - a local grouping of values
-        let (red, green, blue): (Double, Double, Double) =
+        let pure =
             switch Int(sector) % 6 {
-                case 0: (chroma, second, 0)
-                case 1: (second, chroma, 0)
-                case 2: (0, chroma, second)
-                case 3: (0, second, chroma)
-                case 4: (second, 0, chroma)
-                default: (chroma, 0, second)
+                case 0: RGBColor(red: chroma, green: second, blue: 0)
+                case 1: RGBColor(red: second, green: chroma, blue: 0)
+                case 2: RGBColor(red: 0, green: chroma, blue: second)
+                case 3: RGBColor(red: 0, green: second, blue: chroma)
+                case 4: RGBColor(red: second, green: 0, blue: chroma)
+                default: RGBColor(red: chroma, green: 0, blue: second)
             }
-        return RGBColor(red: red + base, green: green + base, blue: blue + base)
+        return RGBColor(red: pure.red + base, green: pure.green + base, blue: pure.blue + base)
     }
 
     private static func argb(_ color: RGBColor) -> UInt32 {
