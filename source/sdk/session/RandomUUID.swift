@@ -1,7 +1,7 @@
 /// A new random (version 4) UUID as lowercase text, without Foundation.
 public func randomUUIDString() -> String {
     var generator = SystemRandomNumberGenerator()
-    var bytes: [UInt8] = (0 ..< 16).map { _ in UInt8.random(in: .min ... .max, using: &generator) }
+    var bytes: [UInt8] = (0..<16).map { _ in UInt8.random(in: .min ... .max, using: &generator) }
     bytes[6] = (bytes[6] & 0x0F) | 0x40
     bytes[8] = (bytes[8] & 0x3F) | 0x80
     let digits = Array("0123456789abcdef".utf8)

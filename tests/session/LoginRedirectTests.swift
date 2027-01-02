@@ -18,7 +18,8 @@ private final class RedirectingServer: @unchecked Sendable {
         var length = socklen_t(MemoryLayout<sockaddr_in>.size)
         let isListening = withUnsafeMutablePointer(to: &address) { pointer in
             pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                bind(opened, $0, length) == 0 && listen(opened, 8) == 0 && getsockname(opened, $0, &length) == 0
+                bind(opened, $0, length) == 0 && listen(opened, 8) == 0
+                    && getsockname(opened, $0, &length) == 0
             }
         }
         guard isListening else { throw NSError(domain: "RedirectingServer", code: Int(errno)) }
@@ -55,9 +56,12 @@ private final class RedirectingServer: @unchecked Sendable {
         } else if path == "/here" {
             reply += "/end\r\n\r\n"
         } else {
-            let logins = lines.dropFirst().map { $0.lowercased() }.filter { $0.hasPrefix("x-plex-token") || $0.hasPrefix("authorization") }
+            let logins = lines.dropFirst().map { $0.lowercased() }
+                .filter { $0.hasPrefix("x-plex-token") || $0.hasPrefix("authorization") }
             let body = logins.sorted().joined(separator: ", ")
-            reply = "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: \(body.utf8.count)\r\n\r\n" + body
+            reply =
+                "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: \(body.utf8.count)\r\n\r\n"
+                + body
         }
         _ = reply.withCString { send(connection, $0, strlen($0), 0) }
     }

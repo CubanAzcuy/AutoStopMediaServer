@@ -6,14 +6,22 @@ import SwiftMultiplatformRuntime
 /// where Back isn't shown. Put it over the content: composed before it with `zIndex(1)`, it is first in the focus order too.
 /// `glassHeight`: for a header taller than the bar.
 @Composable
-public func BackBar(hazeState: HazeState, onBack: @escaping () -> Void, modifier: Modifier = .empty, glassHeight: CGFloat? = nil,
-                    inPhoneStyle: Bool = false, over: @escaping () -> Void = {}) {
+public func BackBar(
+    hazeState: HazeState,
+    onBack: @escaping () -> Void,
+    modifier: Modifier = .empty,
+    glassHeight: CGFloat? = nil,
+    inPhoneStyle: Bool = false,
+    over: @escaping () -> Void = {},
+) {
     let scroll = LocalTopBarScroll.current
     if backButtonShown(inPhoneStyle: inPhoneStyle) {
         Box(modifier.fillMaxWidth()) {
             BarGlass(hazeState: hazeState, height: glassHeight)
             CornerBackButton(hazeState: hazeState, onClick: onBack, inPhoneStyle: inPhoneStyle)
-            BarFrame(modifier: .empty) { TopBarName(scroll, modifier: Modifier.empty.align(.center)) }
+            BarFrame(modifier: .empty) {
+                TopBarName(scroll, modifier: Modifier.empty.align(.center))
+            }
             over()
         }
     }
@@ -29,16 +37,28 @@ public func BarGlass(hazeState: HazeState, height: CGFloat? = nil) {
     // Read only while drawing.
     let amount: () -> Float = { scroll?.amount ?? 0 }
     let statusBar = WindowInsets.statusBars.asPaddingValues().top
-    let below = statusBar + windowButtonsInset().top + TopAppBarDefaults.topPadding + TopAppBarDefaults.height
+    let below =
+        statusBar + windowButtonsInset().top + TopAppBarDefaults.topPadding
+        + TopAppBarDefaults.height
     let line = windowButtonsLine()
-    Box(Modifier.empty
-        .fillMaxWidth()
-        .height(height ?? line ?? below)
-        .topBarFoot(scroll)
-        .fadingGlass(hazeState, tint: colors.tint(colors.isDark ? 0.14 : 0.46), blurRadius: 24, amount: amount),
-        contentAlignment: .bottomStart) {
+    Box(
+        Modifier.empty
+            .fillMaxWidth()
+            .height(height ?? line ?? below)
+            .topBarFoot(scroll)
+            .fadingGlass(
+                hazeState,
+                tint: colors.tint(colors.isDark ? 0.14 : 0.46),
+                blurRadius: 24,
+                amount: amount,
+            ),
+        contentAlignment: .bottomStart,
+    ) {
         // A faint edge.
-        Box(Modifier.empty.fillMaxWidth().height(0.5).drawBehind { scope in scope.drawRect(Color(1, 1, 1, 0.14 * amount())) }) {}
+        Box(
+            Modifier.empty.fillMaxWidth().height(0.5)
+                .drawBehind { scope in scope.drawRect(Color(1, 1, 1, 0.14 * amount())) }
+        ) {}
     }
 }
 
@@ -53,12 +73,22 @@ public func ProvideTopBarScroll(content: @escaping () -> Void) {
 /// (`TopBarFollows…`). `onBack` nil: there is nowhere to go back to, and no bar. `backFirst`: Back is before the content in the focus
 /// order.
 @Composable
-public func BackPage(hazeState: HazeState, onBack: (() -> Void)?, backFirst: Bool = true, inPhoneStyle: Bool = false,
-                     content: @escaping () -> Void) {
+public func BackPage(
+    hazeState: HazeState,
+    onBack: (() -> Void)?,
+    backFirst: Bool = true,
+    inPhoneStyle: Bool = false,
+    content: @escaping () -> Void,
+) {
     ProvideTopBarScroll {
         Box(Modifier.empty.fillMaxSize()) {
             if backFirst, let onBack {
-                BackBar(hazeState: hazeState, onBack: onBack, modifier: Modifier.empty.zIndex(1), inPhoneStyle: inPhoneStyle)
+                BackBar(
+                    hazeState: hazeState,
+                    onBack: onBack,
+                    modifier: Modifier.empty.zIndex(1),
+                    inPhoneStyle: inPhoneStyle,
+                )
             }
             Box(Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)) { content() }
             if !backFirst, let onBack {

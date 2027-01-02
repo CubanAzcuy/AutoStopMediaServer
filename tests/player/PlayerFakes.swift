@@ -1,11 +1,12 @@
-import DataEmailApi
 import CoreStorageApi
+import DataEmailApi
 import DataLibraryApi
-@testable import FeaturePlayerImpl
 import FeaturePlayerApi
 import Foundation
 import SdkApi
 import SdkSession
+
+@testable import FeaturePlayerImpl
 
 /// Records what it's told; it says it's at `positionMs`.
 final class FakeEngine: VideoEngine {
@@ -38,7 +39,10 @@ final class FakeEngine: VideoEngine {
         status = .playing
         positionMs = source.startPositionMs
     }
-    func play() { playWhenReady = true; status = .playing }
+    func play() {
+        playWhenReady = true
+        status = .playing
+    }
     func pause() {
         playWhenReady = false
         status = .paused
@@ -85,7 +89,12 @@ final class PlayerRepository: LibraryRepository, @unchecked Sendable {
     var ended: [String] = []
     var onEnd: (@MainActor () -> Void)?
 
-    init(item: MediaItem, streams: ApiResult<[PlaybackStream]>, next: MediaItem? = nil, previous: MediaItem? = nil) {
+    init(
+        item: MediaItem,
+        streams: ApiResult<[PlaybackStream]>,
+        next: MediaItem? = nil,
+        previous: MediaItem? = nil,
+    ) {
         self.item = .content(item)
         streamsAnswer = streams
         self.next = next
@@ -95,7 +104,9 @@ final class PlayerRepository: LibraryRepository, @unchecked Sendable {
     private var unused: ApiError { .notSupported(what: "browse") }
 
     func details(itemId: String) async -> ApiResult<MediaItem> { item }
-    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]> {
+    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?)
+        async -> ApiResult<[PlaybackStream]>
+    {
         asked.append(Picks(versionId: versionId, audioId: audioId, subtitleId: subtitleId))
         return streamsAnswer
     }
@@ -114,7 +125,9 @@ final class PlayerRepository: LibraryRepository, @unchecked Sendable {
     func fetchHome() async -> ApiResult<Shelves> { .error(unused) }
     func fetchAll(type: LibraryType) async -> ApiResult<[MediaItem]> { .error(unused) }
     func favorites() async -> ApiResult<[MediaItem]> { .error(unused) }
-    func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> { .error(unused) }
+    func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> {
+        .error(unused)
+    }
     func randomEpisodes(count: Int) async -> ApiResult<[MediaItem]> { .error(unused) }
     func search(query: String) async -> ApiResult<[MediaItem]> { .error(unused) }
     func similar(itemId: String, limit: Int) async -> ApiResult<[MediaItem]> { .error(unused) }

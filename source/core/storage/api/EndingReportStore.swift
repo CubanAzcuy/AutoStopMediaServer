@@ -11,8 +11,18 @@ public struct StoredEndingReport: Codable, Hashable, Sendable {
     public var runtimeMs: Int64?
     public var reportedAtMillis: Int64
 
-    public init(id: Int64 = 0, baseUrl: String, accountId: String, accountName: String, itemId: String, title: String, filePath: String?,
-                positionMs: Int64, runtimeMs: Int64?, reportedAtMillis: Int64) {
+    public init(
+        id: Int64 = 0,
+        baseUrl: String,
+        accountId: String,
+        accountName: String,
+        itemId: String,
+        title: String,
+        filePath: String?,
+        positionMs: Int64,
+        runtimeMs: Int64?,
+        reportedAtMillis: Int64,
+    ) {
         self.id = id
         self.baseUrl = baseUrl
         self.accountId = accountId

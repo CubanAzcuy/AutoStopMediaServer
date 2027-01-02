@@ -6,7 +6,11 @@ public struct SessionLibrary: Sendable {
     public var watchClock: any WatchClock
     public var endingReports: any EndingReports
 
-    public init(repository: any LibraryRepository, watchClock: any WatchClock, endingReports: any EndingReports) {
+    public init(
+        repository: any LibraryRepository,
+        watchClock: any WatchClock,
+        endingReports: any EndingReports,
+    ) {
         self.repository = repository
         self.watchClock = watchClock
         self.endingReports = endingReports

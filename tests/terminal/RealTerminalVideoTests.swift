@@ -1,13 +1,14 @@
-@testable import CoreOutsidePlayerMpv
 import CoreHostImpl
 import CoreOutsidePlayerImpl
 import FeaturePlayerApi
 import Foundation
 import SdkApi
-@testable import SharedApp
 import SwiftMultiplatformRuntime
-@testable import SwiftMultiplatformTerminal
 import XCTest
+
+@testable import CoreOutsidePlayerMpv
+@testable import SharedApp
+@testable import SwiftMultiplatformTerminal
 
 /// The whole terminal app on a real terminal with a real mpv drawing the video in it; only the server is not real. Not part of the usual
 /// run: it must be started in a pseudo-terminal by a driver that presses the keys, with HG_REAL_TTY_URL (a local clip's address),
@@ -16,7 +17,9 @@ import XCTest
 final class RealTerminalVideoTests: XCTestCase {
     func testTheAppPlaysInARealTerminalAndGetsItsScreenBack() async throws {
         let environment = ProcessInfo.processInfo.environment
-        guard let url = environment["HG_REAL_TTY_URL"], let header = environment["HG_REAL_TTY_HEADER"], let log = environment["HG_REAL_TTY_LOG"] else {
+        guard let url = environment["HG_REAL_TTY_URL"],
+            let header = environment["HG_REAL_TTY_HEADER"], let log = environment["HG_REAL_TTY_LOG"]
+        else {
             throw XCTSkip("no terminal and local server given")
         }
         let name = String(header.prefix { $0 != ":" })
@@ -26,8 +29,13 @@ final class RealTerminalVideoTests: XCTestCase {
         let library = filledLibrary()
         library.streamAddress = url
         library.streamHeaders = [name: value]
-        let engines = MpvEngines(programs: SystemProgramFinder(), processes: SystemPlayerProcesses(), channels: SystemPlayerChannels(),
-                                 hints: SystemInstallHints(), extraOptions: ["--ao=null"])
+        let engines = MpvEngines(
+            programs: SystemProgramFinder(),
+            processes: SystemPlayerProcesses(),
+            channels: SystemPlayerChannels(),
+            hints: SystemInstallHints(),
+            extraOptions: ["--ao=null"],
+        )
         let world = World(folder: folder, library: library, engines: engines)
         // Signed in without a terminal first; the real one then starts at the list.
         let first = await world.signedIn()
@@ -39,10 +47,14 @@ final class RealTerminalVideoTests: XCTestCase {
             var lines: [String] = []
             while !Task.isCancelled {
                 if let engine = engines.engines.last {
-                    lines.append(String(format: "%.2f", Date().timeIntervalSince(started)) + " \(engine.status) \(engine.positionMs) ms"
-                        + " process \(engine.process?.processId ?? 0) ended \(engine.process?.hasEnded ?? false)")
+                    lines.append(
+                        String(format: "%.2f", Date().timeIntervalSince(started))
+                            + " \(engine.status) \(engine.positionMs) ms"
+                            + " process \(engine.process?.processId ?? 0) ended \(engine.process?.hasEnded ?? false)"
+                    )
                 }
-                try? lines.joined(separator: "\n").write(toFile: log, atomically: true, encoding: .utf8)
+                try? lines.joined(separator: "\n")
+                    .write(toFile: log, atomically: true, encoding: .utf8)
                 try? await Task.sleep(for: .milliseconds(100))
             }
         }
@@ -65,6 +77,10 @@ final class RealTerminalVideoTests: XCTestCase {
         XCTAssertEqual(events.first, .started)
         XCTAssertEqual(events.last, .stopped)
         // What the driver did in between (a pause, a seek) it reads from these.
-        print("REPORTS " + library.reports.map { "\($0.event) \($0.position) paused \($0.paused)" }.joined(separator: " | "))
+        print(
+            "REPORTS "
+                + library.reports.map { "\($0.event) \($0.position) paused \($0.paused)" }
+                .joined(separator: " | ")
+        )
     }
 }

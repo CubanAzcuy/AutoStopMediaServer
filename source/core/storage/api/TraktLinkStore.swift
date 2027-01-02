@@ -5,7 +5,12 @@ public struct StoredTraktLink: Codable, Hashable, Sendable {
     public var refreshToken: String
     public var expiresAtMillis: Int64
 
-    public init(username: String, accessToken: String, refreshToken: String, expiresAtMillis: Int64) {
+    public init(
+        username: String,
+        accessToken: String,
+        refreshToken: String,
+        expiresAtMillis: Int64,
+    ) {
         self.username = username
         self.accessToken = accessToken
         self.refreshToken = refreshToken

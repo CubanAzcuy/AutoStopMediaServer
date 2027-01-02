@@ -1,17 +1,25 @@
 import CoreStorageApi
 import IntegrationsCommonSenseApi
-@testable import IntegrationsCommonSenseImpl
 import SwiftMultiplatformHttp
 import XCTest
+
+@testable import IntegrationsCommonSenseImpl
 
 private let heat = catalogItem("m1", "Heat", year: 1995)
 private let arrietty = catalogItem("m2", "Arrietty", year: 2010)
 private let heatReview = review("heat", title: "Heat", year: 1995, age: 16)
-private let arriettyReview = review("the-secret-world-of-arrietty", title: "The Secret World of Arrietty", year: 2012, age: 6)
+private let arriettyReview = review(
+    "the-secret-world-of-arrietty",
+    title: "The Secret World of Arrietty",
+    year: 2012,
+    age: 6,
+)
 private let heatFound = CommonSenseMatch(query: "Heat", review: heatReview)
 private let arriettyFound = CommonSenseMatch(query: arriettyReview.url, review: arriettyReview)
 
-private func finished(_ matches: [CommonSenseMatch]) -> LookupProgress { LookupProgress(matches: matches, state: .finished) }
+private func finished(_ matches: [CommonSenseMatch]) -> LookupProgress {
+    LookupProgress(matches: matches, state: .finished)
+}
 
 private final class Seen: @unchecked Sendable {
     private let lock = NSLock()
@@ -23,10 +31,21 @@ private final class Seen: @unchecked Sendable {
 final class WorkerTests: XCTestCase {
     private let api = FakeCommonSenseApi()
     private let runs = InMemoryCommonSenseRunStore()
-    private let model = FakeLanguageModel(reply: "https://www.commonsensemedia.org/movie-reviews/the-secret-world-of-arrietty")
+    private let model = FakeLanguageModel(
+        reply: "https://www.commonsensemedia.org/movie-reviews/the-secret-world-of-arrietty"
+    )
 
-    private func worker(_ store: any CatalogStore, checkEvery: Duration = .milliseconds(1)) -> CommonSenseWorker {
-        CommonSenseWorker(catalog: store, commonSense: api, model: model, runStore: runs, checkEvery: checkEvery, retryAfter: .milliseconds(1))
+    private func worker(_ store: any CatalogStore, checkEvery: Duration = .milliseconds(1))
+        -> CommonSenseWorker
+    {
+        CommonSenseWorker(
+            catalog: store,
+            commonSense: api,
+            model: model,
+            runStore: runs,
+            checkEvery: checkEvery,
+            retryAfter: .milliseconds(1),
+        )
     }
 
     private func ratings(_ store: any CatalogStore) async -> [String: CatalogRating] {
@@ -38,15 +57,21 @@ final class WorkerTests: XCTestCase {
 
     func testSearchesByTitleThenReadsCandidatePagesForTheMissed() async throws {
         let store = try await catalog([heat, arrietty, catalogItem("m3", "Nowhere", year: 2000)])
-        api.titleAnswers = [LookupProgress(matches: [], state: .running), LookupProgress(matches: [heatFound], state: .running),
-                            finished([heatFound])]
+        api.titleAnswers = [
+            LookupProgress(matches: [], state: .running),
+            LookupProgress(matches: [heatFound], state: .running),
+            finished([heatFound]),
+        ]
         api.pageAnswers = [finished([arriettyFound])]
         let seen = Seen()
-        let result = try await worker(store).sync(owner: owner) { rated, total in seen.add("\(rated)/\(total)") }
+        let result = try await worker(store)
+            .sync(owner: owner) { rated, total in seen.add("\(rated)/\(total)") }
         XCTAssertEqual(result, SyncResult(rated: 2, total: 3))
         XCTAssertEqual(api.started.map { Set($0) }, [["Heat", "Arrietty", "Nowhere"]])
         XCTAssertEqual(api.startedPages.count, 1)
-        XCTAssertTrue(api.startedPages[0].contains("https://www.commonsensemedia.org/movie-reviews/nowhere-1"))
+        XCTAssertTrue(
+            api.startedPages[0].contains("https://www.commonsensemedia.org/movie-reviews/nowhere-1")
+        )
         XCTAssertEqual(api.startedPages[0].count, Set(api.startedPages[0]).count)
         XCTAssertEqual(seen.all.last, "2/3")
         let saved = await ratings(store)
@@ -84,7 +109,10 @@ final class WorkerTests: XCTestCase {
             _ = try await worker(store).sync(owner: owner)
             XCTFail("no error")
         } catch {
-            XCTAssertEqual(String(describing: error), "the lookup ended early; sync again for the rest")
+            XCTAssertEqual(
+                String(describing: error),
+                "the lookup ended early; sync again for the rest",
+            )
         }
         let waiting = try await store.notLookedUp(owner: owner)
         XCTAssertEqual(waiting.map(\.itemId), ["m2"])
@@ -105,15 +133,25 @@ final class WorkerTests: XCTestCase {
             _ = try await worker(other).sync(owner: owner)
             XCTFail("no error")
         } catch {
-            XCTAssertEqual(error as? CommonSenseSyncError, CommonSenseSyncError(description: "no network"))
+            XCTAssertEqual(
+                error as? CommonSenseSyncError,
+                CommonSenseSyncError(description: "no network"),
+            )
         }
         XCTAssertEqual(api.failures, 0)
     }
 
     func testARunIsKeptWhenTheNetworkIsTheTrouble() async throws {
         let store = try await catalog([heat])
-        let lookup = LookupRun(lookup: CommonSenseLookup(id: "titles", resultsId: "titles-data"), asked: 1)
-        await StartedRuns(store: runs).save(SavedSync(stage: .titles(lookup), rated: 0, total: 1), work: CommonSenseWorker.uniqueName(owner))
+        let lookup = LookupRun(
+            lookup: CommonSenseLookup(id: "titles", resultsId: "titles-data"),
+            asked: 1,
+        )
+        await StartedRuns(store: runs)
+            .save(
+                SavedSync(stage: .titles(lookup), rated: 0, total: 1),
+                work: CommonSenseWorker.uniqueName(owner),
+            )
         api.failure = HttpError.timeout
         api.failures = 5
         do {
@@ -150,8 +188,17 @@ final class WorkerTests: XCTestCase {
     func testAPageByHandIsTakenWhateverItsYear() async throws {
         let store = try await catalog([heat])
         let page = "https://www.commonsensemedia.org/movie-reviews/heat-1986"
-        api.pageAnswers = [LookupProgress(matches: [CommonSenseMatch(query: page, review: review("heat-1986", title: "Heat", year: 1986, age: 15))],
-                                          state: .running)]
+        api.pageAnswers = [
+            LookupProgress(
+                matches: [
+                    CommonSenseMatch(
+                        query: page,
+                        review: review("heat-1986", title: "Heat", year: 1986, age: 15),
+                    )
+                ],
+                state: .running,
+            )
+        ]
         try await worker(store).readPage(owner: owner, itemId: "m1", pageUrl: page)
         let saved = await ratings(store)
         XCTAssertEqual(saved["m1"]?.commonSenseAge, 15)
@@ -162,10 +209,18 @@ final class WorkerTests: XCTestCase {
         let store = try await catalog([heat])
         api.pageAnswers = [finished([])]
         do {
-            try await worker(store).readPage(owner: owner, itemId: "m1", pageUrl: "https://www.commonsensemedia.org/movie-reviews/none")
+            try await worker(store)
+                .readPage(
+                    owner: owner,
+                    itemId: "m1",
+                    pageUrl: "https://www.commonsensemedia.org/movie-reviews/none",
+                )
             XCTFail("no error")
         } catch {
-            XCTAssertEqual(String(describing: error), "that address isn't a Common Sense review page")
+            XCTAssertEqual(
+                String(describing: error),
+                "that address isn't a Common Sense review page",
+            )
         }
         XCTAssertEqual(api.checks, 2)
     }
@@ -175,13 +230,21 @@ final class WorkerTests: XCTestCase {
     func testASavedPageRunIsReusedOnlyForTheSameAddress() async throws {
         let store = try await catalog([heat])
         let page = "https://www.commonsensemedia.org/movie-reviews/heat"
-        let saved = SavedPage(address: page, run: LookupRun(lookup: CommonSenseLookup(id: "pages", resultsId: "pages-data"), asked: 1))
-        await StartedRuns(store: runs).save(saved, work: CommonSenseWorker.pageWorkName(owner, itemId: "m1"))
+        let saved = SavedPage(
+            address: page,
+            run: LookupRun(
+                lookup: CommonSenseLookup(id: "pages", resultsId: "pages-data"),
+                asked: 1,
+            ),
+        )
+        await StartedRuns(store: runs)
+            .save(saved, work: CommonSenseWorker.pageWorkName(owner, itemId: "m1"))
         api.pageAnswers = [finished([CommonSenseMatch(query: page, review: heatReview)])]
         try await worker(store).readPage(owner: owner, itemId: "m1", pageUrl: page)
         XCTAssertTrue(api.startedPages.isEmpty)
 
-        await StartedRuns(store: runs).save(saved, work: CommonSenseWorker.pageWorkName(owner, itemId: "m1"))
+        await StartedRuns(store: runs)
+            .save(saved, work: CommonSenseWorker.pageWorkName(owner, itemId: "m1"))
         try await worker(store).readPage(owner: owner, itemId: "m1", pageUrl: page + "-0")
         XCTAssertEqual(api.startedPages, [[page + "-0"]])
     }

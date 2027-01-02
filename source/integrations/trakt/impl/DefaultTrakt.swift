@@ -1,6 +1,6 @@
+import CoreBasics
 import CoreStorageApi
 import DataLibraryApi
-import CoreBasics
 import IntegrationsTraktApi
 import SafeDI
 import SdkApi
@@ -48,7 +48,10 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
 
     public func link(account: AccountKey) -> AsyncStream<TraktLink> {
         AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
-            let (changes, changed) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+            let (changes, changed) = AsyncStream.makeStream(
+                of: Void.self,
+                bufferingPolicy: .bufferingNewest(1),
+            )
             let saved = traktLinkStore.link(account: account)
             let inProgress = linking.values
             let following = Task {
@@ -78,7 +81,10 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
             let number = links.started
             linking.update { $0[account] = .starting }
             // The task's first change waits for this lock, so it finds itself in the jobs.
-            links.jobs[account] = LinkJob(number: number, task: Task { await runLinking(account, number: number) })
+            links.jobs[account] = LinkJob(
+                number: number,
+                task: Task { await runLinking(account, number: number) },
+            )
         }
     }
 
@@ -108,12 +114,18 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
     private func runLinking(_ account: AccountKey, number: Int) async {
         do {
             let code = try await traktApi.startDeviceAuth()
-            setLinking(account, number: number, to: .waiting(userCode: code.userCode, url: code.verificationUrl))
+            setLinking(
+                account,
+                number: number,
+                to: .waiting(userCode: code.userCode, url: code.verificationUrl),
+            )
             let until = clock.elapsed() + .seconds(code.expiresInSeconds)
             var interval = Duration.seconds(code.intervalSeconds)
             var approved: TraktTokens?
             while approved == nil {
-                if clock.elapsed() >= until { throw TraktException.failed("The code ran out. Start again.") }
+                if clock.elapsed() >= until {
+                    throw TraktException.failed("The code ran out. Start again.")
+                }
                 try await clock.sleep(for: interval)
                 do {
                     approved = try await traktApi.pollDeviceAuth(code: code)
@@ -131,7 +143,11 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
         } catch let failure as TraktException {
             setLinking(account, number: number, to: .failed(message: failure.message))
         } catch {
-            setLinking(account, number: number, to: .failed(message: "Couldn't save the Trakt sign-in"))
+            setLinking(
+                account,
+                number: number,
+                to: .failed(message: "Couldn't save the Trakt sign-in"),
+            )
         }
         links.withLock { links in
             // Finished: forgotten, unless another has taken its place.
@@ -172,13 +188,25 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
         return await savedLink(account) != nil
     }
 
-    public func scrobble(account: AccountKey, action: ScrobbleAction, media: TraktMedia, progressPercent: Double) async {
+    public func scrobble(
+        account: AccountKey,
+        action: ScrobbleAction,
+        media: TraktMedia,
+        progressPercent: Double,
+    ) async {
         guard let token = await accessToken(account) else { return }
         await quietly("scrobble \(action.rawValue)") {
-            try await traktApi.scrobble(accessToken: token, action: action, media: media, progressPercent: progressPercent)
+            try await traktApi.scrobble(
+                accessToken: token,
+                action: action,
+                media: media,
+                progressPercent: progressPercent,
+            )
         }
         // Trakt counts a stop at 80% or more as watched.
-        if action == .stop && progressPercent >= 80 { remember(account, media: media, watched: true) }
+        if action == .stop && progressPercent >= 80 {
+            remember(account, media: media, watched: true)
+        }
     }
 
     public func setWatched(account: AccountKey, media: TraktMedia, watched: Bool) async {
@@ -196,7 +224,8 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
     /// Every list and page asks this first, so it hardly waits: what was heard last, even when it's old (a new answer is asked for in the
     /// background), else `longestWait` at most.
     public func watched(account: AccountKey) async -> TraktWatched {
-        let (known, load): (TraktWatched?, Task<TraktWatched, Never>?) = watchedState.withLock { state in
+        let (known, load): (TraktWatched?, Task<TraktWatched, Never>?) = watchedState.withLock {
+            state in
             let cached = state.cache[account]
             if let cached, clock.elapsed() < cached.until { return (cached.watched, nil) }
             // A load takes itself out, under this lock, when it's done.
@@ -217,15 +246,21 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
             if Task.isCancelled { return .nothing }
             state.loads[account] = nil
             switch answer {
-            case .notLinked:
-                return .nothing
-            case .fresh(let fresh):
-                state.cache[account] = Cached(watched: fresh, until: clock.elapsed() + Self.watchedFor)
-                return fresh
-            case .failed:
-                let known = state.cache[account]?.watched ?? .nothing
-                state.cache[account] = Cached(watched: known, until: clock.elapsed() + Self.retryAfter)
-                return known
+                case .notLinked:
+                    return .nothing
+                case .fresh(let fresh):
+                    state.cache[account] = Cached(
+                        watched: fresh,
+                        until: clock.elapsed() + Self.watchedFor,
+                    )
+                    return fresh
+                case .failed:
+                    let known = state.cache[account]?.watched ?? .nothing
+                    state.cache[account] = Cached(
+                        watched: known,
+                        until: clock.elapsed() + Self.retryAfter,
+                    )
+                    return known
             }
         }
     }
@@ -236,7 +271,12 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
             // The token turned out to be revoked: not linked any more, so nothing is kept.
             return await isLinked(account: account) ? .failed : .notLinked
         }
-        guard let fresh = await quietly("watched", { try await traktApi.watched(accessToken: token) }) else { return .failed }
+        guard
+            let fresh = await quietly(
+                "watched",
+                { try await traktApi.watched(accessToken: token) },
+            )
+        else { return .failed }
         return .fresh(fresh)
     }
 
@@ -244,7 +284,10 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
     private func remember(_ account: AccountKey, media: TraktMedia, watched: Bool) {
         watchedState.withLock { state in
             if let cached = state.cache[account] {
-                state.cache[account] = Cached(watched: cached.watched.with(media, watched: watched), until: cached.until)
+                state.cache[account] = Cached(
+                    watched: cached.watched.with(media, watched: watched),
+                    until: cached.until,
+                )
             }
         }
     }
@@ -260,7 +303,8 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
             let token = await lockedAccessToken(account)
             await tokens.unlock()
             return token
-        }.value
+        }
+        .value
     }
 
     private func lockedAccessToken(_ account: AccountKey) async -> String? {
@@ -299,8 +343,15 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
 
     private func save(_ account: AccountKey, tokens: TraktTokens, username: String) async throws {
         let expiresAt = clock.currentTimeMillis() + tokens.expiresInSeconds * 1000
-        try await traktLinkStore.save(account: account, link: StoredTraktLink(username: username, accessToken: tokens.accessToken,
-                                                                             refreshToken: tokens.refreshToken, expiresAtMillis: expiresAt))
+        try await traktLinkStore.save(
+            account: account,
+            link: StoredTraktLink(
+                username: username,
+                accessToken: tokens.accessToken,
+                refreshToken: tokens.refreshToken,
+                expiresAtMillis: expiresAt,
+            ),
+        )
     }
 
     private func savedLink(_ account: AccountKey) async -> StoredTraktLink? {
@@ -319,7 +370,9 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
         }
     }
 
-    private func wordsFor(_ error: any Error) -> String { (error as? TraktException)?.message ?? "cancelled or unknown" }
+    private func wordsFor(_ error: any Error) -> String {
+        (error as? TraktException)?.message ?? "cancelled or unknown"
+    }
 
     private func log(_ words: String) { print("Trakt: \(words)") }
 }

@@ -7,7 +7,12 @@ public struct PlatformChoice {
     /// A second line under the label, where rows have one.
     public let detail: String?
 
-    public init(_ label: String, destructive: Bool = false, detail: String? = nil, action: @escaping () -> Void) {
+    public init(
+        _ label: String,
+        destructive: Bool = false,
+        detail: String? = nil,
+        action: @escaping () -> Void,
+    ) {
         self.detail = detail
         self.label = label
         self.destructive = destructive

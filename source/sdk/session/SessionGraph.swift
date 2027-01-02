@@ -11,8 +11,8 @@ public enum AccountSession: Equatable, Sendable {
 
     public var primary: PrimaryAccountOwner {
         switch self {
-        case .owner(let owner): owner
-        case .subAccount(let sub): sub.owner
+            case .owner(let owner): owner
+            case .subAccount(let sub): sub.owner
         }
     }
 
@@ -25,16 +25,16 @@ public enum AccountSession: Equatable, Sendable {
     /// Whose favourites and picks on this device: the user's id, or 'sub:<id>' for a sub account.
     public var accountId: String {
         switch self {
-        case .owner(let owner): owner.session.user?.id ?? ""
-        case .subAccount(let sub): SubAccountSession.accountIdOf(sub.subAccount.id)
+            case .owner(let owner): owner.session.user?.id ?? ""
+            case .subAccount(let sub): SubAccountSession.accountIdOf(sub.subAccount.id)
         }
     }
 
     /// The name to show for who's signed in.
     public var displayName: String {
         switch self {
-        case .owner(let owner): owner.session.user?.name ?? ""
-        case .subAccount(let sub): sub.subAccount.name
+            case .owner(let owner): owner.session.user?.name ?? ""
+            case .subAccount(let sub): sub.subAccount.name
         }
     }
 
@@ -72,9 +72,20 @@ public struct PrimaryAccountOwner: Equatable, Sendable {
 
     /// The session for a saved `user` on a saved `server`, ready to start without signing in again.
     public init(server: SavedServer, user: SavedUser) {
-        self.init(kind: server.kind, serverName: server.name,
-                  session: Session(baseUrl: server.baseUrl, accessToken: user.accessToken,
-                                   user: UserProfile(id: user.userId, name: user.userName, requiresPin: false, imageUrl: user.imageUrl)))
+        self.init(
+            kind: server.kind,
+            serverName: server.name,
+            session: Session(
+                baseUrl: server.baseUrl,
+                accessToken: user.accessToken,
+                user: UserProfile(
+                    id: user.userId,
+                    name: user.userName,
+                    requiresPin: false,
+                    imageUrl: user.imageUrl,
+                ),
+            ),
+        )
     }
 }
 
@@ -102,7 +113,14 @@ public struct SubProfile: Equatable, Sendable {
     public var timed: Bool
     public var allowance: Duration?
 
-    public init(id: String, name: String, maxAge: Int?, look: SubAccountLook = .simple, timed: Bool = false, allowance: Duration? = nil) {
+    public init(
+        id: String,
+        name: String,
+        maxAge: Int?,
+        look: SubAccountLook = .simple,
+        timed: Bool = false,
+        allowance: Duration? = nil,
+    ) {
         self.id = id
         self.name = name
         self.maxAge = maxAge

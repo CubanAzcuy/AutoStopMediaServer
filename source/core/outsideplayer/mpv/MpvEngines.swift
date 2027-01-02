@@ -24,8 +24,13 @@ public final class MpvEngines: VideoEngineFactory, OutsidePlayers, @unchecked Se
     }
 
     /// `extraOptions`: more words for mpv, for a test that wants no window or sound.
-    public init(programs: any ProgramFinder, processes: any PlayerProcesses, channels: any PlayerChannels, hints: any InstallHints,
-         extraOptions: [String] = []) {
+    public init(
+        programs: any ProgramFinder,
+        processes: any PlayerProcesses,
+        channels: any PlayerChannels,
+        hints: any InstallHints,
+        extraOptions: [String] = [],
+    ) {
         self.programs = programs
         self.processes = processes
         self.channels = channels
@@ -35,7 +40,8 @@ public final class MpvEngines: VideoEngineFactory, OutsidePlayers, @unchecked Se
 
     /// Why nothing can be played here, with what to do about it; nil when mpv is there.
     public var missing: String? {
-        programs.path(of: Self.program) == nil ? "mpv is not installed, and it plays the video. \(hints.hint(for: Self.program))" : nil
+        programs.path(of: Self.program) == nil
+            ? "mpv is not installed, and it plays the video. \(hints.hint(for: Self.program))" : nil
     }
 
     /// mpv draws picture subtitles itself.
@@ -45,9 +51,15 @@ public final class MpvEngines: VideoEngineFactory, OutsidePlayers, @unchecked Se
         // Without mpv the engine says it failed; Play is refused before it comes to that.
         // On the terminal only one mpv at a time: the one before must have left the screen before the next draws on it.
         let (picture, before) = lock.withLock { (wanted, wanted == .thisTerminal ? closing : []) }
-        let engine = MpvEngine(program: programs.path(of: Self.program) ?? Self.program, extraOptions: extraOptions, picture: picture,
-                               after: before, processes: processes, channels: channels,
-                               onRelease: { [weak self] task in self?.lock.withLock { self?.closing.append(task) } })
+        let engine = MpvEngine(
+            program: programs.path(of: Self.program) ?? Self.program,
+            extraOptions: extraOptions,
+            picture: picture,
+            after: before,
+            processes: processes,
+            channels: channels,
+            onRelease: { [weak self] task in self?.lock.withLock { self?.closing.append(task) } },
+        )
         lock.withLock { made.append(engine) }
         return engine
     }

@@ -8,7 +8,13 @@ public struct SavedServer: Codable, Hashable, Sendable {
     public var addedAtMillis: Int64
     public var lastUsedAtMillis: Int64
 
-    public init(baseUrl: String, kind: ServerKind, name: String, addedAtMillis: Int64, lastUsedAtMillis: Int64) {
+    public init(
+        baseUrl: String,
+        kind: ServerKind,
+        name: String,
+        addedAtMillis: Int64,
+        lastUsedAtMillis: Int64,
+    ) {
         self.baseUrl = baseUrl
         self.kind = kind
         self.name = name
@@ -27,7 +33,14 @@ public struct SavedUser: Codable, Hashable, Sendable {
     public var accessToken: String
     public var lastUsedAtMillis: Int64
 
-    public init(baseUrl: String, userId: String, userName: String, imageUrl: String?, accessToken: String, lastUsedAtMillis: Int64) {
+    public init(
+        baseUrl: String,
+        userId: String,
+        userName: String,
+        imageUrl: String?,
+        accessToken: String,
+        lastUsedAtMillis: Int64,
+    ) {
         self.baseUrl = baseUrl
         self.userId = userId
         self.userName = userName
@@ -77,7 +90,13 @@ public protocol ServerStore: Sendable {
 
     /// Stores a sign-in (new user, or a new token for one already saved) and marks both the user and its server as just used. The server must
     /// already be saved (`saveServer`).
-    func saveUser(baseUrl: String, userId: String, userName: String, imageUrl: String?, accessToken: String) async throws
+    func saveUser(
+        baseUrl: String,
+        userId: String,
+        userName: String,
+        imageUrl: String?,
+        accessToken: String,
+    ) async throws
 
     /// Marks a saved user (and its server) as just used, e.g. when switching to them.
     func touchUser(baseUrl: String, userId: String) async throws

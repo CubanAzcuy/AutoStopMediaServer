@@ -1,5 +1,5 @@
-import CoreUILogic
 import CoreBasics
+import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
@@ -43,7 +43,9 @@ public enum GeometricImages {
 
     /// The picture, drawn first if it has to be. Nil when it can't be drawn.
     @MainActor
-    public static func image(seed: Int32, palette: GeometricPalette, tall: Bool) async -> ImageBitmap? {
+    public static func image(seed: Int32, palette: GeometricPalette, tall: Bool) async
+        -> ImageBitmap?
+    {
         if let found = ready(seed: seed, palette: palette, tall: tall) { return found }
         let key = Key(seed: seed, palette: palette.scenePalette, tall: tall)
         let drawing = making[key] ?? Task { @MainActor in await draw(key) }
@@ -55,9 +57,16 @@ public enum GeometricImages {
     @MainActor
     private static func draw(_ key: Key) async {
         defer { making[key] = nil }
-        let scene = await Task.detached { GeometricScene.generate(seed: key.seed, palette: key.palette) }.value
-        guard let image = await paintedScene(scene, width: key.tall ? sceneShortSide : sceneLongSide,
-                                             height: key.tall ? sceneLongSide : sceneShortSide) else { return }
+        let scene =
+            await Task.detached { GeometricScene.generate(seed: key.seed, palette: key.palette) }
+            .value
+        guard
+            let image = await paintedScene(
+                scene,
+                width: key.tall ? sceneShortSide : sceneLongSide,
+                height: key.tall ? sceneLongSide : sceneShortSide,
+            )
+        else { return }
         made.append((key, await GlassBackground.prepare(image)))
         if made.count > kept { made.removeFirst() }
     }

@@ -2,12 +2,13 @@ import CoreNavigation
 import CorePresenter
 import CoreStorageApi
 import FeatureServerAddApi
-@testable import FeatureServerAddImpl
 import SdkApi
 import SdkSession
 import SwiftMultiplatformMolecule
 import SwiftMultiplatformRuntime
 import XCTest
+
+@testable import FeatureServerAddImpl
 
 let denAddress = "http://media.example"
 let den = ServerInfo(name: "Den", version: "1.0", baseUrl: denAddress)
@@ -37,7 +38,9 @@ class FakeServer: ServerApi, @unchecked Sendable {
 
     // Declared here so that the subclasses can override them: a protocol's default would win otherwise.
     var signInFlow: SignInFlow { .addressFirst }
-    func discover(window: Duration) -> AsyncStream<ApiResult<DiscoveredServer>> { AsyncStream { $0.finish() } }
+    func discover(window: Duration) -> AsyncStream<ApiResult<DiscoveredServer>> {
+        AsyncStream { $0.finish() }
+    }
 
     func connect(address: String) async -> ApiResult<ServerInfo> {
         connected.append(address)
@@ -48,24 +51,55 @@ class FakeServer: ServerApi, @unchecked Sendable {
     func startSignIn(server: ServerInfo?) async -> ApiResult<SignInChallenge> {
         if let startError { return .error(startError) }
         startedCodes += 1
-        return .content(SignInChallenge(code: "CODE\(startedCodes)", pollId: "poll", url: "https://plex.tv/link", serverUrl: server?.baseUrl))
+        return .content(
+            SignInChallenge(
+                code: "CODE\(startedCodes)",
+                pollId: "poll",
+                url: "https://plex.tv/link",
+                serverUrl: server?.baseUrl,
+            )
+        )
     }
 
     func checkSignIn(challenge: SignInChallenge) async -> ApiResult<Session?> {
         checks += 1
         if holdsChecks { await withCheckedContinuation { held.append($0) } }
         if !checkErrors.isEmpty { return .error(checkErrors.removeFirst()) }
-        return .content(approved ? Session(baseUrl: challenge.serverUrl ?? "https://plex.tv", accessToken: "token-code", user: ana) : nil)
+        return .content(
+            approved
+                ? Session(
+                    baseUrl: challenge.serverUrl ?? "https://plex.tv",
+                    accessToken: "token-code",
+                    user: ana,
+                ) : nil
+        )
     }
 
-    func accountServers(account: Session) async -> ApiResult<[AccountServer]> { .content(accountServerList) }
+    func accountServers(account: Session) async -> ApiResult<[AccountServer]> {
+        .content(accountServerList)
+    }
 
     func connect(account: Session, server: AccountServer) async -> ApiResult<ServerSignIn> {
         connectedServers.append(server.id)
         if holdsConnects { await withCheckedContinuation { held.append($0) } }
-        if unreachableServers.contains(server.id) { return .error(.unreachable(address: server.addresses.first ?? "")) }
-        let info = ServerInfo(name: server.name, version: nil, baseUrl: server.addresses.first ?? "")
-        return .content(ServerSignIn(server: info, session: Session(baseUrl: info.baseUrl, accessToken: "token-\(server.id)", user: ana)))
+        if unreachableServers.contains(server.id) {
+            return .error(.unreachable(address: server.addresses.first ?? ""))
+        }
+        let info = ServerInfo(
+            name: server.name,
+            version: nil,
+            baseUrl: server.addresses.first ?? "",
+        )
+        return .content(
+            ServerSignIn(
+                server: info,
+                session: Session(
+                    baseUrl: info.baseUrl,
+                    accessToken: "token-\(server.id)",
+                    user: ana,
+                ),
+            )
+        )
     }
 
     func release() {
@@ -107,8 +141,12 @@ struct FakeApis: MediaApis {
 
     func server(kind: ServerKind) -> any ServerApi { kind == .jellyfin ? jellyfin : plex }
 
-    func library(kind: ServerKind, session: @escaping SessionProvider, onUnauthorized: @escaping @Sendable () async -> Void,
-                 ceiling: RatingCeiling?) -> any LibraryApi {
+    func library(
+        kind: ServerKind,
+        session: @escaping SessionProvider,
+        onUnauthorized: @escaping @Sendable () async -> Void,
+        ceiling: RatingCeiling?,
+    ) -> any LibraryApi {
         fatalError("not used before sign-in")
     }
 }
@@ -127,10 +165,18 @@ final class FakeStore: ServerStore, @unchecked Sendable {
         if unsavable.contains(baseUrl) { throw SaveFailed() }
         savedServers.append(baseUrl)
     }
-    func saveUser(baseUrl: String, userId: String, userName: String, imageUrl: String?, accessToken: String) async throws {
+    func saveUser(
+        baseUrl: String,
+        userId: String,
+        userName: String,
+        imageUrl: String?,
+        accessToken: String,
+    ) async throws {
         savedTokens.append(accessToken)
     }
-    func server(baseUrl: String) async throws -> SavedServer? { known.first { $0.baseUrl == baseUrl } }
+    func server(baseUrl: String) async throws -> SavedServer? {
+        known.first { $0.baseUrl == baseUrl }
+    }
     func observeServers() -> AsyncStream<[SavedServer]> { AsyncStream { $0.finish() } }
     func servers() async throws -> [SavedServer] { known }
     func hasServers() async throws -> Bool { !known.isEmpty }
@@ -168,8 +214,14 @@ final class Setup {
         let completeSignIn = CompleteSignIn(serverStore: store, signInManager: signIns)
         let store = store
         return PresenterTester {
-            ServerAddPresenter(key: ServerAdd(baseUrl: baseUrl), mediaApis: apis, serverStore: store, completeSignIn: completeSignIn,
-                               pollInterval: .milliseconds(10), noticeTime: .milliseconds(900))
+            ServerAddPresenter(
+                key: ServerAdd(baseUrl: baseUrl),
+                mediaApis: apis,
+                serverStore: store,
+                completeSignIn: completeSignIn,
+                pollInterval: .milliseconds(10),
+                noticeTime: .milliseconds(900),
+            )
         }
     }
 }
@@ -183,16 +235,24 @@ final class PresenterTester {
     private var reading: Task<Void, Never>?
 
     init(_ make: @escaping () -> ServerAddPresenter) {
-        let owner = SimpleViewModelStoreOwner(), saved = SaveableStateRegistry(), lifecycle = Lifecycle(initial: .resumed)
+        let owner = SimpleViewModelStoreOwner()
+        let saved = SaveableStateRegistry()
+        let lifecycle = Lifecycle(initial: .resumed)
         presenter = presentHeadless { [navigator] in
             var screen: Screen<ServerAddState, ServerAddEvent>?
-            CompositionLocalProvider(LocalSaveableStateRegistry.provides(saved), LocalViewModelStoreOwner.provides(owner), LocalLifecycle.provides(lifecycle)) {
+            CompositionLocalProvider(
+                LocalSaveableStateRegistry.provides(saved),
+                LocalViewModelStoreOwner.provides(owner),
+                LocalLifecycle.provides(lifecycle),
+            ) {
                 screen = rememberPresenter(make).present(navigator: navigator)
             }
             return screen!
         }
         let values = presenter.values
-        reading = Task { @MainActor [weak self] in for await screen in values { self?.states.append(screen.state) } }
+        reading = Task { @MainActor [weak self] in
+            for await screen in values { self?.states.append(screen.state) }
+        }
     }
 
     func send(_ event: ServerAddEvent) { presenter.currentValue.eventSink(event) }
@@ -202,8 +262,12 @@ final class PresenterTester {
 
     /// The next state for which `isIt` holds. If none comes the test fails instead of hanging.
     @discardableResult
-    func state(file: StaticString = #filePath, line: UInt = #line, where isIt: (ServerAddState) -> Bool) async throws -> ServerAddState {
-        for _ in 0 ..< 600 {
+    func state(
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        where isIt: (ServerAddState) -> Bool,
+    ) async throws -> ServerAddState {
+        for _ in 0..<600 {
             while !states.isEmpty {
                 let next = states.removeFirst()
                 if isIt(next) { return next }
@@ -217,7 +281,7 @@ final class PresenterTester {
     func settle() async throws { try await Task.sleep(for: .milliseconds(100)) }
     /// Pauses until `changed` holds, then once more: on a busy machine one pause is not always enough. If it never holds, the assertion after says so.
     func settle(until changed: () -> Bool) async throws {
-        for _ in 0 ..< 1000 where !changed() { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<1000 where !changed() { try await Task.sleep(for: .milliseconds(5)) }
         try await settle()
     }
     func stop() {
@@ -227,11 +291,23 @@ final class PresenterTester {
 }
 
 extension ServerAddPanel {
-    var codeState: SignInCodePanelState? { if case .signInCode(let state) = self { state } else { nil } }
-    var passwordState: SignInPasswordPanelState? { if case .signInPassword(let state) = self { state } else { nil } }
-    var addressError: String? { if case .enterAddress(_, _, let error) = self { error } else { nil } }
-    var ticked: Set<String>? { if case .accountServers(_, _, let ticked, _) = self { ticked } else { nil } }
-    var accountServers: [DiscoveredServer]? { if case .accountServers(_, let servers, _, _) = self { servers } else { nil } }
-    var listError: String? { if case .accountServers(_, _, _, let error) = self { error } else { nil } }
+    var codeState: SignInCodePanelState? {
+        if case .signInCode(let state) = self { state } else { nil }
+    }
+    var passwordState: SignInPasswordPanelState? {
+        if case .signInPassword(let state) = self { state } else { nil }
+    }
+    var addressError: String? {
+        if case .enterAddress(_, _, let error) = self { error } else { nil }
+    }
+    var ticked: Set<String>? {
+        if case .accountServers(_, _, let ticked, _) = self { ticked } else { nil }
+    }
+    var accountServers: [DiscoveredServer]? {
+        if case .accountServers(_, let servers, _, _) = self { servers } else { nil }
+    }
+    var listError: String? {
+        if case .accountServers(_, _, _, let error) = self { error } else { nil }
+    }
     var isEnterAddress: Bool { if case .enterAddress = self { true } else { false } }
 }

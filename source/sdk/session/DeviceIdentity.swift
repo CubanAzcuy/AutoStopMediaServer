@@ -16,7 +16,10 @@ public final class DeviceIdentity: Instantiable, Sendable {
         self.appIdentity = appIdentity
     }
 
-    public var name: String { appIdentity.deviceName.allSatisfy(\.isWhitespace) ? appIdentity.platform : appIdentity.deviceName }
+    public var name: String {
+        appIdentity.deviceName.allSatisfy(\.isWhitespace)
+            ? appIdentity.platform : appIdentity.deviceName
+    }
 
     public var id: String {
         if let id = known.value { return id }
@@ -35,7 +38,9 @@ public final class DeviceIdentity: Instantiable, Sendable {
 
     /// "Google TV Streamer" → "google-tv-streamer-<random>".
     private func idFor(_ model: String) -> String {
-        let words = model.lowercased().split { character in !(character.isASCII && (character.isLetter || character.isNumber)) }
+        let words = model.lowercased()
+            .split { character in !(character.isASCII && (character.isLetter || character.isNumber))
+            }
         let prefix = words.isEmpty ? "hour-glass" : words.joined(separator: "-")
         return "\(prefix)-\(randomUUIDString())"
     }

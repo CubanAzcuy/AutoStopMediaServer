@@ -20,12 +20,19 @@ private let liftMillis = 200
 /// Whatever `engine` is showing as subtitles right now, over the whole screen; above the controls while those show (`controlsShown`), which
 /// take `controlsHeight` from the bottom of the safe area.
 @Composable
-func PlayerSubtitles(engine: any VideoEngine, controlsShown: Bool, controlsHeight: MutableState<CGFloat>, modifier: Modifier = .empty) {
+func PlayerSubtitles(
+    engine: any VideoEngine,
+    controlsShown: Bool,
+    controlsHeight: MutableState<CGFloat>,
+    modifier: Modifier = .empty,
+) {
     let text = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.subtitleText } }.value
     let tv = LocalDeviceKind.current == .tv
     let side: CGFloat = tv ? 96 : 16
     let rest: CGFloat = tv ? 56 : 32
-    let lifted = controlsShown ? max(rest, controlsHeight.value + WindowInsets.safeDrawing.bottom + aboveControls) : rest
+    let lifted =
+        controlsShown
+        ? max(rest, controlsHeight.value + WindowInsets.safeDrawing.bottom + aboveControls) : rest
     let bottom = animateDpAsState(lifted, animationSpec: .tween(durationMillis: liftMillis))
     Box(modifier) {
         // Picture subtitles: the library draws them, over a video shown whole (fit) at this size.
@@ -33,8 +40,12 @@ func PlayerSubtitles(engine: any VideoEngine, controlsShown: Bool, controlsHeigh
             SubtitlePictures(engine: library.player, modifier: Modifier.empty.fillMaxSize())
         }
         if !text.isEmpty {
-            OutlinedText(text: text, scale: tv ? 1 : armsLength,
-                         modifier: Modifier.empty.align(.bottomCenter).padding(start: side, end: side, bottom: bottom))
+            OutlinedText(
+                text: text,
+                scale: tv ? 1 : armsLength,
+                modifier: Modifier.empty.align(.bottomCenter)
+                    .padding(start: side, end: side, bottom: bottom),
+            )
         }
     }
 }
@@ -42,10 +53,13 @@ func PlayerSubtitles(engine: any VideoEngine, controlsShown: Bool, controlsHeigh
 /// White text with a black outline: the outline drawn first, the text on top.
 @Composable
 private func OutlinedText(text: String, scale: CGFloat, modifier: Modifier) {
-    let style = LocalAppTypography.current.bodyLarge.copy(fontSize: (subtitleSize * scale).sp, textAlign: .center,
-                                                          lineHeight: (subtitleLineHeight * scale).sp)
+    let style = LocalAppTypography.current.bodyLarge.copy(
+        fontSize: (subtitleSize * scale).sp,
+        textAlign: .center,
+        lineHeight: (subtitleLineHeight * scale).sp,
+    )
     Box(modifier) {
         BasicText(text, style: subtitleOutline(style, width: outlineWidth * scale))
-        BasicText(text, style: style.copy(color: Color(0xFFFFFFFF)))
+        BasicText(text, style: style.copy(color: Color(0xFFFF_FFFF)))
     }
 }

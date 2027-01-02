@@ -20,7 +20,8 @@ struct Streams: Hashable {
     var playing: PlaybackStream? { offered.indices.contains(selected) ? offered[selected] : nil }
 
     static func == (first: Streams, second: Streams) -> Bool {
-        first.offered == second.offered && first.selected == second.selected && first.picks == second.picks
+        first.offered == second.offered && first.selected == second.selected
+            && first.picks == second.picks
     }
 
     func hash(into hasher: inout Hasher) {
@@ -111,7 +112,18 @@ extension PlayerPresenter {
         let paused = rememberRetained { mutableStateOf(false) }
         let pointerHeld = rememberRetained { mutableStateOf(false) }
         let statsOpen = rememberRetained { mutableStateOf(statsMemory.open) }
-        return PlayerKept(kept: kept, asking: asking, ended: ended, optionsOpen: optionsOpen, pointerHeld: pointerHeld,
-                          statsOpen: statsOpen, notice: notice, failure: failure, controls: controls, startMs: startMs, paused: paused)
+        return PlayerKept(
+            kept: kept,
+            asking: asking,
+            ended: ended,
+            optionsOpen: optionsOpen,
+            pointerHeld: pointerHeld,
+            statsOpen: statsOpen,
+            notice: notice,
+            failure: failure,
+            controls: controls,
+            startMs: startMs,
+            paused: paused,
+        )
     }
 }

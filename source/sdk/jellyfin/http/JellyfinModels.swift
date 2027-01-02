@@ -6,7 +6,8 @@ struct PublicSystemInfo: Decodable, Sendable {
     var version: String?
 
     enum CodingKeys: String, CodingKey {
-        case serverName = "ServerName", version = "Version"
+        case serverName = "ServerName"
+        case version = "Version"
     }
 }
 
@@ -15,7 +16,8 @@ struct AuthenticateUserByName: Encodable, Sendable {
     var password: String
 
     enum CodingKeys: String, CodingKey {
-        case username = "Username", password = "Pw"
+        case username = "Username"
+        case password = "Pw"
     }
 }
 
@@ -33,7 +35,9 @@ struct QuickConnectResult: Decodable, Sendable {
     var secret: String?
 
     enum CodingKeys: String, CodingKey {
-        case authenticated = "Authenticated", code = "Code", secret = "Secret"
+        case authenticated = "Authenticated"
+        case code = "Code"
+        case secret = "Secret"
     }
 }
 
@@ -42,7 +46,8 @@ struct AuthenticationResult: Decodable, Sendable {
     var accessToken: String?
 
     enum CodingKeys: String, CodingKey {
-        case user = "User", accessToken = "AccessToken"
+        case user = "User"
+        case accessToken = "AccessToken"
     }
 }
 
@@ -53,7 +58,10 @@ struct UserDto: Decodable, Sendable {
     var primaryImageTag: String?
 
     enum CodingKeys: String, CodingKey {
-        case id = "Id", name = "Name", hasPassword = "HasPassword", primaryImageTag = "PrimaryImageTag"
+        case id = "Id"
+        case name = "Name"
+        case hasPassword = "HasPassword"
+        case primaryImageTag = "PrimaryImageTag"
     }
 }
 
@@ -102,16 +110,40 @@ struct BaseItemDto: Decodable, Sendable {
     var parentLogoImageTag: String?
 
     enum CodingKeys: String, CodingKey {
-        case id = "Id", name = "Name", type = "Type", collectionType = "CollectionType", extraType = "ExtraType"
-        case productionYear = "ProductionYear", sortName = "SortName", originalTitle = "OriginalTitle", overview = "Overview"
-        case taglines = "Taglines", genres = "Genres", officialRating = "OfficialRating", communityRating = "CommunityRating"
-        case criticRating = "CriticRating", runTimeTicks = "RunTimeTicks", parentIndexNumber = "ParentIndexNumber", indexNumber = "IndexNumber"
-        case seriesId = "SeriesId", mediaSources = "MediaSources", userData = "UserData", people = "People", chapters = "Chapters"
-        case remoteTrailers = "RemoteTrailers", providerIds = "ProviderIds", imageTags = "ImageTags", imageBlurHashes = "ImageBlurHashes"
-        case seriesPrimaryImageTag = "SeriesPrimaryImageTag", backdropImageTags = "BackdropImageTags"
-        case parentBackdropItemId = "ParentBackdropItemId", parentBackdropImageTags = "ParentBackdropImageTags"
-        case parentThumbItemId = "ParentThumbItemId", parentThumbImageTag = "ParentThumbImageTag"
-        case parentLogoItemId = "ParentLogoItemId", parentLogoImageTag = "ParentLogoImageTag"
+        case id = "Id"
+        case name = "Name"
+        case type = "Type"
+        case collectionType = "CollectionType"
+        case extraType = "ExtraType"
+        case productionYear = "ProductionYear"
+        case sortName = "SortName"
+        case originalTitle = "OriginalTitle"
+        case overview = "Overview"
+        case taglines = "Taglines"
+        case genres = "Genres"
+        case officialRating = "OfficialRating"
+        case communityRating = "CommunityRating"
+        case criticRating = "CriticRating"
+        case runTimeTicks = "RunTimeTicks"
+        case parentIndexNumber = "ParentIndexNumber"
+        case indexNumber = "IndexNumber"
+        case seriesId = "SeriesId"
+        case mediaSources = "MediaSources"
+        case userData = "UserData"
+        case people = "People"
+        case chapters = "Chapters"
+        case remoteTrailers = "RemoteTrailers"
+        case providerIds = "ProviderIds"
+        case imageTags = "ImageTags"
+        case imageBlurHashes = "ImageBlurHashes"
+        case seriesPrimaryImageTag = "SeriesPrimaryImageTag"
+        case backdropImageTags = "BackdropImageTags"
+        case parentBackdropItemId = "ParentBackdropItemId"
+        case parentBackdropImageTags = "ParentBackdropImageTags"
+        case parentThumbItemId = "ParentThumbItemId"
+        case parentThumbImageTag = "ParentThumbImageTag"
+        case parentLogoItemId = "ParentLogoItemId"
+        case parentLogoImageTag = "ParentLogoImageTag"
     }
 }
 
@@ -121,7 +153,9 @@ struct UserItemDataDto: Decodable, Sendable {
     var playbackPositionTicks: Int64?
 
     enum CodingKeys: String, CodingKey {
-        case played = "Played", isFavorite = "IsFavorite", playbackPositionTicks = "PlaybackPositionTicks"
+        case played = "Played"
+        case isFavorite = "IsFavorite"
+        case playbackPositionTicks = "PlaybackPositionTicks"
     }
 }
 
@@ -133,7 +167,11 @@ struct BaseItemPerson: Decodable, Sendable {
     var primaryImageTag: String?
 
     enum CodingKeys: String, CodingKey {
-        case id = "Id", name = "Name", type = "Type", role = "Role", primaryImageTag = "PrimaryImageTag"
+        case id = "Id"
+        case name = "Name"
+        case type = "Type"
+        case role = "Role"
+        case primaryImageTag = "PrimaryImageTag"
     }
 }
 
@@ -143,7 +181,9 @@ struct ChapterInfo: Decodable, Sendable {
     var imageTag: String?
 
     enum CodingKeys: String, CodingKey {
-        case startPositionTicks = "StartPositionTicks", name = "Name", imageTag = "ImageTag"
+        case startPositionTicks = "StartPositionTicks"
+        case name = "Name"
+        case imageTag = "ImageTag"
     }
 }
 
@@ -152,7 +192,8 @@ struct MediaUrl: Decodable, Sendable {
     var name: String?
 
     enum CodingKeys: String, CodingKey {
-        case url = "Url", name = "Name"
+        case url = "Url"
+        case name = "Name"
     }
 }
 
@@ -171,9 +212,17 @@ struct MediaSourceInfo: Decodable, Sendable {
     var requiredHttpHeaders: [String: String?]?
 
     enum CodingKeys: String, CodingKey {
-        case id = "Id", name = "Name", container = "Container", bitrate = "Bitrate", eTag = "ETag", mediaStreams = "MediaStreams"
-        case supportsDirectPlay = "SupportsDirectPlay", supportsDirectStream = "SupportsDirectStream", transcodingUrl = "TranscodingUrl"
-        case transcodingSubProtocol = "TranscodingSubProtocol", transcodingContainer = "TranscodingContainer"
+        case id = "Id"
+        case name = "Name"
+        case container = "Container"
+        case bitrate = "Bitrate"
+        case eTag = "ETag"
+        case mediaStreams = "MediaStreams"
+        case supportsDirectPlay = "SupportsDirectPlay"
+        case supportsDirectStream = "SupportsDirectStream"
+        case transcodingUrl = "TranscodingUrl"
+        case transcodingSubProtocol = "TranscodingSubProtocol"
+        case transcodingContainer = "TranscodingContainer"
         case requiredHttpHeaders = "RequiredHttpHeaders"
     }
 }
@@ -201,11 +250,26 @@ struct MediaStream: Decodable, Sendable {
     var realFrameRate: Double?
 
     enum CodingKeys: String, CodingKey {
-        case profile = "Profile", bitDepth = "BitDepth", realFrameRate = "RealFrameRate"
-        case type = "Type", index = "Index", codec = "Codec", width = "Width", height = "Height", videoRangeType = "VideoRangeType"
-        case dvProfile = "DvProfile", dvLevel = "DvLevel", language = "Language", title = "Title", displayTitle = "DisplayTitle"
-        case channels = "Channels", channelLayout = "ChannelLayout", audioSpatialFormat = "AudioSpatialFormat", isDefault = "IsDefault"
-        case isForced = "IsForced", isExternal = "IsExternal"
+        case profile = "Profile"
+        case bitDepth = "BitDepth"
+        case realFrameRate = "RealFrameRate"
+        case type = "Type"
+        case index = "Index"
+        case codec = "Codec"
+        case width = "Width"
+        case height = "Height"
+        case videoRangeType = "VideoRangeType"
+        case dvProfile = "DvProfile"
+        case dvLevel = "DvLevel"
+        case language = "Language"
+        case title = "Title"
+        case displayTitle = "DisplayTitle"
+        case channels = "Channels"
+        case channelLayout = "ChannelLayout"
+        case audioSpatialFormat = "AudioSpatialFormat"
+        case isDefault = "IsDefault"
+        case isForced = "IsForced"
+        case isExternal = "IsExternal"
     }
 }
 
@@ -223,10 +287,17 @@ struct PlaybackInfoDto: Encodable, Sendable {
     var allowAudioStreamCopy = true
 
     enum CodingKeys: String, CodingKey {
-        case userId = "UserId", mediaSourceId = "MediaSourceId", audioStreamIndex = "AudioStreamIndex"
-        case subtitleStreamIndex = "SubtitleStreamIndex", deviceProfile = "DeviceProfile", maxStreamingBitrate = "MaxStreamingBitrate"
-        case enableDirectPlay = "EnableDirectPlay", enableDirectStream = "EnableDirectStream", enableTranscoding = "EnableTranscoding"
-        case allowVideoStreamCopy = "AllowVideoStreamCopy", allowAudioStreamCopy = "AllowAudioStreamCopy"
+        case userId = "UserId"
+        case mediaSourceId = "MediaSourceId"
+        case audioStreamIndex = "AudioStreamIndex"
+        case subtitleStreamIndex = "SubtitleStreamIndex"
+        case deviceProfile = "DeviceProfile"
+        case maxStreamingBitrate = "MaxStreamingBitrate"
+        case enableDirectPlay = "EnableDirectPlay"
+        case enableDirectStream = "EnableDirectStream"
+        case enableTranscoding = "EnableTranscoding"
+        case allowVideoStreamCopy = "AllowVideoStreamCopy"
+        case allowAudioStreamCopy = "AllowAudioStreamCopy"
     }
 }
 
@@ -243,7 +314,8 @@ struct PlaybackInfoResponse: Decodable, Sendable {
     var playSessionId: String?
 
     enum CodingKeys: String, CodingKey {
-        case mediaSources = "MediaSources", playSessionId = "PlaySessionId"
+        case mediaSources = "MediaSources"
+        case playSessionId = "PlaySessionId"
     }
 }
 
@@ -263,9 +335,18 @@ struct PlaybackStateInfo: Encodable, Sendable {
     var playbackOrder = "Default"
 
     enum CodingKeys: String, CodingKey {
-        case canSeek = "CanSeek", itemId = "ItemId", mediaSourceId = "MediaSourceId", audioStreamIndex = "AudioStreamIndex"
-        case subtitleStreamIndex = "SubtitleStreamIndex", isPaused = "IsPaused", isMuted = "IsMuted", positionTicks = "PositionTicks"
-        case playMethod = "PlayMethod", playSessionId = "PlaySessionId", repeatMode = "RepeatMode", playbackOrder = "PlaybackOrder"
+        case canSeek = "CanSeek"
+        case itemId = "ItemId"
+        case mediaSourceId = "MediaSourceId"
+        case audioStreamIndex = "AudioStreamIndex"
+        case subtitleStreamIndex = "SubtitleStreamIndex"
+        case isPaused = "IsPaused"
+        case isMuted = "IsMuted"
+        case positionTicks = "PositionTicks"
+        case playMethod = "PlayMethod"
+        case playSessionId = "PlaySessionId"
+        case repeatMode = "RepeatMode"
+        case playbackOrder = "PlaybackOrder"
     }
 }
 
@@ -277,7 +358,10 @@ struct PlaybackStopInfo: Encodable, Sendable {
     var failed = false
 
     enum CodingKeys: String, CodingKey {
-        case itemId = "ItemId", mediaSourceId = "MediaSourceId", positionTicks = "PositionTicks", playSessionId = "PlaySessionId"
+        case itemId = "ItemId"
+        case mediaSourceId = "MediaSourceId"
+        case positionTicks = "PositionTicks"
+        case playSessionId = "PlaySessionId"
         case failed = "Failed"
     }
 }

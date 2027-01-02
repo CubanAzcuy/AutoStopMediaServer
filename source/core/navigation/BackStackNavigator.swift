@@ -8,7 +8,12 @@ public final class BackStackNavigator: Navigator {
     private let hasTwoColumns: Bool
     private let isDetail: (AnyNavKey) -> Bool
 
-    public init(_ backStack: NavBackStack, screen: AnyNavKey, hasTwoColumns: Bool, isDetail: @escaping (AnyNavKey) -> Bool) {
+    public init(
+        _ backStack: NavBackStack,
+        screen: AnyNavKey,
+        hasTwoColumns: Bool,
+        isDetail: @escaping (AnyNavKey) -> Bool,
+    ) {
         self.backStack = backStack
         self.screen = screen
         self.hasTwoColumns = hasTwoColumns
@@ -16,7 +21,9 @@ public final class BackStackNavigator: Navigator {
     }
 
     public func push(_ destination: any NavKey) {
-        let destination = AnyNavKey(destination), lists = backStack.keys.filter { !isDetail($0) }, details = backStack.keys.filter(isDetail)
+        let destination = AnyNavKey(destination)
+        let lists = backStack.keys.filter { !isDetail($0) }
+        let details = backStack.keys.filter(isDetail)
         if isDetail(destination) {
             backStack.setKeys(lists + [destination])
         } else if lists.last != destination {
@@ -26,7 +33,13 @@ public final class BackStackNavigator: Navigator {
     }
 
     public func showBeside(_ destination: any NavKey) { if hasTwoColumns { push(destination) } }
-    public func goTo(_ root: any NavKey, above: [any NavKey]) { backStack.setKeys(([root] + above).map { AnyNavKey($0) }) }
+    public func goTo(_ root: any NavKey, above: [any NavKey]) {
+        backStack.setKeys(([root] + above).map { AnyNavKey($0) })
+    }
     /// Takes this screen away, also when the details of a movie are open beside it.
-    public func back() { if screen != backStack.keys.first { backStack.setKeys(backStack.keys.filter { $0 != screen }) } }
+    public func back() {
+        if screen != backStack.keys.first {
+            backStack.setKeys(backStack.keys.filter { $0 != screen })
+        }
+    }
 }

@@ -5,7 +5,10 @@ import SwiftMultiplatformRuntime
 /// The gallery (`ComponentGallery`), opening each demo through `navigator`. No presenter: it shows no data.
 @Composable
 public func ComponentGalleryRoute(navigator: any Navigator) {
-    ComponentGalleryScreen(onOpen: { demo in navigator.push(demo.key) }, onBack: { navigator.back() })
+    ComponentGalleryScreen(
+        onOpen: { demo in navigator.push(demo.key) },
+        onBack: { navigator.back() },
+    )
 }
 
 /// One demo (`ComponentDemo`). A name that isn't in the list shows nothing.

@@ -5,7 +5,10 @@ import SwiftMultiplatformTerminal
 /// The left panel: the titles, one selected, a tick before one that was watched.
 @Composable
 func TitleRowsPanel(_ rows: ListRows, _ list: ListState, modifier: Modifier) {
-    Panel(rows.cards.isEmpty ? rows.title : "\(rows.title) · \(rows.cards.count)", modifier: modifier) {
+    Panel(
+        rows.cards.isEmpty ? rows.title : "\(rows.title) · \(rows.cards.count)",
+        modifier: modifier,
+    ) {
         Column(Modifier.fillMaxSize()) {
             for (index, note) in rows.notes.enumerated() {
                 key(index) { Text(note, style: .dim) }
@@ -18,10 +21,19 @@ func TitleRowsPanel(_ rows: ListRows, _ list: ListState, modifier: Modifier) {
             } else if rows.cards.isEmpty {
                 Text(rows.nothing, style: .dim)
             } else {
-                SelectableList(rows.cards, id: \.id, state: list, modifier: Modifier.weight(1).fillMaxWidth()) { card, isSelected in
+                SelectableList(
+                    rows.cards,
+                    id: \.id,
+                    state: list,
+                    modifier: Modifier.weight(1).fillMaxWidth(),
+                ) { card, isSelected in
                     Row(spacing: 1) {
                         Text(card.watched ? "✓" : card.progress != nil ? "◐" : " ", color: .green)
-                        Text(card.title + (card.subtitle.map { " (\($0))" } ?? ""), style: isSelected ? .bold : [], maxLines: 1)
+                        Text(
+                            card.title + (card.subtitle.map { " (\($0))" } ?? ""),
+                            style: isSelected ? .bold : [],
+                            maxLines: 1,
+                        )
                     }
                 }
             }

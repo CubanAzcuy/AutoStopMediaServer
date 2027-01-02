@@ -37,7 +37,13 @@ final class FakeLanguageModel: LanguageModel, @unchecked Sendable {
     }
 }
 
-func film(_ id: String, _ name: String, year: Int? = 2015, type: ItemType = .movie, minutes: Int? = 90) -> MediaItem {
+func film(
+    _ id: String,
+    _ name: String,
+    year: Int? = 2015,
+    type: ItemType = .movie,
+    minutes: Int? = 90,
+) -> MediaItem {
     var item = MediaItem(id: id, name: name, year: year, type: type, libraryId: nil)
     item.runtime = minutes.map { .seconds($0 * 60) }
     return item

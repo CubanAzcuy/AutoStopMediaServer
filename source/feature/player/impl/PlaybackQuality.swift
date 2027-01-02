@@ -4,13 +4,16 @@ import SdkApi
 
 /// The quality picked in the player's menu.
 public enum QualityWish: String, CaseIterable, Sendable {
-    case auto, original, p1080 = "1080p", p720 = "720p", p480 = "480p"
+    case auto, original
+    case p1080 = "1080p"
+    case p720 = "720p"
+    case p480 = "480p"
 
     public var label: String {
         switch self {
-        case .auto: "Auto"
-        case .original: "Original"
-        default: rawValue
+            case .auto: "Auto"
+            case .original: "Original"
+            default: rawValue
         }
     }
 }
@@ -23,10 +26,10 @@ enum Rung: Int, CaseIterable, Comparable {
 
     var bitrate: Int {
         switch self {
-        case .original: 0
-        case .p1080: 8_000_000
-        case .p720: 4_000_000
-        case .p480: 2_000_000
+            case .original: 0
+            case .p1080: 8_000_000
+            case .p720: 4_000_000
+            case .p480: 2_000_000
         }
     }
 }
@@ -50,7 +53,9 @@ struct Situation {
     var roomBps: Int?
 
     /// The first rung from `rung` down that there is.
-    func first(from rung: Rung) -> Rung? { Rung.allCases.first { $0 >= rung && offered.contains($0) } }
+    func first(from rung: Rung) -> Rung? {
+        Rung.allCases.first { $0 >= rung && offered.contains($0) }
+    }
 }
 
 /// What to stream; nil: stay as it is.
@@ -64,29 +69,34 @@ struct Situation {
 func chooseQuality(_ s: Situation) -> Rung? {
     var choice: Rung?
     switch s.wish {
-    case .original:
-        choice = s.first(from: .original)
-    case .p1080, .p720, .p480:
-        choice = s.first(from: s.wish == .p1080 ? .p1080 : s.wish == .p720 ? .p720 : .p480)
-    case .auto:
-        guard let playing = s.playing else { return nil }
-        switch s.trouble {
-        case .network?:
-            let film = s.filmBitrate ?? .max
-            choice = Rung.allCases.first { $0 > playing && s.offered.contains($0) && $0.bitrate < film }
-        case .server?:
-            guard playing != .original, !s.steppedForServer else { return nil }
-            let above = s.fullSizeConversion ? Rung.original : playing
-            choice = Rung.allCases.first { $0 > above && s.offered.contains($0) }
-        case .frames?:
-            return nil
-        case nil:
-            guard let ceiling = s.networkCeiling, let room = s.roomBps, playing > ceiling,
-                  let up = Rung.allCases.last(where: { $0 < playing && $0 >= ceiling && s.offered.contains($0) }) else { return nil }
-            let needs = up == .original ? s.filmBitrate ?? 0 : up.bitrate
-            guard needs > 0, room >= needs + needs / 2 else { return nil }
-            choice = up
-        }
+        case .original:
+            choice = s.first(from: .original)
+        case .p1080, .p720, .p480:
+            choice = s.first(from: s.wish == .p1080 ? .p1080 : s.wish == .p720 ? .p720 : .p480)
+        case .auto:
+            guard let playing = s.playing else { return nil }
+            switch s.trouble {
+                case .network?:
+                    let film = s.filmBitrate ?? .max
+                    choice = Rung.allCases.first {
+                        $0 > playing && s.offered.contains($0) && $0.bitrate < film
+                    }
+                case .server?:
+                    guard playing != .original, !s.steppedForServer else { return nil }
+                    let above = s.fullSizeConversion ? Rung.original : playing
+                    choice = Rung.allCases.first { $0 > above && s.offered.contains($0) }
+                case .frames?:
+                    return nil
+                case nil:
+                    guard let ceiling = s.networkCeiling, let room = s.roomBps, playing > ceiling,
+                        let up = Rung.allCases.last(where: {
+                            $0 < playing && $0 >= ceiling && s.offered.contains($0)
+                        })
+                    else { return nil }
+                    let needs = up == .original ? s.filmBitrate ?? 0 : up.bitrate
+                    guard needs > 0, room >= needs + needs / 2 else { return nil }
+                    choice = up
+            }
     }
     return choice == s.playing && !s.fullSizeConversion ? nil : choice
 }
@@ -95,17 +105,21 @@ func chooseQuality(_ s: Situation) -> Rung? {
 func copiesPicture(_ url: String) -> Bool {
     let url = url.lowercased()
     if url.contains("allowvideostreamcopy=false") { return false }
-    let reasons = url.split(whereSeparator: { $0 == "?" || $0 == "&" }).first { $0.hasPrefix("transcodereasons=") } ?? ""
+    let reasons =
+        url.split(whereSeparator: { $0 == "?" || $0 == "&" })
+        .first { $0.hasPrefix("transcodereasons=") } ?? ""
     return !reasons.contains("video") && !reasons.contains("bitrate")
 }
 
 /// Where `stream` stands.
 func rung(of stream: PlaybackStream) -> Rung? {
     switch stream.height {
-    case 1080: .p1080
-    case 720: .p720
-    case 480: .p480
-    default: stream.method == .directPlay || (!stream.converted && copiesPicture(stream.url)) ? .original : .p1080
+        case 1080: .p1080
+        case 720: .p720
+        case 480: .p480
+        default:
+            stream.method == .directPlay || (!stream.converted && copiesPicture(stream.url))
+                ? .original : .p1080
     }
 }
 
@@ -115,10 +129,11 @@ func index(of rung: Rung, in streams: [PlaybackStream]) -> Int? {
     if rung == .original && streams.first?.method == .directPlay { return 0 }
     return streams.firstIndex { stream in
         switch rung {
-        case .original: stream.method != .directPlay && !stream.converted && copiesPicture(stream.url)
-        case .p1080: stream.height == 1080
-        case .p720: stream.height == 720
-        case .p480: stream.height == 480
+            case .original:
+                stream.method != .directPlay && !stream.converted && copiesPicture(stream.url)
+            case .p1080: stream.height == 1080
+            case .p720: stream.height == 720
+            case .p480: stream.height == 480
         }
     }
 }
@@ -143,16 +158,20 @@ func how(_ stream: PlaybackStream, format: String = "") -> String {
 func fileFormat(_ version: MediaVersion?, audioId: String?) -> String {
     guard let version else { return "" }
     let audio = version.audio.first { $0.id == audioId } ?? version.defaultAudio()
-    return [version.container, version.video?.codec, audio?.codec].compactMap { $0 }.joined(separator: ", ")
+    return [version.container, version.video?.codec, audio?.codec].compactMap { $0 }
+        .joined(separator: ", ")
 }
 
 /// Why the server repackages a file it can copy the picture of, from the reasons in its address; empty when it names none.
 private func repackagingReasons(_ url: String) -> String {
     let words: [(reason: String, word: String)] = [
         ("containernotsupported", "the container"), ("audiocodecnotsupported", "the sound codec"),
-        ("audiochannelsnotsupported", "the sound channels"), ("audioprofilenotsupported", "the sound profile"),
-        ("audiosampleratenotsupported", "the sound rate"), ("secondaryaudionotsupported", "another sound track"),
-        ("videocodectagnotsupported", "the picture's tag"), ("subtitlecodecnotsupported", "the subtitles"),
+        ("audiochannelsnotsupported", "the sound channels"),
+        ("audioprofilenotsupported", "the sound profile"),
+        ("audiosampleratenotsupported", "the sound rate"),
+        ("secondaryaudionotsupported", "another sound track"),
+        ("videocodectagnotsupported", "the picture's tag"),
+        ("subtitlecodecnotsupported", "the subtitles"),
         ("directplayerror", "a failed direct play"),
     ]
     return named(transcodeReasons(url), by: words).joined(separator: " and ")
@@ -161,8 +180,11 @@ private func repackagingReasons(_ url: String) -> String {
 /// The server's reasons, each as it is written: `TranscodeReasons=A,B` in any case, its comma written out or not.
 private func transcodeReasons(_ url: String) -> [String] {
     let parts = url.lowercased().split(whereSeparator: { $0 == "?" || $0 == "&" })
-    let list = parts.first { $0.hasPrefix("transcodereasons=") }?.dropFirst("transcodereasons=".count) ?? ""
-    var reasons: [String] = [], current = ""
+    let list =
+        parts.first { $0.hasPrefix("transcodereasons=") }?.dropFirst("transcodereasons=".count)
+        ?? ""
+    var reasons: [String] = []
+    var current = ""
     var rest = Substring(list)
     while let first = rest.first {
         let comma = first == "," || rest.hasPrefix("%2c")
@@ -189,11 +211,15 @@ private func named(_ reasons: [String], by words: [(reason: String, word: String
 private func conversionReason(_ url: String) -> String {
     let reasons = transcodeReasons(url)
     let words: [(reason: String, word: String)] = [
-        ("containerbitrateexceedslimit", "network too slow for it"), ("videocodecnotsupported", "video codec"),
-        ("videocodectagnotsupported", "video codec tag"), ("videorangetypenotsupported", "HDR kind"),
+        ("containerbitrateexceedslimit", "network too slow for it"),
+        ("videocodecnotsupported", "video codec"),
+        ("videocodectagnotsupported", "video codec tag"),
+        ("videorangetypenotsupported", "HDR kind"),
         ("videoprofilenotsupported", "video profile"), ("videolevelnotsupported", "video level"),
-        ("videobitdepthnotsupported", "bit depth"), ("videoresolutionnotsupported", "picture size"),
-        ("videoframeratenotsupported", "frame rate"), ("refframesnotsupported", "reference frames"),
+        ("videobitdepthnotsupported", "bit depth"),
+        ("videoresolutionnotsupported", "picture size"),
+        ("videoframeratenotsupported", "frame rate"),
+        ("refframesnotsupported", "reference frames"),
         ("subtitlecodecnotsupported", "subtitles"), ("interlacedvideonotsupported", "interlaced"),
         ("anamorphicvideonotsupported", "anamorphic"), ("videobitratenotsupported", "bitrate"),
     ]
@@ -209,10 +235,15 @@ func statusLine(how: String, stats: StreamStats?) -> String {
     var parts = [how]
     if let stats {
         if stats.width > 0 { parts.append("\(stats.width)x\(stats.height)") }
-        if stats.bitrate > 0 { parts.append("\(oneDecimal(Double(stats.bitrate) / 1_000_000)) Mbps") }
+        if stats.bitrate > 0 {
+            parts.append("\(oneDecimal(Double(stats.bitrate) / 1_000_000)) Mbps")
+        }
         if stats.speed > 0 { parts.append("server \(oneDecimal(stats.speed))x") }
         if let dropped = stats.droppedFrames {
-            parts.append(stats.frames.map { "\(dropped) of \($0) frames dropped" } ?? "\(dropped) frames dropped")
+            parts.append(
+                stats.frames.map { "\(dropped) of \($0) frames dropped" }
+                    ?? "\(dropped) frames dropped"
+            )
         }
         if let loaded = stats.loadedSeconds { parts.append("\(Int(loaded)) s loaded") }
     }

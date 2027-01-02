@@ -4,8 +4,12 @@ import FeatureGalleryImpl
 import XCTest
 
 /// The Kotlin app's demos, by name and in its order (its `Demo` enum, which its screenshot test walks).
-private let kotlinDemos = ["TabTray", "SearchField", "TextField", "TopBar", "StepDots", "Buttons", "Icons", "ToggleGroup", "Panels",
-                           "Playback", "Backdrop", "ServerButtons", "Typography", "DepartureBoard", "Badges", "PlaybackChoices", "VhsSpines"]
+private let kotlinDemos = [
+    "TabTray", "SearchField", "TextField", "TopBar", "StepDots", "Buttons", "Icons", "ToggleGroup",
+    "Panels",
+    "Playback", "Backdrop", "ServerButtons", "Typography", "DepartureBoard", "Badges",
+    "PlaybackChoices", "VhsSpines",
+]
 private let extraDemos = ["Shelves", "PosterGrid", "TabBars", "Sheets", "CardsAndStatus", "Scenes"]
 
 final class GalleryTests: XCTestCase {
@@ -75,9 +79,20 @@ final class GalleryTests: XCTestCase {
     func testTypeStyleSummaryAndCodeLeaveOutDefaults() {
         XCTAssertEqual(TypeStyle(font: 0).summary(fontName: "Serif"), "Serif")
         XCTAssertEqual(TypeStyle(font: 0).code(fontCode: ".Serif"), "TextSpec(.Serif)")
-        let changed = TypeStyle(font: 0, weight: 4, sizeDelta: 2, letterSpacing: 0.03, lineHeightDelta: -1)
-        XCTAssertEqual(changed.summary(fontName: "Serif"), "Serif · SemiBold · +2sp · +0.03em · lh -1")
-        XCTAssertEqual(changed.code(fontCode: ".Serif"),
-                       "TextSpec(.Serif, weight: .SemiBold, sizeDelta: 2, letterSpacing: 0.03, lineHeightDelta: -1)")
+        let changed = TypeStyle(
+            font: 0,
+            weight: 4,
+            sizeDelta: 2,
+            letterSpacing: 0.03,
+            lineHeightDelta: -1,
+        )
+        XCTAssertEqual(
+            changed.summary(fontName: "Serif"),
+            "Serif · SemiBold · +2sp · +0.03em · lh -1",
+        )
+        XCTAssertEqual(
+            changed.code(fontCode: ".Serif"),
+            "TextSpec(.Serif, weight: .SemiBold, sizeDelta: 2, letterSpacing: 0.03, lineHeightDelta: -1)",
+        )
     }
 }

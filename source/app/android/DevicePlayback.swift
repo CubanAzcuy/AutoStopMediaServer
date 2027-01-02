@@ -16,20 +16,29 @@ func platformDevicePlayback() -> DevicePlayback {
     guard let application else { return .basic }
     let media = DeviceMedia(context: application)
     let decoders = media.decoders.map { decoder in
-        DeviceFormats.Decoder(mimeType: decoder.mimeType, isHardware: decoder.isHardware, maxWidth: decoder.maxWidth,
-                              maxHeight: decoder.maxHeight,
-                              profiles: decoder.profiles.map { .init(profile: $0.profile, level: $0.maxLevel) })
+        DeviceFormats.Decoder(
+            mimeType: decoder.mimeType,
+            isHardware: decoder.isHardware,
+            maxWidth: decoder.maxWidth,
+            maxHeight: decoder.maxHeight,
+            profiles: decoder.profiles.map { .init(profile: $0.profile, level: $0.maxLevel) },
+        )
     }
-    return JellyfinCapabilities(DeviceFormats(decoders: decoders, passThrough: media.audioPassThrough,
-                                              hdrTypes: Set(media.hdr.map(hdrType))))
+    return JellyfinCapabilities(
+        DeviceFormats(
+            decoders: decoders,
+            passThrough: media.audioPassThrough,
+            hdrTypes: Set(media.hdr.map(hdrType)),
+        )
+    )
 }
 
 private func hdrType(_ hdr: DeviceMedia.Hdr) -> JellyfinHdrType {
     switch hdr {
-    case .dolbyVision: .dolbyVision
-    case .hdr10: .hdr10
-    case .hlg: .hlg
-    case .hdr10Plus: .hdr10Plus
+        case .dolbyVision: .dolbyVision
+        case .hdr10: .hdr10
+        case .hlg: .hlg
+        case .hdr10Plus: .hdr10Plus
     }
 }
 

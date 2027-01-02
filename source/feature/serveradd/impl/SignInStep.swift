@@ -22,9 +22,21 @@ enum Step: Hashable, Sendable {
     /// Ticking which of the Plex `account`'s servers to connect; `ticked` holds their ids. `error`: why the last try connected none.
     case pickAccountServers(ServerKind, account: PlexAccount, ticked: Set<String>, error: String?)
     /// Connecting the ticked servers one after another, in list order. `connected` and `unreached` (names) are how the ones before went.
-    case connectingPicked(ServerKind, account: PlexAccount, ticked: Set<String>, connected: [ServerSignIn], unreached: [String])
+    case connectingPicked(
+        ServerKind,
+        account: PlexAccount,
+        ticked: Set<String>,
+        connected: [ServerSignIn],
+        unreached: [String],
+    )
     /// Saving every server that connected, and starting the session on the first.
-    case savingPicked(ServerKind, account: PlexAccount, ticked: Set<String>, connected: [ServerSignIn], unreached: [String])
+    case savingPicked(
+        ServerKind,
+        account: PlexAccount,
+        ticked: Set<String>,
+        connected: [ServerSignIn],
+        unreached: [String],
+    )
     /// Typing an address. `error`: why the last try failed.
     case enterAddress(ServerKind, address: String, error: String?, account: PlexAccount?)
     /// Connecting to `address` (the Plex `account`'s sign-in works there too).
@@ -54,13 +66,18 @@ extension Step {
     /// The server type it is adding; nil before one is known.
     var kind: ServerKind? {
         switch self {
-        case .chooseType, .openingSaved: nil
-        case .discovering(let kind), .startingAccountSignIn(let kind): kind
-        case .pickServer(let kind, _, _), .enterAddress(let kind, _, _, _), .connecting(let kind, _, _), .listingAccountServers(let kind, _),
-             .connectingAccountServer(let kind, _, _), .pickAccountServers(let kind, _, _, _), .connectingPicked(let kind, _, _, _, _),
-             .savingPicked(let kind, _, _, _, _), .startingCode(let kind, _), .pollingCode(let kind, _, _, _),
-             .password(let kind, _, _, _, _), .signingIn(let kind, _, _, _), .codeFailed(let kind, _, _), .finishing(let kind, _, _, _),
-             .signedIn(let kind, _): kind
+            case .chooseType, .openingSaved: nil
+            case .discovering(let kind), .startingAccountSignIn(let kind): kind
+            case .pickServer(let kind, _, _), .enterAddress(let kind, _, _, _),
+                .connecting(let kind, _, _), .listingAccountServers(let kind, _),
+                .connectingAccountServer(let kind, _, _), .pickAccountServers(let kind, _, _, _),
+                .connectingPicked(let kind, _, _, _, _),
+                .savingPicked(let kind, _, _, _, _), .startingCode(let kind, _),
+                .pollingCode(let kind, _, _, _),
+                .password(let kind, _, _, _, _), .signingIn(let kind, _, _, _),
+                .codeFailed(let kind, _, _), .finishing(let kind, _, _, _),
+                .signedIn(let kind, _):
+                kind
         }
     }
 }

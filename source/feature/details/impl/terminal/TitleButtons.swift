@@ -9,13 +9,13 @@ func TitleButtons(_ actions: DetailsActions, opensEpisodes: Bool, otherPicture: 
         for button in actions.buttons {
             key(button.action) {
                 switch button.action {
-                case .play:
-                    Text((opensEpisodes ? "^P     " : "enter  ") + button.label)
-                    Text("^T     \(otherPicture)")
-                case .watched: Text("^W     \(button.label)" + (button.on ? " ✓" : ""))
-                case .favorite: Text("^F     \(button.label)" + (button.on ? " ★" : ""))
-                case .restart: Text("^B     \(button.label)")
-                case .trailer, .mediaInfo: Box()
+                    case .play:
+                        Text((opensEpisodes ? "^P     " : "enter  ") + button.label)
+                        Text("^T     \(otherPicture)")
+                    case .watched: Text("^W     \(button.label)" + (button.on ? " ✓" : ""))
+                    case .favorite: Text("^F     \(button.label)" + (button.on ? " ★" : ""))
+                    case .restart: Text("^B     \(button.label)")
+                    case .trailer, .mediaInfo: Box()
                 }
             }
         }

@@ -1,10 +1,11 @@
 import CoreStorageApi
 import CoreStorageImpl
 import DataEmailApi
-@testable import DataEmailImpl
 import Foundation
 import SdkApi
 import XCTest
+
+@testable import DataEmailImpl
 
 private let den = "http://den.media.example"
 
@@ -48,13 +49,30 @@ final class EndingReportEmailsTests: XCTestCase {
     }
 
     private func emails(_ sender: any EmailSender) -> DefaultEndingReportEmails {
-        DefaultEndingReportEmails(endingReportStore: reports, serverStore: servers, emailSender: sender, now: { 5_000 },
-                                  locale: Locale(identifier: "en_US_POSIX"), timeZone: TimeZone(identifier: "UTC")!)
+        DefaultEndingReportEmails(
+            endingReportStore: reports,
+            serverStore: servers,
+            emailSender: sender,
+            now: { 5_000 },
+            locale: Locale(identifier: "en_US_POSIX"),
+            timeZone: TimeZone(identifier: "UTC")!,
+        )
     }
 
     private func report(_ title: String, at millis: Int64) async throws {
-        try await reports.save(StoredEndingReport(baseUrl: den, accountId: "u1", accountName: "Sam", itemId: title.lowercased(), title: title,
-                                                  filePath: nil, positionMs: 1_000, runtimeMs: 2_000, reportedAtMillis: millis))
+        try await reports.save(
+            StoredEndingReport(
+                baseUrl: den,
+                accountId: "u1",
+                accountName: "Sam",
+                itemId: title.lowercased(),
+                title: title,
+                filePath: nil,
+                positionMs: 1_000,
+                runtimeMs: 2_000,
+                reportedAtMillis: millis,
+            )
+        )
     }
 
     private func unsentTitles() async throws -> [String] { try await reports.unsent().map(\.title) }
@@ -101,7 +119,10 @@ final class EndingReportEmailsTests: XCTestCase {
         sender.failing = []
         emails.sendUnsent()
         await emails.finished()
-        XCTAssertEqual(sender.sent.map(\.subject), ["Bad ending: One", "Bad ending: Two", "Bad ending: Three"])
+        XCTAssertEqual(
+            sender.sent.map(\.subject),
+            ["Bad ending: One", "Bad ending: Two", "Bad ending: Three"],
+        )
         let left = try await unsentTitles()
         XCTAssertEqual(left, [])
     }
@@ -119,7 +140,13 @@ final class EndingReportEmailsTests: XCTestCase {
 
     func testTheBuildWithNoSenderKeepsTheReport() async throws {
         try await report("One", at: 1_000)
-        let emails = emails(GmailSender(address: "owner@mail.example", appPassword: "abcd efgh ijkl mnop", connector: NoMailConnector()))
+        let emails = emails(
+            GmailSender(
+                address: "owner@mail.example",
+                appPassword: "abcd efgh ijkl mnop",
+                connector: NoMailConnector(),
+            )
+        )
         emails.sendUnsent()
         await emails.finished()
         let kept = try await unsentTitles()

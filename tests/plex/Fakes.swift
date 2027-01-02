@@ -1,5 +1,6 @@
 import SdkApi
 import SwiftMultiplatformHttp
+
 @testable import SdkPlex
 
 /// A Plex that answers by the request's path; a path it doesn't know is a 404.
@@ -17,7 +18,11 @@ func client(_ http: any HttpClient) -> PlexClient {
     PlexClient(plex: createPlex(httpClient: http))
 }
 
-let session = Session(baseUrl: "http://plex.example:32400", accessToken: "token-placeholder", user: nil)
+let session = Session(
+    baseUrl: "http://plex.example:32400",
+    accessToken: "token-placeholder",
+    user: nil,
+)
 
 /// What a sign-out callback was asked, from any thread.
 actor Calls {

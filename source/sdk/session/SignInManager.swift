@@ -70,8 +70,13 @@ public actor DefaultSignInManager: SignInManager, Instantiable {
     /// A session has started or ended in this run of the app: nothing is resumed any more.
     private var hadSession = false
 
-    public init(mediaApis: any MediaApis, serverStore: any ServerStore, accountLockStore: any AccountLockStore, serverAuth: ServerAuth,
-                signOutCleanup: any SignOutCleanup = KeepsSavedSignIns()) {
+    public init(
+        mediaApis: any MediaApis,
+        serverStore: any ServerStore,
+        accountLockStore: any AccountLockStore,
+        serverAuth: ServerAuth,
+        signOutCleanup: any SignOutCleanup = KeepsSavedSignIns(),
+    ) {
         self.mediaApis = mediaApis
         self.serverStore = serverStore
         self.accountLockStore = accountLockStore
@@ -129,7 +134,8 @@ public actor DefaultSignInManager: SignInManager, Instantiable {
         // The call that was rejected may be cancelled with its screen: finish all the same.
         if let user = active.user {
             let store = serverStore
-            await Task { try? await store.removeUser(baseUrl: active.baseUrl, userId: user.id) }.value
+            await Task { try? await store.removeUser(baseUrl: active.baseUrl, userId: user.id) }
+                .value
         }
         // Several calls can be rejected at once: only the first ends the session and says so.
         guard graph.value === turnedDown else { return }
@@ -145,14 +151,19 @@ public actor DefaultSignInManager: SignInManager, Instantiable {
 
     private func makeGraph(_ active: AccountSession) -> SessionGraph {
         let session = active.session
-        let library = mediaApis.library(kind: active.kind, session: { session },
-                                        onUnauthorized: { [weak self] in await self?.rejected(active) },
-                                        ceiling: active.ageLimit.flatMap(RatingCeiling.forAge))
+        let library = mediaApis.library(
+            kind: active.kind,
+            session: { session },
+            onUnauthorized: { [weak self] in await self?.rejected(active) },
+            ceiling: active.ageLimit.flatMap(RatingCeiling.forAge),
+        )
         return SessionGraph(active: active, library: library)
     }
 
     private func hasPin(_ user: SavedUser) async -> Bool {
-        do { return try await accountLockStore.pin(baseUrl: user.baseUrl, userId: user.userId) != nil } catch { return true }
+        do {
+            return try await accountLockStore.pin(baseUrl: user.baseUrl, userId: user.userId) != nil
+        } catch { return true }
     }
 
     /// Whether any saved user on any saved server has a sub account; true too when that can't be read.
@@ -160,7 +171,15 @@ public actor DefaultSignInManager: SignInManager, Instantiable {
         do {
             for server in try await serverStore.servers() {
                 for user in try await serverStore.users(baseUrl: server.baseUrl) {
-                    if try await !accountLockStore.subAccounts(baseUrl: server.baseUrl, parentUserId: user.userId).isEmpty { return true }
+                    if try await
+                        !accountLockStore.subAccounts(
+                            baseUrl: server.baseUrl,
+                            parentUserId: user.userId,
+                        )
+                        .isEmpty
+                    {
+                        return true
+                    }
                 }
             }
             return false
@@ -181,8 +200,8 @@ public actor DefaultSignInManager: SignInManager, Instantiable {
     /// Jellyfin's pictures are public; Plex's need the token, sent as a header and never in the URL.
     private func pictureHeaders(_ active: AccountSession) -> [String: String] {
         switch active.kind {
-        case .plex: ["X-Plex-Token": active.session.accessToken]
-        case .jellyfin: [:]
+            case .plex: ["X-Plex-Token": active.session.accessToken]
+            case .jellyfin: [:]
         }
     }
 }

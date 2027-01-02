@@ -17,7 +17,9 @@ public struct ScrollSpeed {
 
     /// Nil until there are two looks to compare.
     public var rowsPerSecond: Double? {
-        guard let first = seen.first, let last = seen.last, last.time > first.time else { return nil }
+        guard let first = seen.first, let last = seen.last, last.time > first.time else {
+            return nil
+        }
         return abs(last.rows - first.rows) / (last.time - first.time)
     }
 }
@@ -37,8 +39,13 @@ public enum TapeStubRules {
         return Array(filled.filter { abs($0 - middle) > reach * 2 }.sorted().prefix(fillsPerFrame))
     }
 
-    public static func fillNow(waiting: [Int], middle: Int, reach: Int, rowsPerSecond: Double?) -> [Int] {
+    public static func fillNow(waiting: [Int], middle: Int, reach: Int, rowsPerSecond: Double?)
+        -> [Int]
+    {
         guard let rowsPerSecond, rowsPerSecond <= fastRowsPerSecond else { return [] }
-        return Array(waiting.filter { abs($0 - middle) <= reach }.sorted { (abs($0 - middle), $0) < (abs($1 - middle), $1) }.prefix(fillsPerFrame))
+        return Array(
+            waiting.filter { abs($0 - middle) <= reach }
+                .sorted { (abs($0 - middle), $0) < (abs($1 - middle), $1) }.prefix(fillsPerFrame)
+        )
     }
 }

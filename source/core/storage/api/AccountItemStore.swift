@@ -18,7 +18,13 @@ public struct StoredChoice: Codable, Hashable, Sendable {
     public var subtitleId: String?
     public var subtitleLanguage: String?
 
-    public init(versionId: String?, audioId: String?, audioLanguage: String?, subtitleId: String?, subtitleLanguage: String?) {
+    public init(
+        versionId: String?,
+        audioId: String?,
+        audioLanguage: String?,
+        subtitleId: String?,
+        subtitleLanguage: String?,
+    ) {
         self.versionId = versionId
         self.audioId = audioId
         self.audioLanguage = audioLanguage
@@ -36,7 +42,13 @@ public struct StoredProgress: Codable, Hashable, Sendable {
     public var updatedAtMillis: Int64
     public var watches: Int
 
-    public init(itemId: String, positionMs: Int64, played: Bool, updatedAtMillis: Int64, watches: Int = 0) {
+    public init(
+        itemId: String,
+        positionMs: Int64,
+        played: Bool,
+        updatedAtMillis: Int64,
+        watches: Int = 0,
+    ) {
         self.itemId = itemId
         self.positionMs = positionMs
         self.played = played
@@ -59,7 +71,8 @@ public protocol AccountItemStore: Sendable {
     /// Everything the account has watched, by item id.
     func progress(account: AccountKey) async throws -> [String: StoredProgress]
 
-    func saveProgress(account: AccountKey, itemId: String, positionMs: Int64, played: Bool) async throws
+    func saveProgress(account: AccountKey, itemId: String, positionMs: Int64, played: Bool)
+        async throws
 
     /// Started and not finished, most recent first.
     func inProgress(account: AccountKey, limit: Int) async throws -> [StoredProgress]

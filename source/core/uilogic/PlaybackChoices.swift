@@ -40,7 +40,11 @@ public struct PlaybackChoices: Hashable, Sendable {
     public var audio: PlaybackChoice?
     public var subtitles: PlaybackChoice?
 
-    public init(version: PlaybackChoice? = nil, audio: PlaybackChoice? = nil, subtitles: PlaybackChoice? = nil) {
+    public init(
+        version: PlaybackChoice? = nil,
+        audio: PlaybackChoice? = nil,
+        subtitles: PlaybackChoice? = nil,
+    ) {
         self.version = version
         self.audio = audio
         self.subtitles = subtitles
@@ -48,9 +52,9 @@ public struct PlaybackChoices: Hashable, Sendable {
 
     public subscript(setting: PlaybackSetting) -> PlaybackChoice? {
         switch setting {
-        case .version: version
-        case .audio: audio
-        case .subtitles: subtitles
+            case .version: version
+            case .audio: audio
+            case .subtitles: subtitles
         }
     }
 

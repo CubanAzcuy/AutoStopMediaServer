@@ -14,6 +14,7 @@ public struct PreferencesCommonSenseRunStore: CommonSenseRunStore {
     }
 
     public func setRecord(_ record: String?, work: String) async throws {
-        try await PreferencesStore.open(path).edit { preferences in preferences[stringPreferencesKey(work)] = record }
+        try await PreferencesStore.open(path)
+            .edit { preferences in preferences[stringPreferencesKey(work)] = record }
     }
 }

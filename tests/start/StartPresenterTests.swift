@@ -3,16 +3,23 @@ import FeatureAccountsApi
 import FeatureMainApi
 import FeatureServerAddApi
 import FeatureStartApi
-@testable import FeatureStartImpl
 import SwiftMultiplatformNavigation
 import XCTest
 
+@testable import FeatureStartImpl
+
 /// Fast enough for tests, slow enough that states can be seen.
-private let quick = BootTiming(perCharacter: .milliseconds(1), linePause: .milliseconds(20), endPause: .milliseconds(30))
+private let quick = BootTiming(
+    perCharacter: .milliseconds(1),
+    linePause: .milliseconds(20),
+    endPause: .milliseconds(30),
+)
 
 @MainActor
 final class StartPresenterTests: XCTestCase {
-    private func open(_ check: HeldCheck, timing: BootTiming = quick) -> PresenterTester<StartPresenter> {
+    private func open(_ check: HeldCheck, timing: BootTiming = quick) -> PresenterTester<
+        StartPresenter
+    > {
         PresenterTester { StartPresenter(startupCheck: check, timing: timing) }
     }
 
@@ -47,7 +54,10 @@ final class StartPresenterTests: XCTestCase {
     }
 
     func testEachDestination_replacesTheStack() async throws {
-        for (destination, root) in [(StartDestination.home, AnyNavKey(Main())), (.accounts, AnyNavKey(Accounts())), (.addServer, AnyNavKey(ServerAdd()))] {
+        for (destination, root) in [
+            (StartDestination.home, AnyNavKey(Main())), (.accounts, AnyNavKey(Accounts())),
+            (.addServer, AnyNavKey(ServerAdd())),
+        ] {
             let screen = open(HeldCheck(destination))
             try await screen.state { $0.destination == destination }
             try await screen.settle(until: { !screen.navigator.calls.isEmpty })
@@ -61,7 +71,9 @@ final class StartPresenterTests: XCTestCase {
     }
 
     func testTheAnimation_takesItsTimeline_notLonger() async throws {
-        let timing = BootTiming(), clock = ContinuousClock(), start = clock.now
+        let timing = BootTiming()
+        let clock = ContinuousClock()
+        let start = clock.now
         let screen = open(HeldCheck(.home), timing: timing)
         let first = try await screen.state { !$0.lines.isEmpty }
         let total = timing.total(first.lines)
@@ -82,7 +94,9 @@ final class StartPresenterTests: XCTestCase {
 final class SavedSessionCheckTests: XCTestCase {
     private let store = FakeServerStore(), signInManager = FakeSignInManager()
 
-    private func destination() async -> StartDestination { await SavedSessionCheck(serverStore: store, signInManager: signInManager).destination() }
+    private func destination() async -> StartDestination {
+        await SavedSessionCheck(serverStore: store, signInManager: signInManager).destination()
+    }
 
     func testASavedUser_startsTheirSession_andGoesHome() async {
         signInManager.resumes = true

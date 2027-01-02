@@ -40,11 +40,16 @@ public struct GeminiModel: RankedLanguageModel, Instantiable {
 
     public func unload() async {}
 
-    public func answer(_ instruction: String, maxTokens: Int, temperature: Double) async -> String? {
+    public func answer(_ instruction: String, maxTokens: Int, temperature: Double) async -> String?
+    {
         guard canAnswer else { return nil }
         let api = GeminiApi(apiKey: apiKey, endpoint: endpoint, http: http)
         do {
-            return try await api.generate(instruction, temperature: temperature, maxTokens: maxTokens)
+            return try await api.generate(
+                instruction,
+                temperature: temperature,
+                maxTokens: maxTokens,
+            )
         } catch {
             // Never the request in the log: it carries the key and what was asked.
             return nil

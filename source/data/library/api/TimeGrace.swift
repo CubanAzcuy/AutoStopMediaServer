@@ -21,8 +21,9 @@ public enum TimeGrace {
     /// over and over, would stretch the limit: a timed account can only rewind while more than `rewindBuffer` is left. Untimed accounts always can.
     public static func canRewind(_ session: WatchSession) -> Bool {
         switch session {
-        case .active(let minutesLeft): minutesLeft.map { Int64($0) > rewindBuffer.components.seconds / 60 } ?? true
-        case .ended: false
+            case .active(let minutesLeft):
+                minutesLeft.map { Int64($0) > rewindBuffer.components.seconds / 60 } ?? true
+            case .ended: false
         }
     }
 
@@ -50,5 +51,7 @@ public enum TimeGrace {
     }
 
     /// Whether something `length` long can start with `left` to go.
-    public static func fits(_ length: Duration, _ left: Duration) -> Bool { length <= left + of(left) }
+    public static func fits(_ length: Duration, _ left: Duration) -> Bool {
+        length <= left + of(left)
+    }
 }

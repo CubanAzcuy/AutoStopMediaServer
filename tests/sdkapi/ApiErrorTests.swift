@@ -12,18 +12,29 @@ final class ApiErrorTests: XCTestCase {
     }
 
     func testParsingAndThrownErrors() {
-        let unreadable = DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "bad json"))
-        guard case .invalidResponse = ApiError.fromNetwork(unreadable) else { return XCTFail("not an invalid response") }
+        let unreadable = DecodingError.dataCorrupted(
+            .init(codingPath: [], debugDescription: "bad json")
+        )
+        guard case .invalidResponse = ApiError.fromNetwork(unreadable) else {
+            return XCTFail("not an invalid response")
+        }
         XCTAssertEqual(ApiError.fromNetwork(ApiError.forbidden), .forbidden)
         XCTAssertNil(ApiError.fromNetwork(CancellationError()))
     }
 
     func testAFailedConnectionIsReadFromItsWords() {
-        XCTAssertEqual(ApiError.fromNetworkMessage("Connection refused", address: "http://x"),
-                       .unreachable(address: "http://x", cause: "Connection refused"))
-        XCTAssertEqual(ApiError.fromNetworkMessage("SSL connect error"), .insecureConnection(cause: "SSL connect error"))
-        XCTAssertEqual(ApiError.fromNetworkMessage("The certificate for this server is invalid."),
-                       .insecureConnection(cause: "The certificate for this server is invalid."))
+        XCTAssertEqual(
+            ApiError.fromNetworkMessage("Connection refused", address: "http://x"),
+            .unreachable(address: "http://x", cause: "Connection refused"),
+        )
+        XCTAssertEqual(
+            ApiError.fromNetworkMessage("SSL connect error"),
+            .insecureConnection(cause: "SSL connect error"),
+        )
+        XCTAssertEqual(
+            ApiError.fromNetworkMessage("The certificate for this server is invalid."),
+            .insecureConnection(cause: "The certificate for this server is invalid."),
+        )
     }
 
     func testMessages() {
@@ -35,13 +46,16 @@ final class ApiErrorTests: XCTestCase {
     }
 
     func testResultHelpers() async {
-        let ok = ApiResult<Int>.content(2), bad = ApiResult<Int>.error(.unauthorized)
+        let ok = ApiResult<Int>.content(2)
+        let bad = ApiResult<Int>.error(.unauthorized)
         XCTAssertEqual(ok.map { $0 * 2 }.contentOrNil, 4)
         XCTAssertNil(bad.map { $0 * 2 }.contentOrNil)
         let next: ApiResult<Int> = bad.then { .content($0 + 1) }
         XCTAssertEqual(next.errorOrNil, .unauthorized)
         XCTAssertEqual(ok.fold(onContent: { $0 }, onError: { _ in 0 }), 2)
-        XCTAssertThrowsError(try bad.getOrThrow()) { XCTAssertEqual($0 as? ApiError, .unauthorized) }
+        XCTAssertThrowsError(try bad.getOrThrow()) {
+            XCTAssertEqual($0 as? ApiError, .unauthorized)
+        }
         var ended = 0
         _ = await ok.onUnauthorized { ended += 1 }
         _ = await ApiResult<Int>.error(.forbidden).onUnauthorized { ended += 1 }

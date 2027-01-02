@@ -1,5 +1,6 @@
-@testable import FeatureServerAddImpl
 import XCTest
+
+@testable import FeatureServerAddImpl
 
 final class SpacedCodeTests: XCTestCase {
     func testACodeIsSpacedToBeReadAcrossARoom() {

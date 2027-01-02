@@ -13,6 +13,11 @@ let package = Package(
     targets: [
         .target(name: "ScreenFallback"),
         .executableTarget(name: "screen-fallback", dependencies: ["ScreenFallback"]),
-        .plugin(name: "ScreenFallbackPlugin", capability: .buildTool(), dependencies: ["screen-fallback"]),
+        .plugin(
+            name: "ScreenFallbackPlugin",
+            capability: .buildTool(),
+            dependencies: ["screen-fallback"],
+        ),
         .testTarget(name: "ScreenFallbackTests", dependencies: ["ScreenFallback"]),
-    ])
+    ],
+)

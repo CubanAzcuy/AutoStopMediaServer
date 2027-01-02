@@ -23,8 +23,18 @@ public struct StoredSubAccount: Codable, Hashable, Sendable {
     public var look: String
     public var timed: Bool
 
-    public init(id: String, baseUrl: String, parentUserId: String, name: String, maxAge: Int?, pin: StoredPin, createdAtMillis: Int64,
-                lastUsedAtMillis: Int64, look: String = "simple", timed: Bool = false) {
+    public init(
+        id: String,
+        baseUrl: String,
+        parentUserId: String,
+        name: String,
+        maxAge: Int?,
+        pin: StoredPin,
+        createdAtMillis: Int64,
+        lastUsedAtMillis: Int64,
+        look: String = "simple",
+        timed: Bool = false,
+    ) {
         self.id = id
         self.baseUrl = baseUrl
         self.parentUserId = parentUserId

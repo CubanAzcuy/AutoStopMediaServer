@@ -26,7 +26,11 @@ final class BrowseNavigator: Navigator {
     func showBeside(_ destination: any NavKey) {}
 
     func goTo(_ root: any NavKey, above: [any NavKey]) {
-        if let tab = BrowseTab(key: root) { kept.tab.value = tab } else { outer.goTo(root, above: above) }
+        if let tab = BrowseTab(key: root) {
+            kept.tab.value = tab
+        } else {
+            outer.goTo(root, above: above)
+        }
     }
 
     func back() { outer.back() }

@@ -15,12 +15,32 @@ final class Pictures {
 @Composable
 func PicturePage(_ pictures: Pictures) {
     Column {
-        BasicText("Hamburgefonstiv 0123", style: TextStyle(fontSize: .sp(32), fontFamily: bundledFontFamily("Anton", [.normal])))
+        BasicText(
+            "Hamburgefonstiv 0123",
+            style: TextStyle(
+                fontSize: .sp(32),
+                fontFamily: bundledFontFamily("Anton", [.normal]),
+            ),
+        )
         for (number, address) in pictures.shown.value.enumerated() {
-            AsyncImage(urlString: address, contentDescription: "picture \(number)", modifier: Modifier.empty.size(40),
-                       placeholder: ColorPainter(Color(0.5, 0.5, 0.5)), error: ColorPainter(Color(1, 0, 0)), contentScale: .crop)
+            AsyncImage(
+                urlString: address,
+                contentDescription: "picture \(number)",
+                modifier: Modifier.empty.size(40),
+                placeholder: ColorPainter(Color(0.5, 0.5, 0.5)),
+                error: ColorPainter(Color(1, 0, 0)),
+                contentScale: .crop,
+            )
         }
-        if let made = pictures.made.value { Image(bitmap: made, contentDescription: "made", modifier: Modifier.empty.size(40)) }
-        if let decoded = pictures.decoded.value { Image(bitmap: decoded, contentDescription: "decoded", modifier: Modifier.empty.size(40)) }
+        if let made = pictures.made.value {
+            Image(bitmap: made, contentDescription: "made", modifier: Modifier.empty.size(40))
+        }
+        if let decoded = pictures.decoded.value {
+            Image(
+                bitmap: decoded,
+                contentDescription: "decoded",
+                modifier: Modifier.empty.size(40),
+            )
+        }
     }
 }

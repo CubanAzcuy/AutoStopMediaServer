@@ -1,6 +1,6 @@
+import CoreBasics
 import CoreStorageApi
 import DataLibraryApi
-import CoreBasics
 import SdkApi
 
 /// `LibraryRepository`: asks the `server` once, then runs what comes back through the same steps for every account:
@@ -41,8 +41,18 @@ final class DefaultLibraryRepository: LibraryRepository {
 
     private let playedIds = Locked<Set<String>>([])
 
-    init(server: any LibraryApi, age: AgeRule, time: TimeRule, watching: any Watching, trakt: TraktStep, clock: DefaultWatchClock,
-         outsideLinks: Bool, items: any AccountItemStore, account: AccountKey, catalogSaver: CatalogSaver?) {
+    init(
+        server: any LibraryApi,
+        age: AgeRule,
+        time: TimeRule,
+        watching: any Watching,
+        trakt: TraktStep,
+        clock: DefaultWatchClock,
+        outsideLinks: Bool,
+        items: any AccountItemStore,
+        account: AccountKey,
+        catalogSaver: CatalogSaver?,
+    ) {
         self.server = server
         self.age = age
         self.time = time
@@ -61,34 +71,40 @@ final class DefaultLibraryRepository: LibraryRepository {
 
     func fetchHome() async -> ApiResult<Shelves> {
         switch await server.fetchHome() {
-        case .error(let error): return .error(error)
-        case .content(let home):
-            do {
-                let own = try await watching.continueWatching()
-                var shelves: [Shelf] = []
-                if let own { shelves.append(Shelf(key: .continueWatching, items: try await loadAll(own))) }
-                for shelf in home where own == nil || shelf.key != .continueWatching {
-                    shelves.append(Shelf(key: shelf.key, items: try await shown(shelf.items)))
+            case .error(let error): return .error(error)
+            case .content(let home):
+                do {
+                    let own = try await watching.continueWatching()
+                    var shelves: [Shelf] = []
+                    if let own {
+                        shelves.append(
+                            Shelf(key: .continueWatching, items: try await loadAll(own))
+                        )
+                    }
+                    for shelf in home where own == nil || shelf.key != .continueWatching {
+                        shelves.append(Shelf(key: shelf.key, items: try await shown(shelf.items)))
+                    }
+                    return .content(Shelves(shelves))
+                } catch {
+                    return failed(error)
                 }
-                return .content(Shelves(shelves))
-            } catch {
-                return failed(error)
-            }
         }
     }
 
     func fetchAll(type: LibraryType) async -> ApiResult<[MediaItem]> {
         switch await server.fetchAll(type: type) {
-        case .error(let error): return .error(error)
-        case .content(let all):
-            // A list that couldn't be saved is still shown: it's saved again at the next load.
-            try? await catalogSaver?.save(type: type, titles: all)
-            do {
-                let byHand = try await allowedByHand(listed: all) { saved in saved.kind == type.catalogKind }
-                return .content(try await shown(all.withInTitleOrder(byHand)))
-            } catch {
-                return failed(error)
-            }
+            case .error(let error): return .error(error)
+            case .content(let all):
+                // A list that couldn't be saved is still shown: it's saved again at the next load.
+                try? await catalogSaver?.save(type: type, titles: all)
+                do {
+                    let byHand = try await allowedByHand(listed: all) { saved in
+                        saved.kind == type.catalogKind
+                    }
+                    return .content(try await shown(all.withInTitleOrder(byHand)))
+                } catch {
+                    return failed(error)
+                }
         }
     }
 
@@ -103,7 +119,10 @@ final class DefaultLibraryRepository: LibraryRepository {
     }
 
     func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> {
-        await shownResult(await server.randomItems(type: type, count: count * oversample()), count: count)
+        await shownResult(
+            await server.randomItems(type: type, count: count * oversample()),
+            count: count,
+        )
     }
 
     func randomEpisodes(count: Int) async -> ApiResult<[MediaItem]> {
@@ -120,17 +139,18 @@ final class DefaultLibraryRepository: LibraryRepository {
 
     func search(query: String) async -> ApiResult<[MediaItem]> {
         switch await server.search(query: query) {
-        case .error(let error): return .error(error)
-        case .content(let found):
-            let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
-            do {
-                let byHand = try await allowedByHand(listed: found) { saved in
-                    !words.isEmpty && saved.title.range(of: words, options: .caseInsensitive) != nil
+            case .error(let error): return .error(error)
+            case .content(let found):
+                let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
+                do {
+                    let byHand = try await allowedByHand(listed: found) { saved in
+                        !words.isEmpty
+                            && saved.title.range(of: words, options: .caseInsensitive) != nil
+                    }
+                    return .content(try await shown(found + byHand))
+                } catch {
+                    return failed(error)
                 }
-                return .content(try await shown(found + byHand))
-            } catch {
-                return failed(error)
-            }
         }
     }
 
@@ -144,31 +164,42 @@ final class DefaultLibraryRepository: LibraryRepository {
     func details(itemId: String) async -> ApiResult<MediaItem> {
         clock.picked()
         switch await server.details(itemId: itemId) {
-        case .error(let error): return .error(error)
-        case .content(let found):
-            do {
-                guard let allowed = try await seen([found]).first else { return .error(overTheLimit) }
-                return .content(favorite(allowed, try await items.favorites(account: account).contains(itemId)))
-            } catch {
-                return failed(error)
-            }
+            case .error(let error): return .error(error)
+            case .content(let found):
+                do {
+                    guard let allowed = try await seen([found]).first else {
+                        return .error(overTheLimit)
+                    }
+                    return .content(
+                        favorite(
+                            allowed,
+                            try await items.favorites(account: account).contains(itemId),
+                        )
+                    )
+                } catch {
+                    return failed(error)
+                }
         }
     }
 
     func nextEpisode(episodeId: String) async -> ApiResult<MediaItem?> {
         switch await server.nextEpisode(episodeId: episodeId) {
-        case .error(let error): return .error(error)
-        case .content(let next):
-            do { return .content(try await shown([next].compactMap { $0 }).first) } catch { return failed(error) }
+            case .error(let error): return .error(error)
+            case .content(let next):
+                do { return .content(try await shown([next].compactMap { $0 }).first) } catch {
+                    return failed(error)
+                }
         }
     }
 
     /// Age and watching, but no time rule: the player checks the time when the user asks for it.
     func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?> {
         switch await server.previousEpisode(episodeId: episodeId) {
-        case .error(let error): return .error(error)
-        case .content(let previous):
-            do { return .content(try await seen([previous].compactMap { $0 }).first) } catch { return failed(error) }
+            case .error(let error): return .error(error)
+            case .content(let previous):
+                do { return .content(try await seen([previous].compactMap { $0 }).first) } catch {
+                    return failed(error)
+                }
         }
     }
 
@@ -179,19 +210,26 @@ final class DefaultLibraryRepository: LibraryRepository {
     }
 
     /// Unlike the Kotlin app, an age-limited account's title is checked first: an id alone must not be enough to play it.
-    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]> {
+    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?)
+        async -> ApiResult<[PlaybackStream]>
+    {
         if age.limits {
             switch await server.details(itemId: itemId) {
-            case .error(let error): return .error(error)
-            case .content(let found):
-                do {
-                    if try await age.keep([found]).isEmpty { return .error(overTheLimit) }
-                } catch {
-                    return failed(error)
-                }
+                case .error(let error): return .error(error)
+                case .content(let found):
+                    do {
+                        if try await age.keep([found]).isEmpty { return .error(overTheLimit) }
+                    } catch {
+                        return failed(error)
+                    }
             }
         }
-        return await server.possibleStreams(itemId: itemId, versionId: versionId, audioId: audioId, subtitleId: subtitleId)
+        return await server.possibleStreams(
+            itemId: itemId,
+            versionId: versionId,
+            audioId: audioId,
+            subtitleId: subtitleId,
+        )
     }
 
     // MARK: - Changes
@@ -201,7 +239,8 @@ final class DefaultLibraryRepository: LibraryRepository {
             let result = await watching.setPlayed(itemId: itemId, played: played)
             if case .content = result { await trakt.setPlayed(itemId: itemId, played: played) }
             return result
-        }.value
+        }
+        .value
     }
 
     func setFavorite(itemId: String, favorite: Bool) async -> ApiResult<Void> {
@@ -212,7 +251,8 @@ final class DefaultLibraryRepository: LibraryRepository {
             } catch {
                 return .error(.unknown(cause: String(describing: error)))
             }
-        }.value
+        }
+        .value
     }
 
     func reportPlayback(report: PlaybackReport) {
@@ -226,15 +266,26 @@ final class DefaultLibraryRepository: LibraryRepository {
     }
 
     func choice(itemId: String) async throws -> ItemChoice? {
-        try await items.choice(account: account, itemId: itemId).map { stored in
-            ItemChoice(versionId: stored.versionId, audioId: stored.audioId, audioLanguage: stored.audioLanguage, subtitleId: stored.subtitleId,
-                       subtitleLanguage: stored.subtitleLanguage)
-        }
+        try await items.choice(account: account, itemId: itemId)
+            .map { stored in
+                ItemChoice(
+                    versionId: stored.versionId,
+                    audioId: stored.audioId,
+                    audioLanguage: stored.audioLanguage,
+                    subtitleId: stored.subtitleId,
+                    subtitleLanguage: stored.subtitleLanguage,
+                )
+            }
     }
 
     func saveChoice(itemId: String, choice: ItemChoice) async throws {
-        let stored = StoredChoice(versionId: choice.versionId, audioId: choice.audioId, audioLanguage: choice.audioLanguage,
-                                  subtitleId: choice.subtitleId, subtitleLanguage: choice.subtitleLanguage)
+        let stored = StoredChoice(
+            versionId: choice.versionId,
+            audioId: choice.audioId,
+            audioLanguage: choice.audioLanguage,
+            subtitleId: choice.subtitleId,
+            subtitleLanguage: choice.subtitleLanguage,
+        )
         try await saves.run { [items, account] () -> Result<Void, any Error> in
             do {
                 try await items.saveChoice(account: account, itemId: itemId, choice: stored)
@@ -242,7 +293,8 @@ final class DefaultLibraryRepository: LibraryRepository {
             } catch {
                 return .failure(error)
             }
-        }.value.get()
+        }
+        .value.get()
     }
 
     // MARK: - The steps
@@ -263,11 +315,15 @@ final class DefaultLibraryRepository: LibraryRepository {
         }
     }
 
-    private func shownResult(_ result: ApiResult<[MediaItem]>, count: Int = .max) async -> ApiResult<[MediaItem]> {
+    private func shownResult(_ result: ApiResult<[MediaItem]>, count: Int = .max) async
+        -> ApiResult<[MediaItem]>
+    {
         switch result {
-        case .error(let error): return .error(error)
-        case .content(let titles):
-            do { return .content(Array(try await shown(titles).prefix(count))) } catch { return failed(error) }
+            case .error(let error): return .error(error)
+            case .content(let titles):
+                do { return .content(Array(try await shown(titles).prefix(count))) } catch {
+                    return failed(error)
+                }
         }
     }
 
@@ -278,11 +334,16 @@ final class DefaultLibraryRepository: LibraryRepository {
 
     /// The titles allowed by hand above the server's ceiling that `matches` and aren't in `listed` (the server leaves them out of its lists),
     /// each asked for by id, which the ceiling doesn't limit. Nothing is asked when there are none.
-    private func allowedByHand(listed: [MediaItem], matches: (CatalogItem) -> Bool) async throws -> [MediaItem] {
+    private func allowedByHand(listed: [MediaItem], matches: (CatalogItem) -> Bool) async throws
+        -> [MediaItem]
+    {
         let allowed = try await age.allowedAboveCeiling().filter(matches)
         if allowed.isEmpty { return [] }
         let listedIds = Set(listed.map(\.id))
-        return await lookUp(allowed.map(\.itemId).filter { !listedIds.contains($0) }, atOnce: Self.lookupsAtOnce)
+        return await lookUp(
+            allowed.map(\.itemId).filter { !listedIds.contains($0) },
+            atOnce: Self.lookupsAtOnce,
+        )
     }
 
     /// The server's details for `ids`, in their order, no more than `atOnce` asked for at a time.
@@ -300,9 +361,13 @@ final class DefaultLibraryRepository: LibraryRepository {
 
     private func oversample() -> Int { age.limits || time.limits ? Self.oversampleTimes : 1 }
 
-    private var overTheLimit: ApiError { .notSupported(what: "this title at this account's age limit") }
+    private var overTheLimit: ApiError {
+        .notSupported(what: "this title at this account's age limit")
+    }
 
-    private func failed<Value>(_ error: any Error) -> ApiResult<Value> { .error(.unknown(cause: String(describing: error))) }
+    private func failed<Value>(_ error: any Error) -> ApiResult<Value> {
+        .error(.unknown(cause: String(describing: error)))
+    }
 
     private func favorite(_ title: MediaItem, _ isFavorite: Bool) -> MediaItem {
         var copy = title

@@ -24,8 +24,9 @@ struct CandidatePages {
     private func suggested(_ item: CatalogItem) async -> [String] {
         let kind = item.kind == .show ? "TV show" : "movie"
         let year = item.year.map { " (\($0))" } ?? ""
-        let instruction = "Give the Common Sense Media review page URLs for the \(kind) \"\(item.title)\"\(year). " +
-            "It may be listed under its US title. Reply with only up to \(suggestions) URLs on commonsensemedia.org, best first, one per line."
+        let instruction =
+            "Give the Common Sense Media review page URLs for the \(kind) \"\(item.title)\"\(year). "
+            + "It may be listed under its US title. Reply with only up to \(suggestions) URLs on commonsensemedia.org, best first, one per line."
         let answer = await withTaskGroup(of: String?.self) { race in
             race.addTask { await model.answer(instruction, maxTokens: answerTokens) }
             race.addTask {
@@ -38,7 +39,8 @@ struct CandidatePages {
         }
         let reviewUrl = #/https://www\.commonsensemedia\.org/(?:movie|tv)-reviews/[a-z0-9-]+/#
         var seen = Set<String>()
-        let urls = (answer ?? "").matches(of: reviewUrl).map { String($0.output) }.filter { seen.insert($0).inserted }
+        let urls = (answer ?? "").matches(of: reviewUrl).map { String($0.output) }
+            .filter { seen.insert($0).inserted }
         return Array(urls.prefix(suggestions))
     }
 

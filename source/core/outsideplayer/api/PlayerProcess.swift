@@ -34,13 +34,14 @@ public protocol PlayerProcesses: Sendable {
     /// What ends the players started here when the command is gone without stopping them.
     var lifeline: PlayerLifeline { get }
     /// `program`: the whole path. Throws when it can't be started.
-    func start(program: String, arguments: [String], picture: PlayerPicture) throws -> any PlayerProcess
+    func start(program: String, arguments: [String], picture: PlayerPicture) throws
+        -> any PlayerProcess
 }
 
-public extension PlayerProcesses {
-    var lifeline: PlayerLifeline { .none }
+extension PlayerProcesses {
+    public var lifeline: PlayerLifeline { .none }
 
-    func start(program: String, arguments: [String]) throws -> any PlayerProcess {
+    public func start(program: String, arguments: [String]) throws -> any PlayerProcess {
         try start(program: program, arguments: arguments, picture: .ownWindow)
     }
 }

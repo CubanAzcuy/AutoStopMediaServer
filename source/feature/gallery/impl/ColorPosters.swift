@@ -9,11 +9,16 @@ public enum ColorPosters {
     /// How much of a circle's colour covers what is under it.
     private static let circleAlpha = Double(0x60) / 255
 
-    public static func make(seed: Int32, width: Int = ColorPosters.width, height: Int = ColorPosters.height) -> PixelImage {
+    public static func make(
+        seed: Int32,
+        width: Int = ColorPosters.width,
+        height: Int = ColorPosters.height,
+    ) -> PixelImage {
         var random = KotlinRandom(seed: seed)
         let start = randomColor(&random)
         let end = randomColor(&random)
-        let drawn = (0..<circles).map { _ in PosterCircle(random: &random, width: width, height: height) }
+        let drawn = (0..<circles)
+            .map { _ in PosterCircle(random: &random, width: width, height: height) }
         var pixels = [UInt32](repeating: 0, count: width * height)
         let diagonal = Double(width * width + height * height)
         for row in 0..<height {
@@ -43,19 +48,22 @@ public enum ColorPosters {
         let chroma = value * saturation
         let second = chroma * (1 - abs(sector.truncatingRemainder(dividingBy: 2) - 1))
         let base = value - chroma
-        let (red, green, blue): (Double, Double, Double) = switch Int(sector) % 6 {
-        case 0: (chroma, second, 0)
-        case 1: (second, chroma, 0)
-        case 2: (0, chroma, second)
-        case 3: (0, second, chroma)
-        case 4: (second, 0, chroma)
-        default: (chroma, 0, second)
-        }
+        let (red, green, blue): (Double, Double, Double) =
+            switch Int(sector) % 6 {
+                case 0: (chroma, second, 0)
+                case 1: (second, chroma, 0)
+                case 2: (0, chroma, second)
+                case 3: (0, second, chroma)
+                case 4: (second, 0, chroma)
+                default: (chroma, 0, second)
+            }
         return RGBColor(red: red + base, green: green + base, blue: blue + base)
     }
 
     private static func argb(_ color: RGBColor) -> UInt32 {
-        0xFF00_0000 | UInt32((color.red * 255).rounded()) << 16 | UInt32((color.green * 255).rounded()) << 8
+        0xFF00_0000 | UInt32((color.red * 255).rounded()) << 16 | UInt32(
+            (color.green * 255).rounded()
+        ) << 8
             | UInt32((color.blue * 255).rounded())
     }
 }

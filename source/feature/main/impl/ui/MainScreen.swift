@@ -23,7 +23,10 @@ public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping 
     // The platform's bar on a Mac too: the tabs are in it there.
     CompositionLocalProvider(LocalSystemTopBar.provides(true)) {
         BackdropBackground(palette: palette, modifier: underPlatformTopBar()) { hazeState in
-            CompositionLocalProvider(LocalHazeState.provides(hazeState), LocalTopBarScroll.provides(topBarScroll)) {
+            CompositionLocalProvider(
+                LocalHazeState.provides(hazeState),
+                LocalTopBarScroll.provides(topBarScroll),
+            ) {
                 PlatformAccent(palette: palette) {
                     MainFrame(screen: screen, hazeState: hazeState, content: content)
                 }
@@ -34,7 +37,11 @@ public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping 
 
 /// The screens in `content` with the keys and Back seen to, the bars of the layout's style over them, and the account's sheets.
 @Composable
-private func MainFrame(screen: Screen<MainState, MainEvent>, hazeState: HazeState, content: @escaping () -> Void) {
+private func MainFrame(
+    screen: Screen<MainState, MainEvent>,
+    hazeState: HazeState,
+    content: @escaping () -> Void,
+) {
     let state = screen.state
     let phone = LocalLayoutStyle.current == .phone
     let remote = LocalInputStyle.current == .remote
@@ -49,26 +56,47 @@ private func MainFrame(screen: Screen<MainState, MainEvent>, hazeState: HazeStat
     let keysUsed = rememberSaveable { mutableStateOf(false) }
     SearchFieldFollowsTab(state.selected, tray: tray)
     let onBack = {
-        goBack(state: state, phone: phone, remote: remote, keysUsed: keysUsed.value, tray: tray, events: screen.eventSink)
+        goBack(
+            state: state,
+            phone: phone,
+            remote: remote,
+            keysUsed: keysUsed.value,
+            tray: tray,
+            events: screen.eventSink,
+        )
     }
     // Composed before the content, so a screen's own BackHandler wins. Only while this is the screen on top: Apple's back swipe draws it
     // again under the page being swiped away, and the swipe is that page's.
     let onTop = LocalLifecycle.current.currentState == .resumed
     // Where Back walks through the tabs, this takes it only to close an open search field.
-    BackHandler(enabled: onTop && (!tabsAreKeptInHistory || (!phone && tray.isSearchActive))) { onBack() }
+    BackHandler(enabled: onTop && (!tabsAreKeptInHistory || (!phone && tray.isSearchActive))) {
+        onBack()
+    }
 
-    Box(Modifier.empty.fillMaxSize().mainKeys(keysUsed: keysUsed, listKeys: listKeys, onTop: onTop, onEscape: onBack)) {
-        Box(Modifier.empty.fillMaxSize()
-            .glassSource(hazeState, zIndex: 1)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
-            .focusRequester(contentFocus)
-            .focusGroup()) {
+    Box(
+        Modifier.empty.fillMaxSize()
+            .mainKeys(keysUsed: keysUsed, listKeys: listKeys, onTop: onTop, onEscape: onBack)
+    ) {
+        Box(
+            Modifier.empty.fillMaxSize()
+                .glassSource(hazeState, zIndex: 1)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
+                .focusRequester(contentFocus)
+                .focusGroup()
+        ) {
             CompositionLocalProvider(LocalListKeys.provides(listKeys)) { content() }
         }
         if phone {
             PhoneBars(state, hazeState: hazeState, events: screen.eventSink)
         } else {
-            WideBars(state, hazeState: hazeState, tray: tray, contentFocus: contentFocus, events: screen.eventSink, onBack: onBack)
+            WideBars(
+                state,
+                hazeState: hazeState,
+                tray: tray,
+                contentFocus: contentFocus,
+                events: screen.eventSink,
+                onBack: onBack,
+            )
         }
         if state.signingOut {
             SigningOut(hazeState: hazeState)
@@ -78,12 +106,25 @@ private func MainFrame(screen: Screen<MainState, MainEvent>, hazeState: HazeStat
 }
 
 /// Back from the content goes up to the tray first (with a remote or a keyboard); from the tray, or where there is none, to the accounts.
-private func goBack(state: MainState, phone: Bool, remote: Bool, keysUsed: Bool, tray: TabTrayState, events: EventSink<MainEvent>) {
+private func goBack(
+    state: MainState,
+    phone: Bool,
+    remote: Bool,
+    keysUsed: Bool,
+    tray: TabTrayState,
+    events: EventSink<MainEvent>,
+) {
     if !phone && tray.isSearchActive {
         // Closes the field (and goes back to the tab before) instead of leaving Main.
         tray.closeSearch()
         events(.searchActiveChanged(false))
-    } else if backGoesToTray(remote: remote, keysUsed: keysUsed, phone: phone, homeOnly: state.homeOnly, trayHasFocus: tray.hasFocus) {
+    } else if backGoesToTray(
+        remote: remote,
+        keysUsed: keysUsed,
+        phone: phone,
+        homeOnly: state.homeOnly,
+        trayHasFocus: tray.hasFocus,
+    ) {
         tray.requestFocus()
     } else {
         events(.left)
@@ -95,9 +136,14 @@ private func goBack(state: MainState, phone: Bool, remote: Bool, keysUsed: Bool,
 private func MainSheets(_ state: MainState, phone: Bool, events: EventSink<MainEvent>) {
     if let rows = state.accountMenu, let account = state.account {
         // The TV style has the gear in its tray instead of a row.
-        AccountSheet(account, rows: phone ? rows : rows.filter { $0 != .settings }, onPick: { row in
-            events(eventOf(row))
-        }, onDismiss: { events(.menuDismissed) })
+        AccountSheet(
+            account,
+            rows: phone ? rows : rows.filter { $0 != .settings },
+            onPick: { row in
+                events(eventOf(row))
+            },
+            onDismiss: { events(.menuDismissed) },
+        )
     }
     if let confirm = state.leaveConfirm {
         LeaveSheet(confirm, onAnswer: { leave in events(.leaveAnswered(leave: leave)) })
@@ -108,6 +154,10 @@ private func MainSheets(_ state: MainState, phone: Bool, events: EventSink<MainE
 @Composable
 private func SearchFieldFollowsTab(_ selected: MainTab, tray: TabTrayState) {
     LaunchedEffect(selected) { _ in
-        if selected == .search { tray.openSearch() } else if tray.isSearchActive { tray.closeSearch() }
+        if selected == .search {
+            tray.openSearch()
+        } else if tray.isSearchActive {
+            tray.closeSearch()
+        }
     }
 }

@@ -10,6 +10,9 @@ import SwiftMultiplatformRuntime
 @Composable
 func TimeNote(_ note: String?) {
     if let note {
-        BasicText(note, style: LocalAppTypography.current.titleMedium.copy(color: onBackgroundColor()))
+        BasicText(
+            note,
+            style: LocalAppTypography.current.titleMedium.copy(color: onBackgroundColor()),
+        )
     }
 }

@@ -12,9 +12,9 @@ public struct CharacterSet: Sendable {
 
     public func contains(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.value {
-        case 0x09: true
-        case 0x0A ... 0x0D, 0x85, 0x2028, 0x2029: newlinesToo
-        default: scalar.properties.generalCategory == .spaceSeparator
+            case 0x09: true
+            case 0x0A...0x0D, 0x85, 0x2028, 0x2029: newlinesToo
+            default: scalar.properties.generalCategory == .spaceSeparator
         }
     }
 }
@@ -32,7 +32,9 @@ extension StringProtocol {
 
 extension StringProtocol where Index == String.Index {
     /// Where `wanted` first is, by characters; nil when it isn't there or is empty. Of the options only `.caseInsensitive` counts.
-    public func range(of wanted: String, options: String.CompareOptions = []) -> Range<String.Index>? {
+    public func range(of wanted: String, options: String.CompareOptions = []) -> Range<
+        String.Index
+    >? {
         let folded = options.contains(.caseInsensitive)
         let needle = (folded ? wanted.lowercased() : wanted).map { $0 }
         guard !needle.isEmpty else { return nil }
@@ -40,11 +42,13 @@ extension StringProtocol where Index == String.Index {
         while start < endIndex {
             var at = start
             var matched = 0
-            while matched < needle.count, at < endIndex, (folded ? Character(self[at].lowercased()) : self[at]) == needle[matched] {
+            while matched < needle.count, at < endIndex,
+                (folded ? Character(self[at].lowercased()) : self[at]) == needle[matched]
+            {
                 formIndex(after: &at)
                 matched += 1
             }
-            if matched == needle.count { return start ..< at }
+            if matched == needle.count { return start..<at }
             formIndex(after: &start)
         }
         return nil

@@ -33,7 +33,14 @@ func TellPlayback(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -
     let silent = tracks.contains { $0.kind == .video } && !tracks.contains { $0.kind == .audio }
     let opened = nowPlaying.player.controller.opened
     LaunchedEffect(status, silent, opened) { _ in
-        if let event = fallBack(status: status, tracks: tracks, hasAudio: hasAudio, options: options.value) { send.value(event) }
+        if let event = fallBack(
+            status: status,
+            tracks: tracks,
+            hasAudio: hasAudio,
+            options: options.value,
+        ) {
+            send.value(event)
+        }
     }
 }
 
@@ -43,17 +50,25 @@ func TellPlayback(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -
 func ApplyTrackPicks(_ nowPlaying: NowPlaying) {
     let engine = nowPlaying.player.controller.engine
     let tracks = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.tracks } }.value
-    let selection = nowPlaying.stream.method != .directPlay ? nil : TrackSelection.of(
-        tracks, fileAudio: nowPlaying.fileAudio, fileSubtitles: nowPlaying.fileSubtitles,
-        audioPosition: nowPlaying.audioPosition, subtitlePosition: nowPlaying.subtitlePosition,
-        sidecarId: nowPlaying.sidecarSubtitle?.id, subtitlesOff: nowPlaying.subtitlesOff)
+    let selection =
+        nowPlaying.stream.method != .directPlay
+        ? nil
+        : TrackSelection.of(
+            tracks,
+            fileAudio: nowPlaying.fileAudio,
+            fileSubtitles: nowPlaying.fileSubtitles,
+            audioPosition: nowPlaying.audioPosition,
+            subtitlePosition: nowPlaying.subtitlePosition,
+            sidecarId: nowPlaying.sidecarSubtitle?.id,
+            subtitlesOff: nowPlaying.subtitlesOff,
+        )
     LaunchedEffect(selection?.audio, selection.map { String(describing: $0.subtitle) }) { _ in
         guard let selection else { return }
         if let audio = selection.audio { engine.selectAudio(audio) }
         switch selection.subtitle {
-        case .unchanged: break
-        case .off: engine.selectSubtitle(nil)
-        case .track(let id): engine.selectSubtitle(id)
+            case .unchanged: break
+            case .off: engine.selectSubtitle(nil)
+            case .track(let id): engine.selectSubtitle(id)
         }
     }
 }
@@ -62,7 +77,10 @@ func ApplyTrackPicks(_ nowPlaying: NowPlaying) {
 @Composable
 func FullScreenWhileShown(_ engine: any VideoEngine) {
     let library = engine as? LibraryVideoEngine
-    let sized = remember(ObjectIdentifier(engine)) { derivedStateOf { (library?.player.snapshot.value.videoWidth ?? 0) > 0 } }.value
+    let sized = remember(ObjectIdentifier(engine)) {
+        derivedStateOf { (library?.player.snapshot.value.videoWidth ?? 0) > 0 }
+    }
+    .value
     LaunchedEffect(ObjectIdentifier(engine), sized) { _ in
         if sized { library?.player.setFullScreen(true) }
     }

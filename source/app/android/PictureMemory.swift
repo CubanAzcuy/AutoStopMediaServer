@@ -26,14 +26,19 @@ private nonisolated(unsafe) var listensForTrim = false
 
 /// A quarter of the app's memory (`ActivityManager.getMemoryClass`, 192 MB on a SHIELD), no more than 64 MB.
 func platformPictureMemoryBytes() -> Int? {
-    var value = [CChar](repeating: 0, count: 92)          // PROP_VALUE_MAX
+    var value = [CChar](repeating: 0, count: 92)  // PROP_VALUE_MAX
     let length = Int(__system_property_get("dalvik.vm.heapgrowthlimit", &value))
-    let text = String(decoding: value.prefix(max(length, 0)).map { UInt8(bitPattern: $0) }, as: UTF8.self)
+    let text = String(
+        decoding: value.prefix(max(length, 0)).map { UInt8(bitPattern: $0) },
+        as: UTF8.self,
+    )
     guard let megabytes = Int(text.prefix { $0.isNumber }) else { return nil }
     return min(megabytes * 1024 * 1024 / pictureShare, mostPictureBytes)
 }
 
-func platformPictureNetwork(_ http: any HttpClient) -> any NetworkClient { AppHttpNetworkClient(http: http) }
+func platformPictureNetwork(_ http: any HttpClient) -> any NetworkClient {
+    AppHttpNetworkClient(http: http)
+}
 
 /// Tile's transport over the app's HTTP client.
 private struct AppHttpNetworkClient: NetworkClient {
@@ -52,7 +57,11 @@ private struct AppHttpNetworkClient: NetworkClient {
             let key = name.lowercased()
             headers[key] = headers[key].map { $0 + ", " + value } ?? value
         }
-        return NetworkResponse(statusCode: received.status, headers: headers, body: Data(received.body))
+        return NetworkResponse(
+            statusCode: received.status,
+            headers: headers,
+            body: Data(received.body),
+        )
     }
 }
 
@@ -62,10 +71,16 @@ func TrimsPicturesWhenShort() {
     let context = LocalContext.current
     LaunchedEffect(true) { _ in
         guard !listensForTrim, let application = context.call("getApplicationContext").object,
-              let listener = JavaObject.listener("android.content.ComponentCallbacks2", { method, arguments in
-                  if method == "onTrimMemory", let level = arguments.first?.int { trimPictures(level: level) }
-                  return nil
-              }) else { return }
+            let listener = JavaObject.listener(
+                "android.content.ComponentCallbacks2",
+                { method, arguments in
+                    if method == "onTrimMemory", let level = arguments.first?.int {
+                        trimPictures(level: level)
+                    }
+                    return nil
+                },
+            )
+        else { return }
         listensForTrim = true
         application.call("registerComponentCallbacks", .object(listener))
     }
@@ -73,7 +88,9 @@ func TrimsPicturesWhenShort() {
 
 /// Gone to the background: everything. Hidden, or about to be short while showing: half.
 private func trimPictures(level: Int) {
-    guard level >= trimUiHidden || level == trimRunningCritical, let cache = SingletonImageLoader.get().memoryCache else { return }
+    guard level >= trimUiHidden || level == trimRunningCritical,
+        let cache = SingletonImageLoader.get().memoryCache
+    else { return }
     cache.trimToSize(level >= trimBackground ? 0 : cache.maxSize / 2)
     clearDecodedPictures()
 }

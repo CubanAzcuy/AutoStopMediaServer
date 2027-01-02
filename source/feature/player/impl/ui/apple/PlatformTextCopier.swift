@@ -11,7 +11,9 @@ private struct MacTextCopier: TextCopier {
 }
 
 @Composable
-func platformTextCopier() -> (any TextCopier)? { MacTextCopier(clipboard: LocalClipboardManager.current) }
+func platformTextCopier() -> (any TextCopier)? {
+    MacTextCopier(clipboard: LocalClipboardManager.current)
+}
 #else
 /// No copy button on iPhone, iPad and Apple TV.
 @Composable

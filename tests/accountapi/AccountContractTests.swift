@@ -10,7 +10,13 @@ private final class FakeAccounts: AccountRepository, @unchecked Sendable {
 
     func accounts() async throws -> [ServerAccounts] { [] }
 
-    func signIn(server: SavedServer, user: SavedUser, subAccount: SubAccount?, pin: String?, allowance: Duration?) async throws -> SignInResult {
+    func signIn(
+        server: SavedServer,
+        user: SavedUser,
+        subAccount: SubAccount?,
+        pin: String?,
+        allowance: Duration?,
+    ) async throws -> SignInResult {
         allowances.append(allowance)
         return .signedIn
     }
@@ -24,9 +30,27 @@ private final class FakeAccounts: AccountRepository, @unchecked Sendable {
 final class AccountContractTests: XCTestCase {
     func testTheShortFormsPassNil() async throws {
         let accounts = FakeAccounts()
-        let server = SavedServer(baseUrl: "http://x", kind: .jellyfin, name: "Home", addedAtMillis: 0, lastUsedAtMillis: 0)
-        let user = SavedUser(baseUrl: "http://x", userId: "u", userName: "Me", imageUrl: nil, accessToken: "t", lastUsedAtMillis: 0)
-        let result = try await accounts.signIn(server: server, user: user, subAccount: nil, pin: nil)
+        let server = SavedServer(
+            baseUrl: "http://x",
+            kind: .jellyfin,
+            name: "Home",
+            addedAtMillis: 0,
+            lastUsedAtMillis: 0,
+        )
+        let user = SavedUser(
+            baseUrl: "http://x",
+            userId: "u",
+            userName: "Me",
+            imageUrl: nil,
+            accessToken: "t",
+            lastUsedAtMillis: 0,
+        )
+        let result = try await accounts.signIn(
+            server: server,
+            user: user,
+            subAccount: nil,
+            pin: nil,
+        )
         let check = try await accounts.checkParentPin("0000")
         XCTAssertEqual(result, .signedIn)
         XCTAssertEqual(check, .needed)

@@ -18,7 +18,9 @@ struct TimeRule: TitleRule {
 
     private func fits(_ title: MediaItem, lengths: [String: Int64]) -> Bool {
         if title.type == .series { return true }
-        guard let length = title.runtime ?? lengths[title.id].map({ .milliseconds($0) }) else { return false }
+        guard let length = title.runtime ?? lengths[title.id].map({ .milliseconds($0) }) else {
+            return false
+        }
         let left = max(length - (title.userData.resumePosition ?? .zero), .zero)
         return clock.fits(left)
     }

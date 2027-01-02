@@ -15,7 +15,9 @@ final class LibraryVideoEngine: VideoEngine {
 
     var positionMs: Int64 {
         let snapshot = player.snapshot.value
-        let knows = snapshot.durationMs > 0 || snapshot.state == .playing || snapshot.state == .paused || snapshot.state == .ended
+        let knows =
+            snapshot.durationMs > 0 || snapshot.state == .playing || snapshot.state == .paused
+            || snapshot.state == .ended
         return knows ? snapshot.positionMs : requestedMs
     }
 
@@ -23,10 +25,10 @@ final class LibraryVideoEngine: VideoEngine {
     var needsTap: Bool { player.snapshot.value.needsTap }
     var trouble: StreamTrouble? {
         switch player.snapshot.value.trouble {
-        case nil: nil
-        case .network: .network
-        case .server: .server
-        case .frames: .frames
+            case nil: nil
+            case .network: .network
+            case .server: .server
+            case .frames: .frames
         }
     }
     var roomBps: Int? { player.snapshot.value.roomBps }
@@ -35,8 +37,15 @@ final class LibraryVideoEngine: VideoEngine {
     func setStatsWatched(_ on: Bool) { player.setStatsWatched(on) }
 
     private func streamStats(_ from: PlaybackStats) -> StreamStats {
-        var stats = StreamStats(width: from.width, height: from.height, bitrate: from.bitrate, speed: from.speed, frames: from.frames,
-                                droppedFrames: from.droppedFrames, loadedSeconds: from.loadedSeconds)
+        var stats = StreamStats(
+            width: from.width,
+            height: from.height,
+            bitrate: from.bitrate,
+            speed: from.speed,
+            frames: from.frames,
+            droppedFrames: from.droppedFrames,
+            loadedSeconds: from.loadedSeconds,
+        )
         stats.decoder = from.decoder
         stats.framesPerSecond = from.framesPerSecond
         stats.loadErrors = from.loadErrors
@@ -52,8 +61,12 @@ final class LibraryVideoEngine: VideoEngine {
         stats.pixelRatio = from.pixelRatio
         stats.pauses = from.pauses.map { pauses in
             pauses.map {
-                StreamPause(atSeconds: $0.atSeconds, lengthMs: $0.lengthMs, aheadBeforeSeconds: $0.aheadBeforeSeconds,
-                            waitedFor: StreamPause.Cause(rawValue: $0.waitedFor.rawValue) ?? .data)
+                StreamPause(
+                    atSeconds: $0.atSeconds,
+                    lengthMs: $0.lengthMs,
+                    aheadBeforeSeconds: $0.aheadBeforeSeconds,
+                    waitedFor: StreamPause.Cause(rawValue: $0.waitedFor.rawValue) ?? .data,
+                )
             }
         }
         return stats
@@ -61,37 +74,50 @@ final class LibraryVideoEngine: VideoEngine {
 
     var status: VideoStatus {
         switch player.snapshot.value.state {
-        case .idle: .idle
-        case .buffering: .buffering
-        case .playing: .playing
-        case .paused: .paused
-        case .ended: .ended
-        case .failed(let error): .failed(error)
+            case .idle: .idle
+            case .buffering: .buffering
+            case .playing: .playing
+            case .paused: .paused
+            case .ended: .ended
+            case .failed(let error): .failed(error)
         }
     }
 
     var playWhenReady: Bool {
         switch player.snapshot.value.state {
-        case .paused: false
-        case .playing: true
-        default: askedToPlay
+            case .paused: false
+            case .playing: true
+            default: askedToPlay
         }
     }
 
     var tracks: [VideoEngineTrack] {
         player.snapshot.value.tracks.map { track in
-            let kind: VideoEngineTrack.Kind = switch track.kind {
-            case .video: .video
-            case .audio: .audio
-            case .subtitle: .subtitle
-            }
-            return VideoEngineTrack(id: track.id, kind: kind, label: track.label, isSelected: track.isSelected,
-                                    language: track.language, codec: track.codec, channels: track.channels, isDefault: track.isDefault,
-                                    isForced: track.isForced, fileID: track.fileID, isExternal: track.isExternal)
+            let kind: VideoEngineTrack.Kind =
+                switch track.kind {
+                    case .video: .video
+                    case .audio: .audio
+                    case .subtitle: .subtitle
+                }
+            return VideoEngineTrack(
+                id: track.id,
+                kind: kind,
+                label: track.label,
+                isSelected: track.isSelected,
+                language: track.language,
+                codec: track.codec,
+                channels: track.channels,
+                isDefault: track.isDefault,
+                isForced: track.isForced,
+                fileID: track.fileID,
+                isExternal: track.isExternal,
+            )
         }
     }
 
-    var subtitleText: String { player.snapshot.value.cues.map(\.text).filter { !$0.isEmpty }.joined(separator: "\n") }
+    var subtitleText: String {
+        player.snapshot.value.cues.map(\.text).filter { !$0.isEmpty }.joined(separator: "\n")
+    }
 
     func open(_ source: VideoSource) {
         requestedMs = source.startPositionMs
@@ -102,9 +128,25 @@ final class LibraryVideoEngine: VideoEngine {
     func switchTo(_ source: VideoSource) { player.switchTo(media(source)) }
 
     private func media(_ source: VideoSource) -> MediaSource {
-        let files = source.subtitle.map { [SubtitleFile($0.url, mimeType: $0.mimeType, language: $0.language ?? "", label: $0.id)] } ?? []
-        return MediaSource(source.url, headers: source.headers, startPositionMs: source.startPositionMs, title: source.title,
-                           mimeType: source.isHls ? "application/x-mpegURL" : "", subtitles: files)
+        let files =
+            source.subtitle.map {
+                [
+                    SubtitleFile(
+                        $0.url,
+                        mimeType: $0.mimeType,
+                        language: $0.language ?? "",
+                        label: $0.id,
+                    )
+                ]
+            } ?? []
+        return MediaSource(
+            source.url,
+            headers: source.headers,
+            startPositionMs: source.startPositionMs,
+            title: source.title,
+            mimeType: source.isHls ? "application/x-mpegURL" : "",
+            subtitles: files,
+        )
     }
 
     func play() {

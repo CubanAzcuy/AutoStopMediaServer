@@ -22,19 +22,23 @@ public let shelfLoopFrom = 11
 private let gridMinimumPoster = 150.0
 
 /// A row loops only where a remote walks along it: a finger or a mouse reaches an end.
-public func shelfLoops(device: DeviceKind, count: Int) -> Bool { device == .tv && count >= shelfLoopFrom }
+public func shelfLoops(device: DeviceKind, count: Int) -> Bool {
+    device == .tv && count >= shelfLoopFrom
+}
 
 /// A shelf's poster, 2:3.
 public func posterCardSize(device: DeviceKind, window: WindowClass) -> CardSize {
     if device == .tv { return CardSize(width: 80, height: 120) }
     // 0.6 of the TV's 80 by 120 would be too small to touch or read: a window uses the phone's size, or a little more.
-    return layoutStyle(device: device, window: window) == .phone ? CardSize(width: 110, height: 165) : CardSize(width: 120, height: 180)
+    return layoutStyle(device: device, window: window) == .phone
+        ? CardSize(width: 110, height: 165) : CardSize(width: 120, height: 180)
 }
 
 /// A 16:9 card: continue watching, stills.
 public func wideCardSize(device: DeviceKind, window: WindowClass) -> CardSize {
     if device == .tv { return CardSize(width: 200, height: 112.5) }
-    return layoutStyle(device: device, window: window) == .phone ? CardSize(width: 208, height: 117) : CardSize(width: 224, height: 126)
+    return layoutStyle(device: device, window: window) == .phone
+        ? CardSize(width: 208, height: 117) : CardSize(width: 224, height: 126)
 }
 
 /// A face on a cast and crew row.
@@ -42,13 +46,18 @@ public func personCardSize(device: DeviceKind) -> Double { device == .tv ? 100 :
 
 /// A spotlight card: 685 by 400 on TV, and in the phone style as wide as the content between the sides. In a window in the TV style it is half
 /// the window wide in the TV's shape, so a large window gets a large card: never under 0.6 of the TV's, nor over 760 wide.
-public func spotlightCardSize(device: DeviceKind, window: WindowClass, windowWidth: Double) -> CardSize {
+public func spotlightCardSize(device: DeviceKind, window: WindowClass, windowWidth: Double)
+    -> CardSize
+{
     if device == .tv { return CardSize(width: 685, height: 400) }
     if layoutStyle(device: device, window: window) == .phone {
         let width = max(windowWidth - 2 * sidePadding(device: device, window: window), 0)
         return CardSize(width: width, height: (width * 0.68).rounded())
     }
-    let width = min(max((windowWidth * spotlightWindowShare).rounded(), spotlightNarrowest), spotlightWidest)
+    let width = min(
+        max((windowWidth * spotlightWindowShare).rounded(), spotlightNarrowest),
+        spotlightWidest,
+    )
     return CardSize(width: width, height: (width * 400 / 685).rounded())
 }
 

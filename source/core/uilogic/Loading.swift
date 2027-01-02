@@ -3,7 +3,8 @@ public enum Language: Sendable { case english, japanese }
 
 /// The screens a loading screen can be heading to.
 public enum Destination: CaseIterable, Sendable {
-    case addServer, signInJellyfin, signInPlex, selectServer, selectUser, home, movies, shows, details, playback, music, search, settings, loading
+    case addServer, signInJellyfin, signInPlex, selectServer, selectUser, home, movies, shows,
+        details, playback, music, search, settings, loading
 }
 
 /// The server whose colour a loading screen takes. A colour itself doesn't belong in state.
@@ -32,8 +33,16 @@ public protocol LoadingPhrases: Sendable {
 
 extension LoadingPhrases {
     /// The loading words for a screen heading to `destination`. The same input gives the same message, so states compare equal.
-    public func message(_ destination: Destination, accent: LoadingAccent, language: Language = .japanese) -> LoadingMessage {
-        LoadingMessage(destination: self.destination(destination, language), phrases: phrases(language), accent: accent)
+    public func message(
+        _ destination: Destination,
+        accent: LoadingAccent,
+        language: Language = .japanese,
+    ) -> LoadingMessage {
+        LoadingMessage(
+            destination: self.destination(destination, language),
+            phrases: phrases(language),
+            accent: accent,
+        )
     }
 }
 
@@ -67,22 +76,23 @@ public struct DefaultLoadingPhrases: LoadingPhrases {
     }
 
     public func destination(_ destination: Destination, _ language: Language) -> String {
-        let words: (english: String, japanese: String) = switch destination {
-        case .addServer: ("Add a server", "サーバーを追加する")
-        case .signInJellyfin: ("Jellyfin sign-in", "Jellyfinにサインイン")
-        case .signInPlex: ("Plex sign-in", "Plexにサインイン")
-        case .selectServer: ("Choose a server", "サーバーを選ぶ")
-        case .selectUser: ("Who's watching", "ユーザーを選ぶ")
-        case .home: ("Home", "ホーム")
-        case .movies: ("Movies", "映画")
-        case .shows: ("Shows", "テレビ番組")
-        case .details: ("Details", "作品情報")
-        case .playback: ("Playback", "再生")
-        case .music: ("Music", "音楽")
-        case .search: ("Search", "検索")
-        case .settings: ("Settings", "設定")
-        case .loading: ("Loading", "読み込み中")
-        }
+        let words: (english: String, japanese: String) =
+            switch destination {
+                case .addServer: ("Add a server", "サーバーを追加する")
+                case .signInJellyfin: ("Jellyfin sign-in", "Jellyfinにサインイン")
+                case .signInPlex: ("Plex sign-in", "Plexにサインイン")
+                case .selectServer: ("Choose a server", "サーバーを選ぶ")
+                case .selectUser: ("Who's watching", "ユーザーを選ぶ")
+                case .home: ("Home", "ホーム")
+                case .movies: ("Movies", "映画")
+                case .shows: ("Shows", "テレビ番組")
+                case .details: ("Details", "作品情報")
+                case .playback: ("Playback", "再生")
+                case .music: ("Music", "音楽")
+                case .search: ("Search", "検索")
+                case .settings: ("Settings", "設定")
+                case .loading: ("Loading", "読み込み中")
+            }
         return language == .english ? words.english : words.japanese
     }
 }

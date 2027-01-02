@@ -8,8 +8,8 @@ public enum BoardStyle: CaseIterable, Equatable, Sendable {
     /// What it is saved as.
     public var code: String {
         switch self {
-        case .led: "led"
-        case .flap: "flip"
+            case .led: "led"
+            case .flap: "flip"
         }
     }
 
@@ -27,8 +27,16 @@ public enum BadgeStyle: Equatable, Sendable { case filled, outline, plain }
 
 /// The board's fixed words in one language, and whether the text needs `wideCells` (full-width tiles for Japanese).
 public struct BoardText: Equatable, Sendable {
-    public static let japanese = BoardText(header: "発車ごあんない", destinationLabel: "行先:", wideCells: true)
-    public static let english = BoardText(header: "Departures", destinationLabel: "To:", wideCells: false)
+    public static let japanese = BoardText(
+        header: "発車ごあんない",
+        destinationLabel: "行先:",
+        wideCells: true,
+    )
+    public static let english = BoardText(
+        header: "Departures",
+        destinationLabel: "To:",
+        wideCells: false,
+    )
 
     public let header: String
     public let destinationLabel: String
@@ -47,10 +55,10 @@ public enum BoardSize: Equatable, Sendable {
 
     public var maxWidth: Double? {
         switch self {
-        case .small: 420
-        case .medium: 560
-        case .large: BoardLayout.designWidth
-        case .fill: nil
+            case .small: 420
+            case .medium: 560
+            case .large: BoardLayout.designWidth
+            case .fill: nil
         }
     }
 }
@@ -69,18 +77,27 @@ public struct BoardLayout: Equatable, Sendable {
     public let destinationCells: Int
 
     /// `fontScale`: the system's text size; `labelCells`: the characters of the destination's label.
-    public init(width available: Double, style: BoardStyle, wideCells: Bool, labelCells: Int, fontScale: Double = 1) {
+    public init(
+        width available: Double,
+        style: BoardStyle,
+        wideCells: Bool,
+        labelCells: Int,
+        fontScale: Double = 1,
+    ) {
         let scale = available / Self.designWidth
         let led = style == .led
         // LED rows have no gap between cells.
         let gap = led ? 0 : 3 * scale
-        let pitch = Self.cellWidth(letterSize: 30 * scale * fontScale, led: led, wide: wideCells) + gap
+        let pitch =
+            Self.cellWidth(letterSize: 30 * scale * fontScale, led: led, wide: wideCells) + gap
         let rowSpace = available - 22 * scale * 2 - 16 * scale * 2 + gap
         let cells = pitch > 0 ? Int((rowSpace / pitch).rounded(.down)) : 0
         self.scale = scale
         width = available - (rowSpace - pitch * Double(cells))
         rowCells = max(cells, 1)
-        destinationCells = pitch > 0 ? max(Int((pitch * Double(cells - labelCells) - 3 * scale + gap + 0.5) / pitch), 1) : 1
+        destinationCells =
+            pitch > 0
+            ? max(Int((pitch * Double(cells - labelCells) - 3 * scale + gap + 0.5) / pitch), 1) : 1
     }
 
     /// How wide one tile is for letters `letterSize` tall: every tile the same, like a real board's even tiles. Full width for Japanese,
@@ -118,7 +135,11 @@ public enum Flaps {
     }
 
     /// What a cell shows, flip after flip, on its way from `from` to `to`; nothing when it doesn't change. `pick` chooses one of so many.
-    public static func sequence(from: Character, to: Character, pick: (Int) -> Int = { Int.random(in: 0..<$0) }) -> [Character] {
+    public static func sequence(
+        from: Character,
+        to: Character,
+        pick: (Int) -> Int = { Int.random(in: 0..<$0) },
+    ) -> [Character] {
         if from == to { return [] }
         let pool = pool(from: from, to: to)
         return (0..<spins).map { _ in pool[pick(pool.count)] } + [to]

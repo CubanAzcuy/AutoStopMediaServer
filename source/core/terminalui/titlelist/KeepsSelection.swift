@@ -4,7 +4,12 @@ import SwiftMultiplatformTerminal
 /// Keeps the selected row right as the list changes. Another list (other words in the box): the first row, or the title a presenter
 /// asked for (`wanted`). The same list again (back from the player, or from a show) keeps its row.
 @Composable
-func KeepsSelection(_ kept: RowsKept, ids: [String], isWaiting: Bool, wanted: MutableState<String?>) {
+func KeepsSelection(
+    _ kept: RowsKept,
+    ids: [String],
+    isWaiting: Bool,
+    wanted: MutableState<String?>,
+) {
     let list = kept.list
     // Right after the frame, not a moment later: an arrow pressed at once must count from the new first row.
     SideEffect {

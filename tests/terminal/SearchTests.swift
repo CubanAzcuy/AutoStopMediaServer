@@ -1,8 +1,9 @@
 import Foundation
 import SdkApi
-@testable import SharedApp
 import SwiftMultiplatformTerminal
 import XCTest
+
+@testable import SharedApp
 
 /// The Search tab: the presenter's own search and Ask AI, drawn.
 @MainActor
@@ -26,19 +27,26 @@ final class SearchTests: XCTestCase {
         let screen = await onSearch(world)
         XCTAssertTrue(screen.frame.contains("enter search, then open"), screen.frame)
         screen.type("e")
-        await screen.untilShows("╭─ Results for e · 3 ─")      // Dune, Heat, Severance: movies and shows together
+        await screen.untilShows("╭─ Results for e · 3 ─")  // Dune, Heat, Severance: movies and shows together
         screen.type("at")
         await screen.untilShows("╭─ Results for eat · 1 ─")
         XCTAssertTrue(screen.frame.contains("│❯ ✓ Heat (1995)"), screen.frame)
         await screen.untilShows("A detective and a thief")
         XCTAssertFalse(screen.frame.contains("^A"), "no model, no Ask AI")
-        XCTAssertEqual(world.library.asked("search eat"), 1, "searched once, after the pause in typing")
+        XCTAssertEqual(
+            world.library.asked("search eat"),
+            1,
+            "searched once, after the pause in typing",
+        )
         // The results for what was typed are here: Enter is the row's.
         await screen.untilShows("enter  Play")
         screen.press(.enter)
         await screen.untilShows("▶ Playing")
         guard world.mpv.started.count == 1 else { return XCTFail("no player") }
-        XCTAssertEqual(world.mpv.last.commands("loadfile").last?.first, "http://den.media.example/stream/m3")
+        XCTAssertEqual(
+            world.mpv.last.commands("loadfile").last?.first,
+            "http://den.media.example/stream/m3",
+        )
         screen.press(.character("q"))
         await screen.untilShows("╭─ Results for eat · 1 ─")
         await world.parts.playing.finished()
@@ -107,7 +115,9 @@ final class SearchTests: XCTestCase {
         let screen = await onSearch(world)
         screen.type("dune")
         screen.press(.enter)
-        await screen.until("the failure is said") { !$0.contains("Type what to look for.") && !$0.contains("Searching for") }
+        await screen.until("the failure is said") {
+            !$0.contains("Type what to look for.") && !$0.contains("Searching for")
+        }
         XCTAssertFalse(screen.frame.contains("Dune (2021)"), screen.frame)
         print("SEARCH FAILURE FRAME\n" + screen.frame)
     }

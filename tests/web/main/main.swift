@@ -1,9 +1,9 @@
 // The app in a browser.
 import SharedApp
 import SwiftMultiplatform
+import SwiftMultiplatformNavigationUI
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformWebBrowser
-import SwiftMultiplatformNavigationUI
 
 let component = MainActor.assumeIsolated { AppComponent() }
 let names = routeNames()

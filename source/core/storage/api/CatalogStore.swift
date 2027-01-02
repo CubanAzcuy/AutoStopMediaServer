@@ -40,8 +40,18 @@ public struct CatalogItem: Codable, Hashable, Sendable {
     /// Its length in milliseconds, when the server gave one.
     public var runtimeMs: Int64?
 
-    public init(itemId: String, kind: CatalogKind, title: String, sortName: String, year: Int?, overview: String?, genres: [String],
-                officialRating: String?, posterUrl: String?, runtimeMs: Int64? = nil) {
+    public init(
+        itemId: String,
+        kind: CatalogKind,
+        title: String,
+        sortName: String,
+        year: Int?,
+        overview: String?,
+        genres: [String],
+        officialRating: String?,
+        posterUrl: String?,
+        runtimeMs: Int64? = nil,
+    ) {
         self.itemId = itemId
         self.kind = kind
         self.title = title
@@ -64,7 +74,13 @@ public struct CatalogRating: Hashable, Sendable {
     public var commonSenseAge: Int?
     public var ownAge: Int?
 
-    public init(item: CatalogItem, lookedUp: Bool, reviewUrl: String?, commonSenseAge: Int?, ownAge: Int? = nil) {
+    public init(
+        item: CatalogItem,
+        lookedUp: Bool,
+        reviewUrl: String?,
+        commonSenseAge: Int?,
+        ownAge: Int? = nil,
+    ) {
         self.item = item
         self.lookedUp = lookedUp
         self.reviewUrl = reviewUrl
@@ -84,7 +100,8 @@ public protocol CatalogStore: Sendable {
 
     /// What a lookup on `baseUrl` found: `found` maps item ids to their reviews; `notFound` item ids were looked up and had none (they aren't
     /// asked about again).
-    func saveCommonSense(baseUrl: String, found: [String: CommonSenseReview], notFound: [String]) async throws
+    func saveCommonSense(baseUrl: String, found: [String: CommonSenseReview], notFound: [String])
+        async throws
 
     /// The backup lookup's candidates: review pages that might be each item's (item id → page URLs). Replaces any saved for `baseUrl`.
     func saveCandidates(baseUrl: String, candidates: [String: [String]]) async throws

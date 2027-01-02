@@ -16,7 +16,11 @@ public struct WatchTime {
 /// Follows `clock` (that of the session `session`; nil: none yet) while the screen is shown. OK on "Time's up" ends the session and goes to
 /// Accounts.
 @Composable
-public func rememberWatchTime(_ clock: (any WatchClock)?, session: AnyHashable, navigator: any Navigator) -> WatchTime {
+public func rememberWatchTime(
+    _ clock: (any WatchClock)?,
+    session: AnyHashable,
+    navigator: any Navigator,
+) -> WatchTime {
     let watching = remember(session) { mutableStateOf(clock?.session ?? .unlimited) }
     StartedEffect(session) {
         guard let clock else { return }
@@ -31,7 +35,14 @@ public func rememberWatchTime(_ clock: (any WatchClock)?, session: AnyHashable, 
         navigator.goTo(Accounts())
     }
     return switch watching.value {
-    case .active(let minutesLeft): WatchTime(timed: minutesLeft != nil, minutesLeft: minutesLeft, timeUp: nil, confirmTimeUp: confirmTimeUp)
-    case .ended(let reason): WatchTime(timed: true, minutesLeft: 0, timeUp: reason, confirmTimeUp: confirmTimeUp)
+        case .active(let minutesLeft):
+            WatchTime(
+                timed: minutesLeft != nil,
+                minutesLeft: minutesLeft,
+                timeUp: nil,
+                confirmTimeUp: confirmTimeUp,
+            )
+        case .ended(let reason):
+            WatchTime(timed: true, minutesLeft: 0, timeUp: reason, confirmTimeUp: confirmTimeUp)
     }
 }

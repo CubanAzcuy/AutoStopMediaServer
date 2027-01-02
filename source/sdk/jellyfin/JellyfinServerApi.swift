@@ -24,7 +24,8 @@ public struct JellyfinServerApi: ServerApi {
             let search = Task {
                 var found: Set<String> = []
                 for await bytes in finder.answers(within: window).prefix(mostAnswers) {
-                    guard let server = discoveredServer(bytes), found.insert(server.id).inserted else { continue }
+                    guard let server = discoveredServer(bytes), found.insert(server.id).inserted
+                    else { continue }
                     continuation.yield(.content(server))
                     if found.count == mostServers { break }
                 }
@@ -46,7 +47,11 @@ public struct JellyfinServerApi: ServerApi {
         await client.call(address) {
             let url = normalizeServerAddress(address)
             let info = try await client.operations(baseUrl: url).getPublicSystemInfo()
-            return ServerInfo(name: info.serverName ?? "Jellyfin", version: info.version, baseUrl: url)
+            return ServerInfo(
+                name: info.serverName ?? "Jellyfin",
+                version: info.version,
+                baseUrl: url,
+            )
         }
     }
 
@@ -54,9 +59,16 @@ public struct JellyfinServerApi: ServerApi {
         guard let base = server?.baseUrl else { return .error(.notConnected) }
         return await client.call(base) {
             let result = try await client.operations(baseUrl: base).initiateQuickConnect()
-            guard let code = result.code, let secret = result.secret else { throw ApiError.invalidResponse(cause: "no Quick Connect code") }
+            guard let code = result.code, let secret = result.secret else {
+                throw ApiError.invalidResponse(cause: "no Quick Connect code")
+            }
             // The web app's Quick Connect page, where a signed-in user enters the code.
-            return SignInChallenge(code: code, pollId: secret, url: "\(base)/web/#/quickconnect", serverUrl: base)
+            return SignInChallenge(
+                code: code,
+                pollId: secret,
+                url: "\(base)/web/#/quickconnect",
+                serverUrl: base,
+            )
         }
     }
 
@@ -73,11 +85,14 @@ public struct JellyfinServerApi: ServerApi {
     }
 
     /// Signs in to `server` with a user's name and password. A refusal is `signInRejected`.
-    public func signIn(server: ServerInfo, name: String, password: String) async -> ApiResult<Session> {
+    public func signIn(server: ServerInfo, name: String, password: String) async -> ApiResult<
+        Session
+    > {
         let base = server.baseUrl
         return await client.call(base) {
             do {
-                let result = try await client.operations(baseUrl: base).authenticateUserByName(username: name, password: password)
+                let result = try await client.operations(baseUrl: base)
+                    .authenticateUserByName(username: name, password: password)
                 return try session(result, baseUrl: base)
             } catch ApiError.unauthorized {
                 throw ApiError.signInRejected(user: name)
@@ -88,6 +103,10 @@ public struct JellyfinServerApi: ServerApi {
     /// The sign-in result carries the whole user, so no extra call for the name.
     private func session(_ result: AuthenticationResult, baseUrl: String) throws -> Session {
         guard let token = result.accessToken else { throw ApiError.signInRejected() }
-        return Session(baseUrl: baseUrl, accessToken: token, user: result.user.map { client.userProfile($0, baseUrl: baseUrl) })
+        return Session(
+            baseUrl: baseUrl,
+            accessToken: token,
+            user: result.user.map { client.userProfile($0, baseUrl: baseUrl) },
+        )
     }
 }

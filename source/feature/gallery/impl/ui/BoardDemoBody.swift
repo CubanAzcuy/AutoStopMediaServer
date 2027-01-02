@@ -9,22 +9,37 @@ private let boardSizes: [CGFloat] = [0.4, 0.45, 0.5, 0.55]
 /// The board demo with the rows in the middle and the board in the corner: the TV style, and what every form without its own version
 /// draws. Back is the remote's or the keyboard's here.
 @Composable
-func BoardDemoBody(state: MutableState<BoardDemoState>, hazeState: HazeState, onBack: @escaping () -> Void) {
+func BoardDemoBody(
+    state: MutableState<BoardDemoState>,
+    hazeState: HazeState,
+    onBack: @escaping () -> Void,
+) {
     let scroll = rememberScrollState()
     let first = remember { FocusRequester() }
     Box(Modifier.empty.fillMaxSize(), contentAlignment: .center) {
         BoxWithConstraints(Modifier.empty.fillMaxSize()) { constraints in
             Column(Modifier.empty.fillMaxSize().verticalScroll(scroll)) {
-                Box(Modifier.empty.fillMaxWidth().heightIn(min: constraints.maxHeight), contentAlignment: .center) {
-                    Column(Modifier.empty.padding(24).focusRequester(first).focusGroup(), spacing: 14, horizontalAlignment: .center) {
+                Box(
+                    Modifier.empty.fillMaxWidth().heightIn(min: constraints.maxHeight),
+                    contentAlignment: .center,
+                ) {
+                    Column(
+                        Modifier.empty.padding(24).focusRequester(first).focusGroup(),
+                        spacing: 14,
+                        horizontalAlignment: .center,
+                    ) {
                         BoardOptions(state: state, hazeState: hazeState, withSize: true)
                     }
                 }
             }
         }
         // The loading board: bottom right, 32dp in, at the picked width (half the screen by default).
-        BoardShown(settings: state.value, hazeState: hazeState,
-                   modifier: Modifier.empty.align(.bottomEnd).padding(32).fillMaxWidth(boardSizes[state.value.size]))
+        BoardShown(
+            settings: state.value,
+            hazeState: hazeState,
+            modifier: Modifier.empty.align(.bottomEnd).padding(32)
+                .fillMaxWidth(boardSizes[state.value.size]),
+        )
     }
     LaunchedEffect(true) { _ in _ = await first.requestWhenReady() }
 }

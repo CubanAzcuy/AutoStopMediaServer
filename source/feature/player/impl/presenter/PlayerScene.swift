@@ -45,9 +45,23 @@ extension PlayerPresenter {
         let reporter = rememberRetained { PlaybackReporter(library: session.repository) }
         let conversions = rememberRetained { Conversions() }
         let loader = LoadPlayback(library: session.repository)
-        return PlayerScene(graph: graph, navigator: navigator, opened: opened, session: session, active: graph.active, held: held,
-                           controller: controller, scan: scan, watching: watching, watchSession: watchSession,
-                           rewindAllowed: rewindAllowed, tracks: tracks, reporter: reporter, conversions: conversions, loader: loader)
+        return PlayerScene(
+            graph: graph,
+            navigator: navigator,
+            opened: opened,
+            session: session,
+            active: graph.active,
+            held: held,
+            controller: controller,
+            scan: scan,
+            watching: watching,
+            watchSession: watchSession,
+            rewindAllowed: rewindAllowed,
+            tracks: tracks,
+            reporter: reporter,
+            conversions: conversions,
+            loader: loader,
+        )
     }
 
     func followsWatchTime(_ scene: PlayerScene) {
@@ -71,8 +85,14 @@ extension PlayerPresenter {
 
     func loadsOnce(_ scene: PlayerScene) {
         StartedOnceEffect {
-            await load(scene.opened, loader: scene.loader, held: scene.held, tracks: scene.tracks, kind: scene.active.kind,
-                       server: scene.active.baseUrl)
+            await load(
+                scene.opened,
+                loader: scene.loader,
+                held: scene.held,
+                tracks: scene.tracks,
+                kind: scene.active.kind,
+                server: scene.active.baseUrl,
+            )
         }
     }
 }

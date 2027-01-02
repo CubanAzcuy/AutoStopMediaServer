@@ -13,7 +13,13 @@ public struct StatsFacts: Hashable, Sendable {
     /// The quality steps taken by themselves and the retries after errors, oldest first.
     public var steps: [String]
 
-    public init(stream: PlaybackStream, version: MediaVersion? = nil, audioId: String? = nil, answerMs: Int? = nil, steps: [String] = []) {
+    public init(
+        stream: PlaybackStream,
+        version: MediaVersion? = nil,
+        audioId: String? = nil,
+        answerMs: Int? = nil,
+        steps: [String] = [],
+    ) {
         self.stream = stream
         self.version = version
         self.audioId = audioId
@@ -33,8 +39,12 @@ struct StatsHistory: Equatable {
 
     mutating func add(_ stats: StreamStats?) {
         guard let stats else { return }
-        if let loaded = stats.loadedSeconds { buffer = Array((buffer + [loaded]).suffix(Self.bufferKept)) }
-        if let count = stats.droppedFrames { dropped = Array((dropped + [count]).suffix(Self.framesKept)) }
+        if let loaded = stats.loadedSeconds {
+            buffer = Array((buffer + [loaded]).suffix(Self.bufferKept))
+        }
+        if let count = stats.droppedFrames {
+            dropped = Array((dropped + [count]).suffix(Self.framesKept))
+        }
     }
 }
 
@@ -48,7 +58,12 @@ struct StatsScreen: Equatable {
 /// Pauses shown, the last ones.
 private let pausesShown = 5
 
-func statsLines(_ facts: StatsFacts, stats: StreamStats?, history: StatsHistory, screen: StatsScreen?) -> [String] {
+func statsLines(
+    _ facts: StatsFacts,
+    stats: StreamStats?,
+    history: StatsHistory,
+    screen: StatsScreen?,
+) -> [String] {
     let lines: [String?] = [
         "Playing: " + how(facts.stream),
         bufferLine(stats),
@@ -85,9 +100,15 @@ private func sparkline(_ seconds: [Double]) -> String? {
 
 private func connectionLine(_ facts: StatsFacts, _ stats: StreamStats?) -> String? {
     var parts: [String] = []
-    if let arriving = stats?.arrivalBitrate, arriving > 0 { parts.append("\(megabits(arriving)) arriving") }
-    if let film = facts.version?.bitrateBps, film > 0 { parts.append("film \(megabits(Int(film)))") }
-    if facts.stream.format == .hls, let speed = stats?.speed, speed > 0 { parts.append("server \(tenths(speed))x") }
+    if let arriving = stats?.arrivalBitrate, arriving > 0 {
+        parts.append("\(megabits(arriving)) arriving")
+    }
+    if let film = facts.version?.bitrateBps, film > 0 {
+        parts.append("film \(megabits(Int(film)))")
+    }
+    if facts.stream.format == .hls, let speed = stats?.speed, speed > 0 {
+        parts.append("server \(tenths(speed))x")
+    }
     return parts.isEmpty ? nil : "Connection: " + parts.joined(separator: ", ")
 }
 
@@ -100,20 +121,24 @@ private func segmentLine(_ stats: StreamStats?) -> String? {
 private func pausesLine(_ stats: StreamStats?) -> String? {
     guard let pauses = stats?.pauses else { return nil }
     let total = pauses.compactMap(\.lengthMs).reduce(0, +)
-    return pauses.isEmpty ? "Pauses: none" : "Pauses: \(pauses.count), \(tenths(Double(total) / 1000)) s in all"
+    return pauses.isEmpty
+        ? "Pauses: none" : "Pauses: \(pauses.count), \(tenths(Double(total) / 1000)) s in all"
 }
 
 private func pauseLines(_ stats: StreamStats?) -> [String] {
-    (stats?.pauses ?? []).suffix(pausesShown).map { pause in
-        let length = pause.lengthMs.map { "\(tenths(Double($0) / 1000)) s" } ?? "still"
-        return "  at \(filmTime(pause.atSeconds)): \(length), \(tenths(pause.aheadBeforeSeconds)) s ahead before, \(pause.waitedFor.rawValue)"
-    }
+    (stats?.pauses ?? []).suffix(pausesShown)
+        .map { pause in
+            let length = pause.lengthMs.map { "\(tenths(Double($0) / 1000)) s" } ?? "still"
+            return
+                "  at \(filmTime(pause.atSeconds)): \(length), \(tenths(pause.aheadBeforeSeconds)) s ahead before, \(pause.waitedFor.rawValue)"
+        }
 }
 
 private func fileLine(_ version: MediaVersion?) -> String? {
     guard let version else { return nil }
     let video = version.video
-    var parts = [plain(version.container), plain(video?.codec), plain(video?.profile)].compactMap { $0 }
+    var parts = [plain(version.container), plain(video?.codec), plain(video?.profile)]
+        .compactMap { $0 }
     if let depth = video?.bitDepth { parts.append("\(depth)-bit") }
     if let video, video.isHdr { parts.append(rangeName(video)) }
     if let width = video?.width, let height = video?.height { parts.append("\(width)x\(height)") }
@@ -124,17 +149,20 @@ private func fileLine(_ version: MediaVersion?) -> String? {
 
 private func rangeName(_ video: VideoTrack) -> String {
     switch video.range {
-    case .sdr: "SDR"
-    case .hdr10: "HDR10"
-    case .hdr10Plus: "HDR10+"
-    case .hlg: "HLG"
-    case .dolbyVision: "Dolby Vision" + (video.dolbyVision?.profile.map { " P\($0)" } ?? "")
+        case .sdr: "SDR"
+        case .hdr10: "HDR10"
+        case .hdr10Plus: "HDR10+"
+        case .hlg: "HLG"
+        case .dolbyVision: "Dolby Vision" + (video.dolbyVision?.profile.map { " P\($0)" } ?? "")
     }
 }
 
 private func soundLine(_ facts: StatsFacts) -> String? {
     guard let version = facts.version else { return nil }
-    guard let audio = version.audio.first(where: { $0.id == facts.audioId }) ?? version.audio.first(where: \.isDefault) ?? version.audio.first
+    guard
+        let audio = version.audio.first(where: { $0.id == facts.audioId }) ?? version.audio.first(
+            where: \.isDefault
+        ) ?? version.audio.first
     else { return nil }
     var parts = [plain(audio.codec)].compactMap { $0 }
     if let channels = audio.channels { parts.append("\(channels) channels") }
@@ -144,10 +172,13 @@ private func soundLine(_ facts: StatsFacts) -> String? {
 private func receivedLine(_ facts: StatsFacts, _ stats: StreamStats?) -> String? {
     var parts: [String] = []
     if let stats, stats.width > 0 { parts.append("\(stats.width)x\(stats.height)") }
-    let codecs = [plain(stats?.videoCodec), plain(stats?.audioCodec)].compactMap { $0 }.joined(separator: ", ")
+    let codecs = [plain(stats?.videoCodec), plain(stats?.audioCodec)].compactMap { $0 }
+        .joined(separator: ", ")
     if !codecs.isEmpty { parts.append(codecs) }
     if let bitrate = stats?.bitrate, bitrate > 0 { parts.append(megabits(bitrate)) }
-    if facts.stream.format == .hls, let container = plain(facts.stream.container) { parts.append("\(container) segments") }
+    if facts.stream.format == .hls, let container = plain(facts.stream.container) {
+        parts.append("\(container) segments")
+    }
     return parts.isEmpty ? nil : "Received: " + parts.joined(separator: " · ")
 }
 
@@ -155,7 +186,8 @@ private func receivedLine(_ facts: StatsFacts, _ stats: StreamStats?) -> String?
 private func shownLine(_ stats: StreamStats?, _ screen: StatsScreen?) -> String? {
     guard let screen, let stats, stats.width > 0, stats.height > 0 else { return nil }
     let scale = min(screen.width / Double(stats.width), screen.height / Double(stats.height))
-    let width = Int((Double(stats.width) * scale).rounded()), height = Int((Double(stats.height) * scale).rounded())
+    let width = Int((Double(stats.width) * scale).rounded())
+    let height = Int((Double(stats.height) * scale).rounded())
     return "Shown at: \(width)x\(height) · \(tenths(stats.pixelRatio ?? screen.pixelRatio))x pixels"
 }
 
@@ -181,17 +213,24 @@ private func startLine(_ facts: StatsFacts, _ stats: StreamStats?) -> String? {
 }
 
 /// The lines by how much they matter, told by how they begin. What begins like none of these (the steps taken) matters least.
-private let mostImportantFirst = ["Playing", "Buffer", "Pauses", "Connection", "Frames", "Decoder", "Load errors", "Received", "File", "  at ",
-                                  "Sound", "Last segment", "Likely", "Open requests", "Shown at", "Start", "▁▂▃▄▅▆▇█"]
+private let mostImportantFirst = [
+    "Playing", "Buffer", "Pauses", "Connection", "Frames", "Decoder", "Load errors", "Received",
+    "File", "  at ",
+    "Sound", "Last segment", "Likely", "Open requests", "Shown at", "Start", "▁▂▃▄▅▆▇█",
+]
 
 /// What of `lines` fits `rows` rows of `columns` characters, the most important, in the order they were; a long line wraps. Among
 /// lines that matter the same (pauses, steps) the newest are kept.
 func statsThatFit(_ lines: [String], rows: Int, columns: Int) -> [String] {
-    let ranked = lines.enumerated().map { index, line in
-        let rank = mostImportantFirst.firstIndex { line.hasPrefix($0) || ($0.first == "▁" && $0.contains(line.first ?? " ")) }
-        return (index: index, rank: rank ?? mostImportantFirst.count)
-    }
-    var left = rows, kept: Set<Int> = []
+    let ranked = lines.enumerated()
+        .map { index, line in
+            let rank = mostImportantFirst.firstIndex {
+                line.hasPrefix($0) || ($0.first == "▁" && $0.contains(line.first ?? " "))
+            }
+            return (index: index, rank: rank ?? mostImportantFirst.count)
+        }
+    var left = rows
+    var kept: Set<Int> = []
     for line in ranked.sorted(by: { ($0.rank, -$0.index) < ($1.rank, -$1.index) }) {
         let needed = max(1, (lines[line.index].count + max(columns, 1) - 1) / max(columns, 1))
         if needed > left { break }
@@ -205,7 +244,8 @@ func statsThatFit(_ lines: [String], rows: Int, columns: Int) -> [String] {
 /// left out.
 private func plain(_ word: String?) -> String? {
     guard let word, !word.isEmpty, word.count <= 40,
-          word.allSatisfy({ $0.isLetter || $0.isNumber || " .,-_+".contains($0) }) else { return nil }
+        word.allSatisfy({ $0.isLetter || $0.isNumber || " .,-_+".contains($0) })
+    else { return nil }
     return word
 }
 

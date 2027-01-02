@@ -21,13 +21,14 @@ private let frameNanos: UInt64 = 16_000_000
 @Composable
 func sheetOpenerModifier() -> Modifier {
     let requester = remember { FocusRequester() }
-    return Modifier.empty.focusRequester(requester).onFocusChanged { state in
-        if state.isFocused {
-            sheetFocus.focused = requester
-        } else if sheetFocus.focused === requester {
-            sheetFocus.focused = nil
+    return Modifier.empty.focusRequester(requester)
+        .onFocusChanged { state in
+            if state.isFocused {
+                sheetFocus.focused = requester
+            } else if sheetFocus.focused === requester {
+                sheetFocus.focused = nil
+            }
         }
-    }
 }
 
 /// Part of a sheet: remembers what had focus as it opened, and gives it back once no sheet is left.

@@ -8,7 +8,11 @@ public final class ListKeys {
 
     public init() {}
 
-    public func listen(_ owner: AnyObject, _ handler: @escaping (_ character: Character, _ command: Bool, _ otherModifier: Bool) -> Bool) {
+    public func listen(
+        _ owner: AnyObject,
+        _ handler:
+            @escaping (_ character: Character, _ command: Bool, _ otherModifier: Bool) -> Bool,
+    ) {
         self.owner = owner
         self.handler = handler
     }

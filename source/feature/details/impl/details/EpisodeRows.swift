@@ -13,7 +13,9 @@ public struct EpisodeRow: Hashable, Sendable {
 
 /// The episodes on a show's page, in its order; none for a film, or while the page loads.
 public func episodesOf(_ state: MovieDetailsState) -> [EpisodeRow] {
-    guard let row = state.shelves.first(where: { $0.shelf == .episodes }), case .stills(let stills) = row.content else { return [] }
+    guard let row = state.shelves.first(where: { $0.shelf == .episodes }),
+        case .stills(let stills) = row.content
+    else { return [] }
     return stills.enumerated().map { EpisodeRow(place: $0.offset, still: $0.element) }
 }
 
@@ -22,5 +24,7 @@ public func episodesOf(_ state: MovieDetailsState) -> [EpisodeRow] {
 public func episodes(_ episodes: [EpisodeRow], matching words: String) -> [EpisodeRow] {
     let wanted = words.lowercased()
     if wanted.isEmpty { return episodes }
-    return episodes.filter { ($0.still.title + " " + ($0.still.subtitle ?? "")).lowercased().contains(wanted) }
+    return episodes.filter {
+        ($0.still.title + " " + ($0.still.subtitle ?? "")).lowercased().contains(wanted)
+    }
 }

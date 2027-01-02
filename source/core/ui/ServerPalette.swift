@@ -5,8 +5,8 @@ extension GeometricPalette {
     /// and oranges.
     public var scenePalette: ScenePalette {
         switch self {
-        case .purple: .purple
-        case .plex: .plex
+            case .purple: .purple
+            case .plex: .plex
         }
     }
 }

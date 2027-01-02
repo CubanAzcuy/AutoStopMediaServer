@@ -15,7 +15,13 @@ extension PlayerPresenter {
     func asksAboutPicks(_ scene: PlayerScene) {
         let held = scene.held
         WhileSetEffect(held.asking.value) { request in
-            await ask(request, loader: scene.loader, held: held, tracks: scene.tracks, kind: scene.active.kind)
+            await ask(
+                request,
+                loader: scene.loader,
+                held: held,
+                tracks: scene.tracks,
+                kind: scene.active.kind,
+            )
         }
     }
 
@@ -31,7 +37,11 @@ extension PlayerPresenter {
                 let switched = switchesInPlace(title, setting, picks, kept.streams, kind: kind)
                 if switched {
                     held.kept.value.streams.picks = picks
-                    if let player = scene.controller.value, let now = reportOf(held.kept.value, player) { scene.reporter.changed(now) }
+                    if let player = scene.controller.value,
+                        let now = reportOf(held.kept.value, player)
+                    {
+                        scene.reporter.changed(now)
+                    }
                 }
                 held.asking.value = Asking(picks: picks, setting: setting, switched: switched)
             } else if held.asking.value?.switched == false {

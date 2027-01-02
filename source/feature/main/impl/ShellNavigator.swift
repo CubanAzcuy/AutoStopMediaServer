@@ -13,8 +13,12 @@ public final class ShellNavigator: Navigator {
     private let onOpenTitle: (any NavKey) -> Void
     private let inside: (AnyNavKey) -> Bool
 
-    public init(inner: NavBackStack, outer: any Navigator, onOpenTitle: @escaping (any NavKey) -> Void = { _ in },
-                inside: @escaping (AnyNavKey) -> Bool = { MainTab(key: $0) != nil }) {
+    public init(
+        inner: NavBackStack,
+        outer: any Navigator,
+        onOpenTitle: @escaping (any NavKey) -> Void = { _ in },
+        inside: @escaping (AnyNavKey) -> Bool = { MainTab(key: $0) != nil },
+    ) {
         self.inner = inner
         self.outer = outer
         self.onOpenTitle = onOpenTitle

@@ -11,7 +11,9 @@ struct SignedPictureClient: NetworkClient {
 
     func execute(_ request: NetworkRequest) async throws -> NetworkResponse {
         var signed = request
-        for (name, value) in serverAuth.headersFor(url: request.url.absoluteString) { signed.headers[name] = value }
+        for (name, value) in serverAuth.headersFor(url: request.url.absoluteString) {
+            signed.headers[name] = value
+        }
         return try await network.execute(signed)
     }
 }
@@ -22,8 +24,17 @@ struct SignedPictureClient: NetworkClient {
 func installSignedPictures(_ serverAuth: ServerAuth, http: any HttpClient) {
     SingletonImageLoader.setSafe {
         let builder = ImageLoaderBuilder()
-            .addFetcher(HTTPFetcherFactory(client: SignedPictureClient(network: platformPictureNetwork(http), serverAuth: serverAuth)))
-        if let bytes = platformPictureMemoryBytes() { builder.memoryCache(RealMemoryCache(maxSize: bytes)) }
+            .addFetcher(
+                HTTPFetcherFactory(
+                    client: SignedPictureClient(
+                        network: platformPictureNetwork(http),
+                        serverAuth: serverAuth,
+                    )
+                )
+            )
+        if let bytes = platformPictureMemoryBytes() {
+            builder.memoryCache(RealMemoryCache(maxSize: bytes))
+        }
         return builder.platformDefaults().build()
     }
 }

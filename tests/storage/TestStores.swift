@@ -1,8 +1,9 @@
 import CoreStorageApi
-@testable import CoreStorageImpl
 import Foundation
 import SdkApi
 import XCTest
+
+@testable import CoreStorageImpl
 
 /// Moved by hand: what "now" is when a row is saved.
 final class TestClock: @unchecked Sendable {
@@ -47,14 +48,41 @@ struct TestStores {
     }
 }
 
-func film(_ itemId: String = "m1", title: String = "Film", kind: CatalogKind = .movie, runtimeMs: Int64? = nil) -> CatalogItem {
-    CatalogItem(itemId: itemId, kind: kind, title: title, sortName: title.lowercased(), year: 2000, overview: nil, genres: [],
-                officialRating: "PG", posterUrl: nil, runtimeMs: runtimeMs)
+func film(
+    _ itemId: String = "m1",
+    title: String = "Film",
+    kind: CatalogKind = .movie,
+    runtimeMs: Int64? = nil,
+) -> CatalogItem {
+    CatalogItem(
+        itemId: itemId,
+        kind: kind,
+        title: title,
+        sortName: title.lowercased(),
+        year: 2000,
+        overview: nil,
+        genres: [],
+        officialRating: "PG",
+        posterUrl: nil,
+        runtimeMs: runtimeMs,
+    )
 }
 
-func review(ageRecommendation: Int? = 8, contentAreas: [ContentAreaLevel] = []) -> CommonSenseReview {
-    CommonSenseReview(url: "https://media.example/film", title: "Film", year: 2000, mediaType: "movie", ageRecommendation: ageRecommendation,
-                      officialRating: "PG", overallRating: 4, parentsSay: nil, kidsSay: nil, verdict: nil, contentAreas: contentAreas)
+func review(ageRecommendation: Int? = 8, contentAreas: [ContentAreaLevel] = []) -> CommonSenseReview
+{
+    CommonSenseReview(
+        url: "https://media.example/film",
+        title: "Film",
+        year: 2000,
+        mediaType: "movie",
+        ageRecommendation: ageRecommendation,
+        officialRating: "PG",
+        overallRating: 4,
+        parentsSay: nil,
+        kidsSay: nil,
+        verdict: nil,
+        contentAreas: contentAreas,
+    )
 }
 
 /// The stream's first value.

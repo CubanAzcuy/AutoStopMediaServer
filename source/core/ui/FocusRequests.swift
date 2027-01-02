@@ -24,7 +24,9 @@ extension LazyListState {
     /// Scrolls to item `index` when it isn't on screen: a lazy item that isn't can't take focus. Grids have the same state.
     @MainActor
     public func showItem(_ index: Int) async {
-        _ = try? await withFrameNanos { _ in }      // the list's first layout
-        if !layoutInfo.visibleItemsInfo.contains(where: { $0.index == index }) { scrollToItem(index) }
+        _ = try? await withFrameNanos { _ in }  // the list's first layout
+        if !layoutInfo.visibleItemsInfo.contains(where: { $0.index == index }) {
+            scrollToItem(index)
+        }
     }
 }

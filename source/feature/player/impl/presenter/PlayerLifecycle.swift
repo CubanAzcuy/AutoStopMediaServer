@@ -20,7 +20,9 @@ extension PlayerPresenter {
         let session = scene.session
         let controller = scene.controller
         PlayerEngineEffect(launch.engines) {
-            let options = VideoEngineOptions(sessionGoesBack: TimeGrace.canRewind(session.watchClock.session))
+            let options = VideoEngineOptions(
+                sessionGoesBack: TimeGrace.canRewind(session.watchClock.session)
+            )
             let made = PlaybackController(engine: launch.engines.makeEngine(options: options))
             controller.value = made
             return {

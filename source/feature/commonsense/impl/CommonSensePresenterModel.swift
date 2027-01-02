@@ -1,7 +1,7 @@
+import CoreBasics
 import CoreNavigation
 import CorePresenter
 import FeatureMainApi
-import CoreBasics
 import IntegrationsCommonSenseApi
 import SafeDI
 import SdkApi
@@ -16,7 +16,7 @@ enum CommonSenseSheet: Equatable {
 
     var itemId: String {
         switch self {
-        case .actions(let itemId), .address(let itemId, _, _), .age(let itemId): itemId
+            case .actions(let itemId), .address(let itemId, _, _), .age(let itemId): itemId
         }
     }
 }
@@ -51,33 +51,43 @@ extension CommonSenseKept {
     func after(_ event: CommonSenseEvent) -> CommonSenseKept {
         var next = self
         switch event {
-        case .queryChanged(let query): next.query = query
-        case .kindPicked(let kind): next.kind = kind
-        case .titleClicked(let itemId): next.sheet = .actions(itemId: itemId)
-        // The review it's linked to, or the likeliest page.
-        case .linkReviewClicked:
-            if let title = openTitle {
-                let address = title.reviewUrl ?? commonSenseReviewUrl(title.title, show: title.isShow)
-                next.sheet = .address(itemId: title.itemId, address: address, notice: nil)
-            }
-        case .setAgeClicked:
-            if let open = sheet { next.sheet = .age(itemId: open.itemId) }
-        case .addressChanged(let address):
-            if case .address(let itemId, _, _) = sheet { next.sheet = .address(itemId: itemId, address: address, notice: nil) }
-        case .lookUpClicked:
-            guard case .address(let itemId, let typed, _) = sheet else { break }
-            if normalizedReviewUrl(typed) != nil {
-                let name = openTitle?.title ?? "it"
-                next.requests += 1
-                next.pendingPage = CommonSensePendingPage(itemId: itemId, request: next.requests)
-                next.sheet = nil
-                next.notice = "Looking up \(name)'s review: it updates here when it's read"
-            } else {
-                next.sheet = .address(itemId: itemId, address: typed,
-                                      notice: "That isn't a review page: it looks like commonsensemedia.org/movie-reviews/…")
-            }
-        case .sheetClosed: next.sheet = nil
-        case .syncClicked, .clearAgeClicked, .agePicked, .backPressed: break
+            case .queryChanged(let query): next.query = query
+            case .kindPicked(let kind): next.kind = kind
+            case .titleClicked(let itemId): next.sheet = .actions(itemId: itemId)
+            // The review it's linked to, or the likeliest page.
+            case .linkReviewClicked:
+                if let title = openTitle {
+                    let address =
+                        title.reviewUrl ?? commonSenseReviewUrl(title.title, show: title.isShow)
+                    next.sheet = .address(itemId: title.itemId, address: address, notice: nil)
+                }
+            case .setAgeClicked:
+                if let open = sheet { next.sheet = .age(itemId: open.itemId) }
+            case .addressChanged(let address):
+                if case .address(let itemId, _, _) = sheet {
+                    next.sheet = .address(itemId: itemId, address: address, notice: nil)
+                }
+            case .lookUpClicked:
+                guard case .address(let itemId, let typed, _) = sheet else { break }
+                if normalizedReviewUrl(typed) != nil {
+                    let name = openTitle?.title ?? "it"
+                    next.requests += 1
+                    next.pendingPage = CommonSensePendingPage(
+                        itemId: itemId,
+                        request: next.requests,
+                    )
+                    next.sheet = nil
+                    next.notice = "Looking up \(name)'s review: it updates here when it's read"
+                } else {
+                    next.sheet = .address(
+                        itemId: itemId,
+                        address: typed,
+                        notice:
+                            "That isn't a review page: it looks like commonsensemedia.org/movie-reviews/…",
+                    )
+                }
+            case .sheetClosed: next.sheet = nil
+            case .syncClicked, .clearAgeClicked, .agePicked, .backPressed: break
         }
         return next
     }

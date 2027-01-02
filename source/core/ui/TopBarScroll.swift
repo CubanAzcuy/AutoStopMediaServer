@@ -33,7 +33,12 @@ public final class TopBarScroll {
 
     /// How much of `pageTitle` the bar shows, 0 to 1. Read it only while drawing.
     public var nameAmount: Float {
-        topBarName(glass: amount, titleFoot: titleFoot.value, barFoot: barFoot.value, headerGone: lists.value.last?.headerGone() ?? false)
+        topBarName(
+            glass: amount,
+            titleFoot: titleFoot.value,
+            barFoot: barFoot.value,
+            headerGone: lists.value.last?.headerGone() ?? false,
+        )
     }
 
     /// Where the big title and the bar end, from the window's top.
@@ -58,7 +63,10 @@ struct TopBarList {
 @Composable
 public func TopBarFollowsList(_ list: LazyListState) {
     TopBarRegisters(ObjectIdentifier(list), headerGone: { list.firstVisibleItemIndex > 0 }) {
-        topBarGlass(firstItem: list.firstVisibleItemIndex, offset: Double(list.firstVisibleItemScrollOffset))
+        topBarGlass(
+            firstItem: list.firstVisibleItemIndex,
+            offset: Double(list.firstVisibleItemScrollOffset),
+        )
     }
 }
 
@@ -66,18 +74,27 @@ public func TopBarFollowsList(_ list: LazyListState) {
 @Composable
 public func TopBarFollowsGrid(_ grid: LazyGridState) {
     TopBarRegisters(ObjectIdentifier(grid)) {
-        topBarGlass(firstItem: grid.firstVisibleItemIndex, offset: Double(grid.firstVisibleItemScrollOffset))
+        topBarGlass(
+            firstItem: grid.firstVisibleItemIndex,
+            offset: Double(grid.firstVisibleItemScrollOffset),
+        )
     }
 }
 
 /// The top bar fades its glass in as `column` scrolls.
 @Composable
 public func TopBarFollowsColumn(_ column: ScrollState) {
-    TopBarRegisters(ObjectIdentifier(column)) { topBarGlass(firstItem: 0, offset: Double(column.value)) }
+    TopBarRegisters(ObjectIdentifier(column)) {
+        topBarGlass(firstItem: 0, offset: Double(column.value))
+    }
 }
 
 @Composable
-private func TopBarRegisters(_ id: ObjectIdentifier, headerGone: @escaping () -> Bool = { false }, amount: @escaping () -> Float) {
+private func TopBarRegisters(
+    _ id: ObjectIdentifier,
+    headerGone: @escaping () -> Bool = { false },
+    amount: @escaping () -> Float,
+) {
     let scroll = LocalTopBarScroll.current
     DisposableEffect(id, scroll.map { ObjectIdentifier($0) }) {
         scroll?.add(TopBarList(id: id, amount: amount, headerGone: headerGone))
@@ -88,12 +105,16 @@ private func TopBarRegisters(_ id: ObjectIdentifier, headerGone: @escaping () ->
 extension Modifier {
     /// On a page's big title: tells `scroll` how far up it is, for the bar to show the page's name once it is under the bar.
     public __consuming func topBarTitleSource(_ scroll: TopBarScroll?) -> Modifier {
-        onGloballyPositioned { coordinates in scroll?.titleEnds(at: Double(coordinates.positionInWindow.y + coordinates.size.height)) }
+        onGloballyPositioned { coordinates in
+            scroll?.titleEnds(at: Double(coordinates.positionInWindow.y + coordinates.size.height))
+        }
     }
 
     /// On a bar's glass: where the bar ends.
     __consuming func topBarFoot(_ scroll: TopBarScroll?) -> Modifier {
-        onGloballyPositioned { coordinates in scroll?.barEnds(at: Double(coordinates.positionInWindow.y + coordinates.size.height)) }
+        onGloballyPositioned { coordinates in
+            scroll?.barEnds(at: Double(coordinates.positionInWindow.y + coordinates.size.height))
+        }
     }
 }
 
@@ -106,8 +127,13 @@ func TopBarName(_ scroll: TopBarScroll?, modifier: Modifier) {
     // A Mac's bar starts right of the window's buttons: as much again at the end.
     let balance = max(windowButtonsInset().leading - screenSidePadding(), 0)
     if let scroll, let name = scroll.pageTitle {
-        BasicText(name, modifier: modifier.padding(start: nameSideRoom, end: nameSideRoom + balance)
-                      .graphicsLayer { $0.alpha = CGFloat(scroll.nameAmount) },
-                  style: style.copy(color: colors.onGlass), overflow: .ellipsis, maxLines: 1)
+        BasicText(
+            name,
+            modifier: modifier.padding(start: nameSideRoom, end: nameSideRoom + balance)
+                .graphicsLayer { $0.alpha = CGFloat(scroll.nameAmount) },
+            style: style.copy(color: colors.onGlass),
+            overflow: .ellipsis,
+            maxLines: 1,
+        )
     }
 }

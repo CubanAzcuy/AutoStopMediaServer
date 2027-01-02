@@ -17,8 +17,14 @@ public struct TitlePlayer: NavKey {
     public var audioId: String?
     public var subtitleId: String?
     public var fromDetails: Bool
-    public init(itemId: String, startMs: Int64, versionId: String? = nil, audioId: String? = nil, subtitleId: String? = nil,
-                fromDetails: Bool = false) {
+    public init(
+        itemId: String,
+        startMs: Int64,
+        versionId: String? = nil,
+        audioId: String? = nil,
+        subtitleId: String? = nil,
+        fromDetails: Bool = false,
+    ) {
         self.itemId = itemId
         self.startMs = startMs
         self.versionId = versionId

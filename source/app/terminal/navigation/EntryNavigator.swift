@@ -10,7 +10,12 @@ final class EntryNavigator: Navigator {
     private let notices: TerminalNotices
     private let refusal: (any NavKey) -> String?
 
-    init(_ backStack: TerminalBackStack, entry: StackEntry, notices: TerminalNotices, refusal: @escaping (any NavKey) -> String? = { _ in nil }) {
+    init(
+        _ backStack: TerminalBackStack,
+        entry: StackEntry,
+        notices: TerminalNotices,
+        refusal: @escaping (any NavKey) -> String? = { _ in nil },
+    ) {
         self.backStack = backStack
         self.entry = entry
         self.notices = notices
@@ -20,7 +25,11 @@ final class EntryNavigator: Navigator {
     private func notice(for key: any NavKey) -> String? { noticeInsteadOf(key) ?? refusal(key) }
 
     func push(_ destination: any NavKey) {
-        if let notice = notice(for: destination) { notices.show(notice) } else { backStack.push(destination) }
+        if let notice = notice(for: destination) {
+            notices.show(notice)
+        } else {
+            backStack.push(destination)
+        }
     }
 
     func showBeside(_ destination: any NavKey) {}

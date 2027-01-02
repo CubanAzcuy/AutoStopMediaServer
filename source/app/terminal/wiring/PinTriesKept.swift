@@ -20,10 +20,22 @@ final class PinTriesKept: AccountRepository {
 
     func accounts() async throws -> [ServerAccounts] { try await repository.accounts() }
 
-    func signIn(server: SavedServer, user: SavedUser, subAccount: SubAccount?, pin: String?, allowance: Duration?) async throws -> SignInResult {
+    func signIn(
+        server: SavedServer,
+        user: SavedUser,
+        subAccount: SubAccount?,
+        pin: String?,
+        allowance: Duration?,
+    ) async throws -> SignInResult {
         // Also when the sign-in fails after the PIN was tried.
         defer { if pin != nil { file.write(attempts.saved()) } }
-        return try await repository.signIn(server: server, user: user, subAccount: subAccount, pin: pin, allowance: allowance)
+        return try await repository.signIn(
+            server: server,
+            user: user,
+            subAccount: subAccount,
+            pin: pin,
+            allowance: allowance,
+        )
     }
 
     func checkParentPin(_ pin: String?, signingInAs: SavedUser?) async throws -> ParentPinCheck {

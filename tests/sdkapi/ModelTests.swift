@@ -3,15 +3,24 @@ import XCTest
 
 final class ExternalIdsTests: XCTestCase {
     func testABlankGuidIsNoId() {
-        XCTAssertEqual(ExternalIds.fromGuids(["imdb://", "tmdb://", "tvdb:// "]), ExternalIds.none)
+        XCTAssertEqual(
+            ExternalIds.fromGuids(["imdb://", "tmdb://", "tvdb:// "]),
+            ExternalIds.none,
+        )
     }
 
     func testGuidsAreReadByScheme() {
-        XCTAssertEqual(ExternalIds.fromGuids(["imdb://tt0000603", "tmdb://603"]), ExternalIds(tmdb: 603, imdb: "tt0000603"))
+        XCTAssertEqual(
+            ExternalIds.fromGuids(["imdb://tt0000603", "tmdb://603"]),
+            ExternalIds(tmdb: 603, imdb: "tt0000603"),
+        )
     }
 
     func testProvidersAreReadInAnyCase() {
-        XCTAssertEqual(ExternalIds.fromProviders(["tmdb": "603", "IMDB": "tt0000603", "Tvdb": nil]), ExternalIds(tmdb: 603, imdb: "tt0000603"))
+        XCTAssertEqual(
+            ExternalIds.fromProviders(["tmdb": "603", "IMDB": "tt0000603", "Tvdb": nil]),
+            ExternalIds(tmdb: 603, imdb: "tt0000603"),
+        )
     }
 }
 
@@ -45,12 +54,18 @@ final class RatingCeilingTests: XCTestCase {
 
 final class LibraryModelTests: XCTestCase {
     func testAddresses() {
-        XCTAssertEqual(normalizeServerAddress("  192.168.1.20:8096// "), "http://192.168.1.20:8096")
+        XCTAssertEqual(
+            normalizeServerAddress("  192.168.1.20:8096// "),
+            "http://192.168.1.20:8096",
+        )
         XCTAssertEqual(normalizeServerAddress("https://media.example/"), "https://media.example")
     }
 
     func testIds() throws {
-        XCTAssertEqual(try "0F8FAD5B-D9CB-469F-A165-70867728950E".toUUIDString(), "0f8fad5b-d9cb-469f-a165-70867728950e")
+        XCTAssertEqual(
+            try "0F8FAD5B-D9CB-469F-A165-70867728950E".toUUIDString(),
+            "0f8fad5b-d9cb-469f-a165-70867728950e",
+        )
         XCTAssertThrowsError(try "12345".toUUIDString())
         XCTAssertThrowsError(try "0f8fad5bd9cb469fa16570867728950e".toUUIDString())
     }
@@ -59,18 +74,42 @@ final class LibraryModelTests: XCTestCase {
         XCTAssertEqual(Resolution.from(width: 3840, height: 1600), .uhd4K)
         XCTAssertEqual(Resolution.from(width: 1920, height: 800), .fhd1080p)
         XCTAssertEqual(Resolution.from(width: nil, height: nil), .unknown)
-        XCTAssertEqual(VideoTrack(id: "1", width: 3840, height: 2160, range: .dolbyVision, dolbyVision: DolbyVision(profile: 8)).describe(),
-                       "4K Dolby Vision P8")
+        XCTAssertEqual(
+            VideoTrack(
+                id: "1",
+                width: 3840,
+                height: 2160,
+                range: .dolbyVision,
+                dolbyVision: DolbyVision(profile: 8),
+            )
+            .describe(),
+            "4K Dolby Vision P8",
+        )
         XCTAssertEqual(VideoTrack(id: "1", height: 1080, range: .hdr10).describe(), "1080p HDR10")
     }
 
     func testTheBestVideoIsTheLargestAndThenHdr() {
         let versions = [
-            MediaVersion(id: "a", name: "a", video: VideoTrack(id: "1", height: 1080, range: .hdr10)),
+            MediaVersion(
+                id: "a",
+                name: "a",
+                video: VideoTrack(id: "1", height: 1080, range: .hdr10),
+            ),
             MediaVersion(id: "b", name: "b", video: VideoTrack(id: "2", height: 2160)),
-            MediaVersion(id: "c", name: "c", video: VideoTrack(id: "3", height: 2160, range: .hdr10)),
+            MediaVersion(
+                id: "c",
+                name: "c",
+                video: VideoTrack(id: "3", height: 2160, range: .hdr10),
+            ),
         ]
-        let item = MediaItem(id: "m", name: "The Film", year: 2000, type: .movie, libraryId: nil, versions: versions)
+        let item = MediaItem(
+            id: "m",
+            name: "The Film",
+            year: 2000,
+            type: .movie,
+            libraryId: nil,
+            versions: versions,
+        )
         XCTAssertEqual(item.bestVideo?.id, "3")
         XCTAssertEqual(item.sortName, "The Film")
     }
@@ -109,7 +148,7 @@ final class StateHolderTests: XCTestCase {
     func testChangesAtOnceAreAllKept() async {
         let holder = StateHolder(0)
         await withTaskGroup(of: Void.self) { group in
-            for _ in 0 ..< 200 { group.addTask { holder.update { $0 += 1 } } }
+            for _ in 0..<200 { group.addTask { holder.update { $0 += 1 } } }
         }
         XCTAssertEqual(holder.value, 200)
     }

@@ -14,8 +14,12 @@ public protocol MediaApis: Sendable {
     func server(kind: ServerKind) -> any ServerApi
 
     /// `ceiling`: ask the server only for titles rated up to it (a sub account's age limit); nil: everything.
-    func library(kind: ServerKind, session: @escaping SessionProvider, onUnauthorized: @escaping @Sendable () async -> Void,
-                 ceiling: RatingCeiling?) -> any LibraryApi
+    func library(
+        kind: ServerKind,
+        session: @escaping SessionProvider,
+        onUnauthorized: @escaping @Sendable () async -> Void,
+        ceiling: RatingCeiling?,
+    ) -> any LibraryApi
 }
 
 extension JellyfinServerApi: PasswordSignIn {}
@@ -29,7 +33,12 @@ public final class DefaultMediaApis: MediaApis, Instantiable {
     @Received let appIdentity: AppIdentity
     @Received let devicePlayback: DevicePlayback
 
-    public init(http: any HttpClient, deviceIdentity: DeviceIdentity, appIdentity: AppIdentity, devicePlayback: DevicePlayback = DevicePlayback()) {
+    public init(
+        http: any HttpClient,
+        deviceIdentity: DeviceIdentity,
+        appIdentity: AppIdentity,
+        devicePlayback: DevicePlayback = DevicePlayback(),
+    ) {
         self.http = http
         self.deviceIdentity = deviceIdentity
         self.appIdentity = appIdentity
@@ -38,30 +47,60 @@ public final class DefaultMediaApis: MediaApis, Instantiable {
 
     public func server(kind: ServerKind) -> any ServerApi {
         switch kind {
-        case .jellyfin: JellyfinServerApi(client: jellyfin())
-        case .plex: PlexServerApi(client: plex())
+            case .jellyfin: JellyfinServerApi(client: jellyfin())
+            case .plex: PlexServerApi(client: plex())
         }
     }
 
-    public func library(kind: ServerKind, session: @escaping SessionProvider, onUnauthorized: @escaping @Sendable () async -> Void,
-                        ceiling: RatingCeiling?) -> any LibraryApi {
+    public func library(
+        kind: ServerKind,
+        session: @escaping SessionProvider,
+        onUnauthorized: @escaping @Sendable () async -> Void,
+        ceiling: RatingCeiling?,
+    ) -> any LibraryApi {
         switch kind {
-        case .jellyfin: JellyfinLibraryApi(client: jellyfin(), sessionProvider: session, onUnauthorized: onUnauthorized, ceiling: ceiling)
-        case .plex: PlexLibraryApi(client: plex(), sessionProvider: session, onUnauthorized: onUnauthorized, ceiling: ceiling, browserName: browserName)
+            case .jellyfin:
+                JellyfinLibraryApi(
+                    client: jellyfin(),
+                    sessionProvider: session,
+                    onUnauthorized: onUnauthorized,
+                    ceiling: ceiling,
+                )
+            case .plex:
+                PlexLibraryApi(
+                    client: plex(),
+                    sessionProvider: session,
+                    onUnauthorized: onUnauthorized,
+                    ceiling: ceiling,
+                    browserName: browserName,
+                )
         }
     }
 
-    @Sendable private func browserName() async -> String? { await devicePlayback.capabilities().browser?.name }
+    @Sendable private func browserName() async -> String? {
+        await devicePlayback.capabilities().browser?.name
+    }
 
     // The clients hold no state of their own, so each API gets its own.
     private func jellyfin() -> JellyfinClient {
-        JellyfinClient(http: http, clientName: appIdentity.name, clientVersion: appIdentity.version, deviceId: deviceIdentity.id,
-                       deviceName: deviceIdentity.name, capabilities: devicePlayback.capabilities)
+        JellyfinClient(
+            http: http,
+            clientName: appIdentity.name,
+            clientVersion: appIdentity.version,
+            deviceId: deviceIdentity.id,
+            deviceName: deviceIdentity.name,
+            capabilities: devicePlayback.capabilities,
+        )
     }
 
     private func plex() -> PlexClient {
-        let info = PlexClientInfo(product: appIdentity.name, version: appIdentity.version, clientId: deviceIdentity.id,
-                                  platform: appIdentity.platform, device: deviceIdentity.name)
+        let info = PlexClientInfo(
+            product: appIdentity.name,
+            version: appIdentity.version,
+            clientId: deviceIdentity.id,
+            platform: appIdentity.platform,
+            device: deviceIdentity.name,
+        )
         return PlexClient(plex: createPlex(httpClient: http, clientInfo: info))
     }
 }

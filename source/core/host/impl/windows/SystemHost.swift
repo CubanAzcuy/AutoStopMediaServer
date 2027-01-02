@@ -9,14 +9,18 @@ public struct SystemDataFolders: DataFolders, Instantiable {
     private let environment: [String: String]
     private let home: String
 
-    public init() { self.init(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory()) }
+    public init() {
+        self.init(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory())
+    }
 
     public init(environment: [String: String], home: String) {
         self.environment = environment
         self.home = home
     }
 
-    public func folder(appName: String) -> String { (environment["LOCALAPPDATA"] ?? home + "\\AppData\\Local") + "\\" + appName }
+    public func folder(appName: String) -> String {
+        (environment["LOCALAPPDATA"] ?? home + "\\AppData\\Local") + "\\" + appName
+    }
 
     /// A folder under the user's profile is the user's own already.
     public func makePrivateFolder(_ path: String) throws {
@@ -35,8 +39,10 @@ public struct SystemProgramFinder: ProgramFinder, Instantiable {
     /// The variable is spelled `Path` there, and a program's file has an ending.
     public func path(of program: String) -> String? {
         let environment = ProcessInfo.processInfo.environment
-        let folders = (environment["Path"] ?? environment["PATH"] ?? "").split(separator: ";").map(String.init)
-        let endings = (environment["PATHEXT"] ?? ".EXE;.CMD;.BAT").split(separator: ";").map { String($0).lowercased() }
+        let folders = (environment["Path"] ?? environment["PATH"] ?? "").split(separator: ";")
+            .map(String.init)
+        let endings = (environment["PATHEXT"] ?? ".EXE;.CMD;.BAT").split(separator: ";")
+            .map { String($0).lowercased() }
         let names = program.contains(".") ? [program] : endings.map { program + $0 }
         return firstProgram(names, in: folders, separator: "\\")
     }
@@ -48,7 +54,9 @@ public struct SystemLinkOpener: LinkOpener, Instantiable {
 
     /// Windows' own opener, handed the address as one argument: no command line reads it.
     public func open(_ url: String) -> Bool {
-        guard isWebAddress(url), let opener = SystemProgramFinder().path(of: "rundll32") else { return false }
+        guard isWebAddress(url), let opener = SystemProgramFinder().path(of: "rundll32") else {
+            return false
+        }
         return startDetached(opener, ["url.dll,FileProtocolHandler", url])
     }
 }
@@ -65,5 +73,7 @@ public struct SystemHostDevice: HostDevice, Instantiable {
 public struct SystemInstallHints: InstallHints, Instantiable {
     public init() {}
 
-    public func hint(for program: String) -> String { "Install it with: scoop install \(program) (or choco install \(program))" }
+    public func hint(for program: String) -> String {
+        "Install it with: scoop install \(program) (or choco install \(program))"
+    }
 }

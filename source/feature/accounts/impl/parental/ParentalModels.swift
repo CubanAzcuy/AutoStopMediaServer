@@ -16,8 +16,16 @@ public struct ParentalState: UiState {
     /// Linking a sub account's Trakt: the code to enter on a phone. Nil: not linking.
     public var traktPanel: TraktText.Panel?
 
-    public init(loading: Bool = true, userName: String = "", lines: [ParentalLine] = [], pinPrompt: PinPrompt? = nil, newName: String? = nil,
-                picker: OptionPicker? = nil, notice: String? = nil, traktPanel: TraktText.Panel? = nil) {
+    public init(
+        loading: Bool = true,
+        userName: String = "",
+        lines: [ParentalLine] = [],
+        pinPrompt: PinPrompt? = nil,
+        newName: String? = nil,
+        picker: OptionPicker? = nil,
+        notice: String? = nil,
+        traktPanel: TraktText.Panel? = nil,
+    ) {
         self.loading = loading
         self.userName = userName
         self.lines = lines

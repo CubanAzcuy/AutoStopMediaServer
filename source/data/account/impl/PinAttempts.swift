@@ -70,7 +70,10 @@ public final class PinAttempts: Instantiable, Sendable {
             } else {
                 let count = (failures[account]?.count ?? 0) + 1
                 let wait = waitAfter(count)
-                failures[account] = Failures(count: count, lockedUntil: wait.map { accountClock.uptime() + $0 })
+                failures[account] = Failures(
+                    count: count,
+                    lockedUntil: wait.map { accountClock.uptime() + $0 },
+                )
                 outcome = wait.map { PinAttempt.locked(wait: $0) } ?? .wrong
             }
         }
@@ -79,7 +82,9 @@ public final class PinAttempts: Instantiable, Sendable {
 
     /// Every account's wrong tries in a row as they stand now, for a platform that keeps them over a restart.
     public func saved() -> [PinFailures] {
-        failures.value.map { PinFailures(account: $0.key, count: $0.value.count, lockedFor: timeLeft($0.value)) }
+        failures.value.map {
+            PinFailures(account: $0.key, count: $0.value.count, lockedFor: timeLeft($0.value))
+        }
     }
 
     /// Puts back what `saved` gave before the app was stopped: the counts go on from there, and a wait that was not over is waited out
@@ -90,7 +95,10 @@ public final class PinAttempts: Instantiable, Sendable {
             for entry in saved where entry.count > 0 {
                 let wait = entry.lockedFor.map { min($0, Self.longestWait) }
                 let lockedUntil: Duration? = wait.flatMap { $0 > .zero ? now + $0 : nil }
-                failures[entry.account] = Failures(count: min(entry.count, Self.mostRestored), lockedUntil: lockedUntil)
+                failures[entry.account] = Failures(
+                    count: min(entry.count, Self.mostRestored),
+                    lockedUntil: lockedUntil,
+                )
             }
         }
     }

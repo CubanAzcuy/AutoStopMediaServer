@@ -15,19 +15,32 @@ extension LoadingAccent {
     /// The server's colour.
     public var color: Color {
         switch self {
-        case .jellyfin: Color(0xFFAA5CC3)
-        case .plex: Color(0xFFE5A00D)
+            case .jellyfin: Color(0xFFAA_5CC3)
+            case .plex: Color(0xFFE5_A00D)
         }
     }
 }
 
 /// A screen loading: the departure board, glass, in from the bottom-right corner.
 @Composable
-public func ScreenLoading(_ message: LoadingMessage, hazeState: HazeState, modifier: Modifier = .empty) {
+public func ScreenLoading(
+    _ message: LoadingMessage,
+    hazeState: HazeState,
+    modifier: Modifier = .empty,
+) {
     let size: BoardSize = LocalDeviceKind.current == .tv ? .medium : .small
-    Box(modifier.fillMaxSize().safeDrawingPadding().padding(loadingInset), contentAlignment: .bottomEnd) {
-        LoadingBoard(destination: message.destination, phrases: message.phrases, accent: message.accent.color, size: size, frame: .glass,
-                     hazeState: hazeState)
+    Box(
+        modifier.fillMaxSize().safeDrawingPadding().padding(loadingInset),
+        contentAlignment: .bottomEnd,
+    ) {
+        LoadingBoard(
+            destination: message.destination,
+            phrases: message.phrases,
+            accent: message.accent.color,
+            size: size,
+            frame: .glass,
+            hazeState: hazeState,
+        )
     }
 }
 
@@ -37,6 +50,9 @@ public func ScreenError(_ message: String, modifier: Modifier = .empty) {
     let color = onBackgroundColor()
     let padding: CGFloat = LocalWindowClass.current == .compact ? 16 : 48
     Box(modifier.fillMaxSize().padding(padding), contentAlignment: .center) {
-        BasicText(message, style: LocalAppTypography.current.headlineSmall.copy(color: color, textAlign: .center))
+        BasicText(
+            message,
+            style: LocalAppTypography.current.headlineSmall.copy(color: color, textAlign: .center),
+        )
     }
 }

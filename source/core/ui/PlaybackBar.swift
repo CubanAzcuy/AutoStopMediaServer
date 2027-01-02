@@ -10,16 +10,31 @@ private let morphMillis = 300
 /// the chapter buttons only show when given (`onPrevious`: not when rewinding is off; `onPreviousChapter` / `onNextChapter`: e.g. not without
 /// chapters). `playPauseRequester`: to put the focus on play/pause.
 @Composable
-public func PlaybackBar(hazeState: HazeState, onPrevious: (() -> Void)?, onPlayPause: @escaping () -> Void, onNext: @escaping () -> Void,
-                        modifier: Modifier = .empty, isPlaying: Bool = false, onPreviousChapter: (() -> Void)? = nil,
-                        onNextChapter: (() -> Void)? = nil, playPauseRequester: FocusRequester? = nil) {
+public func PlaybackBar(
+    hazeState: HazeState,
+    onPrevious: (() -> Void)?,
+    onPlayPause: @escaping () -> Void,
+    onNext: @escaping () -> Void,
+    modifier: Modifier = .empty,
+    isPlaying: Bool = false,
+    onPreviousChapter: (() -> Void)? = nil,
+    onNextChapter: (() -> Void)? = nil,
+    playPauseRequester: FocusRequester? = nil,
+) {
     // Kept as State and handed to the icon as a closure: it's read while drawing, so the morph doesn't recompose the bar on every frame.
-    let morph = animateFloatState(isPlaying ? 1 : 0, animationSpec: .tween(durationMillis: morphMillis))
+    let morph = animateFloatState(
+        isPlaying ? 1 : 0,
+        animationSpec: .tween(durationMillis: morphMillis),
+    )
     let ownRequester = remember { FocusRequester() }
     let ink = LocalGlassColors.current.onGlass
     Row(modifier, spacing: buttonGap) {
         if let onPreviousChapter {
-            HourGlassCircleButton(label: "Previous chapter", hazeState: hazeState, onClick: onPreviousChapter) {
+            HourGlassCircleButton(
+                label: "Previous chapter",
+                hazeState: hazeState,
+                onClick: onPreviousChapter,
+            ) {
                 SkipIcon(forward: false)
             }
         }
@@ -28,17 +43,32 @@ public func PlaybackBar(hazeState: HazeState, onPrevious: (() -> Void)?, onPlayP
                 RewindIcon(size: barIconSize, color: ink)
             }
         }
-        HourGlassCircleButton(label: "", hazeState: hazeState, onClick: onPlayPause,
-                          // Icon only, so its name is said here.
-                          modifier: Modifier.empty.focusRequester(playPauseRequester ?? ownRequester)
-                              .semantics { $0.contentDescription = isPlaying ? "Pause" : "Play" }, prominent: true) {
+        HourGlassCircleButton(
+            label: "",
+            hazeState: hazeState,
+            onClick: onPlayPause,
+            // Icon only, so its name is said here.
+            modifier: Modifier.empty.focusRequester(playPauseRequester ?? ownRequester)
+                .semantics { $0.contentDescription = isPlaying ? "Pause" : "Play" },
+            prominent: true,
+        ) {
             PlayPauseIcon(morph: { CGFloat(morph.value) })
         }
-        HourGlassCircleButton(label: "Fast forward", hazeState: hazeState, onClick: onNext, labelBeforeIcon: true) {
+        HourGlassCircleButton(
+            label: "Fast forward",
+            hazeState: hazeState,
+            onClick: onNext,
+            labelBeforeIcon: true,
+        ) {
             FastForwardIcon(size: barIconSize, color: ink)
         }
         if let onNextChapter {
-            HourGlassCircleButton(label: "Next chapter", hazeState: hazeState, onClick: onNextChapter, labelBeforeIcon: true) {
+            HourGlassCircleButton(
+                label: "Next chapter",
+                hazeState: hazeState,
+                onClick: onNextChapter,
+                labelBeforeIcon: true,
+            ) {
                 SkipIcon(forward: true)
             }
         }

@@ -12,11 +12,11 @@ enum MpvArgument: Equatable {
 
     fileprivate var json: Any {
         switch self {
-        case .text(let text): text
-        case .number(let number): number
-        case .whole(let whole): whole
-        case .flag(let flag): flag
-        case .list(let list): list
+            case .text(let text): text
+            case .number(let number): number
+            case .whole(let whole): whole
+            case .flag(let flag): flag
+            case .list(let list): list
         }
     }
 }
@@ -29,7 +29,8 @@ struct MpvCommand: Equatable {
     /// The line that goes over the channel. It can hold the sign-in headers: it goes nowhere else.
     var line: String {
         let whole: [String: Any] = ["command": arguments.map(\.json), "request_id": id]
-        let bytes = (try? JSONSerialization.data(withJSONObject: whole, options: [.sortedKeys])) ?? Data()
+        let bytes =
+            (try? JSONSerialization.data(withJSONObject: whole, options: [.sortedKeys])) ?? Data()
         return String(decoding: bytes, as: UTF8.self)
     }
 
@@ -76,10 +77,18 @@ enum MpvMessage: Equatable {
 
 /// Nil for a line that is not one of mpv's.
 func mpvMessage(_ line: String) -> MpvMessage? {
-    guard let whole = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any] else { return nil }
+    guard let whole = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
+    else { return nil }
     if let event = whole["event"] as? String {
-        if event == "property-change", let name = whole["name"] as? String { return .property(name, mpvProperty(name, whole["data"])) }
-        return .event(event, entry: whole["playlist_entry_id"] as? Int, reason: whole["reason"] as? String, error: whole["file_error"] as? String)
+        if event == "property-change", let name = whole["name"] as? String {
+            return .property(name, mpvProperty(name, whole["data"]))
+        }
+        return .event(
+            event,
+            entry: whole["playlist_entry_id"] as? Int,
+            reason: whole["reason"] as? String,
+            error: whole["file_error"] as? String,
+        )
     }
     if let id = whole["request_id"] as? Int, let error = whole["error"] as? String {
         let entry = (whole["data"] as? [String: Any])?["playlist_entry_id"] as? Int
@@ -90,10 +99,14 @@ func mpvMessage(_ line: String) -> MpvMessage? {
 
 /// The properties mpv sends as true or false. JSON's true is also a number to Foundation, and Linux's Foundation has no CFBoolean to
 /// tell the two apart, so a property is a flag by its name.
-private let mpvFlags: Set<String> = ["pause", "eof-reached", "paused-for-cache", "seeking", "mute", "idle-active", "core-idle"]
+private let mpvFlags: Set<String> = [
+    "pause", "eof-reached", "paused-for-cache", "seeking", "mute", "idle-active", "core-idle",
+]
 
 private func mpvProperty(_ name: String, _ data: Any?) -> MpvProperty {
-    if name == "track-list" { return .tracks((data as? [[String: Any]] ?? []).compactMap(mpvTrack)) }
+    if name == "track-list" {
+        return .tracks((data as? [[String: Any]] ?? []).compactMap(mpvTrack))
+    }
     if let text = data as? String { return .text(text) }
     if mpvFlags.contains(name) { return mpvFlag(data) }
     if let number = data as? NSNumber { return .number(number.doubleValue) }
@@ -110,9 +123,17 @@ private func mpvFlag(_ data: Any?) -> MpvProperty {
 
 private func mpvTrack(_ fields: [String: Any]) -> MpvTrack? {
     guard let id = fields["id"] as? Int, let type = fields["type"] as? String else { return nil }
-    return MpvTrack(id: id, type: type, language: fields["lang"] as? String ?? "", title: fields["title"] as? String ?? "",
-                    codec: fields["codec"] as? String ?? "", channels: fields["demux-channel-count"] as? Int ?? 0,
-                    selected: fields["selected"] as? Bool ?? false, isDefault: fields["default"] as? Bool ?? false,
-                    forced: fields["forced"] as? Bool ?? false, external: fields["external"] as? Bool ?? false,
-                    fileIndex: fields["ff-index"] as? Int)
+    return MpvTrack(
+        id: id,
+        type: type,
+        language: fields["lang"] as? String ?? "",
+        title: fields["title"] as? String ?? "",
+        codec: fields["codec"] as? String ?? "",
+        channels: fields["demux-channel-count"] as? Int ?? 0,
+        selected: fields["selected"] as? Bool ?? false,
+        isDefault: fields["default"] as? Bool ?? false,
+        forced: fields["forced"] as? Bool ?? false,
+        external: fields["external"] as? Bool ?? false,
+        fileIndex: fields["ff-index"] as? Int,
+    )
 }

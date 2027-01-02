@@ -5,15 +5,15 @@ public func officialRatingAge(_ officialRating: String?) -> Int? {
     var rating = officialRating.trimmed.uppercased()
     if rating.hasPrefix("US-") { rating.removeFirst(3) }
     return switch rating {
-    case "TV-Y": 4
-    case "G", "TV-G", "E": 5
-    case "TV-Y7", "TV-Y7-FV": 7
-    case "PG", "TV-PG", "E10+": 10
-    case "PG-13", "T": 13
-    case "TV-14": 14
-    case "R", "TV-MA", "M": 17
-    case "NC-17", "AO": 18
-    default: nil
+        case "TV-Y": 4
+        case "G", "TV-G", "E": 5
+        case "TV-Y7", "TV-Y7-FV": 7
+        case "PG", "TV-PG", "E10+": 10
+        case "PG-13", "T": 13
+        case "TV-14": 14
+        case "R", "TV-MA", "M": 17
+        case "NC-17", "AO": 18
+        default: nil
     }
 }
 
@@ -42,11 +42,15 @@ public struct RatingCeiling: Hashable, Sendable, CustomStringConvertible {
     private static let steps = [4, 5, 7, 10, 13, 14, 17, 18]
 
     /// The highest rating at each step (what Jellyfin's maximum rating is given).
-    private static let highestAtStep = [4: "TV-Y", 5: "TV-G", 7: "TV-Y7", 10: "PG", 13: "PG-13", 14: "TV-14", 17: "R", 18: "NC-17"]
+    private static let highestAtStep = [
+        4: "TV-Y", 5: "TV-G", 7: "TV-Y7", 10: "PG", 13: "PG-13", 14: "TV-14", 17: "R", 18: "NC-17",
+    ]
 
     /// The ceiling for `maxAge`; nil when it lets every rating through (17 and over).
     public static func forAge(_ maxAge: Int) -> RatingCeiling? {
-        guard let step = steps.first(where: { $0 > maxAge }), step < steps[steps.count - 1] else { return nil }
+        guard let step = steps.first(where: { $0 > maxAge }), step < steps[steps.count - 1] else {
+            return nil
+        }
         return RatingCeiling(age: step)
     }
 

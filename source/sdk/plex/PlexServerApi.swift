@@ -31,7 +31,11 @@ public struct PlexServerApi: ServerApi {
             // The name needs a token on most servers; before sign-in it's only there if the server
             // allows its local network without one.
             let name = try? await system.getServerRoot().content.friendlyName
-            return ServerInfo(name: name ?? Self.unnamedServer, version: identity.version, baseUrl: base)
+            return ServerInfo(
+                name: name ?? Self.unnamedServer,
+                version: identity.version,
+                baseUrl: base,
+            )
         }
     }
 
@@ -39,26 +43,39 @@ public struct PlexServerApi: ServerApi {
     public func startSignIn(server: ServerInfo?) async -> ApiResult<SignInChallenge> {
         await client.call(server?.baseUrl) {
             let pin = try await client.plex.createApi().authenticationApi.createPin().content
-            return SignInChallenge(code: pin.code, pollId: String(pin.id), url: Self.linkUrl, serverUrl: server?.baseUrl)
+            return SignInChallenge(
+                code: pin.code,
+                pollId: String(pin.id),
+                url: Self.linkUrl,
+                serverUrl: server?.baseUrl,
+            )
         }
     }
 
     /// nil while the code is waiting to be typed in. An expired code is an error (`notFound`: plex.tv forgets it).
     public func checkSignIn(challenge: SignInChallenge) async -> ApiResult<Session?> {
         await client.call(challenge.serverUrl) { () async throws -> Session? in
-            guard let pinId = Int64(challenge.pollId) else { throw ApiError.unknown(cause: "not a Plex code's id") }
+            guard let pinId = Int64(challenge.pollId) else {
+                throw ApiError.unknown(cause: "not a Plex code's id")
+            }
             let pin = try await client.plex.createApi().authenticationApi.getPin(id: pinId).content
             guard let token = pin.authToken.nonBlank else { return nil }
             // The PIN only hands back a token; ask plex.tv whose it is.
-            let account = try await client.plex.createApi(accessToken: token).userApi.getAccount().content
+            let account = try await client.plex.createApi(accessToken: token).userApi.getAccount()
+                .content
             // Account first (no server yet): the session is for plex.tv until one is picked.
-            return Session(baseUrl: challenge.serverUrl ?? PLEX_TV_BASE, accessToken: token, user: client.toUserProfile(account))
+            return Session(
+                baseUrl: challenge.serverUrl ?? PLEX_TV_BASE,
+                accessToken: token,
+                user: client.toUserProfile(account),
+            )
         }
     }
 
     public func accountServers(account: Session) async -> ApiResult<[AccountServer]> {
         await client.call(PLEX_TV_BASE) {
-            try await client.plex.createApi(accessToken: account.accessToken).resourcesApi.getResources().content
+            try await client.plex.createApi(accessToken: account.accessToken).resourcesApi
+                .getResources().content
                 .filter { $0.isServer && !$0.clientIdentifier.isBlank }
                 .map { resource in
                     AccountServer(
@@ -67,7 +84,8 @@ public struct PlexServerApi: ServerApi {
                         owned: resource.owned,
                         addresses: bestFirst(resource.connections ?? []),
                         // Shared servers have their own token; owned ones take the account's.
-                        accessToken: resource.accessToken ?? account.accessToken)
+                        accessToken: resource.accessToken ?? account.accessToken,
+                    )
                 }
         }
     }
@@ -76,10 +94,21 @@ public struct PlexServerApi: ServerApi {
         await client.call(server.name) {
             for address in server.addresses {
                 try Task.checkCancellation()
-                guard let identity = await reach(address, token: server.accessToken) else { continue }
+                guard let identity = await reach(address, token: server.accessToken) else {
+                    continue
+                }
                 return ServerSignIn(
-                    server: ServerInfo(name: server.name, version: identity.version, baseUrl: address),
-                    session: Session(baseUrl: address, accessToken: server.accessToken, user: account.user))
+                    server: ServerInfo(
+                        name: server.name,
+                        version: identity.version,
+                        baseUrl: address,
+                    ),
+                    session: Session(
+                        baseUrl: address,
+                        accessToken: server.accessToken,
+                        user: account.user,
+                    ),
+                )
             }
             throw ApiError.unreachable(address: server.name)
         }
@@ -87,7 +116,9 @@ public struct PlexServerApi: ServerApi {
 
     /// The server's identity at `address`, or nil if it doesn't answer within `reachTimeout`.
     private func reach(_ address: String, token: String) async -> IdentityContainer? {
-        try? await client.plex.createApi(baseUrl: address, accessToken: token, timeout: Self.reachTimeout).systemApi.getIdentity().content
+        try? await client.plex
+            .createApi(baseUrl: address, accessToken: token, timeout: Self.reachTimeout).systemApi
+            .getIdentity().content
     }
 
     /// Addresses to try, best first: same network, then over the internet, then Plex's relay

@@ -21,8 +21,16 @@ public struct SearchState: UiState {
     /// the mic; here there is no speech recogniser yet, so typed words can be asked this way.
     public var askModel: String?
 
-    public init(query: String = "", working: String? = nil, error: String? = nil, results: SearchResults? = nil, modelNote: String? = nil,
-                notice: String? = nil, timeUp: String? = nil, askModel: String? = nil) {
+    public init(
+        query: String = "",
+        working: String? = nil,
+        error: String? = nil,
+        results: SearchResults? = nil,
+        modelNote: String? = nil,
+        notice: String? = nil,
+        timeUp: String? = nil,
+        askModel: String? = nil,
+    ) {
         self.query = query
         self.working = working
         self.error = error
@@ -43,7 +51,13 @@ public struct SearchResults: Hashable, Sendable {
     public var nothingFound: String
     public var cards: [ShelfCard]
 
-    public init(heading: String, heard: String?, guesses: String?, nothingFound: String, cards: [ShelfCard]) {
+    public init(
+        heading: String,
+        heard: String?,
+        guesses: String?,
+        nothingFound: String,
+        cards: [ShelfCard],
+    ) {
         self.heading = heading
         self.heard = heard
         self.guesses = guesses

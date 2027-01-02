@@ -8,7 +8,11 @@ struct CatalogSaver: Sendable {
     let owner: LibraryOwner
 
     func save(type: LibraryType, titles: [MediaItem]) async throws {
-        try await catalog.saveLibrary(owner: owner, kind: type.catalogKind, items: titles.map { toCatalogItem($0, type: type) })
+        try await catalog.saveLibrary(
+            owner: owner,
+            kind: type.catalogKind,
+            items: titles.map { toCatalogItem($0, type: type) },
+        )
     }
 
     private func toCatalogItem(_ title: MediaItem, type: LibraryType) -> CatalogItem {
@@ -22,7 +26,8 @@ struct CatalogSaver: Sendable {
             genres: title.genres,
             officialRating: title.officialRating,
             posterUrl: title.artwork.poster,
-            runtimeMs: title.runtime?.wholeMilliseconds)
+            runtimeMs: title.runtime?.wholeMilliseconds,
+        )
     }
 }
 
@@ -30,12 +35,14 @@ extension LibraryType {
     /// What titles of this type are saved as.
     var catalogKind: CatalogKind {
         switch self {
-        case .movies: .movie
-        case .shows: .show
+            case .movies: .movie
+            case .shows: .show
         }
     }
 }
 
 extension Duration {
-    var wholeMilliseconds: Int64 { components.seconds * 1000 + components.attoseconds / 1_000_000_000_000_000 }
+    var wholeMilliseconds: Int64 {
+        components.seconds * 1000 + components.attoseconds / 1_000_000_000_000_000
+    }
 }

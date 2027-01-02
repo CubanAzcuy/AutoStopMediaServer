@@ -12,7 +12,13 @@ public struct GridSearchState: UiState {
     /// A timed account's "Time's up": why (blocks the page until OK); nil otherwise.
     public var timeUp: String?
 
-    public init(query: String = "", results: [ShelfCard]? = nil, message: String? = nil, notice: String? = nil, timeUp: String? = nil) {
+    public init(
+        query: String = "",
+        results: [ShelfCard]? = nil,
+        message: String? = nil,
+        notice: String? = nil,
+        timeUp: String? = nil,
+    ) {
         self.query = query
         self.results = results
         self.message = message

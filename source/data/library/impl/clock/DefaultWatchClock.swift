@@ -1,5 +1,5 @@
-import DataLibraryApi
 import CoreBasics
+import DataLibraryApi
 import SdkApi
 import SdkSession
 
@@ -118,7 +118,10 @@ final class DefaultWatchClock: WatchClock {
         if counted.inTitle { return true }
         // Before the time check: an ended session nobody presses OK on is signed out too.
         if libraryClock.uptime() - counted.lastPick >= watchIdleLimit {
-            end(why: "Signed out after \(watchIdleLimit.components.seconds / 60) minutes without picking anything")
+            end(
+                why:
+                    "Signed out after \(watchIdleLimit.components.seconds / 60) minutes without picking anything"
+            )
             return false
         }
         if counted.timeLeft == .zero { endWith(.noTimeLeft) }

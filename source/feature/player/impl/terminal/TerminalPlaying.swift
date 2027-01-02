@@ -16,7 +16,10 @@ public final class TerminalPlaying: @unchecked Sendable {
     private var reported: (any LibraryRepository)?
 
     /// `library`: the signed-in session's, or nil.
-    public init(engines: any VideoEngineFactory & OutsidePlayers, library: @escaping () -> (any LibraryRepository)?) {
+    public init(
+        engines: any VideoEngineFactory & OutsidePlayers,
+        library: @escaping () -> (any LibraryRepository)?,
+    ) {
         self.engines = engines
         self.library = library
     }
@@ -40,7 +43,9 @@ public final class TerminalPlaying: @unchecked Sendable {
     public func useOtherPicture() { picture = picture == .ownWindow ? .thisTerminal : .ownWindow }
 
     /// What the key for the other way says.
-    public var otherPictureLabel: String { picture == .ownWindow ? "Play in the terminal" : "Play in mpv's window" }
+    public var otherPictureLabel: String {
+        picture == .ownWindow ? "Play in the terminal" : "Play in mpv's window"
+    }
 
     /// The screen is the player's to draw the video on. Main thread.
     func lend(_ terminal: Terminal) {

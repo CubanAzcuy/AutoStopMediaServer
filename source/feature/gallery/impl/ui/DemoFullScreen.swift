@@ -6,7 +6,12 @@ import SwiftMultiplatformRuntime
 /// A demo whose content fills the screen and scrolls itself; `content` gets the room to leave at its top. Under the demo's header: the TV
 /// style, and what every form without its own version draws.
 @Composable
-func DemoFullScreen(_ demo: Demo, hazeState: HazeState, onBack: @escaping () -> Void, content: @escaping (CGFloat) -> Void) {
+func DemoFullScreen(
+    _ demo: Demo,
+    hazeState: HazeState,
+    onBack: @escaping () -> Void,
+    content: @escaping (CGFloat) -> Void,
+) {
     Box(Modifier.empty.fillMaxSize()) {
         BackBar(hazeState: hazeState, onBack: onBack, modifier: Modifier.empty.zIndex(1))
         Column(Modifier.empty.fillMaxSize().windowInsetsPadding(.safeDrawing)) {

@@ -25,7 +25,11 @@ public struct StartPresenter: Presenter, Instantiable {
     private let phrases: any LoadingPhrases
     private let timing: BootTiming
 
-    public init(startupCheck: any StartupCheck, phrases: any LoadingPhrases = DefaultLoadingPhrases(), timing: BootTiming = BootTiming()) {
+    public init(
+        startupCheck: any StartupCheck,
+        phrases: any LoadingPhrases = DefaultLoadingPhrases(),
+        timing: BootTiming = BootTiming(),
+    ) {
         self.startupCheck = startupCheck
         self.phrases = phrases
         self.timing = timing
@@ -45,24 +49,34 @@ public struct StartPresenter: Presenter, Instantiable {
             destination.value = decided
             // Replaces the stack, so Back can't return to the boot screen. Home means the check already started the session.
             switch decided {
-            case .addServer: navigator.goTo(ServerAdd())
-            case .accounts: navigator.goTo(Accounts())
-            case .home: navigator.goTo(Main())
+                case .addServer: navigator.goTo(ServerAdd())
+                case .accounts: navigator.goTo(Accounts())
+                case .home: navigator.goTo(Main())
             }
         }
 
         let eventSink = rememberEventSink { (event: StartEvent) in
             switch event {
-            case .skip: skip.isAsked = true
+                case .skip: skip.isAsked = true
             }
         }
 
-        return Screen(StartState(lines: lines, done: typed.value.lines, typed: typed.value.characters, destination: destination.value), eventSink)
+        return Screen(
+            StartState(
+                lines: lines,
+                done: typed.value.lines,
+                typed: typed.value.characters,
+                destination: destination.value,
+            ),
+            eventSink,
+        )
     }
 
     /// The checks run while the log types; both must be done.
     @MainActor
-    private func boot(_ lines: [String], skip: StartSkipRequest, typed: MutableState<StartTyped>) async -> StartDestination {
+    private func boot(_ lines: [String], skip: StartSkipRequest, typed: MutableState<StartTyped>)
+        async -> StartDestination
+    {
         async let checked = decide()
         await typeOut(lines, skip: skip, typed: typed)
         return await checked
@@ -77,7 +91,11 @@ public struct StartPresenter: Presenter, Instantiable {
     /// instead of stretching the animation. Ends after the whole timeline (every line, its pause, then the end pause), or at once when
     /// skipped.
     @MainActor
-    private func typeOut(_ lines: [String], skip: StartSkipRequest, typed: MutableState<StartTyped>) async {
+    private func typeOut(
+        _ lines: [String],
+        skip: StartSkipRequest,
+        typed: MutableState<StartTyped>,
+    ) async {
         let clock = ContinuousClock()
         let start = clock.now
         let lineTimes = lines.map(timing.lineTime)
@@ -95,7 +113,8 @@ public struct StartPresenter: Presenter, Instantiable {
                 rest -= lineTimes[done]
                 done += 1
             }
-            let characters = done < lines.count ? min(Int(rest / timing.perCharacter), lines[done].count) : 0
+            let characters =
+                done < lines.count ? min(Int(rest / timing.perCharacter), lines[done].count) : 0
             typed.value = StartTyped(lines: done, characters: characters)
             try? await Task.sleep(for: min(frame, total - elapsed))
         }

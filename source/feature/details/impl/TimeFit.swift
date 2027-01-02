@@ -19,13 +19,18 @@ func doesntFitNote(_ length: Duration?, minutesLeft: Int?) -> String {
 /// Why a title stopped at `resume` can't start at `startMs`: that's earlier, and rewind is off (the player's rule, `TimeGrace.canRewind`).
 /// Nil when it can.
 func rewindRefusal(_ session: WatchSession, startMs: Int64, resume: Duration?) -> String? {
-    guard let resume, startMs < resume.milliseconds, !TimeGrace.canRewind(session) else { return nil }
+    guard let resume, startMs < resume.milliseconds, !TimeGrace.canRewind(session) else {
+        return nil
+    }
     return switch session {
-    case .ended: "Rewind is off: time's up"
-    case .active: "Rewind is off: less than \(TimeGrace.rewindBuffer.components.seconds / 60) minutes left"
+        case .ended: "Rewind is off: time's up"
+        case .active:
+            "Rewind is off: less than \(TimeGrace.rewindBuffer.components.seconds / 60) minutes left"
     }
 }
 
 extension Duration {
-    var milliseconds: Int64 { components.seconds * 1000 + components.attoseconds / 1_000_000_000_000_000 }
+    var milliseconds: Int64 {
+        components.seconds * 1000 + components.attoseconds / 1_000_000_000_000_000
+    }
 }

@@ -5,8 +5,14 @@ import SwiftMultiplatformRuntime
 
 /// A demo's page under its header, the first control focused: the TV style, and what every form without its own version draws.
 @Composable
-func DemoPageBody(_ demo: Demo, hazeState: HazeState, onBack: @escaping () -> Void, spacing: CGFloat,
-                          overlay: @escaping () -> Void, content: @escaping () -> Void) {
+func DemoPageBody(
+    _ demo: Demo,
+    hazeState: HazeState,
+    onBack: @escaping () -> Void,
+    spacing: CGFloat,
+    overlay: @escaping () -> Void,
+    content: @escaping () -> Void,
+) {
     let side = screenSidePadding()
     let scroll = rememberScrollState()
     let first = remember { FocusRequester() }
@@ -17,11 +23,18 @@ func DemoPageBody(_ demo: Demo, hazeState: HazeState, onBack: @escaping () -> Vo
             BoxWithConstraints(Modifier.empty.fillMaxWidth().weight(1)) { constraints in
                 Column(Modifier.empty.fillMaxSize().verticalScroll(scroll)) {
                     // In the middle while it fits.
-                    Box(Modifier.empty.fillMaxWidth().heightIn(min: constraints.maxHeight), contentAlignment: .center) {
-                        Column(Modifier.empty
-                            .padding(horizontal: side, vertical: 12)
-                            .focusRequester(first)
-                            .focusGroup(), spacing: spacing, horizontalAlignment: .center) {
+                    Box(
+                        Modifier.empty.fillMaxWidth().heightIn(min: constraints.maxHeight),
+                        contentAlignment: .center,
+                    ) {
+                        Column(
+                            Modifier.empty
+                                .padding(horizontal: side, vertical: 12)
+                                .focusRequester(first)
+                                .focusGroup(),
+                            spacing: spacing,
+                            horizontalAlignment: .center,
+                        ) {
                             content()
                         }
                     }

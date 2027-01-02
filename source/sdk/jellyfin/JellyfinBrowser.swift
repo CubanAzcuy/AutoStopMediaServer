@@ -28,14 +28,30 @@ public struct JellyfinBrowser: Equatable, Sendable {
 
     /// Everything `browserProfile` asks, as jellyfin-web 10.11.0 words it (`browserDeviceProfile.js`).
     public static let questions: [String] = [
-        [Question.h264, Question.h264Level51, Question.h264Level52, Question.h264High10, Question.heAac, Question.aac],
-        [Question.mp3In4D, Question.mp3In6B, Question.mp3Named, Question.ac3, Question.eac3, Question.opus, Question.opusInCaf],
-        [Question.flac, Question.alac, Question.dtsMinus, Question.dtsPlus, Question.vc1, Question.vp8, Question.vp9],
-        [Question.mkv, Question.mkvShort, Question.hlsOld, Question.hlsApple, Question.ac3InHlsOld, Question.ac3InHlsApple],
-        [Question.mp3InHlsOld, Question.mp3InHlsApple, Question.dolbyVision5, Question.dolbyVision8, Question.dolbyVisionAv1],
+        [
+            Question.h264, Question.h264Level51, Question.h264Level52, Question.h264High10,
+            Question.heAac, Question.aac,
+        ],
+        [
+            Question.mp3In4D, Question.mp3In6B, Question.mp3Named, Question.ac3, Question.eac3,
+            Question.opus, Question.opusInCaf,
+        ],
+        [
+            Question.flac, Question.alac, Question.dtsMinus, Question.dtsPlus, Question.vc1,
+            Question.vp8, Question.vp9,
+        ],
+        [
+            Question.mkv, Question.mkvShort, Question.hlsOld, Question.hlsApple,
+            Question.ac3InHlsOld, Question.ac3InHlsApple,
+        ],
+        [
+            Question.mp3InHlsOld, Question.mp3InHlsApple, Question.dolbyVision5,
+            Question.dolbyVision8, Question.dolbyVisionAv1,
+        ],
         Question.hevc, Question.hevcMain41, Question.av1,
         Question.hevcMain10Levels.flatMap { $0.types }, Question.av1Levels.flatMap { $0.types },
-    ].flatMap { $0 }
+    ]
+    .flatMap { $0 }
 }
 
 /// The strings given to `canPlayType`.
@@ -75,14 +91,16 @@ enum Question {
     static let hevc = ["hvc1.1.L120", "hev1.1.L120", "hvc1.1.0.L120", "hev1.1.0.L120"].map(mp4)
     static let hevcMain41 = ["hvc1.1.4.L123", "hev1.1.4.L123"].map(mp4)
     /// HEVC main 10 by level, lowest first: either name.
-    static let hevcMain10Levels = [123, 153, 183].map { level in
-        (level: level, types: [mp4("hvc1.2.4.L\(level)"), mp4("hev1.2.4.L\(level)")])
-    }
+    static let hevcMain10Levels = [123, 153, 183]
+        .map { level in
+            (level: level, types: [mp4("hvc1.2.4.L\(level)"), mp4("hev1.2.4.L\(level)")])
+        }
     /// AV1 main, level 5.3: both.
     static let av1 = [mp4("av01.0.15M.08"), mp4("av01.0.15M.10")]
-    static let av1Levels = [16, 17, 18, 19].map { level in
-        (level: level, types: [mp4("av01.0.\(level)M.08"), mp4("av01.0.\(level)M.10")])
-    }
+    static let av1Levels = [16, 17, 18, 19]
+        .map { level in
+            (level: level, types: [mp4("av01.0.\(level)M.08"), mp4("av01.0.\(level)M.10")])
+        }
 
     static func mp4(_ codecs: String) -> String { "video/mp4; codecs=\"\(codecs)\"" }
 }
@@ -102,13 +120,17 @@ struct BrowserKind: Equatable, Sendable {
     var version = 0
 
     init(userAgent: String, touchPoints: Int) {
-        let words = userAgent.split { $0 == " " || $0 == ";" || $0 == "(" || $0 == ")" }.map(String.init)
-        iOS = words.contains { $0 == "iPad" || $0 == "iPhone" || $0 == "iPod" } || words.contains("Macintosh") && touchPoints > 1
+        let words = userAgent.split { $0 == " " || $0 == ";" || $0 == "(" || $0 == ")" }
+            .map(String.init)
+        iOS =
+            words.contains { $0 == "iPad" || $0 == "iPhone" || $0 == "iPod" }
+            || words.contains("Macintosh") && touchPoints > 1
         mac = words.contains("Mac") || words.contains("Macintosh")
         android = words.contains("Android")
         windows = words.contains("Windows")
         mobile = iOS || android || words.contains { $0.hasPrefix("Mobi") }
-        let edgeVersion = Self.version(of: "Edg", in: words) ?? Self.version(of: "EdgA", in: words)
+        let edgeVersion =
+            Self.version(of: "Edg", in: words) ?? Self.version(of: "EdgA", in: words)
         let operaVersion = Self.version(of: "OPR", in: words)
         let firefoxVersion = Self.version(of: "Firefox", in: words)
         let chromeVersion = Self.version(of: "Chrome", in: words)
@@ -116,11 +138,18 @@ struct BrowserKind: Equatable, Sendable {
         opera = operaVersion != nil
         firefox = firefoxVersion != nil
         chrome = chromeVersion != nil && !edge && !opera
-        safari = !edge && !opera && !firefox && !chrome && words.contains { $0.hasPrefix("AppleWebKit/") }
-        version = edgeVersion ?? operaVersion ?? firefoxVersion ?? chromeVersion ?? Self.version(of: "Version", in: words) ?? 0
+        safari =
+            !edge && !opera && !firefox && !chrome
+            && words.contains { $0.hasPrefix("AppleWebKit/") }
+        version =
+            edgeVersion ?? operaVersion ?? firefoxVersion ?? chromeVersion ?? Self.version(
+                of: "Version",
+                in: words,
+            ) ?? 0
     }
 
     private static func version(of name: String, in words: [String]) -> Int? {
-        words.first { $0.hasPrefix(name + "/") }.map { Int($0.dropFirst(name.count + 1).prefix { $0.isNumber }) ?? 0 }
+        words.first { $0.hasPrefix(name + "/") }
+            .map { Int($0.dropFirst(name.count + 1).prefix { $0.isNumber }) ?? 0 }
     }
 }

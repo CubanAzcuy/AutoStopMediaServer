@@ -8,18 +8,36 @@ import SwiftMultiplatformRuntime
 /// it. `backFirst`: Back is before the content in the focus order (not for a phone's bar).
 /// `title`: the title's name, which the bar shows once `TitleArt` has scrolled under it.
 @Composable
-func TitlePage(hazeState: HazeState, title: String?, backFirst: Bool = false, onBack: @escaping () -> Void, content: @escaping () -> Void) {
+func TitlePage(
+    hazeState: HazeState,
+    title: String?,
+    backFirst: Bool = false,
+    onBack: @escaping () -> Void,
+    content: @escaping () -> Void,
+) {
     let topBarScroll = remember { TopBarScroll() }
     SideEffect { topBarScroll.pageTitle = title }
     CompositionLocalProvider(LocalTopBarScroll.provides(topBarScroll)) {
         Box(Modifier.empty.fillMaxSize()) {
-            TitleBack(hazeState: hazeState, beforeContent: true, backFirst: backFirst, onBack: onBack)
-            Box(Modifier.empty.fillMaxSize()
-                .glassSource(hazeState, zIndex: 1)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
+            TitleBack(
+                hazeState: hazeState,
+                beforeContent: true,
+                backFirst: backFirst,
+                onBack: onBack,
+            )
+            Box(
+                Modifier.empty.fillMaxSize()
+                    .glassSource(hazeState, zIndex: 1)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
+            ) {
                 content()
             }
-            TitleBack(hazeState: hazeState, beforeContent: false, backFirst: backFirst, onBack: onBack)
+            TitleBack(
+                hazeState: hazeState,
+                beforeContent: false,
+                backFirst: backFirst,
+                onBack: onBack,
+            )
         }
     }
 }

@@ -3,12 +3,13 @@ import CoreStorageApi
 import DataAccountApi
 import DataAccountImpl
 import FeatureAccountsApi
-@testable import FeatureAccountsImpl
 import FeatureShellFakes
 import IntegrationsTraktApi
 import SdkApi
 import SdkSession
 import XCTest
+
+@testable import FeatureAccountsImpl
 
 private typealias ParentalTester = FeatureShellFakes.PresenterTester<ParentalPresenter>
 
@@ -22,33 +23,62 @@ final class ParentalPresenterTests: XCTestCase {
     private let trakt = ParentalTrakt()
     private let clock = ParentalClock()
     private let signInManager = FeatureShellFakes.FakeSignInManager(FeatureShellFakes.ownerGraph())
-    private lazy var accounts = DefaultSubAccountRepository(signInManager: signInManager, accountLockStore: locks,
-                                                            pinAttempts: PinAttempts(accountClock: clock), accountClock: clock)
+    private lazy var accounts = DefaultSubAccountRepository(
+        signInManager: signInManager,
+        accountLockStore: locks,
+        pinAttempts: PinAttempts(accountClock: clock),
+        accountClock: clock,
+    )
 
     private func open() async throws -> ParentalTester {
         let repository = accounts
         let screen = ParentalTester { [signInManager, trakt] in
-            ParentalPresenter(signInManager: signInManager, subAccountRepository: repository, traktAccounts: trakt)
+            ParentalPresenter(
+                signInManager: signInManager,
+                subAccountRepository: repository,
+                traktAccounts: trakt,
+            )
         }
         try await wait(screen) { !$0.loading }
         return screen
     }
 
     /// PINs are hashed slowly on purpose, so this waits much longer than a screen needs.
-    private func wait(_ screen: ParentalTester, file: StaticString = #filePath, line: UInt = #line,
-                      until holds: (ParentalState) -> Bool) async throws {
-        for _ in 0 ..< 6000 where !holds(screen.current) { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertTrue(holds(screen.current), "That state did not come: \(screen.current)", file: file, line: line)
+    private func wait(
+        _ screen: ParentalTester,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        until holds: (ParentalState) -> Bool,
+    ) async throws {
+        for _ in 0..<6000 where !holds(screen.current) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(
+            holds(screen.current),
+            "That state did not come: \(screen.current)",
+            file: file,
+            line: line,
+        )
     }
 
-    private func enter(_ pin: String, _ screen: ParentalTester, until holds: (ParentalState) -> Bool,
-                       file: StaticString = #filePath, line: UInt = #line) async throws {
+    private func enter(
+        _ pin: String,
+        _ screen: ParentalTester,
+        until holds: (ParentalState) -> Bool,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+    ) async throws {
         screen.send(.pinEntered(pin))
         try await wait(screen, file: file, line: line, until: holds)
     }
 
-    private func pick(_ index: Int, _ screen: ParentalTester, until holds: (ParentalState) -> Bool,
-                      file: StaticString = #filePath, line: UInt = #line) async throws {
+    private func pick(
+        _ index: Int,
+        _ screen: ParentalTester,
+        until holds: (ParentalState) -> Bool,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+    ) async throws {
         screen.send(.optionPicked(index))
         try await wait(screen, file: file, line: line, until: holds)
     }
@@ -62,7 +92,10 @@ final class ParentalPresenterTests: XCTestCase {
     func testThePinAndAddSubAccount_areTheLinesAtFirst() async throws {
         let screen = try await open()
         XCTAssertEqual(screen.current.lines.map(\.label), ["Set PIN", "Add sub account"])
-        XCTAssertEqual(screen.current.lines[0].detail, "4 digits, asked before signing in as First. Needed for sub accounts")
+        XCTAssertEqual(
+            screen.current.lines[0].detail,
+            "4 digits, asked before signing in as First. Needed for sub accounts",
+        )
         XCTAssertEqual(screen.current.userName, "First")
         XCTAssertNil(screen.current.pinPrompt)
         XCTAssertNil(screen.current.picker)
@@ -88,10 +121,10 @@ final class ParentalPresenterTests: XCTestCase {
         let screen = try await open()
         screen.send(.addSubAccountClicked)
         try await wait(screen) { $0.newName == "" }
-        screen.send(.nameDone) // no name yet: stays
+        screen.send(.nameDone)  // no name yet: stays
         screen.send(.nameChanged("   "))
         try await wait(screen) { $0.newName == "   " }
-        screen.send(.nameDone) // nor with only spaces
+        screen.send(.nameDone)  // nor with only spaces
         try await screen.settle()
         XCTAssertNil(screen.current.pinPrompt)
         screen.send(.nameChanged(" Mia "))
@@ -99,26 +132,47 @@ final class ParentalPresenterTests: XCTestCase {
         screen.send(.nameDone)
         try await wait(screen) { $0.pinPrompt?.title == "Choose Mia's PIN" && $0.newName == nil }
         try await enter("1111", screen) { $0.pinPrompt?.title == "Enter Mia's PIN again" }
-        try await enter("2222", screen) { $0.pinPrompt?.title == "Choose Mia's PIN" && $0.pinPrompt?.message == mismatch }
+        try await enter("2222", screen) {
+            $0.pinPrompt?.title == "Choose Mia's PIN" && $0.pinPrompt?.message == mismatch
+        }
         try await enter("1111", screen) { $0.pinPrompt?.title == "Enter Mia's PIN again" }
         try await enter("1111", screen) { $0.picker?.title == "Mia's look" }
-        XCTAssertEqual(screen.current.picker?.options.map(\.label), ["Full app", "Simple", "Poster grid"])
+        XCTAssertEqual(
+            screen.current.picker?.options.map(\.label),
+            ["Full app", "Simple", "Poster grid"],
+        )
         XCTAssertNil(screen.current.picker?.selected)
-        try await pick(SubAccountLook.allCases.firstIndex(of: .grid)!, screen) { $0.picker?.title == "A time limit for Mia?" }
+        try await pick(SubAccountLook.allCases.firstIndex(of: .grid)!, screen) {
+            $0.picker?.title == "A time limit for Mia?"
+        }
         try await pick(1, screen) { $0.picker?.title == "Mia's age limit" }
         XCTAssertEqual(screen.current.picker?.options.first?.label, "All ages")
         XCTAssertEqual(screen.current.picker?.options.last?.label, "Up to 17")
         try await pick(ParentalText.ages.firstIndex(of: 6)!, screen) { $0.lines.count == 3 }
-        XCTAssertEqual(screen.current.lines[1].detail, "Poster grid · Timed · Up to age 6 · OK to change")
-        XCTAssertEqual(screen.current.notice, "Mia's account added: pick it on the Accounts screen")
+        XCTAssertEqual(
+            screen.current.lines[1].detail,
+            "Poster grid · Timed · Up to age 6 · OK to change",
+        )
+        XCTAssertEqual(
+            screen.current.notice,
+            "Mia's account added: pick it on the Accounts screen",
+        )
         XCTAssertNil(screen.current.picker)
 
         screen.send(screen.current.lines[1].onOk)
         try await wait(screen) { $0.picker?.title == "Mia" }
-        XCTAssertEqual(screen.current.picker?.options.map(\.label), ["Look", "Time limit", "Age limit", "Trakt", "Remove account"])
+        XCTAssertEqual(
+            screen.current.picker?.options.map(\.label),
+            ["Look", "Time limit", "Age limit", "Trakt", "Remove account"],
+        )
         try await pick(0, screen) { $0.picker?.title == "Mia's look" }
-        XCTAssertEqual(screen.current.picker?.selected, SubAccountLook.allCases.firstIndex(of: .grid))
-        try await pick(SubAccountLook.allCases.firstIndex(of: .full)!, screen) { $0.notice == "Look changed" && $0.picker == nil }
+        XCTAssertEqual(
+            screen.current.picker?.selected,
+            SubAccountLook.allCases.firstIndex(of: .grid),
+        )
+        try await pick(SubAccountLook.allCases.firstIndex(of: .full)!, screen) {
+            $0.notice == "Look changed" && $0.picker == nil
+        }
         let saved = try await accounts.subAccounts()
         XCTAssertEqual(saved.map(\.look), [.full])
         XCTAssertEqual(saved.map(\.name), ["Mia"])
@@ -174,10 +228,14 @@ final class ParentalPresenterTests: XCTestCase {
         try await accounts.setPin("1234")
         let screen = try await open()
         screen.send(.setPinClicked)
-        try await wait(screen) { $0.pinPrompt?.title == "Enter your current PIN" && $0.pinPrompt?.message == nil }
+        try await wait(screen) {
+            $0.pinPrompt?.title == "Enter your current PIN" && $0.pinPrompt?.message == nil
+        }
         try await enter("0000", screen) { $0.pinPrompt?.message == pinChangeWait }
         XCTAssertEqual(screen.current.pinPrompt?.title, "Enter your current PIN")
-        try await enter("1234", screen) { $0.pinPrompt?.title == "Choose a 4-digit PIN" && $0.pinPrompt?.message == nil }
+        try await enter("1234", screen) {
+            $0.pinPrompt?.title == "Choose a 4-digit PIN" && $0.pinPrompt?.message == nil
+        }
         try await enter("5678", screen) { $0.pinPrompt?.title == "Enter it again" }
         try await enter("5678", screen) { $0.notice == "PIN set" }
         let isRight = try await accounts.checkPin("5678")
@@ -186,11 +244,13 @@ final class ParentalPresenterTests: XCTestCase {
 
     func testTooManyWrongPins_saysHowLongToWait() async throws {
         try await accounts.setPin("1234")
-        for _ in 0 ..< 4 { _ = try await accounts.checkPin("0000") }
+        for _ in 0..<4 { _ = try await accounts.checkPin("0000") }
         let screen = try await open()
         screen.send(.setPinClicked)
         try await wait(screen) { $0.pinPrompt != nil }
-        try await enter("0000", screen) { $0.pinPrompt?.message == "Too many tries. Wait 30 seconds." }
+        try await enter("0000", screen) {
+            $0.pinPrompt?.message == "Too many tries. Wait 30 seconds."
+        }
     }
 
     func testASubAccountIsRemovedOnlyOnceConfirmed() async throws {
@@ -200,7 +260,7 @@ final class ParentalPresenterTests: XCTestCase {
         try await wait(screen) { $0.picker != nil }
         try await pick(4, screen) { $0.picker?.title == "Remove Mia's account?" }
         XCTAssertEqual(screen.current.picker?.options.map(\.label), ["Keep it", "Remove it"])
-        try await pick(0, screen) { $0.picker == nil } // keep it
+        try await pick(0, screen) { $0.picker == nil }  // keep it
         var saved = try await accounts.subAccounts()
         XCTAssertEqual(saved.count, 1)
 
@@ -261,8 +321,15 @@ final class ParentalPresenterTests: XCTestCase {
         trakt.set(mia.id, .unavailable)
         let screen = try await open()
         screen.send(.subAccountClicked(subAccountId: mia.id))
-        try await wait(screen) { $0.picker?.options.map(\.label) == ["Look", "Time limit", "Age limit", "Remove account"] }
-        XCTAssertEqual(screen.current.picker?.options.last?.detail, "And its favourites and watch progress")
+        try await wait(screen) {
+            $0.picker?.options.map(\.label) == [
+                "Look", "Time limit", "Age limit", "Remove account",
+            ]
+        }
+        XCTAssertEqual(
+            screen.current.picker?.options.last?.detail,
+            "And its favourites and watch progress",
+        )
         try await pick(3, screen) { $0.picker?.title == "Remove Mia's account?" }
         XCTAssertTrue(trakt.calls.isEmpty)
     }
@@ -274,7 +341,7 @@ final class ParentalPresenterTests: XCTestCase {
         try await enter("1234", screen) { $0.pinPrompt?.title == "Enter it again" }
         screen.send(.cancelled)
         try await wait(screen) { $0.pinPrompt == nil }
-        screen.send(.pinEntered("1234")) // nothing is asked: ignored
+        screen.send(.pinEntered("1234"))  // nothing is asked: ignored
         try await screen.settle()
         XCTAssertNil(screen.current.notice)
         XCTAssertEqual(screen.current.lines.map(\.label), ["Set PIN", "Add sub account"])
@@ -285,7 +352,10 @@ final class ParentalPresenterTests: XCTestCase {
         let screen = try await open()
         screen.send(.addSubAccountClicked)
         try await wait(screen) { $0.pinPrompt?.title == first }
-        XCTAssertEqual(screen.current.pinPrompt?.message, "Without it, anyone could switch from a child's profile to yours.")
+        XCTAssertEqual(
+            screen.current.pinPrompt?.message,
+            "Without it, anyone could switch from a child's profile to yours.",
+        )
         XCTAssertNil(screen.current.newName)
 
         try await enter("1234", screen) { $0.pinPrompt?.title == "Enter it again" }
@@ -314,9 +384,18 @@ final class ParentalPresenterTests: XCTestCase {
     }
 
     func testSubAccountsWithoutAnOwnersPin_startByAskingForOne() async throws {
-        try await locks.insertSubAccount(StoredSubAccount(id: "sub-1", baseUrl: "http://den.media.example", parentUserId: "u1", name: "Mia",
-                                                          maxAge: 6, pin: StoredPin(hash: "aa", salt: "bb"), createdAtMillis: 0,
-                                                          lastUsedAtMillis: 0))
+        try await locks.insertSubAccount(
+            StoredSubAccount(
+                id: "sub-1",
+                baseUrl: "http://den.media.example",
+                parentUserId: "u1",
+                name: "Mia",
+                maxAge: 6,
+                pin: StoredPin(hash: "aa", salt: "bb"),
+                createdAtMillis: 0,
+                lastUsedAtMillis: 0,
+            )
+        )
         let screen = try await open()
         try await wait(screen) { $0.pinPrompt?.title == "First, a PIN for your own profile" }
         try await enter("1234", screen) { $0.pinPrompt?.title == "Enter it again" }
@@ -351,7 +430,9 @@ final class ParentalPresenterTests: XCTestCase {
         screen.send(.setPinClicked)
         try await wait(screen) { $0.pinPrompt != nil }
         try await enter("1234", screen) { $0.pinPrompt?.title == "Enter it again" }
-        try await enter("1234", screen) { $0.notice == "That didn't work. Try again." && $0.pinPrompt == nil }
+        try await enter("1234", screen) {
+            $0.notice == "That didn't work. Try again." && $0.pinPrompt == nil
+        }
     }
 
     func testAccountsThatCannotBeRead_saySo() async throws {

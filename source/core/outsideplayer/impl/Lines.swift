@@ -9,7 +9,7 @@ struct LineCutter {
         pending.append(bytes)
         var lines: [String] = []
         while let end = pending.firstIndex(of: 10) {
-            var line = pending[pending.startIndex ..< end]
+            var line = pending[pending.startIndex..<end]
             if line.last == 13 { line.removeLast() }
             lines.append(String(decoding: line, as: UTF8.self))
             pending = Data(pending[pending.index(after: end)...])
@@ -48,5 +48,6 @@ final class ProcessEnd: @unchecked Sendable {
 
 /// A short name nobody can guess, for a folder or a pipe.
 func unguessableName() -> String {
-    "hourglass-" + UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(16).lowercased()
+    "hourglass-"
+        + UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(16).lowercased()
 }

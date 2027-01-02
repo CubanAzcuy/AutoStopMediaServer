@@ -11,5 +11,11 @@ let searchHintWithModel = "Type a title, or describe a movie or show and ask the
 /// A line of the search's quieter text, on the background.
 @Composable
 func SecondaryText(_ text: String, modifier: Modifier = .empty) {
-    OnBackgroundText(text, ink: rememberOnBackgroundColor(), style: LocalAppTypography.current.bodyLarge, modifier: modifier, alpha: 0.8)
+    OnBackgroundText(
+        text,
+        ink: rememberOnBackgroundColor(),
+        style: LocalAppTypography.current.bodyLarge,
+        modifier: modifier,
+        alpha: 0.8,
+    )
 }

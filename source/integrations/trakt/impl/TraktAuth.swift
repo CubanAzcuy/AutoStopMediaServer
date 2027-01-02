@@ -6,7 +6,13 @@ public struct TraktDeviceCode: Equatable, Sendable {
     public var intervalSeconds: Int
     public var expiresInSeconds: Int
 
-    public init(deviceCode: String, userCode: String, verificationUrl: String, intervalSeconds: Int, expiresInSeconds: Int) {
+    public init(
+        deviceCode: String,
+        userCode: String,
+        verificationUrl: String,
+        intervalSeconds: Int,
+        expiresInSeconds: Int,
+    ) {
         self.deviceCode = deviceCode
         self.userCode = userCode
         self.verificationUrl = verificationUrl
@@ -40,9 +46,9 @@ public enum TraktException: Error, Equatable, Sendable {
 
     public var message: String {
         switch self {
-        case .failed(let message): message
-        case .slowDown: "Trakt asked to slow down"
-        case .revoked: "Trakt access was revoked"
+            case .failed(let message): message
+            case .slowDown: "Trakt asked to slow down"
+            case .revoked: "Trakt access was revoked"
         }
     }
 }

@@ -7,17 +7,25 @@ struct DefaultCommonSenseRatings: CommonSenseRatings {
     let active: AccountSession
     let catalog: any CatalogStore
 
-    func review(itemId: String) -> AsyncStream<CommonSenseReview?> { catalog.observeCommonSense(baseUrl: active.baseUrl, itemId: itemId) }
+    func review(itemId: String) -> AsyncStream<CommonSenseReview?> {
+        catalog.observeCommonSense(baseUrl: active.baseUrl, itemId: itemId)
+    }
 
-    func ownAge(itemId: String) -> AsyncStream<Int?> { catalog.observeOwnAge(baseUrl: active.baseUrl, itemId: itemId) }
+    func ownAge(itemId: String) -> AsyncStream<Int?> {
+        catalog.observeOwnAge(baseUrl: active.baseUrl, itemId: itemId)
+    }
 
     /// Only the owner sets ages: a sub account's call does nothing.
     func setOwnAge(itemId: String, age: Int?) async throws {
-        if case .owner = active { try await catalog.setOwnAge(baseUrl: active.baseUrl, itemId: itemId, age: age) }
+        if case .owner = active {
+            try await catalog.setOwnAge(baseUrl: active.baseUrl, itemId: itemId, age: age)
+        }
     }
 
     func library() -> AsyncStream<[RatedTitle]> {
-        let ratings = catalog.observeRatings(owner: LibraryOwner(baseUrl: active.baseUrl, userId: active.user?.id ?? ""))
+        let ratings = catalog.observeRatings(
+            owner: LibraryOwner(baseUrl: active.baseUrl, userId: active.user?.id ?? "")
+        )
         return AsyncStream { continuation in
             let reading = Task {
                 for await saved in ratings { continuation.yield(saved.map(ratedTitle)) }
@@ -38,6 +46,7 @@ struct DefaultCommonSenseRatings: CommonSenseRatings {
             reviewUrl: rating.reviewUrl,
             officialRating: rating.item.officialRating,
             ownAge: rating.ownAge,
-            sortName: rating.item.sortName)
+            sortName: rating.item.sortName,
+        )
     }
 }

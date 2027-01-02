@@ -25,11 +25,15 @@ func formedScreens(in files: [String], settings: Settings) -> [FormedScreen] {
         }
         let form = split(folder).name
         let ending = capitalized(form) + ".swift"
-        guard settings.forms.contains(form), name.hasSuffix(ending), name.count > ending.count else { continue }
+        guard settings.forms.contains(form), name.hasSuffix(ending), name.count > ending.count
+        else { continue }
         name = String(name.dropLast(ending.count))
         folder = split(folder).folder
-        screens[joined(folder, name), default: FormedScreen(folder: folder, name: name, versions: [])]
-            .versions.append(FormVersion(form: form, file: file, platform: platform))
+        screens[
+            joined(folder, name),
+            default: FormedScreen(folder: folder, name: name, versions: []),
+        ]
+        .versions.append(FormVersion(form: form, file: file, platform: platform))
     }
     return screens.values.sorted { joined($0.folder, $0.name) < joined($1.folder, $1.name) }
 }
@@ -45,12 +49,17 @@ public func replacedFiles(in files: [String], settings: Settings) -> [String: [S
     for file in files {
         let (folder, name) = split(file)
         let (above, platform) = split(folder)
-        if settings.platforms.contains(platform), all.contains(joined(above, name)) { replaced[platform, default: []].insert(joined(above, name)) }
+        if settings.platforms.contains(platform), all.contains(joined(above, name)) {
+            replaced[platform, default: []].insert(joined(above, name))
+        }
     }
     for screen in formedScreens(in: files, settings: settings) {
         let general = joined(screen.folder, screen.name + ".swift")
-        for platform in settings.platforms where screen.versions.contains(where: { $0.platform == nil || $0.platform == platform }) {
-            for file in [general, joined(joined(screen.folder, platform), screen.name + ".swift")] where all.contains(file) {
+        for platform in settings.platforms
+        where screen.versions.contains(where: { $0.platform == nil || $0.platform == platform }) {
+            for file in [
+                general, joined(joined(screen.folder, platform), screen.name + ".swift"),
+            ] where all.contains(file) {
                 replaced[platform, default: []].insert(file)
             }
         }

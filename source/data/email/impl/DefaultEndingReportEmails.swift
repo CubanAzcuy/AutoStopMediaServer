@@ -1,6 +1,6 @@
+import CoreBasics
 import CoreStorageApi
 import DataEmailApi
-import CoreBasics
 import SafeDI
 import SdkApi
 
@@ -17,9 +17,14 @@ public final class DefaultEndingReportEmails: EndingReportEmails, Instantiable {
     /// The send asked for last. The next one starts after it: one at a time, so a report isn't sent twice.
     private let lastSending = Locked<Task<Void, Never>?>(nil)
 
-    public init(endingReportStore: any EndingReportStore, serverStore: any ServerStore, emailSender: any EmailSender,
-                now: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
-                locale: Locale = .current, timeZone: TimeZone = .current) {
+    public init(
+        endingReportStore: any EndingReportStore,
+        serverStore: any ServerStore,
+        emailSender: any EmailSender,
+        now: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
+        locale: Locale = .current,
+        timeZone: TimeZone = .current,
+    ) {
         self.endingReportStore = endingReportStore
         self.serverStore = serverStore
         self.emailSender = emailSender
@@ -58,7 +63,15 @@ public final class DefaultEndingReportEmails: EndingReportEmails, Instantiable {
     }
 
     private func bodyOf(_ report: StoredEndingReport) async throws -> String {
-        let whenReported = dayAndTimeText(millis: report.reportedAtMillis, locale: locale, timeZone: timeZone)
-        return endingReportBody(report, kind: try await serverStore.server(baseUrl: report.baseUrl)?.kind, whenReported: whenReported)
+        let whenReported = dayAndTimeText(
+            millis: report.reportedAtMillis,
+            locale: locale,
+            timeZone: timeZone,
+        )
+        return endingReportBody(
+            report,
+            kind: try await serverStore.server(baseUrl: report.baseUrl)?.kind,
+            whenReported: whenReported,
+        )
     }
 }

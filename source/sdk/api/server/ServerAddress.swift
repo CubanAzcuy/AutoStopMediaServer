@@ -1,4 +1,5 @@
 import _StringProcessing
+
 /// A typed server address made usable: trims spaces and trailing slashes, and adds `http://` when there's no scheme (people type
 /// `192.168.1.20:8096`). Home servers are usually plain http.
 public func normalizeServerAddress(_ address: String) -> String {

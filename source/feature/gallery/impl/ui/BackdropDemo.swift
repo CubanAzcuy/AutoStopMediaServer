@@ -27,7 +27,9 @@ func BackdropDemo(onBack: @escaping () -> Void) {
     let seed = LocalBackgroundSeed.current
     let window = LocalWindowInfo.current.containerSize
     let tall = window.height > window.width
-    LaunchedEffect(seed, tall) { _ in generated.value = await GeometricImages.image(seed: seed, palette: .purple, tall: tall) }
+    LaunchedEffect(seed, tall) { _ in
+        generated.value = await GeometricImages.image(seed: seed, palette: .purple, tall: tall)
+    }
     let source = state.value.source
     let image = source == 0 ? generated.value : posters[source - 1]
     if let image {
@@ -48,10 +50,18 @@ func BackdropDemo(onBack: @escaping () -> Void) {
 /// Full-screen glass: one glass layer over the whole background, blurred by the slider. The controls sit on it, so their glass frosts the
 /// blurred layer (on every Android version).
 @Composable
-private func BackdropBody(state: MutableState<BackdropDemoState>, image: ImageBitmap, hazeState: HazeState,
-                          onBack: @escaping () -> Void) {
+private func BackdropBody(
+    state: MutableState<BackdropDemoState>,
+    image: ImageBitmap,
+    hazeState: HazeState,
+    onBack: @escaping () -> Void,
+) {
     if state.value.fullScreen == 1 {
-        FullScreenGlass(hazeState, blurRadius: CGFloat(state.value.blur), tint: LocalGlassColors.current.tint(0.10)) { layer in
+        FullScreenGlass(
+            hazeState,
+            blurRadius: CGFloat(state.value.blur),
+            tint: LocalGlassColors.current.tint(0.10),
+        ) { layer in
             BackdropControls(state: state, image: image, hazeState: layer, onBack: onBack)
         }
     } else {
@@ -60,18 +70,38 @@ private func BackdropBody(state: MutableState<BackdropDemoState>, image: ImageBi
 }
 
 @Composable
-private func BackdropControls(state: MutableState<BackdropDemoState>, image: ImageBitmap, hazeState: HazeState,
-                              onBack: @escaping () -> Void) {
+private func BackdropControls(
+    state: MutableState<BackdropDemoState>,
+    image: ImageBitmap,
+    hazeState: HazeState,
+    onBack: @escaping () -> Void,
+) {
     let settings = state.value
     DemoPage(.backdrop, hazeState: hazeState, onBack: onBack, spacing: 20) {
-        ToggleGroup(demoToggles(pictureSources, selected: settings.source), hazeState: hazeState,
-                    onClick: { state.value.source = $0.key })
-        ToggleGroup(demoToggles(backgroundModes, selected: settings.mode), hazeState: hazeState, onClick: { state.value.mode = $0.key })
-        ToggleGroup(demoToggles(glassSizes, selected: settings.fullScreen), hazeState: hazeState,
-                    onClick: { state.value.fullScreen = $0.key })
+        ToggleGroup(
+            demoToggles(pictureSources, selected: settings.source),
+            hazeState: hazeState,
+            onClick: { state.value.source = $0.key },
+        )
+        ToggleGroup(
+            demoToggles(backgroundModes, selected: settings.mode),
+            hazeState: hazeState,
+            onClick: { state.value.mode = $0.key },
+        )
+        ToggleGroup(
+            demoToggles(glassSizes, selected: settings.fullScreen),
+            hazeState: hazeState,
+            onClick: { state.value.fullScreen = $0.key },
+        )
         DemoRow(spacing: 20) {
-            GlassSlider(value: settings.blur, onValueChange: { state.value.blur = $0 }, hazeState: hazeState,
-                        modifier: Modifier.empty.width(220), range: 0...40, step: 1)
+            GlassSlider(
+                value: settings.blur,
+                onValueChange: { state.value.blur = $0 },
+                hazeState: hazeState,
+                modifier: Modifier.empty.width(220),
+                range: 0...40,
+                step: 1,
+            )
             Readout("Glass blur \(Int(settings.blur))dp")
         }
         // Glass card: a big card whose blurRadius is the slider (with full-screen glass, it's plain).
@@ -84,8 +114,14 @@ private func BackdropCard(settings: BackdropDemoState, image: ImageBitmap, hazeS
     if settings.fullScreen == 1 {
         Box(Modifier.empty.padding(28)) { ColorSwatches(image: image) }
     } else {
-        HourGlassCard(hazeState: hazeState, contentPadding: 28, tintAlpha: 0.14, blurRadius: CGFloat(settings.blur), borderAlpha: 0.3,
-                      shape: cardShape) {
+        HourGlassCard(
+            hazeState: hazeState,
+            contentPadding: 28,
+            tintAlpha: 0.14,
+            blurRadius: CGFloat(settings.blur),
+            borderAlpha: 0.3,
+            shape: cardShape,
+        ) {
             ColorSwatches(image: image)
         }
     }
@@ -103,14 +139,26 @@ private func ColorSwatches(image: ImageBitmap) {
                     Row(spacing: 2) {
                         for column in 0..<PictureColors.gridSide {
                             key(column) {
-                                Box(Modifier.empty.size(13)
-                                    .background(Color(RGBColor(argb: colors.grid[row * PictureColors.gridSide + column])))) {}
+                                Box(
+                                    Modifier.empty.size(13)
+                                        .background(
+                                            Color(
+                                                RGBColor(
+                                                    argb: colors.grid[
+                                                        row * PictureColors.gridSide + column
+                                                    ]
+                                                )
+                                            )
+                                        )
+                                ) {}
                             }
                         }
                     }
                 }
             }
         }
-        Readout("average  ·  5×5 grid  ·  \(colors.isDark ? "dark → light glass" : "light → dark glass")")
+        Readout(
+            "average  ·  5×5 grid  ·  \(colors.isDark ? "dark → light glass" : "light → dark glass")"
+        )
     }
 }

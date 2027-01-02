@@ -10,7 +10,12 @@ public struct TitleListPlace {
     public var toNextTab: () -> Void
     public var toPreviousTab: () -> Void
 
-    public init(keyLine: String, wanted: MutableState<String?>, toNextTab: @escaping () -> Void, toPreviousTab: @escaping () -> Void) {
+    public init(
+        keyLine: String,
+        wanted: MutableState<String?>,
+        toNextTab: @escaping () -> Void,
+        toPreviousTab: @escaping () -> Void,
+    ) {
         self.keyLine = keyLine
         self.wanted = wanted
         self.toNextTab = toNextTab

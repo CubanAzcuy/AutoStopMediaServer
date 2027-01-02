@@ -8,7 +8,9 @@ extension Array where Element == MediaItem {
         let locale = Locale.current
         var merged = self
         for title in added {
-            let after = merged.firstIndex { titleComesBefore(title.sortName, $0.sortName, locale: locale) }
+            let after = merged.firstIndex {
+                titleComesBefore(title.sortName, $0.sortName, locale: locale)
+            }
             merged.insert(title, at: after ?? merged.count)
         }
         return merged

@@ -15,7 +15,10 @@ private let dotStagger: Float = 0.33
 func SearchWorking(_ text: String, modifier: Modifier = .empty) {
     Row(modifier, horizontalArrangement: .spacedBy(14), verticalAlignment: .center) {
         BreathingDots()
-        BasicText(text, style: LocalAppTypography.current.titleMedium.copy(color: onBackgroundColor()))
+        BasicText(
+            text,
+            style: LocalAppTypography.current.titleMedium.copy(color: onBackgroundColor()),
+        )
     }
 }
 
@@ -23,16 +26,26 @@ func SearchWorking(_ text: String, modifier: Modifier = .empty) {
 @Composable
 private func BreathingDots() {
     let color = onBackgroundColor()
-    let phase = rememberInfiniteTransition(label: "SearchWorking").animateFloat(
-        initialValue: 0, targetValue: 1,
-        animationSpec: infiniteRepeatable(tween(durationMillis: dotPulseMs * 3), repeatMode: .restart))
+    let phase = rememberInfiniteTransition(label: "SearchWorking")
+        .animateFloat(
+            initialValue: 0,
+            targetValue: 1,
+            animationSpec: infiniteRepeatable(
+                tween(durationMillis: dotPulseMs * 3),
+                repeatMode: .restart,
+            ),
+        )
     Row(horizontalArrangement: .spacedBy(6)) {
-        for index in 0 ..< 3 {
+        for index in 0..<3 {
             key(index) {
-                Box(Modifier.empty
-                    .size(dotSize)
-                    .graphicsLayer { $0.alpha = CGFloat(dotAlpha(phase: phase.value, index: index)) }
-                    .background(color, in: .circle)) {}
+                Box(
+                    Modifier.empty
+                        .size(dotSize)
+                        .graphicsLayer {
+                            $0.alpha = CGFloat(dotAlpha(phase: phase.value, index: index))
+                        }
+                        .background(color, in: .circle)
+                ) {}
             }
         }
     }

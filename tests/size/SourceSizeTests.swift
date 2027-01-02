@@ -11,8 +11,11 @@ final class SourceSizeTests: XCTestCase {
 
     func testFilesAndFunctionsStaySmall() throws {
         let here = URL(fileURLWithPath: #filePath)
-        let root = here.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let allowances = try readAllowances(here.deletingLastPathComponent().appendingPathComponent("allowances.txt"))
+        let root = here.deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let allowances = try readAllowances(
+            here.deletingLastPathComponent().appendingPathComponent("allowances.txt")
+        )
         var tooLarge: [String] = []
         for path in swiftFiles(under: root.appendingPathComponent("source")) {
             let name = String(path.path.dropFirst(root.path.count + 1))
@@ -20,17 +23,28 @@ final class SourceSizeTests: XCTestCase {
             // A file ends with a line break: the piece after it is no line.
             let count = lines.last == "" ? lines.count - 1 : lines.count
             let fileAllowed = allowances[name] ?? Self.fileLimit
-            if count > fileAllowed { tooLarge.append("\(name): \(count) lines, at most \(fileAllowed)") }
+            if count > fileAllowed {
+                tooLarge.append("\(name): \(count) lines, at most \(fileAllowed)")
+            }
             for (function, length) in longestFunctions(in: lines) {
                 let allowed = allowances["\(name)#\(function)"] ?? Self.functionLimit
-                if length > allowed { tooLarge.append("\(name): func \(function) is \(length) lines, at most \(allowed)") }
+                if length > allowed {
+                    tooLarge.append(
+                        "\(name): func \(function) is \(length) lines, at most \(allowed)"
+                    )
+                }
             }
         }
-        XCTAssertTrue(tooLarge.isEmpty, "Too large; split them:\n" + tooLarge.sorted().joined(separator: "\n"))
+        XCTAssertTrue(
+            tooLarge.isEmpty,
+            "Too large; split them:\n" + tooLarge.sorted().joined(separator: "\n"),
+        )
     }
 
     private func swiftFiles(under folder: URL) -> [URL] {
-        let all = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+        let all =
+            FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?
+            .compactMap { $0 as? URL } ?? []
         return all.filter { $0.pathExtension == "swift" }
     }
 
@@ -50,7 +64,9 @@ final class SourceSizeTests: XCTestCase {
     private func longestFunctions(in lines: [String]) -> [String: Int] {
         var longest: [String: Int] = [:]
         for start in lines.indices {
-            guard let name = functionName(in: lines[start]), let end = bodyEnd(in: lines, from: start) else { continue }
+            guard let name = functionName(in: lines[start]),
+                let end = bodyEnd(in: lines, from: start)
+            else { continue }
             longest[name] = max(longest[name] ?? 0, end - start + 1)
         }
         return longest
@@ -61,7 +77,8 @@ final class SourceSizeTests: XCTestCase {
         let text = line.trimmingCharacters(in: .whitespaces)
         if text.hasPrefix("//") { return nil }
         guard let found = (" " + text).range(of: " func ") else { return nil }
-        let name = (" " + text)[found.upperBound...].prefix { $0.isLetter || $0.isNumber || $0 == "_" }
+        let name = (" " + text)[found.upperBound...]
+            .prefix { $0.isLetter || $0.isNumber || $0 == "_" }
         return name.isEmpty ? nil : String(name)
     }
 
@@ -70,7 +87,11 @@ final class SourceSizeTests: XCTestCase {
         var depth = 0
         var opened = false
         for index in start..<lines.count {
-            if !opened && index > start && (index - start > 12 || functionName(in: lines[index]) != nil) { return nil }
+            if !opened && index > start
+                && (index - start > 12 || functionName(in: lines[index]) != nil)
+            {
+                return nil
+            }
             for character in lines[index] {
                 if character == "{" {
                     depth += 1

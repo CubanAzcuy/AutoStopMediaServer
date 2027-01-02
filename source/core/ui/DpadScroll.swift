@@ -10,14 +10,19 @@ extension Modifier {
     @Composable
     public func dpadScrollable(_ scrollState: ScrollState) -> Modifier {
         let scope = rememberCoroutineScope()
-        return self
+        return
+            self
             .onPreviewKeyEvent { event in
                 if event.type != .KeyDown { return false }
                 let down = event.key == Key.DirectionDown && scrollState.canScrollForward
                 let up = event.key == Key.DirectionUp && scrollState.canScrollBackward
                 if !down && !up { return false }
                 let direction: CGFloat = down ? 1 : -1
-                scope.launch { _ = await scrollState.animateScrollBy(direction * scrollState.viewportSize * scrollStep) }
+                scope.launch {
+                    _ = await scrollState.animateScrollBy(
+                        direction * scrollState.viewportSize * scrollStep
+                    )
+                }
                 return true
             }
             .focusable()

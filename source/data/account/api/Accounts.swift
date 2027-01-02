@@ -10,7 +10,13 @@ public struct SubAccount: Hashable, Sendable {
     public var look: SubAccountLook
     public var timed: Bool
 
-    public init(id: String, name: String, maxAge: Int?, look: SubAccountLook = .simple, timed: Bool = false) {
+    public init(
+        id: String,
+        name: String,
+        maxAge: Int?,
+        look: SubAccountLook = .simple,
+        timed: Bool = false,
+    ) {
         self.id = id
         self.name = name
         self.maxAge = maxAge
@@ -85,7 +91,13 @@ public protocol AccountRepository: Sendable {
     /// Signs in as `user` on `server`, or as their `subAccount`, with the saved token (the server isn't asked). A user with a PIN, and every sub
     /// account, needs the right `pin`; a timed sub account also needs the time it may watch for (`allowance`). While this TV has child profiles,
     /// a user with no PIN needs a parent's `pin` (`SignInResult.parentPinNeeded`).
-    func signIn(server: SavedServer, user: SavedUser, subAccount: SubAccount?, pin: String?, allowance: Duration?) async throws -> SignInResult
+    func signIn(
+        server: SavedServer,
+        user: SavedUser,
+        subAccount: SubAccount?,
+        pin: String?,
+        allowance: Duration?,
+    ) async throws -> SignInResult
 
     /// Checks `pin` as a parent's, before something a child mustn't do (adding a server, or signing in as `signingInAs`, who has no PIN). Wrong
     /// tries are counted and locked out like any PIN's: against `signingInAs` when given.
@@ -94,12 +106,22 @@ public protocol AccountRepository: Sendable {
 
 extension AccountRepository {
     /// Without a time: for everyone but a timed sub account.
-    public func signIn(server: SavedServer, user: SavedUser, subAccount: SubAccount?, pin: String?) async throws -> SignInResult {
-        try await signIn(server: server, user: user, subAccount: subAccount, pin: pin, allowance: nil)
+    public func signIn(server: SavedServer, user: SavedUser, subAccount: SubAccount?, pin: String?)
+        async throws -> SignInResult
+    {
+        try await signIn(
+            server: server,
+            user: user,
+            subAccount: subAccount,
+            pin: pin,
+            allowance: nil,
+        )
     }
 
     /// A parent's PIN for something that isn't a sign-in.
-    public func checkParentPin(_ pin: String?) async throws -> ParentPinCheck { try await checkParentPin(pin, signingInAs: nil) }
+    public func checkParentPin(_ pin: String?) async throws -> ParentPinCheck {
+        try await checkParentPin(pin, signingInAs: nil)
+    }
 }
 
 /// What `SubAccountRepository` refuses.
@@ -136,7 +158,8 @@ public protocol SubAccountRepository: Sendable {
     func subAccounts() async throws -> [SubAccount]
 
     /// A new sub account with its own `pin`, showing titles up to `maxAge` (nil: all), with `look`, timed or not. The owner needs a PIN first.
-    func addSubAccount(name: String, pin: String, maxAge: Int?, look: SubAccountLook, timed: Bool) async throws -> SubAccount
+    func addSubAccount(name: String, pin: String, maxAge: Int?, look: SubAccountLook, timed: Bool)
+        async throws -> SubAccount
 
     func setMaxAge(id: String, maxAge: Int?) async throws
 

@@ -42,15 +42,23 @@ public final class TabTrayState {
     /// Moves focus to the tray, landing on the selected tab. E.g. Back from the content goes to the bar.
     public func requestFocus() { _ = focusRequester.requestFocus() }
 
-    static let saver = listSaver(save: { (state: TabTrayState) in
-        [state.searchState.value, state.queryState.value, Double(state.trayWidth), Double(state.trayHeight)]
-    }, restore: { values in
-        guard values.count == 4, let active = values[0] as? Bool, let query = values[1] as? String else { return nil }
-        let state = TabTrayState(searchActive: active, query: query)
-        state.trayWidth = CGFloat(values[2] as? Double ?? 0)
-        state.trayHeight = CGFloat(values[3] as? Double ?? 0)
-        return state
-    })
+    static let saver = listSaver(
+        save: { (state: TabTrayState) in
+            [
+                state.searchState.value, state.queryState.value, Double(state.trayWidth),
+                Double(state.trayHeight),
+            ]
+        },
+        restore: { values in
+            guard values.count == 4, let active = values[0] as? Bool,
+                let query = values[1] as? String
+            else { return nil }
+            let state = TabTrayState(searchActive: active, query: query)
+            state.trayWidth = CGFloat(values[2] as? Double ?? 0)
+            state.trayHeight = CGFloat(values[3] as? Double ?? 0)
+            return state
+        },
+    )
 }
 
 @Composable
@@ -69,11 +77,22 @@ public enum SearchPosition: Sendable { case start, end }
 /// submitted. `onMic` and `listening` are the field's mic button, for whoever has voice input; `showsMic` false leaves it out.
 /// `requestInitialFocus`: the tabs take the focus the first time. `solidBlur`: for a tray that content scrolls under.
 @Composable
-public func TabTray(_ tabs: [Toggle], onTabSelected: @escaping (Toggle) -> Void, hazeState: HazeState, modifier: Modifier = .empty,
-                    state: TabTrayState? = nil, searchPosition: SearchPosition = .start,
-                    onSearchActiveChange: @escaping (Bool) -> Void = { _ in }, onQueryChange: @escaping (String) -> Void = { _ in },
-                    onSearch: @escaping (String) -> Void = { _ in }, onMic: @escaping () -> Void = {}, listening: Bool = false,
-                    showsMic: Bool = true, requestInitialFocus: Bool = true, solidBlur: Bool = false) {
+public func TabTray(
+    _ tabs: [Toggle],
+    onTabSelected: @escaping (Toggle) -> Void,
+    hazeState: HazeState,
+    modifier: Modifier = .empty,
+    state: TabTrayState? = nil,
+    searchPosition: SearchPosition = .start,
+    onSearchActiveChange: @escaping (Bool) -> Void = { _ in },
+    onQueryChange: @escaping (String) -> Void = { _ in },
+    onSearch: @escaping (String) -> Void = { _ in },
+    onMic: @escaping () -> Void = {},
+    listening: Bool = false,
+    showsMic: Bool = true,
+    requestInitialFocus: Bool = true,
+    solidBlur: Bool = false,
+) {
     let remembered = rememberTabTrayState()
     let tray = state ?? remembered
     let atEnd = searchPosition == .end
@@ -87,12 +106,15 @@ public func TabTray(_ tabs: [Toggle], onTabSelected: @escaping (Toggle) -> Void,
     let tabsShownBefore = rememberSaveable { mutableStateOf(false) }
     // Kept as State and read only while drawing (the clip edges); composition reads just the two flags below, which change at the start and
     // end of the wipe rather than on every frame.
-    let wipe = animateFloatState(tray.isSearchActive ? 1 : 0,
-                                 animationSpec: .tween(durationMillis: wipeMillis, easing: FastOutSlowInEasing))
+    let wipe = animateFloatState(
+        tray.isSearchActive ? 1 : 0,
+        animationSpec: .tween(durationMillis: wipeMillis, easing: FastOutSlowInEasing),
+    )
     let showTabs = remember { derivedStateOf { wipe.value < 1 } }
     let showSearch = remember { derivedStateOf { wipe.value > 0 } }
 
-    let framed = modifier
+    let framed =
+        modifier
         // The tray as one focus group: requestFocus() enters it, and ToggleGroup's onEnter puts focus on the selected tab.
         .focusRequester(tray.focusRequester)
         .onFocusChanged { tray.hasFocus = $0.hasFocus }
@@ -110,57 +132,95 @@ public func TabTray(_ tabs: [Toggle], onTabSelected: @escaping (Toggle) -> Void,
                 tray.trayWidth = placeable.width
                 tray.trayHeight = placeable.height
             }
-            return SwiftMultiplatform.layout(placeable.width, placeable.height) { _ in placeable.place(x: 0, y: 0) }
+            return SwiftMultiplatform.layout(placeable.width, placeable.height) { _ in
+                placeable.place(x: 0, y: 0)
+            }
         }
     Box(framed, contentAlignment: .centerStart) {
         if showTabs.value {
             // As the tabs appear: the first time, or back from search with focus still in the tray (Back closed it). Not when focus left the
             // field, e.g. to the settings button.
-            let tabsTakeFocus = remember { (requestInitialFocus && !tabsShownBefore.value) || tray.hasFocus }
+            let tabsTakeFocus = remember {
+                (requestInitialFocus && !tabsShownBefore.value) || tray.hasFocus
+            }
             LaunchedEffect(true) { _ in tabsShownBefore.value = true }
             // The tabs show only on the far side of the wipe edge (it moves away from Search's end).
-            Box(Modifier.empty.drawWithContent { draw in
-                let edge = draw.size.width * CGFloat(wipe.value)
-                if atEnd {
-                    draw.clipRect(right: draw.size.width - edge) { draw.drawContent() }
-                } else {
-                    draw.clipRect(left: edge) { draw.drawContent() }
-                }
-            }) {
-                ToggleGroup(allTabs, hazeState: hazeState, onClick: { toggle in
-                    if toggle.key == searchTabKey {
-                        tray.openSearch()
-                        onSearchActiveChange(true)
+            Box(
+                Modifier.empty.drawWithContent { draw in
+                    let edge = draw.size.width * CGFloat(wipe.value)
+                    if atEnd {
+                        draw.clipRect(right: draw.size.width - edge) { draw.drawContent() }
                     } else {
-                        onTabSelected(toggle)
+                        draw.clipRect(left: edge) { draw.drawContent() }
                     }
-                }, requestInitialFocus: tabsTakeFocus, solidBlur: solidBlur, inTray: true)
+                }
+            ) {
+                ToggleGroup(
+                    allTabs,
+                    hazeState: hazeState,
+                    onClick: { toggle in
+                        if toggle.key == searchTabKey {
+                            tray.openSearch()
+                            onSearchActiveChange(true)
+                        } else {
+                            onTabSelected(toggle)
+                        }
+                    },
+                    requestInitialFocus: tabsTakeFocus,
+                    solidBlur: solidBlur,
+                    inTray: true,
+                )
             }
         }
         if showSearch.value {
             // The search field shows only on Search's side of the wipe edge. Only that edge is clipped, and only while wiping: once open,
             // nothing is, so the voice glow spills past every side.
-            Box(Modifier.empty.matchParentSize().drawWithContent { draw in
-                let bleed = draw.size.height
-                let edge = draw.size.width * CGFloat(wipe.value)
-                let open = wipe.value >= 1
-                if atEnd {
-                    draw.clipRect(left: open ? -bleed : draw.size.width - edge, top: -bleed, right: draw.size.width + bleed,
-                                  bottom: draw.size.height + bleed) { draw.drawContent() }
-                } else {
-                    draw.clipRect(left: -bleed, top: -bleed, right: open ? draw.size.width + bleed : edge,
-                                  bottom: draw.size.height + bleed) { draw.drawContent() }
-                }
-            }, contentAlignment: .centerStart) {
-                HourGlassSearchField(hazeState: hazeState, query: tray.query, onQueryChange: setQuery,
-                                     // Same size as the tray's glass bar: the tray's area minus the room ToggleGroup keeps around the bar.
-                                     // The field fills it.
-                                     modifier: Modifier.empty.padding(horizontal: LocalWindowClass.current == .compact ? 0 : traySideRoom,
-                                                                      vertical: 4),
-                                     onVoiceClick: onMic, onSubmit: onSearch, startExpanded: true, onClose: {
-                                         tray.closeSearch()
-                                         onSearchActiveChange(false)
-                                     }, listening: listening, expandedWidth: nil, height: nil, showsMic: showsMic)
+            Box(
+                Modifier.empty.matchParentSize()
+                    .drawWithContent { draw in
+                        let bleed = draw.size.height
+                        let edge = draw.size.width * CGFloat(wipe.value)
+                        let open = wipe.value >= 1
+                        if atEnd {
+                            draw.clipRect(
+                                left: open ? -bleed : draw.size.width - edge,
+                                top: -bleed,
+                                right: draw.size.width + bleed,
+                                bottom: draw.size.height + bleed,
+                            ) { draw.drawContent() }
+                        } else {
+                            draw.clipRect(
+                                left: -bleed,
+                                top: -bleed,
+                                right: open ? draw.size.width + bleed : edge,
+                                bottom: draw.size.height + bleed,
+                            ) { draw.drawContent() }
+                        }
+                    },
+                contentAlignment: .centerStart,
+            ) {
+                HourGlassSearchField(
+                    hazeState: hazeState,
+                    query: tray.query,
+                    onQueryChange: setQuery,
+                    // Same size as the tray's glass bar: the tray's area minus the room ToggleGroup keeps around the bar.
+                    // The field fills it.
+                    modifier: Modifier.empty.padding(
+                        horizontal: LocalWindowClass.current == .compact ? 0 : traySideRoom,
+                        vertical: 4,
+                    ),
+                    onVoiceClick: onMic,
+                    onSubmit: onSearch,
+                    startExpanded: true,
+                    onClose: {
+                        tray.closeSearch()
+                        onSearchActiveChange(false)
+                    },
+                    listening: listening,
+                    expandedWidth: nil,
+                    height: nil,
+                    showsMic: showsMic,
+                )
             }
         }
     }

@@ -26,11 +26,20 @@ public func AccountsScreen(screen: Screen<AccountsState, AccountsEvent>, onBack:
             if let loading = state.loadingMessage {
                 ScreenLoading(loading, hazeState: hazeState)
             } else {
-                AccountList(state: state, eventSink: screen.eventSink, hazeState: hazeState, onBack: onBack)
+                AccountList(
+                    state: state,
+                    eventSink: screen.eventSink,
+                    hazeState: hazeState,
+                    onBack: onBack,
+                )
             }
             if let prompt = state.pinPrompt {
-                PinSheet(prompt.title, message: prompt.message, onEntered: { screen.eventSink(.pinEntered($0)) },
-                         onDismiss: { screen.eventSink(.pinCancelled) })
+                PinSheet(
+                    prompt.title,
+                    message: prompt.message,
+                    onEntered: { screen.eventSink(.pinEntered($0)) },
+                    onDismiss: { screen.eventSink(.pinCancelled) },
+                )
             }
             if let picker = state.timePicker {
                 TimeSheet(picker: picker, eventSink: screen.eventSink)
@@ -49,8 +58,12 @@ private func TimeSheet(picker: TimePicker, eventSink: EventSink<AccountsEvent>) 
         BasicText(picker.title, style: typography.headlineSmall.copy(color: ink))
         for (index, option) in picker.options.enumerated() {
             key(option.minutes) {
-                HourGlassRow(onClick: { eventSink(.timePicked(minutes: option.minutes)) },
-                             modifier: index == 0 ? Modifier.empty.focusRequester(first).fillMaxWidth() : Modifier.empty.fillMaxWidth()) { rowInk in
+                HourGlassRow(
+                    onClick: { eventSink(.timePicked(minutes: option.minutes)) },
+                    modifier: index == 0
+                        ? Modifier.empty.focusRequester(first).fillMaxWidth()
+                        : Modifier.empty.fillMaxWidth(),
+                ) { rowInk in
                     BasicText(option.label, style: typography.bodyLarge.copy(color: rowInk))
                 }
             }
@@ -62,7 +75,12 @@ private func TimeSheet(picker: TimePicker, eventSink: EventSink<AccountsEvent>) 
 /// The header, then the rows on a glass card, all scrolling under Back. TV: at the start, as the Kotlin screen. Narrow: one column. Wider: a
 /// column in the middle.
 @Composable
-private func AccountList(state: AccountsState, eventSink: EventSink<AccountsEvent>, hazeState: HazeState, onBack: (() -> Void)?) {
+private func AccountList(
+    state: AccountsState,
+    eventSink: EventSink<AccountsEvent>,
+    hazeState: HazeState,
+    onBack: (() -> Void)?,
+) {
     let television = LocalDeviceKind.current == .tv
     let side = screenSidePadding()
     let focused = remember { FocusRequester() }
@@ -70,22 +88,44 @@ private func AccountList(state: AccountsState, eventSink: EventSink<AccountsEven
 
     LaunchedEffect(state.rows.count) { _ in _ = await focused.requestWhenReady() }
 
-    HeaderPage("Accounts", hint: state.notice ?? (state.rows.isEmpty ? "No servers yet. Add your Jellyfin or Plex server to start." : nil),
-               columnWidth: columnWidth, hazeState: hazeState, onBack: onBack, inPhoneStyle: true) {
-        HourGlassCard(hazeState: hazeState,
-                      modifier: television
-                        ? Modifier.empty.padding(start: 96, bottom: 24).width(televisionRowWidth + 56)
-                        : Modifier.empty.padding(start: side, end: side, bottom: 24).fillMaxWidth(),
-                      spacing: 10, contentPadding: television ? 28 : 12) {
+    HeaderPage(
+        "Accounts",
+        hint: state.notice
+            ?? (state.rows.isEmpty
+                ? "No servers yet. Add your Jellyfin or Plex server to start." : nil),
+        columnWidth: columnWidth,
+        hazeState: hazeState,
+        onBack: onBack,
+        inPhoneStyle: true,
+    ) {
+        HourGlassCard(
+            hazeState: hazeState,
+            modifier: television
+                ? Modifier.empty.padding(start: 96, bottom: 24).width(televisionRowWidth + 56)
+                : Modifier.empty.padding(start: side, end: side, bottom: 24).fillMaxWidth(),
+            spacing: 10,
+            contentPadding: television ? 28 : 12,
+        ) {
             for (index, row) in state.rows.enumerated() {
                 key("\(row.baseUrl) \(row.user?.userId ?? "") \(row.subAccount?.id ?? "")") {
-                    AccountRowItem(row: row,
-                                   modifier: index == focusIndex ? Modifier.empty.focusRequester(focused) : .empty) {
-                        eventSink(.accountClicked(baseUrl: row.baseUrl, userId: row.user?.userId, subAccountId: row.subAccount?.id))
+                    AccountRowItem(
+                        row: row,
+                        modifier: index == focusIndex
+                            ? Modifier.empty.focusRequester(focused) : .empty,
+                    ) {
+                        eventSink(
+                            .accountClicked(
+                                baseUrl: row.baseUrl,
+                                userId: row.user?.userId,
+                                subAccountId: row.subAccount?.id,
+                            )
+                        )
                     }
                 }
             }
-            AddServerRow(modifier: state.rows.isEmpty ? Modifier.empty.focusRequester(focused) : .empty) { eventSink(.addServerClicked) }
+            AddServerRow(
+                modifier: state.rows.isEmpty ? Modifier.empty.focusRequester(focused) : .empty
+            ) { eventSink(.addServerClicked) }
         }
     }
 }
@@ -99,21 +139,66 @@ private func AccountRowItem(row: AccountRow, modifier: Modifier, onClick: @escap
         Column(Modifier.empty.fillMaxWidth(), spacing: 8) {
             Row(Modifier.empty.fillMaxWidth(), spacing: iconGap, verticalAlignment: .center) {
                 ServerMark(kind: row.kind)
-                BasicText(row.serverName, modifier: Modifier.empty.weight(1),
-                          style: typography.titleMedium.copy(color: ink), overflow: .ellipsis, maxLines: 1)
-                if row.signedIn { BasicText("Signed in", style: typography.labelMedium.copy(color: ink.copy(alpha: 0.7)), maxLines: 1) }
-                if row.locked { LockIcon(size: lockSize, color: ink.copy(alpha: 0.7), contentDescription: "PIN") }
+                BasicText(
+                    row.serverName,
+                    modifier: Modifier.empty.weight(1),
+                    style: typography.titleMedium.copy(color: ink),
+                    overflow: .ellipsis,
+                    maxLines: 1,
+                )
+                if row.signedIn {
+                    BasicText(
+                        "Signed in",
+                        style: typography.labelMedium.copy(color: ink.copy(alpha: 0.7)),
+                        maxLines: 1,
+                    )
+                }
+                if row.locked {
+                    LockIcon(
+                        size: lockSize,
+                        color: ink.copy(alpha: 0.7),
+                        contentDescription: "PIN",
+                    )
+                }
             }
             // Under the server's name: the picture starts where the name does.
-            Row(Modifier.empty.fillMaxWidth().padding(start: serverIconSize + iconGap), spacing: iconGap, verticalAlignment: .center) {
+            Row(
+                Modifier.empty.fillMaxWidth().padding(start: serverIconSize + iconGap),
+                spacing: iconGap,
+                verticalAlignment: .center,
+            ) {
                 if let user = row.user, let subAccount = row.subAccount {
-                    UserPicture(userId: user.userId, name: subAccount.name, imageUrl: nil, size: pictureSize)
-                    BasicText(subAccount.name, style: typography.bodyLarge.copy(color: ink), maxLines: 1)
-                    BasicText(subAccount.ageLabel, modifier: Modifier.empty.weight(1), style: typography.labelMedium.copy(color: ink.copy(alpha: 0.7)),
-                              overflow: .ellipsis, maxLines: 1)
+                    UserPicture(
+                        userId: user.userId,
+                        name: subAccount.name,
+                        imageUrl: nil,
+                        size: pictureSize,
+                    )
+                    BasicText(
+                        subAccount.name,
+                        style: typography.bodyLarge.copy(color: ink),
+                        maxLines: 1,
+                    )
+                    BasicText(
+                        subAccount.ageLabel,
+                        modifier: Modifier.empty.weight(1),
+                        style: typography.labelMedium.copy(color: ink.copy(alpha: 0.7)),
+                        overflow: .ellipsis,
+                        maxLines: 1,
+                    )
                 } else if let user = row.user {
-                    UserPicture(userId: user.userId, name: user.name, imageUrl: user.imageUrl, size: pictureSize)
-                    BasicText(user.name, style: typography.bodyLarge.copy(color: ink), overflow: .ellipsis, maxLines: 1)
+                    UserPicture(
+                        userId: user.userId,
+                        name: user.name,
+                        imageUrl: user.imageUrl,
+                        size: pictureSize,
+                    )
+                    BasicText(
+                        user.name,
+                        style: typography.bodyLarge.copy(color: ink),
+                        overflow: .ellipsis,
+                        maxLines: 1,
+                    )
                 } else {
                     // As large as a picture, so "Sign in" lines up with the names.
                     PlusIcon(size: pictureSize, color: ink)
@@ -139,10 +224,21 @@ private func AddServerRow(modifier: Modifier, onClick: @escaping () -> Void) {
 /// The user's initial on their colour, and their picture over it: a picture that is missing or does not load leaves the initial.
 @Composable
 private func UserPicture(userId: String, name: String, imageUrl: String?, size: CGFloat) {
-    Box(Modifier.empty.size(size).clip(.circle).background(avatarColorFor(userId)), contentAlignment: .center) {
-        BasicText(String(name.prefix(1)).uppercased(), style: LocalAppTypography.current.labelLarge.copy(color: Color(0xFFFFFFFF)))
+    Box(
+        Modifier.empty.size(size).clip(.circle).background(avatarColorFor(userId)),
+        contentAlignment: .center,
+    ) {
+        BasicText(
+            String(name.prefix(1)).uppercased(),
+            style: LocalAppTypography.current.labelLarge.copy(color: Color(0xFFFF_FFFF)),
+        )
         if let imageUrl {
-            RemoteImage(imageUrl, contentDescription: nil, modifier: Modifier.empty.fillMaxSize(), fill: nil)
+            RemoteImage(
+                imageUrl,
+                contentDescription: nil,
+                modifier: Modifier.empty.fillMaxSize(),
+                fill: nil,
+            )
         }
     }
 }
@@ -150,7 +246,7 @@ private func UserPicture(userId: String, name: String, imageUrl: String?, size: 
 @Composable
 private func ServerMark(kind: ServerKind) {
     switch kind {
-    case .jellyfin: JellyfinLogo(size: serverIconSize, contentDescription: "Jellyfin")
-    case .plex: PlexLogo(size: serverIconSize, contentDescription: "Plex")
+        case .jellyfin: JellyfinLogo(size: serverIconSize, contentDescription: "Jellyfin")
+        case .plex: PlexLogo(size: serverIconSize, contentDescription: "Plex")
     }
 }

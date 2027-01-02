@@ -13,9 +13,17 @@ import SwiftMultiplatformRuntime
 public func AttributionsScreen(art: [Credit], openSource: [Credit], onBack: @escaping () -> Void) {
     let tab = rememberSaveable { mutableStateOf(0) }
     let credits = tab.value == 0 ? art : openSource
-    let tabs = [Toggle(label: "Art (\(art.count))", key: 0, selected: tab.value == 0),
-                Toggle(label: "Open source (\(openSource.count))", key: 1, selected: tab.value == 1)]
+    let tabs = [
+        Toggle(label: "Art (\(art.count))", key: 0, selected: tab.value == 0),
+        Toggle(label: "Open source (\(openSource.count))", key: 1, selected: tab.value == 1),
+    ]
     GeometricBackground(modifier: underPlatformTopBar()) { hazeState in
-        AttributionsPage(tabs, credits: credits, hazeState: hazeState, onTab: { tab.value = $0 }, onBack: onBack)
+        AttributionsPage(
+            tabs,
+            credits: credits,
+            hazeState: hazeState,
+            onTab: { tab.value = $0 },
+            onBack: onBack,
+        )
     }
 }

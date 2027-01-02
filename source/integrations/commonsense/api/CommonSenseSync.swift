@@ -67,8 +67,18 @@ public struct RatedTitle: Hashable, Sendable {
     /// What it files under A–Z ("Godfather, The"): the list is in this order.
     public var sortName: String
 
-    public init(itemId: String, title: String, year: Int?, isShow: Bool, state: RatingState, age: Int?, reviewUrl: String?,
-                officialRating: String? = nil, ownAge: Int? = nil, sortName: String? = nil) {
+    public init(
+        itemId: String,
+        title: String,
+        year: Int?,
+        isShow: Bool,
+        state: RatingState,
+        age: Int?,
+        reviewUrl: String?,
+        officialRating: String? = nil,
+        ownAge: Int? = nil,
+        sortName: String? = nil,
+    ) {
         self.itemId = itemId
         self.title = title
         self.year = year

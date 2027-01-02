@@ -15,8 +15,13 @@ public struct AccountsState: UiState {
     /// Why the last session ended ("Time's up") or what just failed, under the title.
     public var notice: String?
 
-    public init(loadingMessage: LoadingMessage? = nil, rows: [AccountRow] = [], pinPrompt: PinPrompt? = nil, timePicker: TimePicker? = nil,
-                notice: String? = nil) {
+    public init(
+        loadingMessage: LoadingMessage? = nil,
+        rows: [AccountRow] = [],
+        pinPrompt: PinPrompt? = nil,
+        timePicker: TimePicker? = nil,
+        notice: String? = nil,
+    ) {
         self.loadingMessage = loadingMessage
         self.rows = rows
         self.pinPrompt = pinPrompt

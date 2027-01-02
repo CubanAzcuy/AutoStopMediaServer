@@ -36,17 +36,25 @@ public final class RankedLanguageModels: LanguageModel, Instantiable {
     public var status: ModelStatus { downloading?.status ?? ready.value }
     public var canAnswer: Bool { ranked.contains { $0.canAnswer } }
 
-    public func observeStatus() -> AsyncStream<ModelStatus> { downloading?.observeStatus() ?? ready.values }
+    public func observeStatus() -> AsyncStream<ModelStatus> {
+        downloading?.observeStatus() ?? ready.values
+    }
 
     public func startDownload() {
         for model in ranked { model.startDownload() }
     }
 
-    public func answer(_ instruction: String, maxTokens: Int, temperature: Double) async -> String? {
+    public func answer(_ instruction: String, maxTokens: Int, temperature: Double) async -> String?
+    {
         for model in ranked where model.canAnswer {
             // Each model turns its own failures into nil, and logs nothing of the request.
-            if let answer = await model.answer(instruction, maxTokens: maxTokens, temperature: temperature),
-               !answer.allSatisfy(\.isWhitespace) {
+            if let answer = await model.answer(
+                instruction,
+                maxTokens: maxTokens,
+                temperature: temperature,
+            ),
+                !answer.allSatisfy(\.isWhitespace)
+            {
                 return answer
             }
             if Task.isCancelled { return nil }

@@ -26,13 +26,20 @@ extension PlayerPresenter {
     /// The stream doesn't keep up: on Auto, a smaller one if there is one.
     func stepDown(_ trouble: StreamTrouble, held: PlayerKept) {
         var next = held.kept.value
-        guard next.wish == .auto, let playing = next.streams.playing, let now = rung(of: playing) else { return }
+        guard next.wish == .auto, let playing = next.streams.playing, let now = rung(of: playing)
+        else { return }
         let fullSize = playing.height == nil && now == .p1080
         guard choose(&next, playing: now, trouble: trouble) else { return }
         if trouble == .server { next.steppedForServer = true }
         if trouble == .network { next.networkCeiling = min(next.networkCeiling ?? now, now) }
         next.switchSmoothly = false
-        next.steps.append(stepLine(from: fullSize ? nil : now, to: rung(of: next.streams.playing ?? playing), trouble))
+        next.steps.append(
+            stepLine(
+                from: fullSize ? nil : now,
+                to: rung(of: next.streams.playing ?? playing),
+                trouble,
+            )
+        )
         held.kept.value = next
     }
 
@@ -40,10 +47,13 @@ extension PlayerPresenter {
     /// gone over to without a pause.
     func stepUp(_ bps: Int, held: PlayerKept) {
         var next = held.kept.value
-        guard next.wish == .auto, let playing = next.streams.playing, let now = rung(of: playing) else { return }
+        guard next.wish == .auto, let playing = next.streams.playing, let now = rung(of: playing)
+        else { return }
         guard choose(&next, playing: now, trouble: nil, roomBps: bps) else { return }
         next.switchSmoothly = true
-        next.steps.append("Auto: \(rungName(now)) up to \(rung(of: next.streams.playing ?? playing).map { rungName($0) } ?? "?"), network has room")
+        next.steps.append(
+            "Auto: \(rungName(now)) up to \(rung(of: next.streams.playing ?? playing).map { rungName($0) } ?? "?"), network has room"
+        )
         held.kept.value = next
     }
 
@@ -60,15 +70,32 @@ extension PlayerPresenter {
     }
 
     /// Selects the stream `chooseQuality` picks; false: it stays.
-    func choose(_ kept: inout Kept, playing: Rung?, trouble: StreamTrouble?, roomBps: Int? = nil) -> Bool {
+    func choose(_ kept: inout Kept, playing: Rung?, trouble: StreamTrouble?, roomBps: Int? = nil)
+        -> Bool
+    {
         let offered = Set(Rung.allCases.filter { index(of: $0, in: kept.streams.offered) != nil })
-        let film = kept.item.flatMap { versionOf($0, kept.streams.picks)?.bitrateBps }.map { Int($0) }
+        let film = kept.item.flatMap { versionOf($0, kept.streams.picks)?.bitrateBps }
+            .map { Int($0) }
         let current = kept.streams.playing
-        let fullSize = current.map { $0.height == nil && $0.method != .directPlay && ($0.converted || !copiesPicture($0.url)) } ?? false
-        let situation = Situation(wish: kept.wish, playing: playing, offered: offered, filmBitrate: film, trouble: trouble,
-                                  fullSizeConversion: playing != nil && fullSize, steppedForServer: kept.steppedForServer,
-                                  networkCeiling: kept.networkCeiling, roomBps: roomBps)
-        guard let choice = chooseQuality(situation), let at = index(of: choice, in: kept.streams.offered) else { return false }
+        let fullSize =
+            current.map {
+                $0.height == nil && $0.method != .directPlay
+                    && ($0.converted || !copiesPicture($0.url))
+            } ?? false
+        let situation = Situation(
+            wish: kept.wish,
+            playing: playing,
+            offered: offered,
+            filmBitrate: film,
+            trouble: trouble,
+            fullSizeConversion: playing != nil && fullSize,
+            steppedForServer: kept.steppedForServer,
+            networkCeiling: kept.networkCeiling,
+            roomBps: roomBps,
+        )
+        guard let choice = chooseQuality(situation),
+            let at = index(of: choice, in: kept.streams.offered)
+        else { return false }
         kept.streams.selected = at
         return true
     }
@@ -76,7 +103,11 @@ extension PlayerPresenter {
     /// Has the server stop making the stream that is left, before it is asked for `next` (nil: none follows). In a task of its own: the
     /// screen going, or another switch meanwhile, must not cut the asking off.
     @discardableResult
-    func endConversion(_ conversions: Conversions, for next: PlaybackStream?, library: any LibraryRepository) -> Task<Void, Never>? {
+    func endConversion(
+        _ conversions: Conversions,
+        for next: PlaybackStream?,
+        library: any LibraryRepository,
+    ) -> Task<Void, Never>? {
         guard let left = conversions.leaving(for: next) else { return nil }
         return Task { await library.endConversion(playSessionId: left) }
     }
@@ -88,23 +119,24 @@ extension PlayerPresenter {
 
     private func rungName(_ rung: Rung) -> String {
         switch rung {
-        case .original: "original"
-        case .p1080: "1080p"
-        case .p720: "720p"
-        case .p480: "480p"
+            case .original: "original"
+            case .p1080: "1080p"
+            case .p720: "720p"
+            case .p480: "480p"
         }
     }
 
     private func troubleName(_ trouble: StreamTrouble) -> String {
         switch trouble {
-        case .network: "network too slow"
-        case .server: "server too slow"
-        case .frames: "frames dropped"
+            case .network: "network too slow"
+            case .server: "server too slow"
+            case .frames: "frames dropped"
         }
     }
 
     /// The player's own code, when the error is one: its words may name the server.
     private func errorCode(_ error: String) -> String {
-        error.hasPrefix("ERROR_CODE_") && error.allSatisfy { $0.isUppercase || $0 == "_" } ? " (\(error))" : ""
+        error.hasPrefix("ERROR_CODE_") && error.allSatisfy { $0.isUppercase || $0 == "_" }
+            ? " (\(error))" : ""
     }
 }

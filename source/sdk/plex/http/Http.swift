@@ -11,7 +11,8 @@ struct PlexEnvelope<Content: Decodable & Sendable>: Decodable, Sendable {
 }
 
 extension PlexApiClient {
-    func fetch<Content: Decodable & Sendable>(_ url: HttpUrl) async throws -> PlexResponse<Content> {
+    func fetch<Content: Decodable & Sendable>(_ url: HttpUrl) async throws -> PlexResponse<Content>
+    {
         try decoded(try await answer(url, method: "GET"))
     }
 
@@ -25,7 +26,9 @@ extension PlexApiClient {
         return PlexResponse(content: response.text, status: response.status)
     }
 
-    func fetchContainer<Content: Decodable & Sendable>(_ url: HttpUrl) async throws -> PlexResponse<Content> {
+    func fetchContainer<Content: Decodable & Sendable>(_ url: HttpUrl) async throws -> PlexResponse<
+        Content
+    > {
         let envelope: PlexResponse<PlexEnvelope<Content>> = try await fetch(url)
         return envelope.map { $0.mediaContainer }
     }
@@ -39,8 +42,13 @@ extension PlexApiClient {
         return response
     }
 
-    private func decoded<Content: Decodable & Sendable>(_ response: HttpResponse) throws -> PlexResponse<Content> {
-        PlexResponse(content: try JSONDecoder().decode(Content.self, from: Data(response.body)), status: response.status)
+    private func decoded<Content: Decodable & Sendable>(_ response: HttpResponse) throws
+        -> PlexResponse<Content>
+    {
+        PlexResponse(
+            content: try JSONDecoder().decode(Content.self, from: Data(response.body)),
+            status: response.status,
+        )
     }
 }
 

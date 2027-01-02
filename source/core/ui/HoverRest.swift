@@ -28,7 +28,11 @@ final class HoverHeld {
 /// `content`, a list that scrolls, whose elements take no new hover while it does. `scrolling`: its state's `isScrollInProgress`, read away
 /// from composition; `list` is that state, so another one is watched afresh.
 @Composable
-public func RestsHoverWhileScrolling(_ list: AnyObject, scrolling: @escaping () -> Bool, content: @escaping () -> Void) {
+public func RestsHoverWhileScrolling(
+    _ list: AnyObject,
+    scrolling: @escaping () -> Bool,
+    content: @escaping () -> Void,
+) {
     let outer = LocalScrollMoving.current
     let moving = remember(outer.map { ObjectIdentifier($0) }) { ScrollMoving(outer: outer) }
     LaunchedEffect(ObjectIdentifier(list), ObjectIdentifier(moving)) { _ in

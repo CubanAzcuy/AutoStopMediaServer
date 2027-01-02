@@ -38,7 +38,11 @@ public struct SettingsState: UiState {
     /// OK on a linked Trakt: are you sure? Nil: not asking.
     public var unlinkConfirm: UnlinkConfirm?
 
-    public init(rows: [SettingsRow] = [], traktPanel: TraktText.Panel? = nil, unlinkConfirm: UnlinkConfirm? = nil) {
+    public init(
+        rows: [SettingsRow] = [],
+        traktPanel: TraktText.Panel? = nil,
+        unlinkConfirm: UnlinkConfirm? = nil,
+    ) {
         self.rows = rows
         self.traktPanel = traktPanel
         self.unlinkConfirm = unlinkConfirm

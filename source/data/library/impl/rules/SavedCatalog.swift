@@ -65,12 +65,26 @@ actor SavedCatalog {
 
     private func savedFrom(_ ratings: [CatalogRating]) -> Saved {
         Saved(
-            ageFacts: Dictionary(ratings.map { rating in
-                (rating.item.itemId, AgeFacts(officialRating: rating.item.officialRating, commonSenseAge: rating.commonSenseAge,
-                                              ownAge: rating.ownAge))
-            }, uniquingKeysWith: { _, last in last }),
-            runtimes: Dictionary(ratings.compactMap { rating in rating.item.runtimeMs.map { (rating.item.itemId, $0) } },
-                                 uniquingKeysWith: { _, last in last }),
-            setByHand: ratings.filter { $0.ownAge != nil })
+            ageFacts: Dictionary(
+                ratings.map { rating in
+                    (
+                        rating.item.itemId,
+                        AgeFacts(
+                            officialRating: rating.item.officialRating,
+                            commonSenseAge: rating.commonSenseAge,
+                            ownAge: rating.ownAge,
+                        ),
+                    )
+                },
+                uniquingKeysWith: { _, last in last },
+            ),
+            runtimes: Dictionary(
+                ratings.compactMap { rating in
+                    rating.item.runtimeMs.map { (rating.item.itemId, $0) }
+                },
+                uniquingKeysWith: { _, last in last },
+            ),
+            setByHand: ratings.filter { $0.ownAge != nil },
+        )
     }
 }

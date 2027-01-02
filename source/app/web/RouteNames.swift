@@ -16,7 +16,11 @@ public func routeNames() -> KeyAddresses {
     names.add(Start.self, "start") { Start() }
     names.add(Accounts.self, "accounts") { Accounts() }
     names.add(ServerAdd.self, "add-server") { ServerAdd() }
-    names.add(Main.self, write: { $0.tab.rawValue }, read: { MainTab(rawValue: $0).map { Main(tab: $0) } })
+    names.add(
+        Main.self,
+        write: { $0.tab.rawValue },
+        read: { MainTab(rawValue: $0).map { Main(tab: $0) } },
+    )
     names.add(Settings.self, "settings") { Settings() }
     names.add(Attributions.self, "attributions") { Attributions() }
     names.add(Music.self, "music") { Music() }
@@ -39,5 +43,9 @@ private func playing(_ key: TitlePlayer) -> String {
 
 private func player(_ part: String) -> TitlePlayer {
     let parts = part.split(separator: "@").map(String.init)
-    return TitlePlayer(itemId: parts.first ?? part, startMs: parts.count > 1 ? Int64(parts[1]) ?? 0 : 0, fromDetails: parts.last == "details")
+    return TitlePlayer(
+        itemId: parts.first ?? part,
+        startMs: parts.count > 1 ? Int64(parts[1]) ?? 0 : 0,
+        fromDetails: parts.last == "details",
+    )
 }

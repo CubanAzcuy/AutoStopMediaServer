@@ -8,7 +8,10 @@ public struct PixelImage: Equatable, Sendable {
     public private(set) var pixels: [UInt32]
 
     public init(width: Int, height: Int, pixels: [UInt32]) {
-        precondition(width > 0 && height > 0 && pixels.count == width * height, "a pixel for every place")
+        precondition(
+            width > 0 && height > 0 && pixels.count == width * height,
+            "a pixel for every place",
+        )
         self.width = width
         self.height = height
         self.pixels = pixels
@@ -37,12 +40,17 @@ public struct PixelImage: Equatable, Sendable {
     public func shrunk(longSide: Int) -> PixelImage {
         let long = max(width, height)
         if long <= longSide { return self }
-        return scaled(width: max(1, width * longSide / long), height: max(1, height * longSide / long))
+        return scaled(
+            width: max(1, width * longSide / long),
+            height: max(1, height * longSide / long),
+        )
     }
 
     /// The colours: shrunk to 5 by 5, then averaged.
     public func sampleColors() -> PictureColors {
-        PictureColors(grid: scaled(width: PictureColors.gridSide, height: PictureColors.gridSide).pixels)
+        PictureColors(
+            grid: scaled(width: PictureColors.gridSide, height: PictureColors.gridSide).pixels
+        )
     }
 
     /// A blurred copy. `radius` is in this image's pixels. The image is first shrunk until the blur is about 3 pixels wide, then box blurred,
@@ -52,7 +60,10 @@ public struct PixelImage: Equatable, Sendable {
         if !(radius >= 0.5) { return self }
         let limited = min(radius, Self.maxBlurRadius)
         let scale = min(max(3 / limited, 1.0 / 32), 1)
-        let small = scaled(width: max(1, Int((Double(width) * scale).rounded())), height: max(1, Int((Double(height) * scale).rounded())))
+        let small = scaled(
+            width: max(1, Int((Double(width) * scale).rounded())),
+            height: max(1, Int((Double(height) * scale).rounded())),
+        )
         return small.boxBlurred(radius: max(1, Int((limited * scale).rounded())), passes: 2)
     }
 
@@ -68,7 +79,12 @@ public struct PixelImage: Equatable, Sendable {
     }
 
     /// One direction of the box blur, as a running sum: add the pixel entering the window, drop the one leaving.
-    private func blurLines(_ source: [UInt32], into target: inout [UInt32], radius: Int, horizontal: Bool) {
+    private func blurLines(
+        _ source: [UInt32],
+        into target: inout [UInt32],
+        radius: Int,
+        horizontal: Bool,
+    ) {
         let lines = horizontal ? height : width
         let length = horizontal ? width : height
         let step = horizontal ? 1 : width
@@ -76,7 +92,9 @@ public struct PixelImage: Equatable, Sendable {
         for line in 0..<lines {
             let start = horizontal ? line * width : line
             var sum = ChannelSum()
-            for position in -radius...radius { sum.add(source[start + min(max(position, 0), length - 1) * step]) }
+            for position in -radius...radius {
+                sum.add(source[start + min(max(position, 0), length - 1) * step])
+            }
             for position in 0..<length {
                 target[start + position * step] = sum.average(windowSize)
                 sum.add(source[start + min(position + radius + 1, length - 1) * step])
@@ -107,7 +125,8 @@ private struct ChannelSum {
     }
 
     func average(_ count: Int) -> UInt32 {
-        UInt32(alpha / count) << 24 | UInt32(red / count) << 16 | UInt32(green / count) << 8 | UInt32(blue / count)
+        UInt32(alpha / count) << 24 | UInt32(red / count) << 16 | UInt32(green / count) << 8
+            | UInt32(blue / count)
     }
 }
 
@@ -124,10 +143,16 @@ extension PictureColors {
                 let gridX = Double(pixelX) * 4 / Double(max(width - 1, 1))
                 let column = min(Int(gridX), 3)
                 let across = eased(gridX - Double(column))
-                let corners = GridCell(topLeft: grid[row * 5 + column], topRight: grid[row * 5 + column + 1],
-                                       bottomLeft: grid[(row + 1) * 5 + column], bottomRight: grid[(row + 1) * 5 + column + 1])
-                pixels[pixelY * width + pixelX] = 0xFF00_0000 | corners.mix(16, across: across, down: down) << 16
-                    | corners.mix(8, across: across, down: down) << 8 | corners.mix(0, across: across, down: down)
+                let corners = GridCell(
+                    topLeft: grid[row * 5 + column],
+                    topRight: grid[row * 5 + column + 1],
+                    bottomLeft: grid[(row + 1) * 5 + column],
+                    bottomRight: grid[(row + 1) * 5 + column + 1],
+                )
+                pixels[pixelY * width + pixelX] =
+                    0xFF00_0000 | corners.mix(16, across: across, down: down) << 16
+                    | corners.mix(8, across: across, down: down) << 8
+                    | corners.mix(0, across: across, down: down)
             }
         }
         return PixelImage(width: width, height: height, pixels: pixels)

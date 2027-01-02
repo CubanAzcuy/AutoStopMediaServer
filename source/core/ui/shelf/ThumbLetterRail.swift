@@ -19,7 +19,11 @@ private final class ThumbPlaces {
 
 /// Every one of `railLetters`, spread over the height given. A touch or slide calls `onJump` with the list index that letter starts at.
 @Composable
-public func ThumbLetterRail(_ letters: LetterIndex, onJump: @escaping (Int) -> Void, modifier: Modifier = .empty) {
+public func ThumbLetterRail(
+    _ letters: LetterIndex,
+    onJump: @escaping (Int) -> Void,
+    modifier: Modifier = .empty,
+) {
     let ink = rememberOnBackgroundColor()
     let places = remember { ThumbPlaces() }
     places.letters = letters
@@ -29,25 +33,49 @@ public func ThumbLetterRail(_ letters: LetterIndex, onJump: @escaping (Int) -> V
     Box(modifier.width(thumbRailWidth + bubbleSize + 8).fillMaxHeight()) {
         let touched = held.value
         if touched >= 0 {
-            Box(Modifier.empty.align(.centerStart).size(bubbleSize).clip(.circle).background(Color(0, 0, 0, 0.7)), contentAlignment: .center) {
-                BasicText(String(railLetters[touched]), style: LocalAppTypography.current.headlineMedium.copy(color: Color(1, 1, 1)))
+            Box(
+                Modifier.empty.align(.centerStart).size(bubbleSize).clip(.circle)
+                    .background(Color(0, 0, 0, 0.7)),
+                contentAlignment: .center,
+            ) {
+                BasicText(
+                    String(railLetters[touched]),
+                    style: LocalAppTypography.current.headlineMedium.copy(color: Color(1, 1, 1)),
+                )
             }
         }
-        Column(Modifier.empty.align(.centerEnd).width(thumbRailWidth).fillMaxHeight()
-            .clip(railShape)
-            .background(touched >= 0 ? Color(0, 0, 0, 0.45) : Color(0, 0, 0, 0), in: railShape)
-            .pointerInput("thumb-rail") { input in
-                input.claimGestures(.vertical)
-                try await input.awaitEachGesture { gesture in
-                    try await followThumb(input: input, gesture: gesture, places: places, held: held)
+        Column(
+            Modifier.empty.align(.centerEnd).width(thumbRailWidth).fillMaxHeight()
+                .clip(railShape)
+                .background(
+                    touched >= 0 ? Color(0, 0, 0, 0.45) : Color(0, 0, 0, 0),
+                    in: railShape,
+                )
+                .pointerInput("thumb-rail") { input in
+                    input.claimGestures(.vertical)
+                    try await input.awaitEachGesture { gesture in
+                        try await followThumb(
+                            input: input,
+                            gesture: gesture,
+                            places: places,
+                            held: held,
+                        )
+                    }
                 }
-            }
-            .semantics { $0.contentDescription = "Letters" }, horizontalAlignment: .center) {
+                .semantics { $0.contentDescription = "Letters" },
+            horizontalAlignment: .center,
+        ) {
             for letter in railLetters {
                 key(String(letter)) {
                     Box(Modifier.empty.weight(1).fillMaxWidth(), contentAlignment: .center) {
-                        BasicText(String(letter), style: LocalAppTypography.current.labelSmall, maxLines: 1,
-                                  color: { ink.value.copy(alpha: letters[letter]?.hasItems == true ? 1 : 0.35) })
+                        BasicText(
+                            String(letter),
+                            style: LocalAppTypography.current.labelSmall,
+                            maxLines: 1,
+                            color: {
+                                ink.value.copy(alpha: letters[letter]?.hasItems == true ? 1 : 0.35)
+                            },
+                        )
                     }
                 }
             }
@@ -57,14 +85,21 @@ public func ThumbLetterRail(_ letters: LetterIndex, onJump: @escaping (Int) -> V
 
 /// One finger on the rail, from down to up.
 @PointerInputActor
-private func followThumb(input: PointerInputScope, gesture: AwaitPointerEventScope, places: ThumbPlaces, held: MutableState<Int>) async throws {
+private func followThumb(
+    input: PointerInputScope,
+    gesture: AwaitPointerEventScope,
+    places: ThumbPlaces,
+    held: MutableState<Int>,
+) async throws {
     let first = try await gesture.awaitFirstDown(requireUnconsumed: false)
     first.consume()
     let down = first.position.y / max(input.size.height, 1)
     onMainActor { jump(to: down, places: places, held: held) }
     while true {
         let event = try await gesture.awaitPointerEvent()
-        guard let change = event.changes.first(where: { $0.id == first.id }), change.pressed else { break }
+        guard let change = event.changes.first(where: { $0.id == first.id }), change.pressed else {
+            break
+        }
         change.consume()
         let across = change.position.y / max(input.size.height, 1)
         onMainActor { jump(to: across, places: places, held: held) }

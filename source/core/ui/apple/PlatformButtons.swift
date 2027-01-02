@@ -34,8 +34,16 @@ func platformButtonStyle(prominent: Bool) -> ButtonStyle {
 
 /// A button with a label, and an icon before it: the system's, tinted where it's the main one.
 @Composable
-func PlatformGlassButton(_ label: String, onClick: @escaping () -> Void, modifier: Modifier, enabled: Bool, prominent: Bool,
-                         iconSpacing: CGFloat, icon: (() -> Void)?, own: () -> Void) {
+func PlatformGlassButton(
+    _ label: String,
+    onClick: @escaping () -> Void,
+    modifier: Modifier,
+    enabled: Bool,
+    prominent: Bool,
+    iconSpacing: CGFloat,
+    icon: (() -> Void)?,
+    own: () -> Void,
+) {
     let style = platformButtonStyle(prominent: prominent)
     #if targetEnvironment(macCatalyst)
     let spacing = macIconSpacing
@@ -44,28 +52,54 @@ func PlatformGlassButton(_ label: String, onClick: @escaping () -> Void, modifie
     #endif
     let opener = sheetOpenerModifier()
     if let icon {
-        Button(action: onClick, modifier: modifier.then(opener), style: style, controlSize: .large, enabled: enabled) {
+        Button(
+            action: onClick,
+            modifier: modifier.then(opener),
+            style: style,
+            controlSize: .large,
+            enabled: enabled,
+        ) {
             Row(spacing: spacing, verticalAlignment: .center) {
                 icon()
                 Text(label, maxLines: 1)
             }
         }
     } else {
-        Button(label, modifier: modifier.then(opener), style: style, controlSize: .large, enabled: enabled, onClick: onClick)
+        Button(
+            label,
+            modifier: modifier.then(opener),
+            style: style,
+            controlSize: .large,
+            enabled: enabled,
+            onClick: onClick,
+        )
     }
 }
 
 /// A button around an icon: the library's round glass one, which opens into a capsule with its `label` while focused.
 @Composable
-func PlatformCircleButton(_ label: String, onClick: @escaping () -> Void, modifier: Modifier, labelBeforeIcon: Bool, prominent: Bool,
-                          icon: @escaping () -> Void, own: () -> Void) {
+func PlatformCircleButton(
+    _ label: String,
+    onClick: @escaping () -> Void,
+    modifier: Modifier,
+    labelBeforeIcon: Bool,
+    prominent: Bool,
+    icon: @escaping () -> Void,
+    own: () -> Void,
+) {
     let focused = remember { mutableStateOf(false) }
     let opened = focused.value && !label.isEmpty
-    let named = modifier
+    let named =
+        modifier
         .onFocusChanged { focused.value = $0.isFocused }
         .semantics { if !label.isEmpty { $0.contentDescription = label } }
-    Button(action: onClick, modifier: named, style: prominent ? .glassProminent : .glass, controlSize: circleControlSize,
-           borderShape: opened ? .capsule : .circle) {
+    Button(
+        action: onClick,
+        modifier: named,
+        style: prominent ? .glassProminent : .glass,
+        controlSize: circleControlSize,
+        borderShape: opened ? .capsule : .circle,
+    ) {
         Row(spacing: 8, verticalAlignment: .center) {
             if opened && labelBeforeIcon { Text(label, maxLines: 1) }
             icon()
@@ -80,7 +114,12 @@ func platformCircleButtonSize() -> CGFloat? { circleSize }
 
 /// A small chip to press: the system's small button. `content` gets the button's ink.
 @Composable
-public func PlatformChipButton(onClick: @escaping () -> Void, enabled: Bool, content: @escaping (Color) -> Void, own: () -> Void) {
+public func PlatformChipButton(
+    onClick: @escaping () -> Void,
+    enabled: Bool,
+    content: @escaping (Color) -> Void,
+    own: () -> Void,
+) {
     Button(action: onClick, style: chipStyle, controlSize: chipControlSize, enabled: enabled) {
         InButtonInk(content)
     }
@@ -94,14 +133,29 @@ private func InButtonInk(_ content: @escaping (Color) -> Void) {
 #else
 
 @Composable
-func PlatformGlassButton(_ label: String, onClick: @escaping () -> Void, modifier: Modifier, enabled: Bool, prominent: Bool,
-                         iconSpacing: CGFloat, icon: (() -> Void)?, own: () -> Void) {
+func PlatformGlassButton(
+    _ label: String,
+    onClick: @escaping () -> Void,
+    modifier: Modifier,
+    enabled: Bool,
+    prominent: Bool,
+    iconSpacing: CGFloat,
+    icon: (() -> Void)?,
+    own: () -> Void,
+) {
     own()
 }
 
 @Composable
-func PlatformCircleButton(_ label: String, onClick: @escaping () -> Void, modifier: Modifier, labelBeforeIcon: Bool, prominent: Bool,
-                          icon: @escaping () -> Void, own: () -> Void) {
+func PlatformCircleButton(
+    _ label: String,
+    onClick: @escaping () -> Void,
+    modifier: Modifier,
+    labelBeforeIcon: Bool,
+    prominent: Bool,
+    icon: @escaping () -> Void,
+    own: () -> Void,
+) {
     own()
 }
 
@@ -109,7 +163,12 @@ func PlatformCircleButton(_ label: String, onClick: @escaping () -> Void, modifi
 func platformCircleButtonSize() -> CGFloat? { nil }
 
 @Composable
-public func PlatformChipButton(onClick: @escaping () -> Void, enabled: Bool, content: @escaping (Color) -> Void, own: () -> Void) {
+public func PlatformChipButton(
+    onClick: @escaping () -> Void,
+    enabled: Bool,
+    content: @escaping (Color) -> Void,
+    own: () -> Void,
+) {
     own()
 }
 

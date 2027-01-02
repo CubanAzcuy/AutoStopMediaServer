@@ -33,12 +33,20 @@ public protocol ServerApi: Sendable {
 extension ServerApi {
     public var signInFlow: SignInFlow { .addressFirst }
 
-    public func discover(window: Duration) -> AsyncStream<ApiResult<DiscoveredServer>> { AsyncStream { $0.finish() } }
+    public func discover(window: Duration) -> AsyncStream<ApiResult<DiscoveredServer>> {
+        AsyncStream { $0.finish() }
+    }
 
     /// `discover` for four seconds.
-    public func discover() -> AsyncStream<ApiResult<DiscoveredServer>> { discover(window: .seconds(4)) }
+    public func discover() -> AsyncStream<ApiResult<DiscoveredServer>> {
+        discover(window: .seconds(4))
+    }
 
-    public func accountServers(account: Session) async -> ApiResult<[AccountServer]> { .content([]) }
+    public func accountServers(account: Session) async -> ApiResult<[AccountServer]> {
+        .content([])
+    }
 
-    public func connect(account: Session, server: AccountServer) async -> ApiResult<ServerSignIn> { .error(.notFound(what: server.name)) }
+    public func connect(account: Session, server: AccountServer) async -> ApiResult<ServerSignIn> {
+        .error(.notFound(what: server.name))
+    }
 }

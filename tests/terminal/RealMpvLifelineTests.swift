@@ -1,10 +1,11 @@
-@testable import CoreOutsidePlayerMpv
 import CoreHostImpl
 import CoreOutsidePlayerImpl
 import FeaturePlayerApi
 import Foundation
-@testable import SharedApp
 import XCTest
+
+@testable import CoreOutsidePlayerMpv
+@testable import SharedApp
 
 /// A command killed outright stops nothing, so a real mpv has to end by itself. The command that is killed is this test program
 /// started a second time, running only `testTheCommandThatIsKilled`. Skipped where there is no mpv. Written for Mac and Linux.
@@ -23,35 +24,54 @@ final class RealMpvLifelineTests: XCTestCase {
     }
 
     private func makeEngines() -> MpvEngines {
-        MpvEngines(programs: SystemProgramFinder(), processes: SystemPlayerProcesses(), channels: SystemPlayerChannels(),
-                   hints: SystemInstallHints(), extraOptions: ["--vo=null", "--ao=null"])
+        MpvEngines(
+            programs: SystemProgramFinder(),
+            processes: SystemPlayerProcesses(),
+            channels: SystemPlayerChannels(),
+            hints: SystemInstallHints(),
+            extraOptions: ["--vo=null", "--ao=null"],
+        )
     }
 
     /// No test of its own: the command that gets killed. It starts mpv as the app does, says which process that is, and never ends.
     func testTheCommandThatIsKilled() async throws {
-        guard let report = ProcessInfo.processInfo.environment[Self.reportVariable] else { throw XCTSkip("only started by the test below") }
-        let engine = try XCTUnwrap(makeEngines().makeEngine(options: VideoEngineOptions()) as? MpvEngine)
+        guard let report = ProcessInfo.processInfo.environment[Self.reportVariable] else {
+            throw XCTSkip("only started by the test below")
+        }
+        let engine = try XCTUnwrap(
+            makeEngines().makeEngine(options: VideoEngineOptions()) as? MpvEngine
+        )
         let processId = try XCTUnwrap(engine.process?.processId)
         try "\(processId)".write(toFile: report, atomically: true, encoding: .utf8)
         while true { try? await Task.sleep(for: .seconds(60)) }
     }
 
     func testMpvEndsWhenItsCommandIsKilled() async throws {
-        guard ProcessInfo.processInfo.environment[Self.reportVariable] == nil else { throw XCTSkip("this is the command to kill") }
+        guard ProcessInfo.processInfo.environment[Self.reportVariable] == nil else {
+            throw XCTSkip("this is the command to kill")
+        }
         guard makeEngines().missing == nil else { throw XCTSkip("no mpv here") }
         let report = NSTemporaryDirectory() + "/hg-lifeline-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: report) }
 
         let command = try startCommand(report: report)
         defer { if command.isRunning { kill(command.processIdentifier, SIGKILL) } }
-        await until("the command says which mpv it started", seconds: 60) { FileManager.default.fileExists(atPath: report) }
+        await until("the command says which mpv it started", seconds: 60) {
+            FileManager.default.fileExists(atPath: report)
+        }
         let mpv = try XCTUnwrap(Int32(try String(contentsOfFile: report, encoding: .utf8)))
         // Left behind by a command that could not tidy up: its mpv if the test fails, and the folder of its channel.
         let arguments = try shell("/bin/ps", ["-o", "args=", "-p", "\(mpv)"])
         defer {
             kill(mpv, SIGKILL)
-            let socket = arguments.split(separator: " ").first { $0.hasPrefix("--input-ipc-server=") }?.dropFirst("--input-ipc-server=".count)
-            if let socket { try? FileManager.default.removeItem(atPath: (String(socket) as NSString).deletingLastPathComponent) }
+            let socket = arguments.split(separator: " ")
+                .first { $0.hasPrefix("--input-ipc-server=") }?
+                .dropFirst("--input-ipc-server=".count)
+            if let socket {
+                try? FileManager.default.removeItem(
+                    atPath: (String(socket) as NSString).deletingLastPathComponent
+                )
+            }
         }
         XCTAssertTrue(arguments.contains("--input-ipc-client=fd://"), arguments)
 
@@ -76,7 +96,9 @@ final class RealMpvLifelineTests: XCTestCase {
         #else
         command.arguments = [name]
         #endif
-        command.environment = ProcessInfo.processInfo.environment.merging([Self.reportVariable: report]) { $1 }
+        command.environment = ProcessInfo.processInfo.environment.merging([
+            Self.reportVariable: report
+        ]) { $1 }
         command.standardInput = FileHandle.nullDevice
         command.standardOutput = FileHandle.nullDevice
         command.standardError = FileHandle.nullDevice
@@ -85,7 +107,8 @@ final class RealMpvLifelineTests: XCTestCase {
     }
 
     private func shell(_ program: String, _ arguments: [String]) throws -> String {
-        let process = Process(), output = Pipe()
+        let process = Process()
+        let output = Pipe()
         process.executableURL = URL(fileURLWithPath: program)
         process.arguments = arguments
         process.standardOutput = output

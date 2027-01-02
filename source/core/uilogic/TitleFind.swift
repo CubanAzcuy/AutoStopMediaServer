@@ -9,7 +9,8 @@ public let typeAheadPause: Duration = .seconds(1)
 /// `text` as matching compares it: no case, no accents ("Amélie" → "amelie").
 public func foldedForFind(_ text: String) -> String {
     var plain = String.UnicodeScalarView()
-    for scalar in text.decomposedStringWithCanonicalMapping.unicodeScalars where scalar.properties.generalCategory != .nonspacingMark {
+    for scalar in text.decomposedStringWithCanonicalMapping.unicodeScalars
+    where scalar.properties.generalCategory != .nonspacingMark {
         plain.append(scalar)
     }
     return String(plain).lowercased()
@@ -26,7 +27,9 @@ public func titlesMatching(_ query: String, titles: [String], sortNames: [String
     var inside: [Int] = []
     for index in titles.indices {
         let title = foldedForFind(titles[index])
-        if title.hasPrefix(wanted) || (index < sortNames.count && foldedForFind(sortNames[index]).hasPrefix(wanted)) {
+        if title.hasPrefix(wanted)
+            || (index < sortNames.count && foldedForFind(sortNames[index]).hasPrefix(wanted))
+        {
             starts.append(index)
         } else if startsAWord(wanted, in: title) {
             wordStarts.append(index)
@@ -42,7 +45,9 @@ private func startsAWord(_ wanted: String, in title: String) -> Bool {
     var previous: Character = " "
     var index = title.startIndex
     while index < title.endIndex {
-        if !previous.isLetter && !previous.isNumber && title[index...].hasPrefix(wanted) { return true }
+        if !previous.isLetter && !previous.isNumber && title[index...].hasPrefix(wanted) {
+            return true
+        }
         previous = title[index]
         index = title.index(after: index)
     }
@@ -53,7 +58,8 @@ private func startsAWord(_ wanted: String, in title: String) -> Bool {
 public func typeAheadIndex(_ typed: String, titles: [String], sortNames: [String]) -> Int? {
     let wanted = foldedForFind(typed)
     if wanted.isEmpty { return nil }
-    return sortNames.firstIndex { foldedForFind($0).hasPrefix(wanted) } ?? titles.firstIndex { foldedForFind($0).hasPrefix(wanted) }
+    return sortNames.firstIndex { foldedForFind($0).hasPrefix(wanted) }
+        ?? titles.firstIndex { foldedForFind($0).hasPrefix(wanted) }
 }
 
 /// What has been typed so far, and when the last letter came.
@@ -82,7 +88,9 @@ public enum ListKey: Equatable, Sendable {
 
 /// What a key press with `character` means to a list; nil: nothing, leave it to whoever else wants it. A space only goes on with a word being
 /// typed (`typing`): otherwise it presses what has the focus.
-public func listKeyOf(_ character: Character?, command: Bool, otherModifier: Bool, typing: Bool) -> ListKey? {
+public func listKeyOf(_ character: Character?, command: Bool, otherModifier: Bool, typing: Bool)
+    -> ListKey?
+{
     guard let character, !otherModifier else { return nil }
     if command { return character == "f" || character == "F" ? .find : nil }
     if character == "/" { return .find }

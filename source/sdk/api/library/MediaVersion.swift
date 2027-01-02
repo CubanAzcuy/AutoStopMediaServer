@@ -13,8 +13,15 @@ public struct MediaVersion: Hashable, Sendable {
     public var audio: [AudioTrack]
     public var subtitles: [SubtitleTrack]
 
-    public init(id: String, name: String, container: String? = nil, bitrateBps: Int64? = nil, video: VideoTrack? = nil,
-                audio: [AudioTrack] = [], subtitles: [SubtitleTrack] = []) {
+    public init(
+        id: String,
+        name: String,
+        container: String? = nil,
+        bitrateBps: Int64? = nil,
+        video: VideoTrack? = nil,
+        audio: [AudioTrack] = [],
+        subtitles: [SubtitleTrack] = [],
+    ) {
         self.id = id
         self.name = name
         self.container = container
@@ -41,9 +48,18 @@ public struct VideoTrack: Hashable, Sendable {
     public var frameRate: Double?
 
     /// `resolution`: worked out from the size when not given.
-    public init(id: String, codec: String? = nil, width: Int? = nil, height: Int? = nil, resolution: Resolution? = nil,
-                range: DynamicRange = .sdr, dolbyVision: DolbyVision? = nil, profile: String? = nil, bitDepth: Int? = nil,
-                frameRate: Double? = nil) {
+    public init(
+        id: String,
+        codec: String? = nil,
+        width: Int? = nil,
+        height: Int? = nil,
+        resolution: Resolution? = nil,
+        range: DynamicRange = .sdr,
+        dolbyVision: DolbyVision? = nil,
+        profile: String? = nil,
+        bitDepth: Int? = nil,
+        frameRate: Double? = nil,
+    ) {
         self.id = id
         self.codec = codec
         self.width = width
@@ -61,20 +77,22 @@ public struct VideoTrack: Hashable, Sendable {
 
     /// A plain name for it, for a version the server didn't name: "4K Dolby Vision P8", "1080p HDR10".
     public func describe() -> String {
-        let size = switch resolution {
-        case .uhd4K: "4K"
-        case .fhd1080p: "1080p"
-        case .hd720p: "720p"
-        case .sd: "SD"
-        case .unknown: "Video"
-        }
-        let light = switch range {
-        case .sdr: ""
-        case .hdr10: " HDR10"
-        case .hdr10Plus: " HDR10+"
-        case .hlg: " HLG"
-        case .dolbyVision: " Dolby Vision" + (dolbyVision?.profile.map { " P\($0)" } ?? "")
-        }
+        let size =
+            switch resolution {
+                case .uhd4K: "4K"
+                case .fhd1080p: "1080p"
+                case .hd720p: "720p"
+                case .sd: "SD"
+                case .unknown: "Video"
+            }
+        let light =
+            switch range {
+                case .sdr: ""
+                case .hdr10: " HDR10"
+                case .hdr10Plus: " HDR10+"
+                case .hlg: " HLG"
+                case .dolbyVision: " Dolby Vision" + (dolbyVision?.profile.map { " P\($0)" } ?? "")
+            }
         return size + light
     }
 }
@@ -88,7 +106,8 @@ public enum Resolution: Hashable, Sendable, CaseIterable {
 
     public static func from(width: Int?, height: Int?) -> Resolution {
         if width == nil, height == nil { return .unknown }
-        let wide = width ?? 0, tall = height ?? 0
+        let wide = width ?? 0
+        let tall = height ?? 0
         if wide >= 3200 || tall >= 2000 { return .uhd4K }
         if wide >= 1700 || tall >= 1000 { return .fhd1080p }
         if wide >= 1200 || tall >= 700 { return .hd720p }
@@ -108,7 +127,12 @@ public struct DolbyVision: Hashable, Sendable {
     /// Has a profile 7 enhancement layer (most TVs and players ignore it).
     public var hasEnhancementLayer: Bool
 
-    public init(profile: Int? = nil, level: Int? = nil, fallback: DynamicRange? = nil, hasEnhancementLayer: Bool = false) {
+    public init(
+        profile: Int? = nil,
+        level: Int? = nil,
+        fallback: DynamicRange? = nil,
+        hasEnhancementLayer: Bool = false,
+    ) {
         self.profile = profile
         self.level = level
         self.fallback = fallback
@@ -131,8 +155,16 @@ public struct AudioTrack: Hashable, Sendable {
     public var spatial: SpatialAudio?
     public var isDefault: Bool
 
-    public init(id: String, language: String? = nil, title: String? = nil, codec: String? = nil, channels: Int? = nil, layout: String? = nil,
-                spatial: SpatialAudio? = nil, isDefault: Bool = false) {
+    public init(
+        id: String,
+        language: String? = nil,
+        title: String? = nil,
+        codec: String? = nil,
+        channels: Int? = nil,
+        layout: String? = nil,
+        spatial: SpatialAudio? = nil,
+        isDefault: Bool = false,
+    ) {
         self.id = id
         self.language = language
         self.title = title
@@ -164,8 +196,17 @@ public struct SubtitleTrack: Hashable, Sendable {
     /// where the server gives none.
     public var picturesUrl: String?
 
-    public init(id: String, language: String? = nil, title: String? = nil, codec: String? = nil, isDefault: Bool = false,
-                isForced: Bool = false, isExternal: Bool = false, url: String? = nil, picturesUrl: String? = nil) {
+    public init(
+        id: String,
+        language: String? = nil,
+        title: String? = nil,
+        codec: String? = nil,
+        isDefault: Bool = false,
+        isForced: Bool = false,
+        isExternal: Bool = false,
+        url: String? = nil,
+        picturesUrl: String? = nil,
+    ) {
         self.id = id
         self.language = language
         self.title = title

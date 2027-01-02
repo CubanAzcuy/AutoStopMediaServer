@@ -13,7 +13,10 @@ final class PlatformEngines: VideoEngineFactory, @unchecked Sendable {
     #endif
 
     func makeEngine(options asked: VideoEngineOptions) -> any VideoEngine {
-        let options = PlayerOptions(mediaSession: asked.mediaSession, sessionGoesBack: asked.sessionGoesBack)
+        let options = PlayerOptions(
+            mediaSession: asked.mediaSession,
+            sessionGoesBack: asked.sessionGoesBack,
+        )
         return LibraryVideoEngine(AetherPlayerEngine(options: options))
     }
 }

@@ -2,7 +2,8 @@ import CoreBasics
 import SwiftMultiplatformHttp
 
 /// The model's generateContent address. A screen check points it at a made-up server; never committed that way.
-public let geminiEndpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+public let geminiEndpoint =
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
 
 /// A short answer comes in about a second; the first call of the day can take ten.
 private let requestTimeoutSeconds: Double = 20
@@ -20,12 +21,22 @@ struct GeminiApi {
     let http: any HttpClient
 
     /// The answer's text; nil when Gemini gave none. Throws on a failed call (an error status, no network).
-    func generate(_ instruction: String, temperature: Double, maxTokens: Int) async throws -> String? {
-        let body = GeminiRequest(contents: [GeminiRequest.Content(parts: [GeminiRequest.Part(text: instruction)])],
-                                 generationConfig: GeminiRequest.GenerationConfig(temperature: temperature, maxOutputTokens: maxTokens))
-        var request = HttpRequest(endpoint, method: "POST",
-                                  headers: ["Content-Type": "application/json", "X-goog-api-key": apiKey],
-                                  body: Array(try JSONEncoder().encode(body)))
+    func generate(_ instruction: String, temperature: Double, maxTokens: Int) async throws
+        -> String?
+    {
+        let body = GeminiRequest(
+            contents: [GeminiRequest.Content(parts: [GeminiRequest.Part(text: instruction)])],
+            generationConfig: GeminiRequest.GenerationConfig(
+                temperature: temperature,
+                maxOutputTokens: maxTokens,
+            ),
+        )
+        var request = HttpRequest(
+            endpoint,
+            method: "POST",
+            headers: ["Content-Type": "application/json", "X-goog-api-key": apiKey],
+            body: Array(try JSONEncoder().encode(body)),
+        )
         request.readTimeout = requestTimeoutSeconds
         request.callTimeout = requestTimeoutSeconds
         request.followRedirects = false

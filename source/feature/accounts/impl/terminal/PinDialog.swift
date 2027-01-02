@@ -9,12 +9,18 @@ func PinDialog(_ prompt: PinPrompt, send: EventSink<AccountsEvent>) {
     Dialog(prompt.title, modifier: Modifier.width(44)) {
         Column(spacing: 1) {
             if let message = prompt.message { Text(message, color: .yellow) }
-            TextField(typed.value, onValueChange: { typed.value = $0.filter(\.isNumber) }, modifier: Modifier.focusedWhenShown().fillMaxWidth(),
-                      placeholder: "PIN", mask: "•", onSubmit: {
-                          let pin = typed.value
-                          typed.value = ""
-                          if !pin.isEmpty { send(.pinEntered(pin)) }
-                      })
+            TextField(
+                typed.value,
+                onValueChange: { typed.value = $0.filter(\.isNumber) },
+                modifier: Modifier.focusedWhenShown().fillMaxWidth(),
+                placeholder: "PIN",
+                mask: "•",
+                onSubmit: {
+                    let pin = typed.value
+                    typed.value = ""
+                    if !pin.isEmpty { send(.pinEntered(pin)) }
+                },
+            )
         }
     }
     BackHandler {

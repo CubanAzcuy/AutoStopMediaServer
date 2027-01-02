@@ -1,13 +1,14 @@
 import CoreNavigation
 import CoreUILogic
 import FeatureLibraryApi
-@testable import FeatureLibraryImpl
 import FeatureMainApi
 import FeatureShellFakes
 import SdkApi
 import SdkSession
 import SwiftMultiplatformNavigation
 import XCTest
+
+@testable import FeatureLibraryImpl
 
 private let first = MediaItem(id: "1", name: "Arrival", year: 2016, type: .movie, libraryId: nil)
 private let second = MediaItem(id: "2", name: "Dune", year: 2021, type: .movie, libraryId: nil)
@@ -21,10 +22,15 @@ private final class TestUptime: @unchecked Sendable {
 final class LibraryPresenterTests: XCTestCase {
     private let repository = FakeLibraryRepository()
 
-    private func open(_ type: LibraryType = .movies, signInManager: FakeSignInManager = FakeSignInManager(ownerGraph()),
-                      providers: FakeLibraryProviders? = nil) -> PresenterTester<LibraryPresenter> {
+    private func open(
+        _ type: LibraryType = .movies,
+        signInManager: FakeSignInManager = FakeSignInManager(ownerGraph()),
+        providers: FakeLibraryProviders? = nil,
+    ) -> PresenterTester<LibraryPresenter> {
         let providers = providers ?? FakeLibraryProviders(repository: repository)
-        return PresenterTester { LibraryPresenter(type: type, signInManager: signInManager, libraryProviders: providers) }
+        return PresenterTester {
+            LibraryPresenter(type: type, signInManager: signInManager, libraryProviders: providers)
+        }
     }
 
     private func loaded(_ state: LibraryState) -> (cards: [ShelfCard], letters: LetterIndex)? {
@@ -47,7 +53,11 @@ final class LibraryPresenterTests: XCTestCase {
     func testStartLoadsEverythingInOrder() async throws {
         repository.all[.movies] = .content([first, second])
         let screen = open()
-        if case .loading(let message) = screen.current.stage { XCTAssertEqual(message.destination, "映画") } else { XCTFail("not loading") }
+        if case .loading(let message) = screen.current.stage {
+            XCTAssertEqual(message.destination, "映画")
+        } else {
+            XCTFail("not loading")
+        }
         let state = try await screen.state { loaded($0) != nil }
         XCTAssertEqual(ids(state), ["1", "2"])
         XCTAssertEqual(loaded(state)?.cards.map(\.subtitle), ["2016", "2021"])
@@ -63,10 +73,19 @@ final class LibraryPresenterTests: XCTestCase {
         repository.all[.movies] = .content([painted, bare])
         let screen = open()
         let state = try await screen.state { loaded($0) != nil }
-        XCTAssertEqual(loaded(state)?.cards.map(\.spine), [
-            SpineLook(posterUrl: "poster", logoUrl: "logo", color: 0x1E3A8A, category: "Drama/Crime", badges: [.ageRating("R")]),
-            SpineLook(),
-        ])
+        XCTAssertEqual(
+            loaded(state)?.cards.map(\.spine),
+            [
+                SpineLook(
+                    posterUrl: "poster",
+                    logoUrl: "logo",
+                    color: 0x1E3A8A,
+                    category: "Drama/Crime",
+                    badges: [.ageRating("R")],
+                ),
+                SpineLook(),
+            ],
+        )
     }
 
     func testTheShowsTabAsksForShows() async throws {
@@ -84,7 +103,14 @@ final class LibraryPresenterTests: XCTestCase {
     }
 
     func testLettersJumpToWhereTheyStart() async throws {
-        let batman = MediaItem(id: "3", name: "The Batman", year: 2022, type: .movie, libraryId: nil, sortName: "Batman")
+        let batman = MediaItem(
+            id: "3",
+            name: "The Batman",
+            year: 2022,
+            type: .movie,
+            libraryId: nil,
+            sortName: "Batman",
+        )
         repository.all[.movies] = .content([first, batman, second])
         let screen = open()
         let state = try await screen.state { loaded($0) != nil }
@@ -161,14 +187,26 @@ final class LibraryPresenterTests: XCTestCase {
     }
 
     private func films(_ names: [(String, String)]) -> [MediaItem] {
-        names.enumerated().map { index, name in
-            MediaItem(id: "\(index)", name: name.0, year: 2000, type: .movie, libraryId: nil, sortName: name.1)
-        }
+        names.enumerated()
+            .map { index, name in
+                MediaItem(
+                    id: "\(index)",
+                    name: name.0,
+                    year: 2000,
+                    type: .movie,
+                    libraryId: nil,
+                    sortName: name.1,
+                )
+            }
     }
 
     func testFindingShowsWhatMatchesBestFirstAndHidesTheRail() async throws {
-        repository.all[.movies] = .content(films([("Amélie", "Amélie"), ("The Batman", "Batman"), ("Sully the Bat", "Sully the Bat"),
-                                                  ("Combat", "Combat")]))
+        repository.all[.movies] = .content(
+            films([
+                ("Amélie", "Amélie"), ("The Batman", "Batman"), ("Sully the Bat", "Sully the Bat"),
+                ("Combat", "Combat"),
+            ])
+        )
         let screen = open()
         try await screen.state { loaded($0) != nil }
         screen.send(.findChanged("bat"))
@@ -185,12 +223,22 @@ final class LibraryPresenterTests: XCTestCase {
     }
 
     func testTypedLettersJumpAndStartOverAfterAPause() async throws {
-        repository.all[.movies] = .content(films([("Alien", "Alien"), ("The Batman", "Batman"), ("Brazil", "Brazil"), ("Dune", "Dune")]))
+        repository.all[.movies] = .content(
+            films([
+                ("Alien", "Alien"), ("The Batman", "Batman"), ("Brazil", "Brazil"),
+                ("Dune", "Dune"),
+            ])
+        )
         let time = TestUptime()
         let providers = FakeLibraryProviders(repository: repository)
         let signInManager = FakeSignInManager(ownerGraph())
         let screen = PresenterTester {
-            LibraryPresenter(type: .movies, signInManager: signInManager, libraryProviders: providers, uptime: { time.now })
+            LibraryPresenter(
+                type: .movies,
+                signInManager: signInManager,
+                libraryProviders: providers,
+                uptime: { time.now },
+            )
         }
         try await screen.state { loaded($0) != nil }
         screen.send(.typed("b"))

@@ -31,8 +31,21 @@ final class FakeAccountRepository: AccountRepository, @unchecked Sendable {
         return saved
     }
 
-    func signIn(server: SavedServer, user: SavedUser, subAccount: SubAccount?, pin: String?, allowance: Duration?) async throws -> SignInResult {
-        signIns.append(SignIn(userId: user.userId, subAccountId: subAccount?.id, pin: pin, allowance: allowance))
+    func signIn(
+        server: SavedServer,
+        user: SavedUser,
+        subAccount: SubAccount?,
+        pin: String?,
+        allowance: Duration?,
+    ) async throws -> SignInResult {
+        signIns.append(
+            SignIn(
+                userId: user.userId,
+                subAccountId: subAccount?.id,
+                pin: pin,
+                allowance: allowance,
+            )
+        )
         return signInResults.isEmpty ? .signedIn : signInResults.removeFirst()
     }
 
@@ -47,20 +60,49 @@ final class FakeSignInManager: SignInManager, @unchecked Sendable {
     var signOutNotice: String?
 
     var signedIn: SessionGraph? { graph }
-    func observeSignedIn() -> AsyncStream<SessionGraph?> { AsyncStream { [graph] in $0.yield(graph); $0.finish() } }
+    func observeSignedIn() -> AsyncStream<SessionGraph?> {
+        AsyncStream { [graph] in
+            $0.yield(graph)
+            $0.finish()
+        }
+    }
     func observeKickedOut() -> AsyncStream<String> { AsyncStream { $0.finish() } }
-    func observeSignOutNotice() -> AsyncStream<String?> { AsyncStream { [signOutNotice] in $0.yield(signOutNotice); $0.finish() } }
+    func observeSignOutNotice() -> AsyncStream<String?> {
+        AsyncStream { [signOutNotice] in
+            $0.yield(signOutNotice)
+            $0.finish()
+        }
+    }
     func signIn(_ active: AccountSession) async {}
     func signOut(notice: String?) async {}
     func rejected(_ active: AccountSession) async {}
     func resumeLastSession() async -> Bool { false }
 }
 
-let den = SavedServer(baseUrl: "http://den.media.example", kind: .jellyfin, name: "Den", addedAtMillis: 0, lastUsedAtMillis: 0)
-let attic = SavedServer(baseUrl: "http://attic.media.example", kind: .plex, name: "Attic", addedAtMillis: 0, lastUsedAtMillis: 0)
+let den = SavedServer(
+    baseUrl: "http://den.media.example",
+    kind: .jellyfin,
+    name: "Den",
+    addedAtMillis: 0,
+    lastUsedAtMillis: 0,
+)
+let attic = SavedServer(
+    baseUrl: "http://attic.media.example",
+    kind: .plex,
+    name: "Attic",
+    addedAtMillis: 0,
+    lastUsedAtMillis: 0,
+)
 
 func savedUser(_ id: String, _ name: String) -> SavedUser {
-    SavedUser(baseUrl: den.baseUrl, userId: id, userName: name, imageUrl: nil, accessToken: "token-\(id)", lastUsedAtMillis: 0)
+    SavedUser(
+        baseUrl: den.baseUrl,
+        userId: id,
+        userName: name,
+        imageUrl: nil,
+        accessToken: "token-\(id)",
+        lastUsedAtMillis: 0,
+    )
 }
 
 /// A presenter without a screen: events go in through the sink, as from the screen.
@@ -72,16 +114,22 @@ final class PresenterTester<P: Presenter> {
     private var states: [P.State] = []
     private var reading: Task<Void, Never>?
 
-    init(owner: SimpleViewModelStoreOwner = SimpleViewModelStoreOwner(), _ make: @escaping () -> P) {
+    init(owner: SimpleViewModelStoreOwner = SimpleViewModelStoreOwner(), _ make: @escaping () -> P)
+    {
         presenter = presentHeadless { [navigator, lifecycle] in
             var screen: Screen<P.State, P.Event>?
-            CompositionLocalProvider(LocalViewModelStoreOwner.provides(owner), LocalLifecycle.provides(lifecycle)) {
+            CompositionLocalProvider(
+                LocalViewModelStoreOwner.provides(owner),
+                LocalLifecycle.provides(lifecycle),
+            ) {
                 screen = rememberPresenter(make).present(navigator: navigator)
             }
             return screen!
         }
         let values = presenter.values
-        reading = Task { @MainActor [weak self] in for await next in values { self?.states.append(next.state) } }
+        reading = Task { @MainActor [weak self] in
+            for await next in values { self?.states.append(next.state) }
+        }
     }
 
     func send(_ event: P.Event) { presenter.currentValue.eventSink(event) }
@@ -90,8 +138,10 @@ final class PresenterTester<P: Presenter> {
 
     /// The next state for which `isIt` holds. If none comes the test fails instead of hanging.
     @discardableResult
-    func state(file: StaticString = #filePath, line: UInt = #line, where isIt: (P.State) -> Bool) async throws -> P.State {
-        for _ in 0 ..< 1200 {
+    func state(file: StaticString = #filePath, line: UInt = #line, where isIt: (P.State) -> Bool)
+        async throws -> P.State
+    {
+        for _ in 0..<1200 {
             while !states.isEmpty {
                 let next = states.removeFirst()
                 if isIt(next) { return next }
@@ -106,7 +156,7 @@ final class PresenterTester<P: Presenter> {
     func settle() async throws { try await Task.sleep(for: .milliseconds(100)) }
     /// Pauses until `changed` holds, then once more: on a busy machine one pause is not always enough. If it never holds, the assertion after says so.
     func settle(until changed: () -> Bool) async throws {
-        for _ in 0 ..< 1000 where !changed() { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<1000 where !changed() { try await Task.sleep(for: .milliseconds(5)) }
         try await settle()
     }
 }

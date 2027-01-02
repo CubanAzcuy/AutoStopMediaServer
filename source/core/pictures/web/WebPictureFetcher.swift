@@ -35,7 +35,10 @@ public final class WebPictureFetcher: PictureFetcher {
             let body = try await value(of: response.blob!().object!)
             try Task.checkCancellation()
             let blob = body.object!
-            return FetchedPicture(address: JSObject.global.URL.object!.createObjectURL!(blob).string!, bytes: Int(blob.size.number!))
+            return FetchedPicture(
+                address: JSObject.global.URL.object!.createObjectURL!(blob).string!,
+                bytes: Int(blob.size.number!),
+            )
         } onCancel: {
             _ = abort.abort!()
         }
@@ -76,4 +79,7 @@ public final class WebPictureFetcher: PictureFetcher {
 private let pictureCacheBytes = 32 * 1024 * 1024
 
 /// Every picture of the app that needs a header, had once and kept up to a limit.
-@MainActor public let pictureCache = PictureCache(fetcher: WebPictureFetcher(), limit: pictureCacheBytes)
+@MainActor public let pictureCache = PictureCache(
+    fetcher: WebPictureFetcher(),
+    limit: pictureCacheBytes,
+)

@@ -1,5 +1,5 @@
-import DataEmailApi
 import CoreBasics
+import DataEmailApi
 import SafeDI
 
 private let gmailHost = "smtp.gmail.com"
@@ -25,7 +25,10 @@ public struct GmailSender: EmailSender, Instantiable {
     }
 
     public init(address: String, appPassword: String, connector: any MailConnector) {
-        self.init(emailKeys: EmailKeys(address: address, appPassword: appPassword), mailConnector: connector)
+        self.init(
+            emailKeys: EmailKeys(address: address, appPassword: appPassword),
+            mailConnector: connector,
+        )
     }
 
     public func send(subject: String, body: String) async throws {
@@ -40,24 +43,39 @@ public struct GmailSender: EmailSender, Instantiable {
         await connection.close()
     }
 
-    private func converse(subject: String, body: String, on connection: any MailConnection) async throws {
+    private func converse(subject: String, body: String, on connection: any MailConnection)
+        async throws
+    {
         let address = emailKeys.address
         let credentials = plainCredentials(address: address, password: emailKeys.appPassword)
         try await step(nil, expecting: 220, on: connection)
         try await step("EHLO hour-glass-tv", expecting: 250, on: connection)
-        try await step("AUTH PLAIN \(credentials)", expecting: 235, on: connection,
-                       hiding: [credentials, emailKeys.appPassword, withoutSpaces(emailKeys.appPassword)])
+        try await step(
+            "AUTH PLAIN \(credentials)",
+            expecting: 235,
+            on: connection,
+            hiding: [credentials, emailKeys.appPassword, withoutSpaces(emailKeys.appPassword)],
+        )
         try await step("MAIL FROM:<\(address)>", expecting: 250, on: connection)
         try await step("RCPT TO:<\(address)>", expecting: 250, on: connection)
         try await step("DATA", expecting: 354, on: connection)
-        try await step(smtpMessage(address: address, subject: subject, body: body), expecting: 250, on: connection)
+        try await step(
+            smtpMessage(address: address, subject: subject, body: body),
+            expecting: 250,
+            on: connection,
+        )
         // The email is taken by now: how the goodbye goes doesn't matter.
         try? await step("QUIT", expecting: 221, on: connection)
     }
 
     /// Sends `line` (unless nil) and reads the reply; throws unless its code is `code`. `secrets` are cut out of a refusal, should a server
     /// say them back.
-    private func step(_ line: String?, expecting code: Int, on connection: any MailConnection, hiding secrets: [String] = []) async throws {
+    private func step(
+        _ line: String?,
+        expecting code: Int,
+        on connection: any MailConnection,
+        hiding secrets: [String] = [],
+    ) async throws {
         if let line { try await connection.writeLine(line) }
         guard var reply = try await connection.readLine() else { throw MailError.closed }
         // Multi-line replies: "250-…" until "250 …".
@@ -66,7 +84,9 @@ public struct GmailSender: EmailSender, Instantiable {
             reply = next
         }
         guard reply.hasPrefix(String(code)) else {
-            let shown = secrets.reduce(reply) { text, secret in text.replacingOccurrences(of: secret, with: "…") }
+            let shown = secrets.reduce(reply) { text, secret in
+                text.replacingOccurrences(of: secret, with: "…")
+            }
             throw MailError.refused(reply: String(shown.prefix(replyKept)))
         }
     }
@@ -102,7 +122,8 @@ func smtpMessage(address: String, subject: String, body: String) -> String {
         "Content-Transfer-Encoding: 8bit",
         "",
     ]
-    let lines = body.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n").map(dotStuffed)
+    let lines = body.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
+        .map(dotStuffed)
     return (headers + lines + ["."]).joined(separator: "\r\n")
 }
 

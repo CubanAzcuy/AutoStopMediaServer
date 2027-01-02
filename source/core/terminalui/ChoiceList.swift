@@ -3,8 +3,14 @@ import SwiftMultiplatformTerminal
 
 /// A short list to choose from with the arrows; Enter picks, Space ticks. It takes the keys while nothing else has the focus.
 @Composable
-public func ChoiceList(_ choices: [Choice], modifier: Modifier = Modifier(), state: ListState? = nil, onMoved: @escaping (Int) -> Void = { _ in },
-                onToggled: ((Int) -> Void)? = nil, onPicked: @escaping (Int) -> Void) {
+public func ChoiceList(
+    _ choices: [Choice],
+    modifier: Modifier = Modifier(),
+    state: ListState? = nil,
+    onMoved: @escaping (Int) -> Void = { _ in },
+    onToggled: ((Int) -> Void)? = nil,
+    onPicked: @escaping (Int) -> Void,
+) {
     let own = rememberListState()
     let list = state ?? own
     let count = choices.count
@@ -17,17 +23,22 @@ public func ChoiceList(_ choices: [Choice], modifier: Modifier = Modifier(), sta
         }
         let selected = min(list.selected, count - 1)
         switch event.key {
-        case .enter:
-            onPicked(selected)
-            return true
-        case .character(" "):
-            guard let onToggled else { return false }
-            onToggled(selected)
-            return true
-        default: return false
+            case .enter:
+                onPicked(selected)
+                return true
+            case .character(" "):
+                guard let onToggled else { return false }
+                onToggled(selected)
+                return true
+            default: return false
         }
     }
-    SelectableList(choices, id: \.id, state: list, modifier: modifier.fillMaxWidth().onKeyEvent(keys)) { choice, isSelected in
+    SelectableList(
+        choices,
+        id: \.id,
+        state: list,
+        modifier: modifier.fillMaxWidth().onKeyEvent(keys),
+    ) { choice, isSelected in
         Row(spacing: 2) {
             Text(choice.label, color: choice.color, style: isSelected ? .bold : [], maxLines: 1)
             if let detail = choice.detail { Text(detail, style: .dim, maxLines: 1) }

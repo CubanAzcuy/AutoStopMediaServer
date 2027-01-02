@@ -11,7 +11,11 @@ private let addServerRow = "add-server"
 /// library's. A timed profile is listed and refused before its PIN is asked: the player is another program with keys of its own that
 /// go back, so its time would not hold here yet.
 @Composable
-func AccountsScreen(_ state: AccountsState, canLeave: Bool, eventSink send: EventSink<AccountsEvent>) {
+func AccountsScreen(
+    _ state: AccountsState,
+    canLeave: Bool,
+    eventSink send: EventSink<AccountsEvent>,
+) {
     let notices = LocalNotices.current
     let rows = state.rows
     let choices = rows.map(choiceOf) + [Choice(id: addServerRow, label: "Add a server")]
@@ -33,22 +37,36 @@ func AccountsScreen(_ state: AccountsState, canLeave: Bool, eventSink send: Even
                     WaitingLine("Reading the saved accounts…", style: .dim)
                 } else if !asksPin {
                     Text("Who is watching?")
-                    ChoiceList(choices, modifier: Modifier.weight(1), onPicked: { index in
-                        guard index < rows.count else {
-                            send(.addServerClicked)
-                            return
-                        }
-                        let row = rows[index]
-                        if row.subAccount?.timed == true {
-                            notices.show(timedProfilesRefused)
-                        } else {
-                            send(.accountClicked(baseUrl: row.baseUrl, userId: row.user?.userId, subAccountId: row.subAccount?.id))
-                        }
-                    })
+                    ChoiceList(
+                        choices,
+                        modifier: Modifier.weight(1),
+                        onPicked: { index in
+                            guard index < rows.count else {
+                                send(.addServerClicked)
+                                return
+                            }
+                            let row = rows[index]
+                            if row.subAccount?.timed == true {
+                                notices.show(timedProfilesRefused)
+                            } else {
+                                send(
+                                    .accountClicked(
+                                        baseUrl: row.baseUrl,
+                                        userId: row.user?.userId,
+                                        subAccountId: row.subAccount?.id,
+                                    )
+                                )
+                            }
+                        },
+                    )
                 }
             }
         }
-        StatusLine(keys: asksPin ? "enter sign in · esc cancel" : "↑↓ choose · enter sign in · " + (canLeave ? "esc back" : "esc esc quit"))
+        StatusLine(
+            keys: asksPin
+                ? "enter sign in · esc cancel"
+                : "↑↓ choose · enter sign in · " + (canLeave ? "esc back" : "esc esc quit")
+        )
     }
     if !canLeave { QuitsOnSecondEscape() }
     BackHandler(enabled: canLeave) { send(.backPressed) }

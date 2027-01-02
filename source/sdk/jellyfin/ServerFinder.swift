@@ -12,7 +12,11 @@ public struct NetworkServerFinder: ServerFinder {
     public init() {}
 
     public func answers(within window: Duration) -> AsyncStream<[UInt8]> {
-        let packets = UdpSocket.ask(Array("who is JellyfinServer?".utf8), port: 7359, window: window)
+        let packets = UdpSocket.ask(
+            Array("who is JellyfinServer?".utf8),
+            port: 7359,
+            window: window,
+        )
         return AsyncStream { continuation in
             let reading = Task {
                 for await packet in packets { continuation.yield(packet.bytes) }

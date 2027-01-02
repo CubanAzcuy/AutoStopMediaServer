@@ -14,21 +14,43 @@ public final class SqlTraktLinkStore: TraktLinkStore, Instantiable {
 
     public func link(account: AccountKey) -> AsyncStream<StoredTraktLink?> {
         storageDatabase.observedValues { db in
-            try TraktLinkQueries.selectLink(base_url: account.baseUrl, account_id: account.accountId).fetchOne(db).map { row in
-                StoredTraktLink(username: row.username, accessToken: row.accessToken, refreshToken: row.refreshToken,
-                                expiresAtMillis: row.expiresAtMs)
+            try TraktLinkQueries.selectLink(
+                base_url: account.baseUrl,
+                account_id: account.accountId,
+            )
+            .fetchOne(db)
+            .map { row in
+                StoredTraktLink(
+                    username: row.username,
+                    accessToken: row.accessToken,
+                    refreshToken: row.refreshToken,
+                    expiresAtMillis: row.expiresAtMs,
+                )
             }
         }
     }
 
     public func save(account: AccountKey, link: StoredTraktLink) async throws {
         try await storageDatabase.writer.write { db in
-            try TraktLinkQueries.saveLink(db, base_url: account.baseUrl, account_id: account.accountId, username: link.username,
-                                          access_token: link.accessToken, refresh_token: link.refreshToken, expires_at_ms: link.expiresAtMillis)
+            try TraktLinkQueries.saveLink(
+                db,
+                base_url: account.baseUrl,
+                account_id: account.accountId,
+                username: link.username,
+                access_token: link.accessToken,
+                refresh_token: link.refreshToken,
+                expires_at_ms: link.expiresAtMillis,
+            )
         }
     }
 
     public func remove(account: AccountKey) async throws {
-        try await storageDatabase.writer.write { db in try TraktLinkQueries.removeLink(db, base_url: account.baseUrl, account_id: account.accountId) }
+        try await storageDatabase.writer.write { db in
+            try TraktLinkQueries.removeLink(
+                db,
+                base_url: account.baseUrl,
+                account_id: account.accountId,
+            )
+        }
     }
 }

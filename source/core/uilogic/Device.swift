@@ -20,7 +20,9 @@ public enum WindowClass: Equatable, Sendable {
     }
 
     public init(width: Double) {
-        self = width < Self.mediumLowerBound ? .compact : width < Self.expandedLowerBound ? .medium : .expanded
+        self =
+            width < Self.mediumLowerBound
+            ? .compact : width < Self.expandedLowerBound ? .medium : .expanded
     }
 }
 
@@ -35,7 +37,9 @@ public func layoutStyle(device: DeviceKind, window: WindowClass) -> LayoutStyle 
 /// Whether a screen draws a Back button: the TV style worked by touch or a mouse. A remote and a keyboard have their Back key, and the
 /// phone style has its own bar, except where the app's bar stands on the line of a window's buttons (`onButtonsLine`, a Mac): there it is
 /// the same button in a window of any size.
-public func showsBackButton(layout: LayoutStyle, input: InputStyle, onButtonsLine: Bool = false) -> Bool {
+public func showsBackButton(layout: LayoutStyle, input: InputStyle, onButtonsLine: Bool = false)
+    -> Bool
+{
     (layout == .tv || onButtonsLine) && input != .remote
 }
 
@@ -46,9 +50,9 @@ public enum SheetPlacement: Equatable, Sendable { case side, bottom, center }
 public func inputStyle(device: DeviceKind, lastPointer: PointerKind?) -> InputStyle {
     if device == .tv { return .remote }
     switch lastPointer {
-    case .finger: return .touch
-    case .mouse: return .pointer
-    case nil: return device == .desk ? .pointer : .touch
+        case .finger: return .touch
+        case .mouse: return .pointer
+        case nil: return device == .desk ? .pointer : .touch
     }
 }
 
@@ -56,9 +60,9 @@ public func inputStyle(device: DeviceKind, lastPointer: PointerKind?) -> InputSt
 public func sidePadding(device: DeviceKind, window: WindowClass) -> Double {
     if device == .tv { return 48 }
     switch window {
-    case .compact: return 16
-    case .medium: return 24
-    case .expanded: return 32
+        case .compact: return 16
+        case .medium: return 24
+        case .expanded: return 32
     }
 }
 

@@ -27,9 +27,15 @@ public struct PlayerPresenter: Presenter, Instantiable {
     let timings: PlayerTimings
     let statsMemory: StatsMemory
 
-    public init(launch: PlayerLaunch, signInManager: any SignInManager, libraryProviders: any LibraryProviders,
-                endingReportEmails: any EndingReportEmails, phrases: any LoadingPhrases = DefaultLoadingPhrases(), timings: PlayerTimings = PlayerTimings(),
-                statsMemory: StatsMemory = .visit) {
+    public init(
+        launch: PlayerLaunch,
+        signInManager: any SignInManager,
+        libraryProviders: any LibraryProviders,
+        endingReportEmails: any EndingReportEmails,
+        phrases: any LoadingPhrases = DefaultLoadingPhrases(),
+        timings: PlayerTimings = PlayerTimings(),
+        statsMemory: StatsMemory = .visit,
+    ) {
         self.launch = launch
         self.signInManager = signInManager
         self.libraryProviders = libraryProviders
@@ -52,7 +58,9 @@ public struct PlayerPresenter: Presenter, Instantiable {
     }
 
     @Composable
-    private func playing(_ graph: SessionGraph, navigator: any Navigator) -> Screen<PlayerState, PlayerEvent> {
+    private func playing(_ graph: SessionGraph, navigator: any Navigator) -> Screen<
+        PlayerState, PlayerEvent
+    > {
         let scene = rememberScene(graph, navigator: navigator)
         // In this order: it is the order the effects start in.
         followsWatchTime(scene)

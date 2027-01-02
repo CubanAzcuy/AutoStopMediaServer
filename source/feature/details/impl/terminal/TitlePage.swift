@@ -6,8 +6,15 @@ import SwiftMultiplatformTerminal
 
 /// The right panel: a title's page as its presenter has it. Taller than the panel, it scrolls.
 @Composable
-func TitlePage(_ state: MovieDetailsState, card: ShelfCard, otherPictureLabel: String, keys: TitlePageKeys?, scroll: ScrollState,
-               modifier: Modifier, onEvent: EventSink<MovieDetailsEvent>) {
+func TitlePage(
+    _ state: MovieDetailsState,
+    card: ShelfCard,
+    otherPictureLabel: String,
+    keys: TitlePageKeys?,
+    scroll: ScrollState,
+    modifier: Modifier,
+    onEvent: EventSink<MovieDetailsEvent>,
+) {
     let isLoaded = state.itemInfo != nil
     let hasEpisodes = state.shelves.contains { $0.shelf == .episodes }
     SideEffect {
@@ -20,12 +27,20 @@ func TitlePage(_ state: MovieDetailsState, card: ShelfCard, otherPictureLabel: S
             // The title is the panel's.
             if let info = state.itemInfo {
                 if !info.facts.isEmpty || !ageOf(info.badges).isEmpty {
-                    Text(([ageOf(info.badges), info.facts].filter { !$0.isEmpty }).joined(separator: " · "), color: .cyan)
+                    Text(
+                        ([ageOf(info.badges), info.facts].filter { !$0.isEmpty })
+                            .joined(separator: " · "),
+                        color: .cyan,
+                    )
                 }
                 CardStatus(card)
                 if let tagline = info.tagline, !tagline.isEmpty { Text(tagline, style: .dim) }
                 if let overview = info.overview, !overview.isEmpty { Text(overview) }
-                TitleButtons(state.actions, opensEpisodes: hasEpisodes && keys != nil, otherPicture: otherPictureLabel)
+                TitleButtons(
+                    state.actions,
+                    opensEpisodes: hasEpisodes && keys != nil,
+                    otherPicture: otherPictureLabel,
+                )
                 // Chapters are left out: a long list of times that nothing here goes to.
                 for row in state.shelves where row.shelf != .chapters {
                     key(row.shelf) { TitleShelf(row) }
@@ -41,7 +56,9 @@ func TitlePage(_ state: MovieDetailsState, card: ShelfCard, otherPictureLabel: S
         }
     }
     let offersRestart = state.actions.buttons.contains { $0.action == .restart }
-    Shortcut(.control("b"), "from the beginning", enabled: offersRestart) { onEvent(.buttonClicked(.restart)) }
+    Shortcut(.control("b"), "from the beginning", enabled: offersRestart) {
+        onEvent(.buttonClicked(.restart))
+    }
     Shortcut(.control("f"), "favourite", enabled: isLoaded) { onEvent(.buttonClicked(.favorite)) }
     Shortcut(.control("w"), "watched", enabled: isLoaded) { onEvent(.buttonClicked(.watched)) }
     Shortcut(.control("t"), "try again", enabled: state.error != nil) { onEvent(.retryClicked) }

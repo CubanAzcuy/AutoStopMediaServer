@@ -34,7 +34,10 @@ private func CardsBackground(content: @escaping (HazeState) -> Void) {
 func SampleShelves(top: CGFloat, bottom: CGFloat) {
     let scroll = rememberScrollState()
     TopBarFollowsColumn(scroll)
-    Column(Modifier.empty.fillMaxSize().verticalScroll(scroll).padding(top: top, bottom: bottom), spacing: 8) {
+    Column(
+        Modifier.empty.fillMaxSize().verticalScroll(scroll).padding(top: top, bottom: bottom),
+        spacing: 8,
+    ) {
         SpotlightRow(gallerySampleCards("spot"), onClick: { _ in })
         WideShelf("Continue watching", gallerySampleCards("continue"), onClick: { _ in })
         PosterShelf("Recently added", gallerySampleCards("recent"), onClick: { _ in })
@@ -46,6 +49,9 @@ func SampleShelves(top: CGFloat, bottom: CGFloat) {
 @Composable
 func SampleGrid(prefix: String, top: CGFloat, bottom: CGFloat) {
     let side = screenSidePadding()
-    PosterGrid(gallerySampleCards(prefix), onClick: { _ in },
-               contentPadding: EdgeInsets(left: side, top: top + 16, right: side, bottom: bottom))
+    PosterGrid(
+        gallerySampleCards(prefix),
+        onClick: { _ in },
+        contentPadding: EdgeInsets(left: side, top: top + 16, right: side, bottom: bottom),
+    )
 }

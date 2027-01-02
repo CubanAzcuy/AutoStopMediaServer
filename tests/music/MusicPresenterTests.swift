@@ -1,6 +1,7 @@
-@testable import FeatureMusicImpl
 import FeatureShellFakes
 import XCTest
+
+@testable import FeatureMusicImpl
 
 @MainActor
 final class MusicPresenterTests: XCTestCase {

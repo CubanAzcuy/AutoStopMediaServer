@@ -28,15 +28,27 @@ public final class MpvEngine: VideoEngine, OutsidePlayer, @unchecked Sendable {
 
     /// `after`: what must be done before mpv starts. `onRelease`: the work of taking mpv down, for whoever must wait for it before the
     /// command ends.
-    public init(program: String, extraOptions: [String], picture: PlayerPicture, after: [Task<Void, Never>], processes: any PlayerProcesses,
-         channels: any PlayerChannels, onRelease: @escaping (Task<Void, Never>) -> Void) {
+    public init(
+        program: String,
+        extraOptions: [String],
+        picture: PlayerPicture,
+        after: [Task<Void, Never>],
+        processes: any PlayerProcesses,
+        channels: any PlayerChannels,
+        onRelease: @escaping (Task<Void, Never>) -> Void,
+    ) {
         link = MpvLink(processes: processes, channels: channels)
         self.picture = picture
         self.onRelease = onRelease
         send(playback.connected())
-        link.start(program: program, extraOptions: extraOptions, picture: picture, after: after,
-                   onLine: { [weak self] line in self?.took(line) },
-                   onEnd: { [weak self] asked, failure in self?.ended(asked: asked, failure: failure) })
+        link.start(
+            program: program,
+            extraOptions: extraOptions,
+            picture: picture,
+            after: after,
+            onLine: { [weak self] line in self?.took(line) },
+            onEnd: { [weak self] asked, failure in self?.ended(asked: asked, failure: failure) },
+        )
     }
 
     // MARK: State
@@ -99,7 +111,9 @@ public final class MpvEngine: VideoEngine, OutsidePlayer, @unchecked Sendable {
     private func publish() {
         let now = playback.positionMs
         let status = playback.status
-        if abs(now - position.value) >= Self.positionStepMs || status != shownStatus.value { position.value = now }
+        if abs(now - position.value) >= Self.positionStepMs || status != shownStatus.value {
+            position.value = now
+        }
         if duration.value != playback.durationMs { duration.value = playback.durationMs }
         if shownStatus.value != status { shownStatus.value = status }
         if plays.value != playback.playWhenReady { plays.value = playback.playWhenReady }

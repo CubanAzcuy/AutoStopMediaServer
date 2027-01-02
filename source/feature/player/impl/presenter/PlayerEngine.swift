@@ -24,10 +24,17 @@ extension PlayerPresenter {
         let shownItem = held.kept.value.item
         let shownStream = held.kept.value.streams.playing
         let sidecar = sidecarOf(shownItem, held.kept.value.streams, kind: kind)
-        LaunchedEffect(AnyHashable([AnyHashable(controller.value.map { ObjectIdentifier($0) }), AnyHashable(shownStream),
-                                    AnyHashable(shownItem), AnyHashable(sidecar)])) { _ in
+        LaunchedEffect(
+            AnyHashable([
+                AnyHashable(controller.value.map { ObjectIdentifier($0) }),
+                AnyHashable(shownStream),
+                AnyHashable(shownItem), AnyHashable(sidecar),
+            ])
+        ) { _ in
             let kept = held.kept.value
-            if let made = controller.value, let playing = kept.streams.playing, let title = kept.item {
+            if let made = controller.value, let playing = kept.streams.playing,
+                let title = kept.item
+            {
                 scene.reporter.switching(to: playing, position: .milliseconds(made.positionMs))
                 if kept.switchSmoothly {
                     // The stream playing goes on until the new one is ready, so its conversion ends only a while later.
@@ -38,13 +45,23 @@ extension PlayerPresenter {
                             await library.endConversion(playSessionId: left)
                         }
                     }
-                } else if let ending = endConversion(scene.conversions, for: playing, library: scene.session.repository) {
+                } else if let ending = endConversion(
+                    scene.conversions,
+                    for: playing,
+                    library: scene.session.repository,
+                ) {
                     await ending.value
                     guard !Task.isCancelled else { return }
                 }
                 scene.conversions.opened(playing)
-                made.play(playing, startMs: held.startMs.value, title: title.name, startPaused: held.paused.value,
-                          subtitle: sidecarOf(title, kept.streams, kind: kind), smoothly: kept.switchSmoothly)
+                made.play(
+                    playing,
+                    startMs: held.startMs.value,
+                    title: title.name,
+                    startPaused: held.paused.value,
+                    subtitle: sidecarOf(title, kept.streams, kind: kind),
+                    smoothly: kept.switchSmoothly,
+                )
             }
         }
     }
@@ -55,7 +72,12 @@ extension PlayerPresenter {
         let rewindAllowed = scene.rewindAllowed
         let scan = scene.scan
         // Low on time: the system's keys stop going back too; with more time they may again.
-        LaunchedEffect(AnyHashable([AnyHashable(rewindAllowed), AnyHashable(controller.value.map { ObjectIdentifier($0) })])) { _ in
+        LaunchedEffect(
+            AnyHashable([
+                AnyHashable(rewindAllowed),
+                AnyHashable(controller.value.map { ObjectIdentifier($0) }),
+            ])
+        ) { _ in
             controller.value?.engine.setSessionGoesBack(rewindAllowed)
         }
         // A tape still rewinding when the time gets low stops, and it plays on.

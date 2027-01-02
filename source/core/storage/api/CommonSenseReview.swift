@@ -18,8 +18,19 @@ public struct CommonSenseReview: Codable, Hashable, Sendable {
     /// How much of each there is, 0–5, in the order Common Sense lists them.
     public var contentAreas: [ContentAreaLevel]
 
-    public init(url: String, title: String, year: Int?, mediaType: String?, ageRecommendation: Int?, officialRating: String?,
-                overallRating: Int?, parentsSay: Int?, kidsSay: Int?, verdict: String?, contentAreas: [ContentAreaLevel]) {
+    public init(
+        url: String,
+        title: String,
+        year: Int?,
+        mediaType: String?,
+        ageRecommendation: Int?,
+        officialRating: String?,
+        overallRating: Int?,
+        parentsSay: Int?,
+        kidsSay: Int?,
+        verdict: String?,
+        contentAreas: [ContentAreaLevel],
+    ) {
         self.url = url
         self.title = title
         self.year = year

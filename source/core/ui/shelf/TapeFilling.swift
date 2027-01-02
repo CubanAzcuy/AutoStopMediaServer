@@ -36,14 +36,22 @@ final class TapeFiller {
             guard let time = try? await withFrameNanos({ $0 }) else { return }
             let at = wallPosition(state, pitch: pitch)
             speed.add(rows: at.rows, at: Double(time) / 1_000_000_000)
-            let due = TapeStubRules.fillNow(waiting: Array(waiting.keys), middle: at.middle, reach: at.reach,
-                                            rowsPerSecond: speed.rowsPerSecond)
+            let due = TapeStubRules.fillNow(
+                waiting: Array(waiting.keys),
+                middle: at.middle,
+                reach: at.reach,
+                rowsPerSecond: speed.rowsPerSecond,
+            )
             for index in due {
                 guard let tape = waiting.removeValue(forKey: index) else { continue }
                 filled[index] = tape
                 tape.fill()
             }
-            let gone = TapeStubRules.emptyNow(filled: Array(filled.keys), middle: at.middle, reach: at.reach)
+            let gone = TapeStubRules.emptyNow(
+                filled: Array(filled.keys),
+                middle: at.middle,
+                reach: at.reach,
+            )
             for index in gone {
                 guard let tape = filled.removeValue(forKey: index) else { continue }
                 waiting[index] = tape

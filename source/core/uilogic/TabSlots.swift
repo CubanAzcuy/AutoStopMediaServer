@@ -30,10 +30,17 @@ public struct TabSlots: Equatable, Sendable {
     /// `count` equal places that share `width`.
     public init(width: Double, count: Int, rightToLeft: Bool = false) {
         let each = count > 0 ? max(width, 0) / Double(count) : 0
-        self.init((0..<max(count, 0)).map { index in
-            let fromStart = Double(index) * each
-            return TabSlot(start: rightToLeft ? width - each - fromStart : fromStart, width: each)
-        }, rightToLeft: rightToLeft)
+        self.init(
+            (0..<max(count, 0))
+                .map { index in
+                    let fromStart = Double(index) * each
+                    return TabSlot(
+                        start: rightToLeft ? width - each - fromStart : fromStart,
+                        width: each,
+                    )
+                },
+            rightToLeft: rightToLeft,
+        )
     }
 
     /// Which way along `x` the tabs go.
@@ -45,7 +52,8 @@ public struct TabSlots: Equatable, Sendable {
         let held = max(0, min(Double(slots.count - 1), position))
         let lower = Int(held)
         let upper = min(lower + 1, slots.count - 1)
-        return slots[lower].width + (slots[upper].width - slots[lower].width) * (held - Double(lower))
+        return slots[lower].width + (slots[upper].width - slots[lower].width)
+            * (held - Double(lower))
     }
 
     /// The pill's middle at `position`. Past an end it goes on by as much as the position does, in widths of the end tab.
@@ -55,7 +63,8 @@ public struct TabSlots: Equatable, Sendable {
         if position < 0 { return first.centre + direction * position * first.width }
         if position >= last { return final.centre + direction * (position - last) * final.width }
         let lower = Int(position)
-        return slots[lower].centre + (slots[lower + 1].centre - slots[lower].centre) * (position - Double(lower))
+        return slots[lower].centre + (slots[lower + 1].centre - slots[lower].centre)
+            * (position - Double(lower))
     }
 
     /// The left edge of the pill at `position`.
@@ -67,8 +76,16 @@ public struct TabSlots: Equatable, Sendable {
     public func position(of x: Double) -> Double {
         guard let first = slots.first, let final = slots.last else { return 0 }
         let along = direction * x
-        if along < direction * first.centre { return given(along - direction * first.centre, past: 0, width: first.width) }
-        if along > direction * final.centre { return given(along - direction * final.centre, past: slots.count - 1, width: final.width) }
+        if along < direction * first.centre {
+            return given(along - direction * first.centre, past: 0, width: first.width)
+        }
+        if along > direction * final.centre {
+            return given(
+                along - direction * final.centre,
+                past: slots.count - 1,
+                width: final.width,
+            )
+        }
         for index in slots.indices.dropLast() {
             let from = direction * slots[index].centre
             let to = direction * slots[index + 1].centre

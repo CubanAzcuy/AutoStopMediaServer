@@ -11,8 +11,11 @@ public struct ForgetsSignedOutServer: SignOutCleanup {
     /// Run whenever a server has gone: what was kept of it outside the stores goes too.
     private let removed: @Sendable () async -> Void
 
-    public init(serverStore: any ServerStore, removed: @escaping @Sendable () async -> Void = {},
-                forgetEverything: @escaping @Sendable () async -> Void) {
+    public init(
+        serverStore: any ServerStore,
+        removed: @escaping @Sendable () async -> Void = {},
+        forgetEverything: @escaping @Sendable () async -> Void,
+    ) {
         self.serverStore = serverStore
         self.removed = removed
         self.forgetEverything = forgetEverything

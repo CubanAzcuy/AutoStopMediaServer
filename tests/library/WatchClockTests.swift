@@ -1,13 +1,17 @@
 import DataLibraryApi
-@testable import DataLibraryImpl
 import SdkSession
 import XCTest
+
+@testable import DataLibraryImpl
 
 final class WatchClockTests: XCTestCase {
     /// A timed account with 30 minutes, signed in.
     private func timed() async throws -> (setup: LibrarySetup, clock: DefaultWatchClock) {
         let setup = try await LibrarySetup()
-        let session = setup.signIn(FakeLibraryApi(), as: childSession(maxAge: 8, allowance: minutes(30)))
+        let session = setup.signIn(
+            FakeLibraryApi(),
+            as: childSession(maxAge: 8, allowance: minutes(30)),
+        )
         return (setup, session.watchClock as! DefaultWatchClock)
     }
 
@@ -15,7 +19,7 @@ final class WatchClockTests: XCTestCase {
         let (setup, clock) = try await timed()
         clock.played(playback(.started, 0))
         // 20 minutes of reports, 30 seconds apart.
-        for _ in 0 ..< 40 {
+        for _ in 0..<40 {
             setup.clock.advance(.seconds(30))
             clock.played(playback(.progress, 0))
         }
@@ -36,7 +40,10 @@ final class WatchClockTests: XCTestCase {
         clock.picked()
 
         try await eventually("signed out") { setup.signInManager.signedOut.count == 1 }
-        XCTAssertEqual(setup.signInManager.signedOut, ["Signed out after 15 minutes without picking anything"])
+        XCTAssertEqual(
+            setup.signInManager.signedOut,
+            ["Signed out after 15 minutes without picking anything"],
+        )
     }
 
     func testStoppedEndsTheTitleWithoutAddingTime() async throws {
@@ -56,7 +63,7 @@ final class WatchClockTests: XCTestCase {
     func testTheTitlePlayingFinishesBeforeTheTimeIsUp() async throws {
         let (setup, clock) = try await timed()
         clock.played(playback(.started, 0))
-        for _ in 0 ..< 70 {
+        for _ in 0..<70 {
             setup.clock.advance(.seconds(30))
             clock.played(playback(.progress, 0))
         }

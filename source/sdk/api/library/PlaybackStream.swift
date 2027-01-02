@@ -19,8 +19,14 @@ public struct PlaybackStream: Hashable, Sendable {
     /// The most lines such a smaller stream has (1080, 720, 480); nil for the others.
     public var height: Int?
 
-    public init(method: PlayMethod, format: StreamFormat, url: String, headers: [String: String] = [:], container: String? = nil,
-                playSessionId: String? = nil) {
+    public init(
+        method: PlayMethod,
+        format: StreamFormat,
+        url: String,
+        headers: [String: String] = [:],
+        container: String? = nil,
+        playSessionId: String? = nil,
+    ) {
         self.method = method
         self.format = format
         self.url = url

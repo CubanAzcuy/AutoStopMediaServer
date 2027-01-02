@@ -10,7 +10,13 @@ public struct TextSpec: Equatable {
     public var letterSpacing: CGFloat
     public var lineHeightDelta: CGFloat
 
-    public init(_ font: FontFamily, weight: FontWeight? = nil, sizeDelta: CGFloat = 0, letterSpacing: CGFloat = 0, lineHeightDelta: CGFloat = 0) {
+    public init(
+        _ font: FontFamily,
+        weight: FontWeight? = nil,
+        sizeDelta: CGFloat = 0,
+        letterSpacing: CGFloat = 0,
+        lineHeightDelta: CGFloat = 0,
+    ) {
         self.font = font
         self.weight = weight
         self.sizeDelta = sizeDelta
@@ -38,26 +44,44 @@ public enum AppTextStyles {
 /// | buttons  | labelLarge, labelMedium     | glass buttons, toggle tabs                |
 /// | metadata | labelSmall, bodySmall       | badges, captions, secondary lines         |
 public struct AppTypography: Equatable {
-    public var displayLarge, displayMedium, displaySmall, headlineLarge, headlineMedium, headlineSmall, titleLarge, titleMedium, titleSmall,
+    public var displayLarge, displayMedium, displaySmall, headlineLarge, headlineMedium,
+        headlineSmall, titleLarge, titleMedium, titleSmall,
         bodyLarge, bodyMedium, bodySmall, labelLarge, labelMedium, labelSmall: TextStyle
 }
 
 /// TV sizes on a television; about 0.6 of them, but never under the platforms' usual sizes, elsewhere.
-public func appTypography(device: DeviceKind,
-                          title: TextSpec = AppTextStyles.title,
-                          subtitle: TextSpec = AppTextStyles.subtitle,
-                          body: TextSpec = AppTextStyles.body,
-                          buttons: TextSpec = AppTextStyles.buttons,
-                          metadata: TextSpec = AppTextStyles.metadata) -> AppTypography {
-    let specs = TextSpecs(title: title, subtitle: subtitle, body: body, buttons: buttons, metadata: metadata)
-    return AppTypography(displayLarge: specs.style(.displayLarge, device), displayMedium: specs.style(.displayMedium, device),
-                         displaySmall: specs.style(.displaySmall, device), headlineLarge: specs.style(.headlineLarge, device),
-                         headlineMedium: specs.style(.headlineMedium, device), headlineSmall: specs.style(.headlineSmall, device),
-                         titleLarge: specs.style(.titleLarge, device), titleMedium: specs.style(.titleMedium, device),
-                         titleSmall: specs.style(.titleSmall, device), bodyLarge: specs.style(.bodyLarge, device),
-                         bodyMedium: specs.style(.bodyMedium, device), bodySmall: specs.style(.bodySmall, device),
-                         labelLarge: specs.style(.labelLarge, device), labelMedium: specs.style(.labelMedium, device),
-                         labelSmall: specs.style(.labelSmall, device))
+public func appTypography(
+    device: DeviceKind,
+    title: TextSpec = AppTextStyles.title,
+    subtitle: TextSpec = AppTextStyles.subtitle,
+    body: TextSpec = AppTextStyles.body,
+    buttons: TextSpec = AppTextStyles.buttons,
+    metadata: TextSpec = AppTextStyles.metadata,
+) -> AppTypography {
+    let specs = TextSpecs(
+        title: title,
+        subtitle: subtitle,
+        body: body,
+        buttons: buttons,
+        metadata: metadata,
+    )
+    return AppTypography(
+        displayLarge: specs.style(.displayLarge, device),
+        displayMedium: specs.style(.displayMedium, device),
+        displaySmall: specs.style(.displaySmall, device),
+        headlineLarge: specs.style(.headlineLarge, device),
+        headlineMedium: specs.style(.headlineMedium, device),
+        headlineSmall: specs.style(.headlineSmall, device),
+        titleLarge: specs.style(.titleLarge, device),
+        titleMedium: specs.style(.titleMedium, device),
+        titleSmall: specs.style(.titleSmall, device),
+        bodyLarge: specs.style(.bodyLarge, device),
+        bodyMedium: specs.style(.bodyMedium, device),
+        bodySmall: specs.style(.bodySmall, device),
+        labelLarge: specs.style(.labelLarge, device),
+        labelMedium: specs.style(.labelMedium, device),
+        labelSmall: specs.style(.labelSmall, device),
+    )
 }
 
 private struct TextSpecs {
@@ -69,11 +93,11 @@ private struct TextSpecs {
 
     func spec(_ category: TextCategory) -> TextSpec {
         switch category {
-        case .title: title
-        case .subtitle: subtitle
-        case .body: body
-        case .buttons: buttons
-        case .metadata: metadata
+            case .title: title
+            case .subtitle: subtitle
+            case .body: body
+            case .buttons: buttons
+            case .metadata: metadata
         }
     }
 
@@ -81,11 +105,15 @@ private struct TextSpecs {
         let spec = spec(role.category)
         let metrics = role.metrics(for: device)
         let extra = GoogleFonts.letterSpacing(spec.font) + spec.letterSpacing
-        return TextStyle(fontSize: .sp(max(CGFloat(metrics.size) + spec.sizeDelta, 6)),
-                         fontWeight: spec.weight ?? FontWeight(metrics.weight),
-                         fontFamily: spec.font,
-                         letterSpacing: extra != 0 ? .em(extra) : .sp(CGFloat(metrics.letterSpacing)),
-                         lineHeight: .sp(max(CGFloat(metrics.lineHeight) + spec.sizeDelta + spec.lineHeightDelta, 6)))
+        return TextStyle(
+            fontSize: .sp(max(CGFloat(metrics.size) + spec.sizeDelta, 6)),
+            fontWeight: spec.weight ?? FontWeight(metrics.weight),
+            fontFamily: spec.font,
+            letterSpacing: extra != 0 ? .em(extra) : .sp(CGFloat(metrics.letterSpacing)),
+            lineHeight: .sp(
+                max(CGFloat(metrics.lineHeight) + spec.sizeDelta + spec.lineHeightDelta, 6)
+            ),
+        )
     }
 }
 

@@ -1,5 +1,6 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
+
 #if os(iOS)
 import UIKit
 #endif
@@ -10,7 +11,7 @@ import UIKit
 #if os(iOS)
 
 /// Under the scroll edges of the Cupertino bars, which fade the content into one colour: the dark of the app's drawn background.
-private let barGround = Color(0xFF14102B)
+private let barGround = Color(0xFF14_102B)
 /// The room between the Cupertino bars and the content at rest.
 private let barAir: CGFloat = 8
 /// The floating tab bar of iOS 26, as the library lays it out: its height, the air over it and how far it stands in the home indicator's room.
@@ -52,12 +53,21 @@ public func PlatformAccent(palette: GeometricPalette, content: @escaping () -> V
 /// The second of the palette's shape colours: Jellyfin's (and the app's) purple, Plex's amber.
 private func accentOf(_ palette: GeometricPalette) -> Color {
     let rgb = palette.scenePalette.shapes[1]
-    return Color(red: Int((rgb >> 16) & 0xFF), green: Int((rgb >> 8) & 0xFF), blue: Int(rgb & 0xFF))
+    return Color(
+        red: Int((rgb >> 16) & 0xFF),
+        green: Int((rgb >> 8) & 0xFF),
+        blue: Int(rgb & 0xFF),
+    )
 }
 
 /// The phone style's bottom bar: the library's `TabView`, over the content. Its pages are empty: the app's own stack keeps the screens.
 @Composable
-func PlatformTabBar(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, modifier: Modifier, own: () -> Void) {
+func PlatformTabBar(
+    _ tabs: [TabItem],
+    onClick: @escaping (TabItem) -> Void,
+    modifier: Modifier,
+    own: () -> Void,
+) {
     TabView(selection: tabSelection(tabs, onClick: onClick), modifier: modifier.fillMaxSize()) {
         for tab in tabs {
             Tab(tab.label, systemImage: symbolOf(tab.icon)) {}
@@ -76,12 +86,19 @@ func platformTabBarHeight() -> CGFloat? {
 /// The tabs at the top in the TV style: in a full-size iPad window the library's floating pill, with `end` in line with it. A narrower
 /// window, a phone turned on its side and a Mac keep `own`, the app's bar, its tabs a segmented control.
 @Composable
-public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, end: (() -> Void)? = nil, own: () -> Void) {
+public func PlatformTopTabs(
+    _ tabs: [TabItem],
+    onClick: @escaping (TabItem) -> Void,
+    end: (() -> Void)? = nil,
+    own: () -> Void,
+) {
     let configuration = LocalConfiguration.current
     #if targetEnvironment(macCatalyst)
     let pill = false
     #else
-    let pill = CupertinoMetrics.isGlass && configuration.horizontalSizeClass == .regular && configuration.verticalSizeClass == .regular
+    let pill =
+        CupertinoMetrics.isGlass && configuration.horizontalSizeClass == .regular
+        && configuration.verticalSizeClass == .regular
     #endif
     if pill {
         // The pill's frame paints its ground over the whole window: clear, for the app's content under it.
@@ -96,7 +113,10 @@ public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> V
         }
         let side = screenSidePadding()
         Box(Modifier.empty.fillMaxSize(), contentAlignment: .topEnd) {
-            Box(Modifier.empty.windowInsetsPadding(.statusBars).padding(top: padAvatarTop, end: side)) { end?() }
+            Box(
+                Modifier.empty.windowInsetsPadding(.statusBars)
+                    .padding(top: padAvatarTop, end: side)
+            ) { end?() }
         }
     } else {
         own()
@@ -107,7 +127,13 @@ public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> V
 /// here: it declares the title and `end` to the page's bar. A pushed page gets the Cupertino back button where the screen has a `start`.
 /// A Mac has it over the tabs only (`LocalSystemTopBar`).
 @Composable
-func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, titleOnScroll: Bool, own: () -> Void) {
+func PlatformTopBar(
+    _ title: String,
+    start: (() -> Void)?,
+    end: (() -> Void)?,
+    titleOnScroll: Bool,
+    own: () -> Void,
+) {
     if usesSystemTopBar() {
         CupertinoTopBar(title, start: start, end: end, titleOnScroll: titleOnScroll)
     } else {
@@ -126,7 +152,12 @@ private func usesSystemTopBar() -> Bool {
 
 /// The page's Cupertino bar, as `PlatformTopBar` declares it.
 @Composable
-private func CupertinoTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, titleOnScroll: Bool) {
+private func CupertinoTopBar(
+    _ title: String,
+    start: (() -> Void)?,
+    end: (() -> Void)?,
+    titleOnScroll: Bool,
+) {
     let barScroll = LocalTopBarScroll.current
     // A new title: until the new tab's list is the one under the bar, the amount is still the old tab's, and its name would flash.
     let settled = remember(title) { mutableStateOf(false) }
@@ -141,11 +172,22 @@ private func CupertinoTopBar(_ title: String, start: (() -> Void)?, end: (() -> 
     SideEffect { if title.isEmpty { barScroll?.barEnds(at: foot) } }
     ToolbarItem(placement: .principal, sharedBackgroundVisibility: .hidden) {
         // `titleOnScroll`: the name comes as content goes under the bar.
-        Box(Modifier.empty.graphicsLayer {
-            $0.alpha = pageName != nil ? CGFloat(barScroll?.nameAmount ?? 0)
-                : !titleOnScroll ? 1 : settled.value ? CGFloat((barScroll?.amount ?? 1) * nameShown.value) : 0
-        }) {
-            Text(pageName ?? title, style: LocalTypography.current.headline, overflow: .ellipsis, maxLines: 1)
+        Box(
+            Modifier.empty.graphicsLayer {
+                $0.alpha =
+                    pageName != nil
+                    ? CGFloat(barScroll?.nameAmount ?? 0)
+                    : !titleOnScroll
+                        ? 1
+                        : settled.value ? CGFloat((barScroll?.amount ?? 1) * nameShown.value) : 0
+            }
+        ) {
+            Text(
+                pageName ?? title,
+                style: LocalTypography.current.headline,
+                overflow: .ellipsis,
+                maxLines: 1,
+            )
         }
     }
     if let end {
@@ -166,8 +208,16 @@ private func ScrollEdgeFollowsTab(_ title: String) {
         try? await Task.sleep(nanoseconds: tabSettleNanos)
         if Task.isCancelled { return }
         let under = CGFloat(scroll?.amount ?? 0) * edgeRange
-        _ = dispatcher.dispatchPostScroll(consumed: CGPoint(x: 0, y: 1_000_000), available: .zero, source: .userInput)
-        _ = dispatcher.dispatchPostScroll(consumed: CGPoint(x: 0, y: -under), available: .zero, source: .userInput)
+        _ = dispatcher.dispatchPostScroll(
+            consumed: CGPoint(x: 0, y: 1_000_000),
+            available: .zero,
+            source: .userInput,
+        )
+        _ = dispatcher.dispatchPostScroll(
+            consumed: CGPoint(x: 0, y: -under),
+            available: .zero,
+            source: .userInput,
+        )
     }
     Spacer(Modifier.empty.nestedScroll(connection, dispatcher: dispatcher))
 }
@@ -185,26 +235,33 @@ func platformTopBarHeight() -> CGFloat? {
 @Composable
 public func underPlatformTopBar() -> Modifier {
     let system = usesSystemTopBar()
-    let bar = LocalLayoutStyle.current == .phone && system ? WindowInsets.systemBars.top + navigationBarHeight : 0
+    let bar =
+        LocalLayoutStyle.current == .phone && system
+        ? WindowInsets.systemBars.top + navigationBarHeight : 0
     return Modifier.empty.layout { measurable, constraints in
-        let placeable = measurable.measure(.fixed(width: constraints.maxW, height: constraints.maxH + bar))
+        let placeable = measurable.measure(
+            .fixed(width: constraints.maxW, height: constraints.maxH + bar)
+        )
         return layout(constraints.maxW, constraints.maxH) { _ in placeable.place(x: 0, y: -bar) }
     }
 }
 
 private func tabSelection(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void) -> Binding<Int> {
-    Binding(get: { tabs.firstIndex { $0.selected } ?? 0 }, set: { index in if index < tabs.count { onClick(tabs[index]) } })
+    Binding(
+        get: { tabs.firstIndex { $0.selected } ?? 0 },
+        set: { index in if index < tabs.count { onClick(tabs[index]) } },
+    )
 }
 
 /// The SF Symbol for a tab's icon.
 private func symbolOf(_ icon: CircleIcon) -> String {
     switch icon {
-    case .home: "house"
-    case .movies: "film"
-    case .shows: "tv"
-    case .search: "magnifyingglass"
-    case .settings: "gearshape"
-    default: "person"
+        case .home: "house"
+        case .movies: "film"
+        case .shows: "tv"
+        case .search: "magnifyingglass"
+        case .settings: "gearshape"
+        default: "person"
     }
 }
 
@@ -221,7 +278,12 @@ public func PlatformAccent(palette: GeometricPalette, content: @escaping () -> V
 }
 
 @Composable
-func PlatformTabBar(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, modifier: Modifier, own: () -> Void) {
+func PlatformTabBar(
+    _ tabs: [TabItem],
+    onClick: @escaping (TabItem) -> Void,
+    modifier: Modifier,
+    own: () -> Void,
+) {
     own()
 }
 
@@ -229,12 +291,23 @@ func PlatformTabBar(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, mod
 func platformTabBarHeight() -> CGFloat? { nil }
 
 @Composable
-public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, end: (() -> Void)? = nil, own: () -> Void) {
+public func PlatformTopTabs(
+    _ tabs: [TabItem],
+    onClick: @escaping (TabItem) -> Void,
+    end: (() -> Void)? = nil,
+    own: () -> Void,
+) {
     own()
 }
 
 @Composable
-func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, titleOnScroll: Bool, own: () -> Void) {
+func PlatformTopBar(
+    _ title: String,
+    start: (() -> Void)?,
+    end: (() -> Void)?,
+    titleOnScroll: Bool,
+    own: () -> Void,
+) {
     own()
 }
 

@@ -29,7 +29,13 @@ private func makePlayersJob() -> HANDLE? {
 /// Puts a started player in the job. False when Windows refuses: that player is then not ended with the command.
 @discardableResult
 private func joinPlayersJob(processId: Int32) -> Bool {
-    guard let playersJob, let player = OpenProcess(DWORD(PROCESS_SET_QUOTA | PROCESS_TERMINATE), false, DWORD(processId)) else { return false }
+    guard let playersJob,
+        let player = OpenProcess(
+            DWORD(PROCESS_SET_QUOTA | PROCESS_TERMINATE),
+            false,
+            DWORD(processId),
+        )
+    else { return false }
     defer { CloseHandle(player) }
     return AssignProcessToJobObject(playersJob, player)
 }
@@ -64,12 +70,17 @@ public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
     /// A window program has no console, so the console's Ctrl-C is not sent to it. For this terminal the player writes to the console
     /// the command is on (`CONOUT$`: not to where the command's own output goes, which may be a file); the command reads its keys
     /// without the console's Ctrl-C handling, so that key is the command's.
-    public func start(program: String, arguments: [String], picture: PlayerPicture) throws -> any PlayerProcess {
+    public func start(program: String, arguments: [String], picture: PlayerPicture) throws
+        -> any PlayerProcess
+    {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: program)
         process.arguments = arguments
         process.standardInput = FileHandle.nullDevice
-        process.standardOutput = picture == .thisTerminal ? FileHandle(forWritingAtPath: "CONOUT$") ?? FileHandle.nullDevice : FileHandle.nullDevice
+        process.standardOutput =
+            picture == .thisTerminal
+            ? FileHandle(forWritingAtPath: "CONOUT$") ?? FileHandle.nullDevice
+            : FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         let started = StartedPlayer(process: process)
         do { try process.run() } catch { throw PlayerNotStarted(program: program) }
@@ -94,7 +105,7 @@ final class PipeChannel: PlayerChannel, @unchecked Sendable {
         Thread.detachNewThread {
             var cutter = LineCutter()
             while true {
-                let bytes = pipe.availableData      // waits; empty at the end
+                let bytes = pipe.availableData  // waits; empty at the end
                 if bytes.isEmpty { break }
                 for line in cutter.take(bytes) { found.yield(line) }
             }
@@ -128,7 +139,9 @@ public struct SystemPlayerChannels: PlayerChannels, Instantiable {
     }
 
     public func open(_ place: ChannelPlace) throws -> any PlayerChannel {
-        guard let pipe = FileHandle(forUpdatingAtPath: place.address) else { throw ChannelNotOpen() }
+        guard let pipe = FileHandle(forUpdatingAtPath: place.address) else {
+            throw ChannelNotOpen()
+        }
         return PipeChannel(pipe: pipe)
     }
 

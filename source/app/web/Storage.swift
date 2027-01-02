@@ -11,7 +11,10 @@ private let browserStoragePrefix = "gives.robert.hourglass."
 @Instantiable
 extension StorageDatabase: Instantiable {
     public static func instantiate(databaseFile: DatabaseFile) -> StorageDatabase {
-        StorageDatabase(databaseFile: databaseFile, small: BrowserKeyValueStore(prefix: browserStoragePrefix),
-                        records: IndexedDBRecordStore(name: databaseFile.path))
+        StorageDatabase(
+            databaseFile: databaseFile,
+            small: BrowserKeyValueStore(prefix: browserStoragePrefix),
+            records: IndexedDBRecordStore(name: databaseFile.path),
+        )
     }
 }

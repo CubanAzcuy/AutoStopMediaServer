@@ -16,7 +16,9 @@ public final class Locked<Value: Sendable>: @unchecked Sendable {
 
     public init(_ value: Value) { self.value = value }
 
-    public func withLock<Result: Sendable>(_ work: (inout Value) -> Result) -> Result { work(&value) }
+    public func withLock<Result: Sendable>(_ work: (inout Value) -> Result) -> Result {
+        work(&value)
+    }
 }
 #else
 /// A value only one thread at a time gets at, so a class that keeps its changing state here is `Sendable` and the compiler checks it. It is

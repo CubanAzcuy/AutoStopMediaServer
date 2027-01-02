@@ -29,31 +29,49 @@ final class CreditsTest: XCTestCase {
     }
 
     func testArtCreditsVecteezy() {
-        XCTAssertTrue(artCredits.contains { $0.detail.contains("Vecteezy") && $0.url == "https://www.vecteezy.com" })
+        XCTAssertTrue(
+            artCredits.contains {
+                $0.detail.contains("Vecteezy") && $0.url == "https://www.vecteezy.com"
+            }
+        )
     }
 
     func testNoEmailAddressesInTheCredits() {
         for credit in openSourceCredits + artCredits {
-            XCTAssertNil(credit.notice.range(of: "[A-Za-z0-9._+-]+@[A-Za-z0-9-]+\\.[A-Za-z]+", options: .regularExpression), credit.name)
+            XCTAssertNil(
+                credit.notice.range(
+                    of: "[A-Za-z0-9._+-]+@[A-Za-z0-9-]+\\.[A-Za-z]+",
+                    options: .regularExpression,
+                ),
+                credit.name,
+            )
         }
     }
 
     /// A library added to the app must be credited here (this computer's build: the Apple list).
     func testEveryLibraryOfTheBuildIsCredited() throws {
         // Only used to build, not linked, or only in the Android, Linux and web builds.
-        let notHere: Set<String> = ["swift-syntax", "swift-argument-parser", "smbclient", "swift-multiplatform-android",
-                                    "swift-multiplatform-player", "javascriptkit"]
-        let resolved = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Package.resolved")
-        let pins = try JSONDecoder().decode(Resolved.self, from: Data(contentsOf: resolved.standardized)).pins
+        let notHere: Set<String> = [
+            "swift-syntax", "swift-argument-parser", "smbclient", "swift-multiplatform-android",
+            "swift-multiplatform-player", "javascriptkit",
+        ]
+        let resolved = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../Package.resolved")
+        let pins = try JSONDecoder()
+            .decode(Resolved.self, from: Data(contentsOf: resolved.standardized)).pins
         let addresses = openSourceCredits.compactMap { $0.url?.lowercased() }
         for pin in pins where !notHere.contains(pin.identity) {
-            let address = pin.location.lowercased().replacingOccurrences(of: ".git", with: "", options: [.backwards, .anchored])
+            let address = pin.location.lowercased()
+                .replacingOccurrences(of: ".git", with: "", options: [.backwards, .anchored])
             XCTAssertTrue(addresses.contains(address), pin.identity)
         }
     }
 
     func testParagraphsSplitAtEmptyLines() {
-        XCTAssertEqual(paragraphs(of: "One\ntwo\n\nThree\n\n\nFour"), ["One\ntwo", "Three", "\nFour"])
+        XCTAssertEqual(
+            paragraphs(of: "One\ntwo\n\nThree\n\n\nFour"),
+            ["One\ntwo", "Three", "\nFour"],
+        )
     }
 }
 

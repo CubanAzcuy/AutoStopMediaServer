@@ -21,8 +21,12 @@ public final class DefaultSubAccountRepository: SubAccountRepository, Instantiab
     @Received let pinAttempts: PinAttempts
     @Received let accountClock: any AccountClock
 
-    public init(signInManager: any SignInManager, accountLockStore: any AccountLockStore, pinAttempts: PinAttempts,
-                accountClock: any AccountClock) {
+    public init(
+        signInManager: any SignInManager,
+        accountLockStore: any AccountLockStore,
+        pinAttempts: PinAttempts,
+        accountClock: any AccountClock,
+    ) {
         self.signInManager = signInManager
         self.accountLockStore = accountLockStore
         self.pinAttempts = pinAttempts
@@ -33,7 +37,8 @@ public final class DefaultSubAccountRepository: SubAccountRepository, Instantiab
 
     /// Nil when nobody is signed in, or a sub account is.
     private var currentOwner: Owner? {
-        guard case .owner(let owner) = signInManager.signedIn?.active, let user = owner.session.user else { return nil }
+        guard case .owner(let owner) = signInManager.signedIn?.active, let user = owner.session.user
+        else { return nil }
         return Owner(baseUrl: owner.session.baseUrl, userId: user.id)
     }
 
@@ -44,32 +49,68 @@ public final class DefaultSubAccountRepository: SubAccountRepository, Instantiab
 
     public func checkPin(_ pin: String) async throws -> Bool {
         let owner = try requireOwner()
-        guard let saved = try await accountLockStore.pin(baseUrl: owner.baseUrl, userId: owner.userId) else { return true }
-        let attempt = pinAttempts.attempt(owner.key) { PinHasher.matches(pin, salt: saved.salt, expectedHash: saved.hash) }
+        guard
+            let saved = try await accountLockStore.pin(
+                baseUrl: owner.baseUrl,
+                userId: owner.userId,
+            )
+        else { return true }
+        let attempt = pinAttempts.attempt(owner.key) {
+            PinHasher.matches(pin, salt: saved.salt, expectedHash: saved.hash)
+        }
         return attempt == .right
     }
 
-    public func pinLockedFor() -> Duration? { currentOwner.flatMap { pinAttempts.lockedFor($0.key) } }
+    public func pinLockedFor() -> Duration? {
+        currentOwner.flatMap { pinAttempts.lockedFor($0.key) }
+    }
 
     public func setPin(_ pin: String) async throws {
         let owner = try requireOwner()
-        try await accountLockStore.savePin(baseUrl: owner.baseUrl, userId: owner.userId, pin: try hashed(pin))
+        try await accountLockStore.savePin(
+            baseUrl: owner.baseUrl,
+            userId: owner.userId,
+            pin: try hashed(pin),
+        )
     }
 
     public func subAccounts() async throws -> [SubAccount] {
         guard let owner = currentOwner else { return [] }
-        return try await accountLockStore.subAccounts(baseUrl: owner.baseUrl, parentUserId: owner.userId).map { $0.toSubAccount() }
+        return
+            try await accountLockStore.subAccounts(
+                baseUrl: owner.baseUrl,
+                parentUserId: owner.userId,
+            )
+            .map { $0.toSubAccount() }
     }
 
-    public func addSubAccount(name: String, pin: String, maxAge: Int?, look: SubAccountLook, timed: Bool) async throws -> SubAccount {
+    public func addSubAccount(
+        name: String,
+        pin: String,
+        maxAge: Int?,
+        look: SubAccountLook,
+        timed: Bool,
+    ) async throws -> SubAccount {
         let owner = try requireOwner()
-        guard try await accountLockStore.pin(baseUrl: owner.baseUrl, userId: owner.userId) != nil else { throw SubAccountError.ownerNeedsPin }
-        let trimmedName = String(name.drop { $0.isWhitespace }.reversed().drop { $0.isWhitespace }.reversed())
+        guard try await accountLockStore.pin(baseUrl: owner.baseUrl, userId: owner.userId) != nil
+        else { throw SubAccountError.ownerNeedsPin }
+        let trimmedName = String(
+            name.drop { $0.isWhitespace }.reversed().drop { $0.isWhitespace }.reversed()
+        )
         guard !trimmedName.isEmpty else { throw SubAccountError.missingName }
         let now = accountClock.nowMillis()
-        let stored = StoredSubAccount(id: randomUUIDString(), baseUrl: owner.baseUrl, parentUserId: owner.userId, name: trimmedName,
-                                      maxAge: maxAge, pin: try hashed(pin), createdAtMillis: now, lastUsedAtMillis: now, look: look.rawValue,
-                                      timed: timed)
+        let stored = StoredSubAccount(
+            id: randomUUIDString(),
+            baseUrl: owner.baseUrl,
+            parentUserId: owner.userId,
+            name: trimmedName,
+            maxAge: maxAge,
+            pin: try hashed(pin),
+            createdAtMillis: now,
+            lastUsedAtMillis: now,
+            look: look.rawValue,
+            timed: timed,
+        )
         try await accountLockStore.insertSubAccount(stored)
         return stored.toSubAccount()
     }
@@ -102,8 +143,10 @@ public final class DefaultSubAccountRepository: SubAccountRepository, Instantiab
     /// `id`, checked to be one of the owner's.
     private func requireOwnedAccount(_ id: String) async throws {
         let owner = try requireOwner()
-        guard let account = try await accountLockStore.subAccount(id: id), account.baseUrl == owner.baseUrl,
-              account.parentUserId == owner.userId else { throw SubAccountError.notOwnersSubAccount }
+        guard let account = try await accountLockStore.subAccount(id: id),
+            account.baseUrl == owner.baseUrl,
+            account.parentUserId == owner.userId
+        else { throw SubAccountError.notOwnersSubAccount }
     }
 
     private func hashed(_ pin: String) throws -> StoredPin {

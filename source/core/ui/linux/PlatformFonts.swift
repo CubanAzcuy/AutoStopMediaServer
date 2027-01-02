@@ -7,7 +7,7 @@ import SwiftMultiplatformFoundation
 func platformFontFamily(_ name: String, _ weights: [FontWeight]) -> FontFamily {
     // realpath gives the whole path, which the library asks for, and nothing when the file is not there.
     guard let file = BundledFonts.files[name],
-          let found = realpath("\(ComposeLinux.assets)/../\(BundledFonts.folder)/\(file)", nil)
+        let found = realpath("\(ComposeLinux.assets)/../\(BundledFonts.folder)/\(file)", nil)
     else { return GoogleFonts.downloaded(name, weights) }
     defer { free(found) }
     let url = URL(fileURLWithPath: String(cString: found))

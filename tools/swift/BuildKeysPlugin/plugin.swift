@@ -9,19 +9,29 @@ import PackagePlugin
 struct BuildKeysPlugin: BuildToolPlugin {
     func createBuildCommands(context: PluginContext, target: Target) async throws -> [Command] {
         let output = context.pluginWorkDirectoryURL.appendingPathComponent("generated")
-        let script = context.package.directoryURL.appendingPathComponent("tools/swift/BuildKeysPlugin/write-keys.sh")
+        let script = context.package.directoryURL.appendingPathComponent(
+            "tools/swift/BuildKeysPlugin/write-keys.sh"
+        )
         let environment = ProcessInfo.processInfo.environment
-        return [.prebuildCommand(
-            displayName: "Writing the service keys into the build",
-            executable: URL(fileURLWithPath: "/bin/sh"),
-            arguments: [script.path, context.package.directoryURL.path, output.path, context.pluginWorkDirectoryURL.path],
-            environment: ["TRAKT_CLIENT_ID": environment["TRAKT_CLIENT_ID"] ?? "",
-                          "TRAKT_CLIENT_SECRET": environment["TRAKT_CLIENT_SECRET"] ?? "",
-                          "APIFY_TOKEN": environment["APIFY_TOKEN"] ?? "",
-                          "REPORTS_EMAIL": environment["REPORTS_EMAIL"] ?? "",
-                          "REPORTS_GMAIL_APP_PASSWORD": environment["REPORTS_GMAIL_APP_PASSWORD"] ?? "",
-                          "HG_NO_GEMINI_KEY": environment["HG_NO_GEMINI_KEY"] ?? "",
-                          "PATH": "/usr/bin:/bin"],
-            outputFilesDirectory: output)]
+        return [
+            .prebuildCommand(
+                displayName: "Writing the service keys into the build",
+                executable: URL(fileURLWithPath: "/bin/sh"),
+                arguments: [
+                    script.path, context.package.directoryURL.path, output.path,
+                    context.pluginWorkDirectoryURL.path,
+                ],
+                environment: [
+                    "TRAKT_CLIENT_ID": environment["TRAKT_CLIENT_ID"] ?? "",
+                    "TRAKT_CLIENT_SECRET": environment["TRAKT_CLIENT_SECRET"] ?? "",
+                    "APIFY_TOKEN": environment["APIFY_TOKEN"] ?? "",
+                    "REPORTS_EMAIL": environment["REPORTS_EMAIL"] ?? "",
+                    "REPORTS_GMAIL_APP_PASSWORD": environment["REPORTS_GMAIL_APP_PASSWORD"] ?? "",
+                    "HG_NO_GEMINI_KEY": environment["HG_NO_GEMINI_KEY"] ?? "",
+                    "PATH": "/usr/bin:/bin",
+                ],
+                outputFilesDirectory: output,
+            )
+        ]
     }
 }

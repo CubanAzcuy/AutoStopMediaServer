@@ -9,7 +9,9 @@ import SwiftMultiplatformRuntime
 /// Which version, audio and subtitles a title plays with, for a presenter: `picks`, `start` once the title is loaded, then `pick` for each
 /// change. A change is remembered for the title, for next time.
 public final class TrackPicks {
-    private let state: MutableState<Picks> = mutableStateOf(Picks(versionId: nil, audioId: nil, subtitleId: nil))
+    private let state: MutableState<Picks> = mutableStateOf(
+        Picks(versionId: nil, audioId: nil, subtitleId: nil)
+    )
 
     public init() {}
 
@@ -18,14 +20,24 @@ public final class TrackPicks {
     public func start(_ picks: Picks) { state.value = picks }
 
     /// Picks `id` for `setting` on `item`.
-    public func pick(_ item: MediaItem, _ setting: PlaybackSetting, _ id: String?, library: any LibraryRepository) {
+    public func pick(
+        _ item: MediaItem,
+        _ setting: PlaybackSetting,
+        _ id: String?,
+        library: any LibraryRepository,
+    ) {
         state.value = picks.with(setting, id, item.versions)
         remember(item, library: library)
     }
 
     /// Writes the picks down for the title. In a task of its own: it must not stop with the screen.
     public func remember(_ item: MediaItem, library: any LibraryRepository) {
-        let choice = choiceOf(item.versions, versionId: picks.versionId, audioId: picks.audioId, subtitleId: picks.subtitleId)
+        let choice = choiceOf(
+            item.versions,
+            versionId: picks.versionId,
+            audioId: picks.audioId,
+            subtitleId: picks.subtitleId,
+        )
         // The repository finishes its own saves; one that fails only means the defaults next time.
         Task { try? await library.saveChoice(itemId: item.id, choice: choice) }
     }
@@ -41,14 +53,18 @@ extension Picks {
     func with(_ setting: PlaybackSetting, _ id: String?, _ versions: [MediaVersion]) -> Picks {
         var picks = self
         switch setting {
-        case .version:
-            if let version = versions.first(where: { $0.id == id }) {
-                picks = Picks(versionId: version.id, audioId: version.defaultAudio()?.id, subtitleId: version.defaultSubtitle()?.id)
-            }
-        case .audio:
-            if let id { picks.audioId = id }
-        case .subtitles:
-            picks.subtitleId = id
+            case .version:
+                if let version = versions.first(where: { $0.id == id }) {
+                    picks = Picks(
+                        versionId: version.id,
+                        audioId: version.defaultAudio()?.id,
+                        subtitleId: version.defaultSubtitle()?.id,
+                    )
+                }
+            case .audio:
+                if let id { picks.audioId = id }
+            case .subtitles:
+                picks.subtitleId = id
         }
         return picks
     }

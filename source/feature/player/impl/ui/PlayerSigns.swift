@@ -20,8 +20,11 @@ func BufferingSign(_ nowPlaying: NowPlaying, hazeState: HazeState) {
     let engine = nowPlaying.player.controller.engine
     // Read through these: the position changes several times a second, and only these two facts matter here.
     let waiting = remember(ObjectIdentifier(engine)) {
-        derivedStateOf { (engine.status == .buffering || engine.status == .idle) && !engine.needsTap }
-    }.value
+        derivedStateOf {
+            (engine.status == .buffering || engine.status == .idle) && !engine.needsTap
+        }
+    }
+    .value
     let shown = remember { mutableStateOf(false) }
     let long = remember { mutableStateOf(false) }
     LaunchedEffect(waiting) { _ in
@@ -36,17 +39,31 @@ func BufferingSign(_ nowPlaying: NowPlaying, hazeState: HazeState) {
         } catch {}
     }
     if waiting && shown.value, let message = nowPlaying.waitMessage {
-        Column(Modifier.empty.fillMaxSize(), verticalArrangement: .center, horizontalAlignment: .center) {
+        Column(
+            Modifier.empty.fillMaxSize(),
+            verticalArrangement: .center,
+            horizontalAlignment: .center,
+        ) {
             if !playbackSpinner {
-                LoadingBoard(destination: message.destination, phrases: message.phrases, accent: message.accent.color, size: .small,
-                             frame: .glass, hazeState: hazeState)
+                LoadingBoard(
+                    destination: message.destination,
+                    phrases: message.phrases,
+                    accent: message.accent.color,
+                    size: .small,
+                    frame: .glass,
+                    hazeState: hazeState,
+                )
             }
             if long.value {
-                BasicText(nowPlaying.stream.method == .transcode ? "The server is converting this video. It can take a while."
-                            : "Still loading from the server.",
-                          modifier: Modifier.empty.padding(top: playbackSpinner ? 120 : 16).background(Color(0, 0, 0, 0.6), shape: .rounded(10))
-                            .padding(horizontal: 16, vertical: 8),
-                          style: LocalAppTypography.current.labelLarge.copy(color: Color(0xFFFFFFFF)))
+                BasicText(
+                    nowPlaying.stream.method == .transcode
+                        ? "The server is converting this video. It can take a while."
+                        : "Still loading from the server.",
+                    modifier: Modifier.empty.padding(top: playbackSpinner ? 120 : 16)
+                        .background(Color(0, 0, 0, 0.6), shape: .rounded(10))
+                        .padding(horizontal: 16, vertical: 8),
+                    style: LocalAppTypography.current.labelLarge.copy(color: Color(0xFFFF_FFFF)),
+                )
             }
         }
     }
@@ -56,16 +73,21 @@ func BufferingSign(_ nowPlaying: NowPlaying, hazeState: HazeState) {
 @Composable
 func WantsAClick(_ engine: any VideoEngine, hazeState: HazeState) {
     let needs = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.needsTap } }.value
-    let paused = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.status == .paused } }.value
+    let paused = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.status == .paused } }
+        .value
     if needs {
         Box(Modifier.empty.fillMaxSize(), contentAlignment: paused ? .center : .topCenter) {
-            HourGlassButton(paused ? "Play" : "Sound off, press to turn on", hazeState: hazeState,
-                            onClick: {
-                                engine.setMuted(false)
-                                engine.play()
-                            },
-                            // Glass alone can't be read over a bright picture.
-                            modifier: Modifier.empty.padding(tvEdge).background(Color(0, 0, 0, 0.7), shape: .rounded(14)))
+            HourGlassButton(
+                paused ? "Play" : "Sound off, press to turn on",
+                hazeState: hazeState,
+                onClick: {
+                    engine.setMuted(false)
+                    engine.play()
+                },
+                // Glass alone can't be read over a bright picture.
+                modifier: Modifier.empty.padding(tvEdge)
+                    .background(Color(0, 0, 0, 0.7), shape: .rounded(14)),
+            )
         }
     }
 }
@@ -73,8 +95,12 @@ func WantsAClick(_ engine: any VideoEngine, hazeState: HazeState) {
 /// The tape running fast, VCR style: "▶▶ 3×", big white letters on a dark chip.
 @Composable
 func TapeScanLabel(_ label: String, modifier: Modifier) {
-    BasicText(label, modifier: modifier.background(Color(0, 0, 0, 0.55), shape: .rounded(10)).padding(horizontal: 16, vertical: 8),
-              style: LocalAppTypography.current.headlineMedium.copy(color: Color(0xFFFFFFFF)))
+    BasicText(
+        label,
+        modifier: modifier.background(Color(0, 0, 0, 0.55), shape: .rounded(10))
+            .padding(horizontal: 16, vertical: 8),
+        style: LocalAppTypography.current.headlineMedium.copy(color: Color(0xFFFF_FFFF)),
+    )
 }
 
 /// Playback failed part way: why, and OK to try the same stream again.
@@ -83,8 +109,13 @@ func PlaybackStopped(_ message: String, hazeState: HazeState, onRetry: @escaping
     let retry = remember { FocusRequester() }
     Box(Modifier.empty.fillMaxSize()) {
         ScreenError(message)
-        HourGlassButton("Retry", hazeState: hazeState, onClick: onRetry,
-                        modifier: Modifier.empty.align(.bottomCenter).padding(bottom: tvEdge * 3).focusRequester(retry))
+        HourGlassButton(
+            "Retry",
+            hazeState: hazeState,
+            onClick: onRetry,
+            modifier: Modifier.empty.align(.bottomCenter).padding(bottom: tvEdge * 3)
+                .focusRequester(retry),
+        )
     }
     LaunchedEffect(true) { _ in _ = await retry.requestWhenReady() }
 }

@@ -10,25 +10,27 @@ extension MainTab {
     /// The screen this tab opens.
     public var key: any NavKey {
         switch self {
-        case .home: Home()
-        case .movies: Movies()
-        case .shows: Shows()
-        case .search: Search()
+            case .home: Home()
+            case .movies: Movies()
+            case .shows: Shows()
+            case .search: Search()
         }
     }
 
     public var label: String {
         switch self {
-        case .home: "Home"
-        case .movies: "Movies"
-        case .shows: "Shows"
-        case .search: "Search"
+            case .home: "Home"
+            case .movies: "Movies"
+            case .shows: "Shows"
+            case .search: "Search"
         }
     }
 
     /// The tab `key` is the screen of; nil for anything else.
     public init?(key: AnyNavKey) {
-        guard let tab = MainTab.allCases.first(where: { AnyNavKey($0.key) == key }) else { return nil }
+        guard let tab = MainTab.allCases.first(where: { AnyNavKey($0.key) == key }) else {
+            return nil
+        }
         self = tab
     }
 }
@@ -53,8 +55,17 @@ public struct MainState: UiState {
     public var leaveConfirm: LeaveConfirm?
     public var signingOut: Bool
 
-    public init(session: ObjectIdentifier? = nil, serverKind: ServerKind? = nil, selected: MainTab = .home, tabs: [MainTab] = [], homeOnly: Bool = false,
-                account: MainAccount? = nil, accountMenu: [AccountMenuRow]? = nil, leaveConfirm: LeaveConfirm? = nil, signingOut: Bool = false) {
+    public init(
+        session: ObjectIdentifier? = nil,
+        serverKind: ServerKind? = nil,
+        selected: MainTab = .home,
+        tabs: [MainTab] = [],
+        homeOnly: Bool = false,
+        account: MainAccount? = nil,
+        accountMenu: [AccountMenuRow]? = nil,
+        leaveConfirm: LeaveConfirm? = nil,
+        signingOut: Bool = false,
+    ) {
         self.session = session
         self.serverKind = serverKind
         self.selected = selected
@@ -75,7 +86,13 @@ public struct MainAccount: Hashable, Sendable {
     public var kind: ServerKind
     public var pictureUrl: String?
 
-    public init(id: String, name: String, serverName: String, kind: ServerKind, pictureUrl: String? = nil) {
+    public init(
+        id: String,
+        name: String,
+        serverName: String,
+        kind: ServerKind,
+        pictureUrl: String? = nil,
+    ) {
         self.id = id
         self.name = name
         self.serverName = serverName
@@ -91,9 +108,9 @@ public enum AccountMenuRow: Hashable, Sendable {
 
     public var label: String {
         switch self {
-        case .settings: "Settings"
-        case .switchAccount: "Switch account"
-        case .signOut: "Sign out"
+            case .settings: "Settings"
+            case .switchAccount: "Switch account"
+            case .signOut: "Sign out"
         }
     }
 }

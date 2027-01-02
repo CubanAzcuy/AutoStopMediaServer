@@ -17,15 +17,15 @@ struct DetailsPage: Equatable, Sendable {
 
     mutating func add(_ part: DetailsPart) {
         switch part {
-        case .extras(let found):
-            extras = found
-            pending.remove(.extras)
-        case .similar(let found):
-            similar = found
-            pending.remove(.similar)
-        case .episodes(let found):
-            episodes = found
-            pending.remove(.episodes)
+            case .extras(let found):
+                extras = found
+                pending.remove(.extras)
+            case .similar(let found):
+                similar = found
+                pending.remove(.similar)
+            case .episodes(let found):
+                episodes = found
+                pending.remove(.episodes)
         }
     }
 }
@@ -70,27 +70,38 @@ struct LoadDetails: Sendable {
     func callAsFunction(_ itemId: String, arrived: (DetailsArrival) -> Void) async -> ApiError? {
         await withTaskGroup(of: DetailsAnswer.self, returning: ApiError?.self) { group in
             group.addTask { await itemAnswer(itemId) }
-            group.addTask { .part(.extras(await library.extras(itemId: itemId).contentOrNil ?? [])) }
-            group.addTask { .part(.similar(await library.similar(itemId: itemId).contentOrNil ?? [])) }
+            group.addTask {
+                .part(.extras(await library.extras(itemId: itemId).contentOrNil ?? []))
+            }
+            group.addTask {
+                .part(.similar(await library.similar(itemId: itemId).contentOrNil ?? []))
+            }
             var early: [DetailsPart] = []
             var shown = false
             while let answer = await group.next() {
                 if Task.isCancelled { break }
                 switch answer {
-                case .failed(let error):
-                    group.cancelAll()
-                    return error
-                case .item(let item, let picks):
-                    var page = DetailsPage(item: item, picks: picks, extras: [], similar: [], episodes: [], pending: [.extras, .similar])
-                    if item.type == .series {
-                        page.pending.insert(.episodes)
-                        group.addTask { .part(.episodes(await episodesOf(item))) }
-                    }
-                    for part in early { page.add(part) }
-                    shown = true
-                    arrived(.page(page))
-                case .part(let part):
-                    if shown { arrived(.part(part)) } else { early.append(part) }
+                    case .failed(let error):
+                        group.cancelAll()
+                        return error
+                    case .item(let item, let picks):
+                        var page = DetailsPage(
+                            item: item,
+                            picks: picks,
+                            extras: [],
+                            similar: [],
+                            episodes: [],
+                            pending: [.extras, .similar],
+                        )
+                        if item.type == .series {
+                            page.pending.insert(.episodes)
+                            group.addTask { .part(.episodes(await episodesOf(item))) }
+                        }
+                        for part in early { page.add(part) }
+                        shown = true
+                        arrived(.page(page))
+                    case .part(let part):
+                        if shown { arrived(.part(part)) } else { early.append(part) }
                 }
             }
             return nil
@@ -99,11 +110,11 @@ struct LoadDetails: Sendable {
 
     private func itemAnswer(_ itemId: String) async -> DetailsAnswer {
         switch await library.details(itemId: itemId) {
-        case .error(let error): return .failed(error)
-        case .content(let item):
-            // Picks that can't be read are the server's defaults.
-            let choice = (try? await library.choice(itemId: item.id)) ?? nil
-            return .item(item, choice.picksFor(item.versions))
+            case .error(let error): return .failed(error)
+            case .content(let item):
+                // Picks that can't be read are the server's defaults.
+                let choice = (try? await library.choice(itemId: item.id)) ?? nil
+                return .item(item, choice.picksFor(item.versions))
         }
     }
 

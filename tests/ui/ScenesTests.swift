@@ -20,7 +20,13 @@ final class ScenesTests: XCTestCase {
         let scene = GeometricScene.generate(seed: 1, palette: Self.numbered)
         XCTAssertEqual(scene.angle, 185.65184, accuracy: 0.0001)
         XCTAssertEqual(scene.base, [3, 1, 2])
-        XCTAssertEqual([scene.glows.count, scene.lines.count, scene.shapes.count, scene.stars.count, scene.links.count], [3, 16, 12, 21, 20])
+        XCTAssertEqual(
+            [
+                scene.glows.count, scene.lines.count, scene.shapes.count, scene.stars.count,
+                scene.links.count,
+            ],
+            [3, 16, 12, 21, 20],
+        )
         XCTAssertEqual(scene.starColor, 20)
         assert(scene.glows[0].center, 0.6433261, 0.87724733)
         XCTAssertEqual(scene.glows[0].radius, 0.569723, accuracy: 0.000001)
@@ -38,16 +44,27 @@ final class ScenesTests: XCTestCase {
         XCTAssertEqual(shape.rotation, 7.378521, accuracy: 0.0001)
         XCTAssertEqual(shape.color.rgb, 11)
         XCTAssertFalse(shape.filled)
-        XCTAssertEqual(scene.links.map { [$0.from, $0.to] },
-                       [[0, 1], [0, 8], [2, 16], [2, 5], [3, 11], [3, 12], [4, 6], [7, 18], [1, 8], [9, 13], [8, 9], [5, 10], [11, 12],
-                        [12, 17], [0, 13], [1, 14], [15, 16], [6, 18], [17, 19], [19, 20]])
+        XCTAssertEqual(
+            scene.links.map { [$0.from, $0.to] },
+            [
+                [0, 1], [0, 8], [2, 16], [2, 5], [3, 11], [3, 12], [4, 6], [7, 18], [1, 8],
+                [9, 13], [8, 9], [5, 10], [11, 12],
+                [12, 17], [0, 13], [1, 14], [15, 16], [6, 18], [17, 19], [19, 20],
+            ],
+        )
         assert(scene.stars[20], 0.5471417, 0.92602897)
     }
 
     func testANegativeSeedToo() {
-        let scene = GeometricScene.generate(seed: -123456789, palette: Self.numbered)
+        let scene = GeometricScene.generate(seed: -123_456_789, palette: Self.numbered)
         XCTAssertEqual(scene.angle, 238.21121, accuracy: 0.0001)
-        XCTAssertEqual([scene.glows.count, scene.lines.count, scene.shapes.count, scene.stars.count, scene.links.count], [4, 14, 17, 20, 18])
+        XCTAssertEqual(
+            [
+                scene.glows.count, scene.lines.count, scene.shapes.count, scene.stars.count,
+                scene.links.count,
+            ],
+            [4, 14, 17, 20, 18],
+        )
         XCTAssertEqual(scene.shapes[16].kind, .circle)
         XCTAssertTrue(scene.shapes[16].filled)
         assert(scene.stars[19], 0.18998814, 0.15769273)
@@ -106,9 +123,20 @@ final class ScenesTests: XCTestCase {
     }
 
     /// The palette the Kotlin values were printed with: its colours are numbers that say which was picked.
-    private static let numbered = ScenePalette(base: [1, 2, 3], shapes: Array(10...17), star: 20, otherStar: 21)
+    private static let numbered = ScenePalette(
+        base: [1, 2, 3],
+        shapes: Array(10...17),
+        star: 20,
+        otherStar: 21,
+    )
 
-    private func assert(_ point: ScenePoint, _ x: Float, _ y: Float, file: StaticString = #filePath, line: UInt = #line) {
+    private func assert(
+        _ point: ScenePoint,
+        _ x: Float,
+        _ y: Float,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+    ) {
         XCTAssertEqual(point.x, x, accuracy: 0.000001, file: file, line: line)
         XCTAssertEqual(point.y, y, accuracy: 0.000001, file: file, line: line)
     }

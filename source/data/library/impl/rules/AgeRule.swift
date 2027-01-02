@@ -30,7 +30,9 @@ struct AgeRule: TitleRule {
         guard let maxAge, let ceiling = RatingCeiling.forAge(maxAge) else { return [] }
         return try await saved.setByHand()
             .filter { rating in
-                guard let ownAge = rating.ownAge, ownAge <= maxAge, let ratingAge = officialRatingAge(rating.item.officialRating) else {
+                guard let ownAge = rating.ownAge, ownAge <= maxAge,
+                    let ratingAge = officialRatingAge(rating.item.officialRating)
+                else {
                     return false
                 }
                 return ratingAge > ceiling.age
@@ -43,8 +45,15 @@ struct AgeRule: TitleRule {
         let show = title.seriesId.flatMap { facts[$0] }
         if let ownAge = own?.ownAge ?? show?.ownAge { return ownAge <= limit }
         let rating = title.officialRating ?? own?.officialRating ?? show?.officialRating
-        if let ceiling = RatingCeiling.forAge(limit), let ratingAge = officialRatingAge(rating), ratingAge > ceiling.age { return false }
-        let age = suitableAge(officialRating: rating, commonSenseAge: own?.commonSenseAge ?? show?.commonSenseAge)
+        if let ceiling = RatingCeiling.forAge(limit), let ratingAge = officialRatingAge(rating),
+            ratingAge > ceiling.age
+        {
+            return false
+        }
+        let age = suitableAge(
+            officialRating: rating,
+            commonSenseAge: own?.commonSenseAge ?? show?.commonSenseAge,
+        )
         return age.map { $0 <= limit } ?? false
     }
 }

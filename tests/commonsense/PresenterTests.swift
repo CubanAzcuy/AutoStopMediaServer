@@ -1,6 +1,5 @@
 import CoreStorageApi
 import CoreUILogic
-@testable import FeatureCommonSenseImpl
 import FeatureShellFakes
 import Foundation
 import IntegrationsCommonSenseApi
@@ -8,9 +7,26 @@ import SdkApi
 import SdkSession
 import XCTest
 
-private let heat = RatedTitle(itemId: "m1", title: "Heat", year: 1995, isShow: false, state: .rated, age: 16,
-                              reviewUrl: "https://www.commonsensemedia.org/movie-reviews/heat")
-private let arrietty = RatedTitle(itemId: "m2", title: "Arrietty", year: 2010, isShow: false, state: .notFound, age: nil, reviewUrl: nil)
+@testable import FeatureCommonSenseImpl
+
+private let heat = RatedTitle(
+    itemId: "m1",
+    title: "Heat",
+    year: 1995,
+    isShow: false,
+    state: .rated,
+    age: 16,
+    reviewUrl: "https://www.commonsensemedia.org/movie-reviews/heat",
+)
+private let arrietty = RatedTitle(
+    itemId: "m2",
+    title: "Arrietty",
+    year: 2010,
+    isShow: false,
+    state: .notFound,
+    age: nil,
+    reviewUrl: nil,
+)
 
 private final class FakeSync: CommonSenseSync, @unchecked Sendable {
     private let lock = NSLock()
@@ -37,14 +53,18 @@ private final class FakeRatings: CommonSenseRatings, @unchecked Sendable {
 
     init(_ titles: [RatedTitle]) { self.titles = StateHolder(titles) }
 
-    func review(itemId: String) -> AsyncStream<CommonSenseReview?> { StateHolder(CommonSenseReview?.none).values }
+    func review(itemId: String) -> AsyncStream<CommonSenseReview?> {
+        StateHolder(CommonSenseReview?.none).values
+    }
     func library() -> AsyncStream<[RatedTitle]> { titles.values }
     func ownAge(itemId: String) -> AsyncStream<Int?> { StateHolder(Int?.none).values }
 
     func setOwnAge(itemId: String, age: Int?) async throws {
         lock.withLock { ages[itemId] = age }
         titles.update { titles in
-            for index in titles.indices where titles[index].itemId == itemId { titles[index].ownAge = age }
+            for index in titles.indices where titles[index].itemId == itemId {
+                titles[index].ownAge = age
+            }
         }
     }
 }
@@ -52,17 +72,23 @@ private final class FakeRatings: CommonSenseRatings, @unchecked Sendable {
 private struct FakeProviders: CommonSenseProviders {
     let sync: FakeSync
     let ratings: FakeRatings
-    func commonSense(for graph: SessionGraph) -> SessionCommonSense { SessionCommonSense(sync: sync, ratings: ratings) }
+    func commonSense(for graph: SessionGraph) -> SessionCommonSense {
+        SessionCommonSense(sync: sync, ratings: ratings)
+    }
 }
 
 @MainActor
 final class CommonSensePresenterTests: XCTestCase {
     private let sync = FakeSync()
 
-    private func open(_ ratings: FakeRatings, graph: SessionGraph = ownerGraph()) -> PresenterTester<CommonSensePresenter> {
+    private func open(_ ratings: FakeRatings, graph: SessionGraph = ownerGraph())
+        -> PresenterTester<CommonSensePresenter>
+    {
         let providers = FakeProviders(sync: sync, ratings: ratings)
         let signInManager = FakeSignInManager(graph)
-        return PresenterTester { CommonSensePresenter(signInManager: signInManager, commonSenseProviders: providers) }
+        return PresenterTester {
+            CommonSensePresenter(signInManager: signInManager, commonSenseProviders: providers)
+        }
     }
 
     func testListsTheMissingThenEveryTitleAndLinksAnyByHand() async throws {
@@ -88,7 +114,10 @@ final class CommonSensePresenterTests: XCTestCase {
         screen.send(.lookUpClicked)
         try await screen.state { $0.linkSheet == nil }
         XCTAssertEqual(sync.starts, 1)
-        XCTAssertEqual(sync.linked, ["m1": "https://www.commonsensemedia.org/movie-reviews/heat-1995"])
+        XCTAssertEqual(
+            sync.linked,
+            ["m1": "https://www.commonsensemedia.org/movie-reviews/heat-1995"],
+        )
     }
 
     func testAnAgeOfYourOwnWinsAndCanBeUndone() async throws {
@@ -99,9 +128,11 @@ final class CommonSensePresenterTests: XCTestCase {
         screen.send(.setAgeClicked)
         let picking = try await screen.state { $0.agePicker != nil }
         XCTAssertEqual(picking.agePicker?.title, "Heat: your age")
-        XCTAssertEqual(picking.agePicker?.ages, Array(2 ... 18))
+        XCTAssertEqual(picking.agePicker?.ages, Array(2...18))
         screen.send(.agePicked(13))
-        let set = try await screen.state { $0.notice == "Heat is set to 13+" && $0.allTitles.first?.isOwnAge == true }
+        let set = try await screen.state {
+            $0.notice == "Heat is set to 13+" && $0.allTitles.first?.isOwnAge == true
+        }
         XCTAssertTrue(set.allTitles.first?.detail.contains("Set by you: 13+") == true)
         XCTAssertNil(set.agePicker)
         XCTAssertEqual(ratings.ownAges["m1"], 13)
@@ -109,14 +140,32 @@ final class CommonSensePresenterTests: XCTestCase {
         screen.send(.titleClicked("m1"))
         let sheet = try await screen.state { $0.titleSheet != nil }.titleSheet
         XCTAssertEqual(sheet?.summary, "Set by you to 13+ (Common Sense says 16+)")
-        screen.send(try XCTUnwrap(sheet?.actions.first { $0.label == "Use Common Sense's age" }?.onOk))
+        screen.send(
+            try XCTUnwrap(sheet?.actions.first { $0.label == "Use Common Sense's age" }?.onOk)
+        )
         try await screen.state { $0.notice == "Heat uses Common Sense's age again" }
         XCTAssertNil(ratings.ownAges["m1"])
     }
 
     func testSearchAndTheKindFilterNarrowTheListAndItsLetters() async throws {
-        let bluey = RatedTitle(itemId: "s1", title: "Bluey", year: 2018, isShow: true, state: .rated, age: 2, reviewUrl: nil)
-        let amelie = RatedTitle(itemId: "m3", title: "Amélie", year: 2001, isShow: false, state: .notLookedUp, age: nil, reviewUrl: nil)
+        let bluey = RatedTitle(
+            itemId: "s1",
+            title: "Bluey",
+            year: 2018,
+            isShow: true,
+            state: .rated,
+            age: 2,
+            reviewUrl: nil,
+        )
+        let amelie = RatedTitle(
+            itemId: "m3",
+            title: "Amélie",
+            year: 2001,
+            isShow: false,
+            state: .notLookedUp,
+            age: nil,
+            reviewUrl: nil,
+        )
         let screen = open(FakeRatings([amelie, arrietty, bluey, heat]))
         let listed = try await screen.state { !$0.loading }
         XCTAssertEqual(listed.letters["B"]?.index, 2)
@@ -144,12 +193,16 @@ final class CommonSensePresenterTests: XCTestCase {
         sync.lookup.value = .reading
         try await screen.settle()
         sync.lookup.value = .failed(reason: "that address isn't a Common Sense review page")
-        try await screen.state { $0.notice == "Couldn't read that page: that address isn't a Common Sense review page" }
+        try await screen.state {
+            $0.notice == "Couldn't read that page: that address isn't a Common Sense review page"
+        }
     }
 
     func testTheSyncLineFollowsTheSync() async throws {
         let screen = open(FakeRatings([arrietty, heat]))
-        try await screen.state { $0.syncDetail == "1 of 2 rated. Looks up every title not asked about yet" }
+        try await screen.state {
+            $0.syncDetail == "1 of 2 rated. Looks up every title not asked about yet"
+        }
         sync.state.value = .running(rated: 0, total: 0)
         try await screen.state { $0.syncDetail == "Getting your library ready…" }
         sync.state.value = .running(rated: 3, total: 9)

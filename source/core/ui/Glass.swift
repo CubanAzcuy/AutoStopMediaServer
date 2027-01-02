@@ -11,12 +11,18 @@ private let glassCopyLongSide = 480
 /// drawn, when it doesn't fill the window. A nil `image` means "no picture yet": the colours stay as they are.
 /// Its pixels are read here, on the main thread, unless `GlassBackground.prepare` has read them: call it first for a large picture.
 @Composable
-public func ProvideGlassBackground(_ image: ImageBitmap?, frame: GlassFrame? = nil, content: @escaping () -> Void) {
+public func ProvideGlassBackground(
+    _ image: ImageBitmap?,
+    frame: GlassFrame? = nil,
+    content: @escaping () -> Void,
+) {
     let background = remember(image) { image.map { GlassBackground.forImage($0) } }
-    CompositionLocalProvider(LocalGlassBackground.provides(background),
-                             LocalGlassColors.provides(background?.colors.glassColors ?? LocalGlassColors.current),
-                             LocalGlassFrame.provides(frame),
-                             content: content)
+    CompositionLocalProvider(
+        LocalGlassBackground.provides(background),
+        LocalGlassColors.provides(background?.colors.glassColors ?? LocalGlassColors.current),
+        LocalGlassFrame.provides(frame),
+        content: content,
+    )
 }
 
 /// The picture behind the glass, set by `ProvideGlassBackground`.
@@ -39,7 +45,9 @@ public final class GlassBackground {
     }
 
     static func forImage(_ image: ImageBitmap) -> GlassBackground {
-        let background = recent.first { $0.image === image } ?? GlassBackground(image: image, copy: GlassCopy(of: image))
+        let background =
+            recent.first { $0.image === image }
+            ?? GlassBackground(image: image, copy: GlassCopy(of: image))
         keep(background)
         return background
     }
@@ -50,7 +58,8 @@ public final class GlassBackground {
     static func prepare(_ image: ImageBitmap) async -> GlassBackground {
         if let found = recent.first(where: { $0.image === image }) { return found }
         let copy = await Task.detached { GlassCopy(of: image) }.value
-        let background = recent.first { $0.image === image } ?? GlassBackground(image: image, copy: copy)
+        let background =
+            recent.first { $0.image === image } ?? GlassBackground(image: image, copy: copy)
         keep(background)
         return background
     }

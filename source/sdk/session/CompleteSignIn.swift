@@ -19,18 +19,31 @@ public struct CompleteSignIn: Instantiable, Sendable {
         try await Task {
             try await serverStore.touchUser(baseUrl: server.baseUrl, userId: user.userId)
             await signInManager.signIn(.owner(PrimaryAccountOwner(server: server, user: user)))
-        }.value
+        }
+        .value
     }
 
     /// A new sign-in on `server`: remembers the server and, when it says who signed in, the user.
     public func newSignIn(kind: ServerKind, server: ServerInfo, session: Session) async throws {
         try await Task {
-            try await serverStore.saveServer(baseUrl: server.baseUrl, kind: kind, name: server.name)
+            try await serverStore.saveServer(
+                baseUrl: server.baseUrl,
+                kind: kind,
+                name: server.name,
+            )
             if let user = session.user {
-                try await serverStore.saveUser(baseUrl: server.baseUrl, userId: user.id, userName: user.name, imageUrl: user.imageUrl,
-                                               accessToken: session.accessToken)
+                try await serverStore.saveUser(
+                    baseUrl: server.baseUrl,
+                    userId: user.id,
+                    userName: user.name,
+                    imageUrl: user.imageUrl,
+                    accessToken: session.accessToken,
+                )
             }
-            await signInManager.signIn(.owner(PrimaryAccountOwner(kind: kind, serverName: server.name, session: session)))
-        }.value
+            await signInManager.signIn(
+                .owner(PrimaryAccountOwner(kind: kind, serverName: server.name, session: session))
+            )
+        }
+        .value
     }
 }

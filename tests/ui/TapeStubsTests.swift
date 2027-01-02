@@ -23,17 +23,38 @@ struct TapeStubsTests {
 
     @Test func stubsFillFromTheMiddleAFewAtATime() {
         let waiting = Array(0..<40)
-        let first = TapeStubRules.fillNow(waiting: waiting, middle: 20, reach: 100, rowsPerSecond: 0)
+        let first = TapeStubRules.fillNow(
+            waiting: waiting,
+            middle: 20,
+            reach: 100,
+            rowsPerSecond: 0,
+        )
         #expect(first.count == TapeStubRules.fillsPerFrame)
         #expect(first.prefix(3) == [20, 19, 21])
-        #expect(TapeStubRules.fillNow(waiting: waiting, middle: 20, reach: 100, rowsPerSecond: 30).isEmpty)
-        #expect(TapeStubRules.fillNow(waiting: waiting, middle: 20, reach: 100, rowsPerSecond: nil).isEmpty)
-        #expect(TapeStubRules.fillNow(waiting: [], middle: 0, reach: 100, rowsPerSecond: 0).isEmpty)
+        #expect(
+            TapeStubRules.fillNow(waiting: waiting, middle: 20, reach: 100, rowsPerSecond: 30)
+                .isEmpty
+        )
+        #expect(
+            TapeStubRules.fillNow(waiting: waiting, middle: 20, reach: 100, rowsPerSecond: nil)
+                .isEmpty
+        )
+        #expect(
+            TapeStubRules.fillNow(waiting: [], middle: 0, reach: 100, rowsPerSecond: 0).isEmpty
+        )
         // Filled tapes far away go back to stubs, a few at a time; nothing does before the window is known.
-        #expect(TapeStubRules.emptyNow(filled: [0, 79, 81, 500], middle: 0, reach: 40) == [81, 500])
-        #expect(TapeStubRules.emptyNow(filled: Array(100..<120), middle: 0, reach: 40) == [100, 101, 102, 103])
+        #expect(
+            TapeStubRules.emptyNow(filled: [0, 79, 81, 500], middle: 0, reach: 40) == [81, 500]
+        )
+        #expect(
+            TapeStubRules.emptyNow(filled: Array(100..<120), middle: 0, reach: 40) == [
+                100, 101, 102, 103,
+            ]
+        )
         #expect(TapeStubRules.emptyNow(filled: [500], middle: 0, reach: 0).isEmpty)
         // Stubs far from the window stay stubs.
-        #expect(TapeStubRules.fillNow(waiting: [0, 500], middle: 0, reach: 40, rowsPerSecond: 0) == [0])
+        #expect(
+            TapeStubRules.fillNow(waiting: [0, 500], middle: 0, reach: 40, rowsPerSecond: 0) == [0]
+        )
     }
 }

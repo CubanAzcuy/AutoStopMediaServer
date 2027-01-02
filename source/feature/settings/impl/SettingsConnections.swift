@@ -23,12 +23,12 @@ extension TraktText {
 
     private static func link(_ state: TraktLinkState) -> TraktLink {
         switch state {
-        case .unavailable: .unavailable
-        case .notLinked: .notLinked
-        case .starting: .starting
-        case .waiting(let userCode, let url): .waiting(userCode: userCode, url: url)
-        case .linked(let username): .linked(username: username)
-        case .failed(let message): .failed(message: message)
+            case .unavailable: .unavailable
+            case .notLinked: .notLinked
+            case .starting: .starting
+            case .waiting(let userCode, let url): .waiting(userCode: userCode, url: url)
+            case .linked(let username): .linked(username: username)
+            case .failed(let message): .failed(message: message)
         }
     }
 }

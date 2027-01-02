@@ -5,10 +5,11 @@ import FeatureAccountsApi
 import FeatureSettingsApi
 import Foundation
 import SdkApi
-@testable import SharedApp
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 import XCTest
+
+@testable import SharedApp
 
 @MainActor
 final class HourGlassTerminalTests: XCTestCase {
@@ -18,7 +19,8 @@ final class HourGlassTerminalTests: XCTestCase {
     override func tearDown() async throws { try? FileManager.default.removeItem(atPath: folder) }
 
     /// Signs Ana in to the Den with her name and password, as a person would.
-    private func signedIn(_ world: World, columns: Int = 100, rows: Int = 24) async -> TerminalTest {
+    private func signedIn(_ world: World, columns: Int = 100, rows: Int = 24) async -> TerminalTest
+    {
         let screen = world.open(columns: columns, rows: rows)
         await screen.untilShows("Which kind of server?")
         screen.press(.enter)
@@ -83,9 +85,12 @@ final class HourGlassTerminalTests: XCTestCase {
         screen.type("den.media.example")
         screen.press(.enter)
         await screen.untilShows("Sign in to Den")
-        screen.press(.control("k"))          // a code instead of a password
+        screen.press(.control("k"))  // a code instead of a password
         await screen.untilShows("K 7 Q 1")
-        XCTAssertTrue(screen.frame.contains("open Quick Connect and enter this code"), screen.frame)
+        XCTAssertTrue(
+            screen.frame.contains("open Quick Connect and enter this code"),
+            screen.frame,
+        )
         XCTAssertTrue(screen.frame.contains("Waiting for it to be approved"), screen.frame)
         world.jellyfin.approved = true
         await screen.untilShows("‹Movies›")
@@ -94,12 +99,23 @@ final class HourGlassTerminalTests: XCTestCase {
 
     func testPlexByTheCodeAtPlexTvLink() async {
         let world = World(folder: folder, library: filledLibrary())
-        world.plex.accountServerList = [AccountServer(id: "attic", name: "Attic", owned: true, addresses: ["http://attic.media.example"], accessToken: "token-attic")]
+        world.plex.accountServerList = [
+            AccountServer(
+                id: "attic",
+                name: "Attic",
+                owned: true,
+                addresses: ["http://attic.media.example"],
+                accessToken: "token-attic",
+            )
+        ]
         let screen = world.open()
         await screen.untilShows("Which kind of server?")
         screen.press(.down, .enter)
         await screen.untilShows("K 7 Q 1")
-        XCTAssertTrue(screen.frame.contains("Open https://plex.tv/link on a phone or computer"), screen.frame)
+        XCTAssertTrue(
+            screen.frame.contains("Open https://plex.tv/link on a phone or computer"),
+            screen.frame,
+        )
         screen.press(.control("o"))
         XCTAssertEqual(world.links.asked, ["https://plex.tv/link"])
         world.plex.approved = true
@@ -113,7 +129,9 @@ final class HourGlassTerminalTests: XCTestCase {
         let screen = await signedIn(world, rows: 20)
         await screen.untilShows("Arrival (2016)")
         await screen.untilShows("enter  Play")
-        XCTAssertEqual(screen.frame, """
+        XCTAssertEqual(
+            screen.frame,
+            """
             ‹Movies›   Shows    Search                                                                 Ana · Den
             ╭─ Movies · 3 ─────────────────────────╮╭─ Arrival ────────────────────────────────────────────────╮
             │❯   Arrival (2016)                    ││ PG-13 · 2016 · 1h 56m · Science Fiction                  │
@@ -134,7 +152,8 @@ final class HourGlassTerminalTests: XCTestCase {
             │ type to find a title                                                                             │
             ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
             ↑↓ title · tab Shows · enter play · ^F favourite · ^W watched · ^D ^U page · ^L who · ^O sign out
-            """)
+            """,
+        )
         screen.press(.down)
         XCTAssertTrue(screen.frame.contains("│❯ ◐ Dune (2021)"), screen.frame)
         XCTAssertEqual(world.library.asked("details m2"), 0, "not before the selection has rested")
@@ -152,7 +171,9 @@ final class HourGlassTerminalTests: XCTestCase {
         let screen = await signedIn(world)
         await screen.untilShows("enter  Play")
         screen.press(.control("f"))
-        await screen.until("the favourite is saved") { _ in world.library.asked("setFavorite m1 true") == 1 }
+        await screen.until("the favourite is saved") { _ in
+            world.library.asked("setFavorite m1 true") == 1
+        }
         await screen.untilShows("★")
     }
 
@@ -168,7 +189,7 @@ final class HourGlassTerminalTests: XCTestCase {
         await screen.untilShows("A young duke's son")
         screen.type("zzz")
         await screen.untilShows("Nothing matches “duzzz”.")
-        screen.press(.escape)            // empties the find box; it does not quit
+        screen.press(.escape)  // empties the find box; it does not quit
         await screen.untilShows("Movies · 3")
         XCTAssertNil(screen.exitCode)
     }
@@ -196,16 +217,23 @@ final class HourGlassTerminalTests: XCTestCase {
         let world = World(folder: folder, library: filledLibrary())
         let screen = await signedIn(world, columns: 40, rows: 30)
         await screen.untilShows("enter  Play")
-        let lines = screen.frame.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let lines = screen.frame.split(separator: "\n", omittingEmptySubsequences: false)
+            .map(String.init)
         XCTAssertEqual(lines.count, 30)
         XCTAssertTrue(lines.allSatisfy { textWidth($0) <= 40 }, screen.frame)
         XCTAssertEqual(lines[1], "╭─ Movies · 3 ─────────────────────────╮")
         XCTAssertEqual(lines[2], "│❯   Arrival (2016)                    │")
         XCTAssertEqual(lines[11], "╭─ Arrival ────────────────────────────╮")
-        XCTAssertTrue(screen.frame.contains("│ A linguist is asked to speak with    │"), screen.frame)
+        XCTAssertTrue(
+            screen.frame.contains("│ A linguist is asked to speak with    │"),
+            screen.frame,
+        )
         XCTAssertEqual(lines[26], "╭─ Find ───────────────────────────────╮")
         screen.resize(columns: 100, rows: 30)
-        XCTAssertTrue(screen.frame.contains("╭─ Movies · 3 ─────────────────────────╮╭─ Arrival ─"), screen.frame)
+        XCTAssertTrue(
+            screen.frame.contains("╭─ Movies · 3 ─────────────────────────╮╭─ Arrival ─"),
+            screen.frame,
+        )
     }
 
     func testAnAccountWithAPinAsksForItMasked() async throws {
@@ -239,13 +267,22 @@ final class HourGlassTerminalTests: XCTestCase {
         let first = World(folder: folder, library: filledLibrary())
         let before = await signedIn(first)
         try await first.subAccounts.setPin("4821")
-        _ = try await first.subAccounts.addSubAccount(name: "Sam", pin: "2468", maxAge: 8, look: .simple, timed: true)
+        _ = try await first.subAccounts.addSubAccount(
+            name: "Sam",
+            pin: "2468",
+            maxAge: 8,
+            look: .simple,
+            timed: true,
+        )
         before.close()
 
         let world = World(folder: folder, library: filledLibrary())
         let screen = world.open()
         await screen.untilShows("Who is watching?")
-        XCTAssertTrue(screen.frame.contains("Sam  Simple · Timed · Up to age 8 · not in the terminal yet"), screen.frame)
+        XCTAssertTrue(
+            screen.frame.contains("Sam  Simple · Timed · Up to age 8 · not in the terminal yet"),
+            screen.frame,
+        )
         screen.press(.down, .enter)
         await screen.untilShows("Timed profiles are not supported in the terminal yet.")
         await screen.advance(500)
@@ -265,11 +302,19 @@ final class HourGlassTerminalTests: XCTestCase {
         XCTAssertEqual(backStack.entries.count, 1)
         navigator.goTo(Settings())
         XCTAssertEqual(backStack.entries.count, 1)
-        XCTAssertEqual(noticeInsteadOf(ParentalControls()), "Parental controls is not in the terminal yet.")
+        XCTAssertEqual(
+            noticeInsteadOf(ParentalControls()),
+            "Parental controls is not in the terminal yet.",
+        )
         // Started at such a key, the command says so and can be left; it does not crash.
         let parts = world.parts
-        let screen = TerminalTest(columns: 60, rows: 10, fullscreen: true) { HourGlassTerminal(parts, startingAt: Settings()) }
-        XCTAssertTrue(screen.frame.contains("This screen is not in the terminal yet."), screen.frame)
+        let screen = TerminalTest(columns: 60, rows: 10, fullscreen: true) {
+            HourGlassTerminal(parts, startingAt: Settings())
+        }
+        XCTAssertTrue(
+            screen.frame.contains("This screen is not in the terminal yet."),
+            screen.frame,
+        )
         XCTAssertNil(screen.exitCode)
         screen.press(.escape, .escape)
         XCTAssertEqual(screen.exitCode, 0)

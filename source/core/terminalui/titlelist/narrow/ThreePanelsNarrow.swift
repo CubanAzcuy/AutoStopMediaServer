@@ -7,7 +7,11 @@ private let mostListRows = 10
 
 /// A list, the page of what is selected in it, and the box under both, in a narrow window: the list above the page.
 @Composable
-public func ThreePanelsNarrow(left: @escaping (Modifier) -> Void, right: @escaping (Modifier) -> Void, bottom: @escaping () -> Void) {
+public func ThreePanelsNarrow(
+    left: @escaping (Modifier) -> Void,
+    right: @escaping (Modifier) -> Void,
+    bottom: @escaping () -> Void,
+) {
     let rows = LocalTerminal.current.rows
     left(Modifier.fillMaxWidth().height(min(mostListRows, max(fewestListRows, rows / 3))))
     right(Modifier.weight(1).fillMaxWidth())

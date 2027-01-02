@@ -5,7 +5,8 @@ final class ToasterTests: XCTestCase {
     /// As on a turn of the phone: the new activity can come before the old one is gone.
     func testTheNewestHostShows_andAMessageWithoutOneWaits() {
         let toaster = Toaster()
-        var old: [String] = [], new: [String] = []
+        var old: [String] = []
+        var new: [String] = []
         toaster.show("lost")
         toaster.show("one")
         let stopOld = toaster.attach { old.append($0) }

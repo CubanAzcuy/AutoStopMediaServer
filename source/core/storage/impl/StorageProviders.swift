@@ -21,7 +21,9 @@ public struct DatabaseFile: Sendable {
 
     /// In the platform's folder for databases.
     public static func standard() throws -> DatabaseFile {
-        DatabaseFile(path: try PlatformStoragePaths.databaseURL(appName: appName, fileName: fileName).path)
+        DatabaseFile(
+            path: try PlatformStoragePaths.databaseURL(appName: appName, fileName: fileName).path
+        )
     }
 }
 
@@ -64,16 +66,16 @@ public final class StorageDatabase: Instantiable, Sendable {
 enum ServerKindCode {
     static func decode(_ databaseValue: Int64) throws -> ServerKind {
         switch databaseValue {
-        case 0: return .jellyfin
-        case 1: return .plex
-        default: throw UnknownServerKind(code: databaseValue)
+            case 0: return .jellyfin
+            case 1: return .plex
+            default: throw UnknownServerKind(code: databaseValue)
         }
     }
 
     static func encode(_ kind: ServerKind) -> Int64 {
         switch kind {
-        case .jellyfin: return 0
-        case .plex: return 1
+            case .jellyfin: return 0
+            case .plex: return 1
         }
     }
 }

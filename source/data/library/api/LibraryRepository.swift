@@ -9,7 +9,13 @@ public struct ItemChoice: Equatable, Sendable {
     public var subtitleId: String?
     public var subtitleLanguage: String?
 
-    public init(versionId: String?, audioId: String?, audioLanguage: String?, subtitleId: String?, subtitleLanguage: String?) {
+    public init(
+        versionId: String?,
+        audioId: String?,
+        audioLanguage: String?,
+        subtitleId: String?,
+        subtitleLanguage: String?,
+    ) {
         self.versionId = versionId
         self.audioId = audioId
         self.audioLanguage = audioLanguage
@@ -65,7 +71,8 @@ public protocol LibraryRepository: Sendable {
     func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?>
 
     /// The ways to play `itemId` on this box, best first (see `LibraryApi.possibleStreams`). None for a title over the account's age limit.
-    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]>
+    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?)
+        async -> ApiResult<[PlaybackStream]>
 
     /// Marks it watched (or not) for this account.
     func setPlayed(itemId: String, played: Bool) async -> ApiResult<Void>
@@ -106,10 +113,14 @@ extension LibraryRepository {
     public func reportsFinished() async {}
 
     /// The twenty best matches.
-    public func similar(itemId: String) async -> ApiResult<[MediaItem]> { await similar(itemId: itemId, limit: 20) }
+    public func similar(itemId: String) async -> ApiResult<[MediaItem]> {
+        await similar(itemId: itemId, limit: 20)
+    }
 
     /// The server's default audio, no subtitles.
-    public func possibleStreams(itemId: String, versionId: String?) async -> ApiResult<[PlaybackStream]> {
+    public func possibleStreams(itemId: String, versionId: String?) async -> ApiResult<
+        [PlaybackStream]
+    > {
         await possibleStreams(itemId: itemId, versionId: versionId, audioId: nil, subtitleId: nil)
     }
 }

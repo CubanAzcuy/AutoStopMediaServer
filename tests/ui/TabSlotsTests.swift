@@ -52,10 +52,18 @@ final class TabSlotsTests: XCTestCase {
     }
 
     /// Text-sized tabs with room between them: 60, 100 and 80 wide, middles at 30, 120 and 220.
-    private let unequal = TabSlots([TabSlot(start: 0, width: 60), TabSlot(start: 70, width: 100), TabSlot(start: 180, width: 80)])
+    private let unequal = TabSlots([
+        TabSlot(start: 0, width: 60), TabSlot(start: 70, width: 100),
+        TabSlot(start: 180, width: 80),
+    ])
     /// The same right to left: the first tab is furthest right, middles at 230, 140 and 40.
-    private let unequalMirrored = TabSlots([TabSlot(start: 200, width: 60), TabSlot(start: 90, width: 100), TabSlot(start: 0, width: 80)],
-                                           rightToLeft: true)
+    private let unequalMirrored = TabSlots(
+        [
+            TabSlot(start: 200, width: 60), TabSlot(start: 90, width: 100),
+            TabSlot(start: 0, width: 80),
+        ],
+        rightToLeft: true,
+    )
 
     func testUnequalSlotsGiveThePillEachTabsPlaceAndWidth() {
         XCTAssertEqual(unequal.pillStart(at: 0), 0)

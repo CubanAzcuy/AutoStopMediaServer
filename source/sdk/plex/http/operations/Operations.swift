@@ -36,9 +36,11 @@ struct PlexResourcesOperations: Sendable {
 
     /// GET plex.tv/api/v2/resources: every resource on the account; filter with `PlexResource.isServer`.
     func getResources() async throws -> PlexResponse<[PlexResource]> {
-        try await api.fetch(HttpUrl("\(PLEX_TV_BASE)/api/v2/resources")
-            .addQueryParameter("includeHttps", "1")
-            .addQueryParameter("includeRelay", "1"))
+        try await api.fetch(
+            HttpUrl("\(PLEX_TV_BASE)/api/v2/resources")
+                .addQueryParameter("includeHttps", "1")
+                .addQueryParameter("includeRelay", "1")
+        )
     }
 }
 
@@ -66,58 +68,104 @@ struct PlexLibraryOperations: Sendable {
     let api: PlexApiClient
 
     func getSections() async throws -> PlexResponse<[PlexDirectory]> {
-        let sections: PlexResponse<SectionsContainer> = try await api.fetchContainer(url("/library/sections"))
+        let sections: PlexResponse<SectionsContainer> = try await api.fetchContainer(
+            url("/library/sections")
+        )
         return sections.map { $0.directory }
     }
 
     /// `excludedRatings`: leave out titles with these content ratings (unrated ones stay).
-    func getSectionItems(sectionKey: String, start: Int, size: Int, excludedRatings: [String] = []) async throws -> PlexResponse<[PlexMetadata]> {
-        try await getSectionPage(sectionKey: sectionKey, start: start, size: size, excludedRatings: excludedRatings).map { $0.metadata }
+    func getSectionItems(sectionKey: String, start: Int, size: Int, excludedRatings: [String] = [])
+        async throws -> PlexResponse<[PlexMetadata]>
+    {
+        try await getSectionPage(
+            sectionKey: sectionKey,
+            start: start,
+            size: size,
+            excludedRatings: excludedRatings,
+        )
+        .map { $0.metadata }
     }
 
     /// Everything in the section, read page by page; any page failing fails it all (see `readAllPages`).
-    func getAllSectionItems(sectionKey: String, excludedRatings: [String] = []) async throws -> [PlexMetadata] {
+    func getAllSectionItems(sectionKey: String, excludedRatings: [String] = []) async throws
+        -> [PlexMetadata]
+    {
         try await readAllPages(pageSize: Self.sectionPageSize) { start in
-            try await getSectionPage(sectionKey: sectionKey, start: start, size: Self.sectionPageSize, excludedRatings: excludedRatings).content
+            try await getSectionPage(
+                sectionKey: sectionKey,
+                start: start,
+                size: Self.sectionPageSize,
+                excludedRatings: excludedRatings,
+            )
+            .content
         }
     }
 
-    private func getSectionPage(sectionKey: String, start: Int, size: Int, excludedRatings: [String]) async throws -> PlexResponse<MetadataContainer> {
-        try await api.fetchContainer(excludeRatings(try url("/library/sections/\(HttpUrl.escape(sectionKey))/all")
-            .addQueryParameter("includeGuids", "1"), filter: Self.ratingFilter, ratings: excludedRatings)
+    private func getSectionPage(
+        sectionKey: String,
+        start: Int,
+        size: Int,
+        excludedRatings: [String],
+    ) async throws -> PlexResponse<MetadataContainer> {
+        try await api.fetchContainer(
+            excludeRatings(
+                try url("/library/sections/\(HttpUrl.escape(sectionKey))/all")
+                    .addQueryParameter("includeGuids", "1"),
+                filter: Self.ratingFilter,
+                ratings: excludedRatings,
+            )
             .addQueryParameter("X-Plex-Container-Start", String(start))
-            .addQueryParameter("X-Plex-Container-Size", String(size)))
+            .addQueryParameter("X-Plex-Container-Size", String(size))
+        )
     }
 
     /// `count` of the section's items at random; `type` narrows it (4: a show section's episodes).
     /// `excludedRatings`: leave out titles with these content ratings (an episode by its show's).
-    func getRandomSectionItems(sectionKey: String, count: Int, type: Int? = nil, excludedRatings: [String] = []) async throws -> PlexResponse<[PlexMetadata]> {
-        try await metadata(excludeRatings(try url("/library/sections/\(HttpUrl.escape(sectionKey))/all")
-            .addQueryParameter("includeGuids", "1")
-            .addQueryParameter("sort", "random")
-            .addQueryParameter("type", type.map(String.init)), filter: type == nil ? Self.ratingFilter : Self.showRatingFilter, ratings: excludedRatings)
+    func getRandomSectionItems(
+        sectionKey: String,
+        count: Int,
+        type: Int? = nil,
+        excludedRatings: [String] = [],
+    ) async throws -> PlexResponse<[PlexMetadata]> {
+        try await metadata(
+            excludeRatings(
+                try url("/library/sections/\(HttpUrl.escape(sectionKey))/all")
+                    .addQueryParameter("includeGuids", "1")
+                    .addQueryParameter("sort", "random")
+                    .addQueryParameter("type", type.map(String.init)),
+                filter: type == nil ? Self.ratingFilter : Self.showRatingFilter,
+                ratings: excludedRatings,
+            )
             .addQueryParameter("X-Plex-Container-Start", "0")
-            .addQueryParameter("X-Plex-Container-Size", String(count)))
+            .addQueryParameter("X-Plex-Container-Size", String(count))
+        )
     }
 
     func getMetadata(ratingKey: String) async throws -> PlexResponse<PlexMetadata?> {
-        try await metadata(try url("/library/metadata/\(HttpUrl.escape(ratingKey))")
-            .addQueryParameter("includeGuids", "1")
-            .addQueryParameter("includeChapters", "1"))
-            .map { $0.first }
+        try await metadata(
+            try url("/library/metadata/\(HttpUrl.escape(ratingKey))")
+                .addQueryParameter("includeGuids", "1")
+                .addQueryParameter("includeChapters", "1")
+        )
+        .map { $0.first }
     }
 
     /// Items like this one ("More like this").
     func getSimilar(ratingKey: String, count: Int) async throws -> PlexResponse<[PlexMetadata]> {
-        try await metadata(try url("/library/metadata/\(HttpUrl.escape(ratingKey))/similar")
-            .addQueryParameter("includeGuids", "1")
-            .addQueryParameter("count", String(count)))
+        try await metadata(
+            try url("/library/metadata/\(HttpUrl.escape(ratingKey))/similar")
+                .addQueryParameter("includeGuids", "1")
+                .addQueryParameter("count", String(count))
+        )
     }
 
     /// Every episode of a show (`showKey`), season by season.
     func getAllEpisodes(showKey: String) async throws -> PlexResponse<[PlexMetadata]> {
-        try await metadata(try url("/library/metadata/\(HttpUrl.escape(showKey))/allLeaves")
-            .addQueryParameter("includeGuids", "1"))
+        try await metadata(
+            try url("/library/metadata/\(HttpUrl.escape(showKey))/allLeaves")
+                .addQueryParameter("includeGuids", "1")
+        )
     }
 
     /// Its extras: trailers, featurettes, deleted scenes… (see PlexMetadata.extraType).
@@ -128,44 +176,56 @@ struct PlexLibraryOperations: Sendable {
     /// Where playback is (`state`: "playing", "paused" or "stopped"; `timeMs` of `durationMs`):
     /// Plex keeps the resume point from these, and marks it watched near the end.
     @discardableResult
-    func reportTimeline(ratingKey: String, state: String, timeMs: Int64, durationMs: Int64?) async throws -> PlexResponse<String> {
-        try await api.fetchText(try url("/:/timeline")
-            .addQueryParameter("ratingKey", ratingKey)
-            .addQueryParameter("key", "/library/metadata/\(ratingKey)")
-            .addQueryParameter("state", state)
-            .addQueryParameter("time", String(timeMs))
-            .addQueryParameter("duration", durationMs.map(String.init)))
+    func reportTimeline(ratingKey: String, state: String, timeMs: Int64, durationMs: Int64?)
+        async throws -> PlexResponse<String>
+    {
+        try await api.fetchText(
+            try url("/:/timeline")
+                .addQueryParameter("ratingKey", ratingKey)
+                .addQueryParameter("key", "/library/metadata/\(ratingKey)")
+                .addQueryParameter("state", state)
+                .addQueryParameter("time", String(timeMs))
+                .addQueryParameter("duration", durationMs.map(String.init))
+        )
     }
 
     /// Ends the server stream made with `session=``session` (see transcodeUrl), and the work it was doing.
     @discardableResult
     func stopTranscode(session: String) async throws -> PlexResponse<String> {
-        try await api.fetchText(try url("/video/:/transcode/universal/stop")
-            .addQueryParameter("session", session))
+        try await api.fetchText(
+            try url("/video/:/transcode/universal/stop")
+                .addQueryParameter("session", session)
+        )
     }
 
     /// Marks it watched (`watched`) or unwatched.
     @discardableResult
     func setWatched(ratingKey: String, watched: Bool) async throws -> PlexResponse<String> {
-        try await api.fetchText(try url("/:/\(watched ? "scrobble" : "unscrobble")")
-            .addQueryParameter("key", ratingKey)
-            .addQueryParameter("identifier", "com.plexapp.plugins.library"))
+        try await api.fetchText(
+            try url("/:/\(watched ? "scrobble" : "unscrobble")")
+                .addQueryParameter("key", ratingKey)
+                .addQueryParameter("identifier", "com.plexapp.plugins.library")
+        )
     }
 
     /// What the signed-in user is part-way through, and next episodes (Plex's "On Deck").
     func getOnDeck(size: Int) async throws -> PlexResponse<[PlexMetadata]> {
-        try await metadata(try url("/library/onDeck")
-            .addQueryParameter("includeGuids", "1")
-            .addQueryParameter("X-Plex-Container-Start", "0")
-            .addQueryParameter("X-Plex-Container-Size", String(size)))
+        try await metadata(
+            try url("/library/onDeck")
+                .addQueryParameter("includeGuids", "1")
+                .addQueryParameter("X-Plex-Container-Start", "0")
+                .addQueryParameter("X-Plex-Container-Size", String(size))
+        )
     }
 
     /// The newest items across the server's libraries.
     func getRecentlyAdded(size: Int) async throws -> PlexResponse<[PlexMetadata]> {
-        try await metadata(try url("/library/recentlyAdded")
-            .addQueryParameter("includeGuids", "1")
-            .addQueryParameter("X-Plex-Container-Start", "0")
-            .addQueryParameter("X-Plex-Container-Size", String(size)))
+        try await metadata(
+            try url("/library/recentlyAdded")
+                .addQueryParameter("includeGuids", "1")
+                .addQueryParameter("X-Plex-Container-Start", "0")
+                .addQueryParameter("X-Plex-Container-Size", String(size))
+        )
     }
 
     private func url(_ path: String) throws -> HttpUrl {
@@ -188,9 +248,11 @@ struct PlexSearchOperations: Sendable {
     let api: PlexApiClient
 
     func search(query: String, limit: Int) async throws -> PlexResponse<[PlexMetadata]> {
-        let hubs: PlexResponse<HubContainer> = try await api.fetchContainer(HttpUrl("\(try api.requireBaseUrl())/hubs/search")
-            .addQueryParameter("query", query)
-            .addQueryParameter("limit", String(limit)))
+        let hubs: PlexResponse<HubContainer> = try await api.fetchContainer(
+            HttpUrl("\(try api.requireBaseUrl())/hubs/search")
+                .addQueryParameter("query", query)
+                .addQueryParameter("limit", String(limit))
+        )
         return hubs.map { container in container.hub.flatMap { $0.metadata } }
     }
 }

@@ -3,7 +3,9 @@ extension String {
     /// as an error, not a crash.
     public func toUUIDString() throws -> String {
         let groups = split(separator: "-", omittingEmptySubsequences: false)
-        let isUUID = groups.map(\.count) == String.uuidGroupLengths && groups.allSatisfy { group in group.allSatisfy(\.isHexDigit) }
+        let isUUID =
+            groups.map(\.count) == String.uuidGroupLengths
+            && groups.allSatisfy { group in group.allSatisfy(\.isHexDigit) }
         guard isUUID else { throw ApiError.invalidResponse(cause: "not a UUID: \(self)") }
         return lowercased()
     }

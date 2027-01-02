@@ -2,10 +2,11 @@ import DataAccountApi
 import Foundation
 import SdkApi
 import SdkSession
-@testable import SharedApp
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 import XCTest
+
+@testable import SharedApp
 
 private let anasPin = "4821"
 private let samsPin = "2468"
@@ -19,11 +20,19 @@ final class ChildProfileTests: XCTestCase {
     override func tearDown() async throws { try? FileManager.default.removeItem(atPath: folder) }
 
     /// Ana signs in, sets her PIN and adds Sam; then the command is started again and shows the accounts.
-    private func startedWithSam(look: SubAccountLook, timed: Bool = false, maxAge: Int? = 8) async throws -> (world: World, screen: TerminalTest) {
+    private func startedWithSam(look: SubAccountLook, timed: Bool = false, maxAge: Int? = 8)
+        async throws -> (world: World, screen: TerminalTest)
+    {
         let first = World(folder: folder, library: filledLibrary())
         let before = await first.signedIn()
         try await first.subAccounts.setPin(anasPin)
-        _ = try await first.subAccounts.addSubAccount(name: "Sam", pin: samsPin, maxAge: maxAge, look: look, timed: timed)
+        _ = try await first.subAccounts.addSubAccount(
+            name: "Sam",
+            pin: samsPin,
+            maxAge: maxAge,
+            look: look,
+            timed: timed,
+        )
         before.close()
 
         let world = World(folder: folder, library: filledLibrary())
@@ -88,7 +97,10 @@ final class ChildProfileTests: XCTestCase {
 
         screen.press(.control("l"))
         await screen.untilShows("Who is watching?")
-        XCTAssertTrue(screen.frame.contains("Sam  Full app · Up to age 8 · signed in · PIN"), screen.frame)
+        XCTAssertTrue(
+            screen.frame.contains("Sam  Full app · Up to age 8 · signed in · PIN"),
+            screen.frame,
+        )
         // Ana's row is the first.
         screen.press(.enter)
         await screen.untilShows("Enter Ana's PIN")
@@ -135,7 +147,10 @@ final class ChildProfileTests: XCTestCase {
 
     func testATimedProfileIsRefusedAlsoWithNoAgeLimit() async throws {
         let (world, screen) = try await startedWithSam(look: .full, timed: true, maxAge: nil)
-        XCTAssertTrue(screen.frame.contains("Sam  Full app · Timed · All ages · not in the terminal yet"), screen.frame)
+        XCTAssertTrue(
+            screen.frame.contains("Sam  Full app · Timed · All ages · not in the terminal yet"),
+            screen.frame,
+        )
         screen.press(.down, .enter)
         await screen.untilShows("Timed profiles are not supported in the terminal yet.")
         await screen.advance(500)

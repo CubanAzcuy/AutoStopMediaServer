@@ -5,8 +5,8 @@ extension EndReason {
     /// ends the session with `timeUpEnding` and goes to Accounts.
     public var timeUpMessage: String {
         switch self {
-        case .noTimeLeft: "There's no time left to watch."
-        case .nothingFits: "Nothing is short enough to fit in the time left."
+            case .noTimeLeft: "There's no time left to watch."
+            case .nothingFits: "Nothing is short enough to fit in the time left."
         }
     }
 

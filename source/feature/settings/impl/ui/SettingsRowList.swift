@@ -9,22 +9,32 @@ private let rowSpacing: CGFloat = 12
 
 /// The rows, `top` under the screen's bar: every form's list.
 @Composable
-func SettingsRowList(_ rows: [SettingsRow], top: CGFloat, onPick: @escaping (SettingsAction) -> Void) {
+func SettingsRowList(
+    _ rows: [SettingsRow],
+    top: CGFloat,
+    onPick: @escaping (SettingsAction) -> Void,
+) {
     let side = screenSidePadding()
     let scroll = rememberScrollState()
     let firstRow = remember { FocusRequester() }
     TopBarFollowsColumn(scroll)
     // The window's whole width scrolls, so the scrollbar is at its edge; the rows stand in the middle.
     Column(Modifier.empty.fillMaxSize().verticalScroll(scroll), horizontalAlignment: .center) {
-        Column(Modifier.empty
-            .widthIn(max: rowsWidth)
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(.bottom))
-            .padding(start: side, top: top, end: side, bottom: rowSpacing), spacing: rowSpacing) {
+        Column(
+            Modifier.empty
+                .widthIn(max: rowsWidth)
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(.bottom))
+                .padding(start: side, top: top, end: side, bottom: rowSpacing),
+            spacing: rowSpacing,
+        ) {
             for (index, row) in rows.enumerated() {
                 key(row.action) {
-                    SettingsLine(row, modifier: index == 0 ? Modifier.empty.focusRequester(firstRow) : .empty,
-                                 onClick: { onPick(row.action) })
+                    SettingsLine(
+                        row,
+                        modifier: index == 0 ? Modifier.empty.focusRequester(firstRow) : .empty,
+                        onClick: { onPick(row.action) },
+                    )
                 }
             }
         }

@@ -11,7 +11,9 @@ private let apostrophes: Set<Unicode.Scalar> = ["'", "’", "‘", "ʼ"]
 
 private let slugCharacters: Set<Character> = Set("abcdefghijklmnopqrstuvwxyz0123456789")
 
-private let reviewPagePrefixes = ["\(commonSenseSite)/movie-reviews/", "\(commonSenseSite)/tv-reviews/"]
+private let reviewPagePrefixes = [
+    "\(commonSenseSite)/movie-reviews/", "\(commonSenseSite)/tv-reviews/",
+]
 
 /// The review page a title most likely has: its slug under movie-reviews or tv-reviews. A guess: Common Sense may use the US title, or add "-0"
 /// for a second film of the same name.
@@ -49,7 +51,8 @@ public func normalizedReviewUrl(_ typed: String) -> String? {
     if path.hasSuffix("/") { path = path.dropLast() }
     let url = "https://\(host)\(path)"
     let isReview = reviewPagePrefixes.contains { prefix in
-        url.hasPrefix(prefix) && url.count > prefix.count && url.dropFirst(prefix.count).allSatisfy { slugCharacters.contains($0) || $0 == "-" }
+        url.hasPrefix(prefix) && url.count > prefix.count
+            && url.dropFirst(prefix.count).allSatisfy { slugCharacters.contains($0) || $0 == "-" }
     }
     return isReview ? url : nil
 }

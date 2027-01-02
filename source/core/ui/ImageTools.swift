@@ -25,7 +25,9 @@ extension ImageBitmap {
     }
 
     /// A blurred copy; `radius` is in this image's pixels.
-    public func blurred(radius: Double) -> ImageBitmap? { makeImageBitmap(pixelImage().blurred(radius: radius)) }
+    public func blurred(radius: Double) -> ImageBitmap? {
+        makeImageBitmap(pixelImage().blurred(radius: radius))
+    }
 }
 
 extension PictureColors {

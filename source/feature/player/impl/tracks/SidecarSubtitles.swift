@@ -10,23 +10,39 @@ extension SubtitleTrack {
         let file = path.split(separator: "/").last ?? ""
         let parts = file.split(separator: ".")
         let fileExtension = parts.count > 1 ? String(parts.last!) : ""
-        guard let mimeType = subtitleMimeType(fileExtension) ?? subtitleMimeType(codec ?? "") else { return nil }
-        return SidecarSubtitle(id: SidecarSubtitle.idPrefix + id, url: address, mimeType: mimeType, language: language, label: title)
+        guard let mimeType = subtitleMimeType(fileExtension) ?? subtitleMimeType(codec ?? "") else {
+            return nil
+        }
+        return SidecarSubtitle(
+            id: SidecarSubtitle.idPrefix + id,
+            url: address,
+            mimeType: mimeType,
+            language: language,
+            label: title,
+        )
     }
 }
 
 extension SubtitleTrack {
     /// This PGS track as a file for a player that draws one; nil when the server gives none.
     func toPgsSidecar() -> SidecarSubtitle? {
-        picturesUrl.map { SidecarSubtitle(id: SidecarSubtitle.idPrefix + id, url: $0, mimeType: "application/pgs", language: language, label: title) }
+        picturesUrl.map {
+            SidecarSubtitle(
+                id: SidecarSubtitle.idPrefix + id,
+                url: $0,
+                mimeType: "application/pgs",
+                language: language,
+                label: title,
+            )
+        }
     }
 }
 
 private func subtitleMimeType(_ format: String) -> String? {
     switch format.lowercased() {
-    case "srt", "subrip": "application/x-subrip"
-    case "vtt", "webvtt": "text/vtt"
-    case "ass", "ssa": "text/x-ssa"
-    default: nil
+        case "srt", "subrip": "application/x-subrip"
+        case "vtt", "webvtt": "text/vtt"
+        case "ass", "ssa": "text/x-ssa"
+        default: nil
     }
 }

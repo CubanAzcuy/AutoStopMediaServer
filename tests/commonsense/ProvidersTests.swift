@@ -2,10 +2,11 @@ import CoreStorageApi
 import DataLibraryApi
 import FeatureShellFakes
 import IntegrationsCommonSenseApi
-@testable import IntegrationsCommonSenseImpl
 import SdkApi
 import SdkSession
 import XCTest
+
+@testable import IntegrationsCommonSenseImpl
 
 private let heat = catalogItem("m1", "Heat", year: 1995)
 private let page = "https://www.commonsensemedia.org/movie-reviews/heat"
@@ -15,17 +16,35 @@ final class ProvidersTests: XCTestCase {
     private let repository = FakeLibraryRepository()
 
     private func session(_ graph: SessionGraph, store: any CatalogStore) -> SessionCommonSense {
-        let queue = CommonSenseWorkQueue(worker: CommonSenseWorker(
-            catalog: store, commonSense: api, model: FakeLanguageModel(), runStore: InMemoryCommonSenseRunStore(),
-            checkEvery: .milliseconds(1), retryAfter: .milliseconds(1)))
-        return SessionCommonSense(sync: DefaultCommonSenseSync(library: repository, active: graph.active, queue: queue),
-                                  ratings: DefaultCommonSenseRatings(active: graph.active, catalog: store))
+        let queue = CommonSenseWorkQueue(
+            worker: CommonSenseWorker(
+                catalog: store,
+                commonSense: api,
+                model: FakeLanguageModel(),
+                runStore: InMemoryCommonSenseRunStore(),
+                checkEvery: .milliseconds(1),
+                retryAfter: .milliseconds(1),
+            )
+        )
+        return SessionCommonSense(
+            sync: DefaultCommonSenseSync(library: repository, active: graph.active, queue: queue),
+            ratings: DefaultCommonSenseRatings(active: graph.active, catalog: store),
+        )
     }
 
     func testASyncLoadsTheListsThenLooksThemUp() async throws {
         repository.all = [.movies: .content([]), .shows: .content([])]
-        api.titleAnswers = [LookupProgress(matches: [CommonSenseMatch(query: "Heat", review: review("heat", title: "Heat", year: 1995))],
-                                           state: .finished)]
+        api.titleAnswers = [
+            LookupProgress(
+                matches: [
+                    CommonSenseMatch(
+                        query: "Heat",
+                        review: review("heat", title: "Heat", year: 1995),
+                    )
+                ],
+                state: .finished,
+            )
+        ]
         let commonSense = session(ownerGraph(), store: try await catalog([heat]))
         XCTAssertEqual(commonSense.sync.progress, .idle)
         commonSense.sync.start()
@@ -55,7 +74,12 @@ final class ProvidersTests: XCTestCase {
 
     func testAPageByHandIsFollowed() async throws {
         let commonSense = session(ownerGraph(), store: try await catalog([heat]))
-        api.pageAnswers = [LookupProgress(matches: [CommonSenseMatch(query: page, review: review("heat", title: "Heat"))], state: .finished)]
+        api.pageAnswers = [
+            LookupProgress(
+                matches: [CommonSenseMatch(query: page, review: review("heat", title: "Heat"))],
+                state: .finished,
+            )
+        ]
         var lookups = commonSense.sync.pageLookup(itemId: "m1").makeAsyncIterator()
         let before = await lookups.next()
         XCTAssertEqual(before, PageLookup.none)
@@ -92,8 +116,14 @@ final class ProvidersTests: XCTestCase {
     }
 
     func testRatingsAreTheSavedLibrary() async throws {
-        let store = try await catalog([heat, catalogItem("m2", "Arrietty", year: 2010), catalogItem("m3", "Zed", year: nil)])
-        try await store.saveCommonSense(baseUrl: owner.baseUrl, found: ["m1": review("heat", title: "Heat", age: 16)], notFound: ["m2"])
+        let store = try await catalog([
+            heat, catalogItem("m2", "Arrietty", year: 2010), catalogItem("m3", "Zed", year: nil),
+        ])
+        try await store.saveCommonSense(
+            baseUrl: owner.baseUrl,
+            found: ["m1": review("heat", title: "Heat", age: 16)],
+            notFound: ["m2"],
+        )
         let ratings = session(ownerGraph(), store: store).ratings
         let titles = await current(ratings.library()) ?? []
         XCTAssertEqual(titles.map(\.title), ["Arrietty", "Heat", "Zed"])

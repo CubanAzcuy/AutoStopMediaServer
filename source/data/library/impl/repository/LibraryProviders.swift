@@ -1,6 +1,6 @@
+import CoreBasics
 import CoreStorageApi
 import DataLibraryApi
-import CoreBasics
 import SafeDI
 import SdkApi
 import SdkSession
@@ -25,8 +25,14 @@ public final class DefaultLibraryProviders: LibraryProviders, Instantiable {
 
     private let made = Locked<Made?>(nil)
 
-    public init(signInManager: any SignInManager, catalogStore: any CatalogStore, accountItemStore: any AccountItemStore,
-                endingReportStore: any EndingReportStore, traktSync: any TraktSync, libraryClock: any LibraryClock) {
+    public init(
+        signInManager: any SignInManager,
+        catalogStore: any CatalogStore,
+        accountItemStore: any AccountItemStore,
+        endingReportStore: any EndingReportStore,
+        traktSync: any TraktSync,
+        libraryClock: any LibraryClock,
+    ) {
         self.signInManager = signInManager
         self.catalogStore = catalogStore
         self.accountItemStore = accountItemStore
@@ -52,17 +58,21 @@ public final class DefaultLibraryProviders: LibraryProviders, Instantiable {
         let owner = LibraryOwner(baseUrl: active.baseUrl, userId: active.user?.id ?? "")
         let account = AccountKey(baseUrl: active.baseUrl, accountId: active.accountId)
         let saved = SavedCatalog(catalog: catalogStore, owner: owner)
-        let clock = DefaultWatchClock(graph: graph, signInManager: signInManager, libraryClock: libraryClock)
+        let clock = DefaultWatchClock(
+            graph: graph,
+            signInManager: signInManager,
+            libraryClock: libraryClock,
+        )
         // A sub account signs in as its parent: its watching is its own, on this device.
         let watching: any Watching
         let isOwner: Bool
         switch active {
-        case .owner:
-            watching = ServerWatching(server: server)
-            isOwner = true
-        case .subAccount:
-            watching = LocalWatching(items: accountItemStore, account: account)
-            isOwner = false
+            case .owner:
+                watching = ServerWatching(server: server)
+                isOwner = true
+            case .subAccount:
+                watching = LocalWatching(items: accountItemStore, account: account)
+                isOwner = false
         }
         let repository = DefaultLibraryRepository(
             server: server,
@@ -75,8 +85,19 @@ public final class DefaultLibraryProviders: LibraryProviders, Instantiable {
             outsideLinks: isOwner,
             items: accountItemStore,
             account: account,
-            catalogSaver: isOwner && active.user != nil ? CatalogSaver(catalog: catalogStore, owner: owner) : nil)
-        let endingReports = DefaultEndingReports(active: active, library: repository, store: endingReportStore, libraryClock: libraryClock)
-        return SessionLibrary(repository: repository, watchClock: clock, endingReports: endingReports)
+            catalogSaver: isOwner && active.user != nil
+                ? CatalogSaver(catalog: catalogStore, owner: owner) : nil,
+        )
+        let endingReports = DefaultEndingReports(
+            active: active,
+            library: repository,
+            store: endingReportStore,
+            libraryClock: libraryClock,
+        )
+        return SessionLibrary(
+            repository: repository,
+            watchClock: clock,
+            endingReports: endingReports,
+        )
     }
 }

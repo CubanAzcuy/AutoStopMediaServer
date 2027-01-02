@@ -1,6 +1,7 @@
 import CoreUILogic
-@testable import FeaturePlayerImpl
 import XCTest
+
+@testable import FeaturePlayerImpl
 
 /// The player's bar as text, and the key that steps through a choice.
 final class TerminalTextTests: XCTestCase {
@@ -18,14 +19,27 @@ final class TerminalTextTests: XCTestCase {
     }
 
     func testTheNextOptionGoesRoundToTheFirst() {
-        let options = [PlaybackOption(id: nil, label: "Off"), PlaybackOption(id: "en", label: "English"), PlaybackOption(id: "es", label: "Spanish")]
+        let options = [
+            PlaybackOption(id: nil, label: "Off"), PlaybackOption(id: "en", label: "English"),
+            PlaybackOption(id: "es", label: "Spanish"),
+        ]
         XCTAssertEqual(nextOption(PlaybackChoice(options: options, selectedId: nil))?.id, "en")
         XCTAssertEqual(nextOption(PlaybackChoice(options: options, selectedId: "en"))?.id, "es")
         XCTAssertNil(nextOption(PlaybackChoice(options: options, selectedId: "es"))?.id)
-        XCTAssertEqual(nextOption(PlaybackChoice(options: options, selectedId: "es"))?.label, "Off")
+        XCTAssertEqual(
+            nextOption(PlaybackChoice(options: options, selectedId: "es"))?.label,
+            "Off",
+        )
     }
 
     func testAChoiceWithOneOptionHasNoNext() {
-        XCTAssertNil(nextOption(PlaybackChoice(options: [PlaybackOption(id: "en", label: "English")], selectedId: "en")))
+        XCTAssertNil(
+            nextOption(
+                PlaybackChoice(
+                    options: [PlaybackOption(id: "en", label: "English")],
+                    selectedId: "en",
+                )
+            )
+        )
     }
 }

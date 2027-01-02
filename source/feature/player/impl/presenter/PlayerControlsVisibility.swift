@@ -20,8 +20,11 @@ extension PlayerPresenter {
     }
 
     func hidesControls(_ held: PlayerKept) {
-        let hideKey = AnyHashable([AnyHashable(held.controls.value), AnyHashable(held.paused.value), AnyHashable(held.optionsOpen.value),
-                                   AnyHashable(held.ended.value), AnyHashable(held.pointerHeld.value)])
+        let hideKey = AnyHashable([
+            AnyHashable(held.controls.value), AnyHashable(held.paused.value),
+            AnyHashable(held.optionsOpen.value),
+            AnyHashable(held.ended.value), AnyHashable(held.pointerHeld.value),
+        ])
         StartedEffect(hideKey) {
             if held.controls.value.shown != .hidden && controlsMayHide(held) {
                 do { try await Task.sleep(for: timings.controlsFor) } catch { return }
@@ -32,7 +35,8 @@ extension PlayerPresenter {
 
     /// Whether the controls may hide by themselves.
     func controlsMayHide(_ held: PlayerKept) -> Bool {
-        !held.paused.value && !held.optionsOpen.value && !held.ended.value && !held.pointerHeld.value
+        !held.paused.value && !held.optionsOpen.value && !held.ended.value
+            && !held.pointerHeld.value
     }
 
     /// A mouse over the picture: the controls stay up while it moves and go when it rests.

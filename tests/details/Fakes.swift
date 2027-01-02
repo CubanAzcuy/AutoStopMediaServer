@@ -27,7 +27,9 @@ final class DetailsRepository: LibraryRepository, @unchecked Sendable {
     func release(_ requests: String...) { lock.withLock { held.subtract(requests) } }
 
     private func waitWhileHeld(_ request: String) async {
-        while lock.withLock({ held.contains(request) }) && !Task.isCancelled { try? await Task.sleep(nanoseconds: 1_000_000) }
+        while lock.withLock({ held.contains(request) }) && !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 1_000_000)
+        }
     }
 
     private var unused: ApiError { .notSupported(what: "browse") }
@@ -57,18 +59,24 @@ final class DetailsRepository: LibraryRepository, @unchecked Sendable {
         return favoriteAnswer
     }
     func choice(itemId: String) async throws -> ItemChoice? { lock.withLock { choices[itemId] } }
-    func saveChoice(itemId: String, choice: ItemChoice) async throws { lock.withLock { choices[itemId] = choice } }
+    func saveChoice(itemId: String, choice: ItemChoice) async throws {
+        lock.withLock { choices[itemId] = choice }
+    }
     func saved(_ itemId: String) -> ItemChoice? { lock.withLock { choices[itemId] } }
 
     func fetchHome() async -> ApiResult<Shelves> { .error(unused) }
     func fetchAll(type: LibraryType) async -> ApiResult<[MediaItem]> { .error(unused) }
     func favorites() async -> ApiResult<[MediaItem]> { .error(unused) }
-    func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> { .error(unused) }
+    func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> {
+        .error(unused)
+    }
     func randomEpisodes(count: Int) async -> ApiResult<[MediaItem]> { .error(unused) }
     func search(query: String) async -> ApiResult<[MediaItem]> { .error(unused) }
     func nextEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .error(unused) }
     func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .error(unused) }
-    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]> { .error(unused) }
+    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?)
+        async -> ApiResult<[PlaybackStream]>
+    { .error(unused) }
     func reportPlayback(report: PlaybackReport) {}
     func rewatched(limit: Int) async throws -> [MediaItem] { [] }
     var playedThisSignIn: Set<String> { [] }
@@ -125,5 +133,7 @@ private struct NoRatings: CommonSenseRatings {
 final class FakeCommonSense: CommonSenseProviders, @unchecked Sendable {
     let sync = FakeCommonSenseSync()
 
-    func commonSense(for graph: SessionGraph) -> SessionCommonSense { SessionCommonSense(sync: sync, ratings: NoRatings()) }
+    func commonSense(for graph: SessionGraph) -> SessionCommonSense {
+        SessionCommonSense(sync: sync, ratings: NoRatings())
+    }
 }

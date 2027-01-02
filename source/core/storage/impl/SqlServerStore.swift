@@ -10,7 +10,10 @@ public final class SqlServerStore: ServerStore, Instantiable {
     @Received let storageDatabase: StorageDatabase
     private let now: @Sendable () -> Int64
 
-    public init(storageDatabase: StorageDatabase, now: @escaping @Sendable () -> Int64 = currentTimeMillis) {
+    public init(
+        storageDatabase: StorageDatabase,
+        now: @escaping @Sendable () -> Int64 = currentTimeMillis,
+    ) {
         self.storageDatabase = storageDatabase
         self.now = now
     }
@@ -25,21 +28,36 @@ public final class SqlServerStore: ServerStore, Instantiable {
 
     public func server(baseUrl: String) async throws -> SavedServer? {
         try await storageDatabase.writer.read { db in
-            try SavedServerQueries.selectByUrl(base_url: baseUrl).fetchOne(db).map { row in
-                SavedServer(baseUrl: row.baseUrl, kind: try ServerKindCode.decode(row.kind), name: row.name, addedAtMillis: row.addedAt,
-                            lastUsedAtMillis: row.lastUsedAt)
-            }
+            try SavedServerQueries.selectByUrl(base_url: baseUrl).fetchOne(db)
+                .map { row in
+                    SavedServer(
+                        baseUrl: row.baseUrl,
+                        kind: try ServerKindCode.decode(row.kind),
+                        name: row.name,
+                        addedAtMillis: row.addedAt,
+                        lastUsedAtMillis: row.lastUsedAt,
+                    )
+                }
         }
     }
 
     public func hasServers() async throws -> Bool {
-        try await storageDatabase.writer.read { db in try (SavedServerQueries.count().fetchOne(db)?.count ?? 0) > 0 }
+        try await storageDatabase.writer.read { db in
+            try (SavedServerQueries.count().fetchOne(db)?.count ?? 0) > 0
+        }
     }
 
     public func saveServer(baseUrl: String, kind: ServerKind, name: String) async throws {
         let time = now()
         try await storageDatabase.writer.write { db in
-            try SavedServerQueries.upsert(db, base_url: baseUrl, kind: ServerKindCode.encode(kind), name: name, added_at: time, last_used_at: time)
+            try SavedServerQueries.upsert(
+                db,
+                base_url: baseUrl,
+                kind: ServerKindCode.encode(kind),
+                name: name,
+                added_at: time,
+                last_used_at: time,
+            )
         }
     }
 
@@ -71,11 +89,24 @@ public final class SqlServerStore: ServerStore, Instantiable {
         try await storageDatabase.writer.read { db in try Self.users(db, baseUrl: baseUrl) }
     }
 
-    public func saveUser(baseUrl: String, userId: String, userName: String, imageUrl: String?, accessToken: String) async throws {
+    public func saveUser(
+        baseUrl: String,
+        userId: String,
+        userName: String,
+        imageUrl: String?,
+        accessToken: String,
+    ) async throws {
         let time = now()
         try await storageDatabase.writer.write { db in
-            try SavedUserQueries.upsert(db, base_url: baseUrl, user_id: userId, user_name: userName, user_image_url: imageUrl,
-                                        access_token: accessToken, last_used_at: time)
+            try SavedUserQueries.upsert(
+                db,
+                base_url: baseUrl,
+                user_id: userId,
+                user_name: userName,
+                user_image_url: imageUrl,
+                access_token: accessToken,
+                last_used_at: time,
+            )
             try SavedServerQueries.touch(db, last_used_at: time, base_url: baseUrl)
         }
     }
@@ -89,34 +120,61 @@ public final class SqlServerStore: ServerStore, Instantiable {
     }
 
     public func removeUser(baseUrl: String, userId: String) async throws {
-        try await storageDatabase.writer.write { db in try SavedUserQueries.delete(db, base_url: baseUrl, user_id: userId) }
+        try await storageDatabase.writer.write { db in
+            try SavedUserQueries.delete(db, base_url: baseUrl, user_id: userId)
+        }
     }
 
     public func lastSession() async throws -> SavedSession? {
         try await storageDatabase.writer.read { db in
-            try SavedUserQueries.selectLastSession().fetchOne(db).map { row in
-                SavedSession(
-                    server: SavedServer(baseUrl: row.baseUrl, kind: try ServerKindCode.decode(row.kind), name: row.name,
-                                        addedAtMillis: 0,       // not selected; not needed to resume
-                                        lastUsedAtMillis: row.lastUsedAt),
-                    user: SavedUser(baseUrl: row.baseUrl, userId: row.userId, userName: row.userName, imageUrl: row.userImageUrl,
-                                    accessToken: row.accessToken, lastUsedAtMillis: row.lastUsedAt))
-            }
+            try SavedUserQueries.selectLastSession().fetchOne(db)
+                .map { row in
+                    SavedSession(
+                        server: SavedServer(
+                            baseUrl: row.baseUrl,
+                            kind: try ServerKindCode.decode(row.kind),
+                            name: row.name,
+                            addedAtMillis: 0,  // not selected; not needed to resume
+                            lastUsedAtMillis: row.lastUsedAt,
+                        ),
+                        user: SavedUser(
+                            baseUrl: row.baseUrl,
+                            userId: row.userId,
+                            userName: row.userName,
+                            imageUrl: row.userImageUrl,
+                            accessToken: row.accessToken,
+                            lastUsedAtMillis: row.lastUsedAt,
+                        ),
+                    )
+                }
         }
     }
 
     @Sendable
     private static func allServers(_ db: Database) throws -> [SavedServer] {
-        try SavedServerQueries.selectAll().fetchAll(db).map { row in
-            SavedServer(baseUrl: row.baseUrl, kind: try ServerKindCode.decode(row.kind), name: row.name, addedAtMillis: row.addedAt,
-                        lastUsedAtMillis: row.lastUsedAt)
-        }
+        try SavedServerQueries.selectAll().fetchAll(db)
+            .map { row in
+                SavedServer(
+                    baseUrl: row.baseUrl,
+                    kind: try ServerKindCode.decode(row.kind),
+                    name: row.name,
+                    addedAtMillis: row.addedAt,
+                    lastUsedAtMillis: row.lastUsedAt,
+                )
+            }
     }
 
     private static func users(_ db: Database, baseUrl: String) throws -> [SavedUser] {
-        try SavedUserQueries.selectForServer(base_url: baseUrl).fetchAll(db).map { row in
-            SavedUser(baseUrl: row.baseUrl, userId: row.userId, userName: row.userName, imageUrl: row.userImageUrl,
-                      accessToken: row.accessToken, lastUsedAtMillis: row.lastUsedAt)
-        }
+        try SavedUserQueries.selectForServer(base_url: baseUrl).fetchAll(db)
+            .map { row in
+                SavedUser(
+                    baseUrl: row.baseUrl,
+                    userId: row.userId,
+                    userName: row.userName,
+                    imageUrl: row.userImageUrl,
+                    accessToken: row.accessToken,
+                    lastUsedAtMillis: row.lastUsedAt,
+                )
+            }
     }
 }

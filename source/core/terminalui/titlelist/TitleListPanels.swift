@@ -7,8 +7,14 @@ import SwiftMultiplatformTerminal
 /// composed in. `opensEveryRow`: every row is a show, so Enter opens its episodes without asking its page. `ownKeys`: the list's own
 /// keys, asked after the arrows; true when it took the key.
 @Composable
-public func TitleListPanels(_ rows: ListRows, find: FindBox, place: TitleListPlace, titles: TitleSlots, opensEveryRow: Bool,
-                            ownKeys: @escaping (KeyEvent) -> Bool) {
+public func TitleListPanels(
+    _ rows: ListRows,
+    find: FindBox,
+    place: TitleListPlace,
+    titles: TitleSlots,
+    opensEveryRow: Bool,
+    ownKeys: @escaping (KeyEvent) -> Bool,
+) {
     let kept = viewModel(TitleListKept.self) { TitleListKept() }
     let cards = rows.cards
     let list = kept.rows.list
@@ -16,7 +22,12 @@ public func TitleListPanels(_ rows: ListRows, find: FindBox, place: TitleListPla
     let scroll = remember(selected?.id) { ScrollState() }
     // The selected title's own: what the one before could do says nothing about this one.
     let pageKeys = remember(selected?.id) { TitlePageKeys() }
-    KeepsSelection(kept.rows, ids: cards.map(\.id), isWaiting: rows.waiting != nil, wanted: place.wanted)
+    KeepsSelection(
+        kept.rows,
+        ids: cards.map(\.id),
+        isWaiting: rows.waiting != nil,
+        wanted: place.wanted,
+    )
 
     if let show = kept.openShow.value {
         key(show.id) {
@@ -36,20 +47,20 @@ public func TitleListPanels(_ rows: ListRows, find: FindBox, place: TitleListPla
         if list.handle(event.key, count: cards.count) { return true }
         if ownKeys(event) { return true }
         switch event.key {
-        case .tab: place.toNextTab()
-        case .backTab: place.toPreviousTab()
-        case .control("d"): scroll.handle(.pageDown)
-        case .control("u"): scroll.handle(.pageUp)
-        case .control("p"): pageKeys.play()     // The page's own Play: for a show, the episode its presenter picks.
-        // The same Play with the video shown the other way, which is then the way Enter plays.
-        case .control("t"):
-            titles.useOtherPicture()
-            pageKeys.play()
-        case .right: return find.text.isEmpty && open()     // Into a show, when there is nothing in the box for the arrow to move in.
-        case .escape:     // Escape empties the box first; with nothing in it, it is the screen's Back.
-            guard !find.text.isEmpty else { return false }
-            find.onChange("")
-        default: return false
+            case .tab: place.toNextTab()
+            case .backTab: place.toPreviousTab()
+            case .control("d"): scroll.handle(.pageDown)
+            case .control("u"): scroll.handle(.pageUp)
+            case .control("p"): pageKeys.play()  // The page's own Play: for a show, the episode its presenter picks.
+            // The same Play with the video shown the other way, which is then the way Enter plays.
+            case .control("t"):
+                titles.useOtherPicture()
+                pageKeys.play()
+            case .right: return find.text.isEmpty && open()  // Into a show, when there is nothing in the box for the arrow to move in.
+            case .escape:  // Escape empties the box first; with nothing in it, it is the screen's Back.
+                guard !find.text.isEmpty else { return false }
+                find.onChange("")
+            default: return false
         }
         return true
     }
@@ -57,13 +68,22 @@ public func TitleListPanels(_ rows: ListRows, find: FindBox, place: TitleListPla
     ThreePanels(
         left: { modifier in TitleRowsPanel(rows, list, modifier: modifier) },
         right: { modifier in
-            RestedTitlePage(selected, kept: kept, modifier: modifier) { card in titles.page(card, pageKeys, scroll, modifier) }
+            RestedTitlePage(selected, kept: kept, modifier: modifier) { card in
+                titles.page(card, pageKeys, scroll, modifier)
+            }
         },
         bottom: {
             Panel(find.title, modifier: Modifier.fillMaxWidth()) {
-                TextField(find.text, onValueChange: find.onChange, modifier: Modifier.focusedWhenShown().fillMaxWidth(), placeholder: find.placeholder,
-                          onPreviewKey: keys, onSubmit: { if !find.onEnter() && !open() { pageKeys.play() } })
+                TextField(
+                    find.text,
+                    onValueChange: find.onChange,
+                    modifier: Modifier.focusedWhenShown().fillMaxWidth(),
+                    placeholder: find.placeholder,
+                    onPreviewKey: keys,
+                    onSubmit: { if !find.onEnter() && !open() { pageKeys.play() } },
+                )
             }
-        })
+        },
+    )
     StatusLine(keys: place.keyLine)
 }

@@ -5,7 +5,12 @@ import SwiftMultiplatformTerminal
 
 /// The presenter's panels, one at a time, in one box, over the key line.
 @Composable
-func ServerAddScreen(_ state: ServerAddState, canLeave: Bool, openLink: @escaping (String) -> Bool, eventSink send: EventSink<ServerAddEvent>) {
+func ServerAddScreen(
+    _ state: ServerAddState,
+    canLeave: Bool,
+    openLink: @escaping (String) -> Bool,
+    eventSink send: EventSink<ServerAddEvent>,
+) {
     let atFirstStep = state.panel == .chooseType
     Column(Modifier.fillMaxSize()) {
         Panel("Add a server", modifier: Modifier.weight(1).fillMaxWidth()) {

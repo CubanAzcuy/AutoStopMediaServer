@@ -11,16 +11,24 @@ struct AuthorizationHeader: Sendable {
     let deviceName: String
 
     func value(accessToken: String?) -> String {
-        let parameters: [(String, String?)] = [("Client", clientName), ("Version", clientVersion), ("DeviceId", deviceId), ("Device", deviceName),
-                                               ("Token", accessToken)]
-        let written = parameters.compactMap { name, raw in raw.map { "\(name)=\"\(AuthorizationHeader.encode($0))\"" } }
+        let parameters: [(String, String?)] = [
+            ("Client", clientName), ("Version", clientVersion), ("DeviceId", deviceId),
+            ("Device", deviceName),
+            ("Token", accessToken),
+        ]
+        let written = parameters.compactMap { name, raw in
+            raw.map { "\(name)=\"\(AuthorizationHeader.encode($0))\"" }
+        }
         return "\(AuthorizationHeader.scheme) \(written.joined(separator: ", "))"
     }
 
     /// Trimmed, line ends as spaces, then escaped like a URL part with a space as "+".
     private static func encode(_ raw: String) -> String {
-        let trimmed = String(raw.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
+        let trimmed = String(
+            raw.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed()
+        )
         let oneLine = String(trimmed.map { $0.isNewline ? " " : $0 })
-        return oneLine.split(separator: " ", omittingEmptySubsequences: false).map { HttpUrl.escape(String($0)) }.joined(separator: "+")
+        return oneLine.split(separator: " ", omittingEmptySubsequences: false)
+            .map { HttpUrl.escape(String($0)) }.joined(separator: "+")
     }
 }

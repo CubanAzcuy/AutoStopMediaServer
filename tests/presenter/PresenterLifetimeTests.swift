@@ -61,8 +61,8 @@ private struct CounterPresenter: Presenter {
 
         let eventSink = rememberEventSink { (event: CounterEvent) in
             switch event {
-            case .add: count.value += 1
-            case .watch(let what): watched.value = what
+                case .add: count.value += 1
+                case .watch(let what): watched.value = what
             }
         }
         return Screen(CounterState(count: count.value, loaded: loaded.value), eventSink)
@@ -80,7 +80,10 @@ private final class Entry {
         let lifecycle = lifecycle
         presenter = presentHeadless {
             var screen: Screen<CounterState, CounterEvent>?
-            CompositionLocalProvider(LocalViewModelStoreOwner.provides(owner), LocalLifecycle.provides(lifecycle)) {
+            CompositionLocalProvider(
+                LocalViewModelStoreOwner.provides(owner),
+                LocalLifecycle.provides(lifecycle),
+            ) {
                 screen = made.present(navigator: RecordingNavigator())
             }
             return screen!
@@ -100,14 +103,15 @@ private func settle() async throws { try await Task.sleep(for: .milliseconds(100
 /// Pauses until `changed` holds, then once more: on a busy machine one pause is not always enough. If it never holds, the assertion after says so.
 @MainActor
 private func settle(until changed: () -> Bool) async throws {
-    for _ in 0 ..< 1000 where !changed() { try await Task.sleep(for: .milliseconds(5)) }
+    for _ in 0..<1000 where !changed() { try await Task.sleep(for: .milliseconds(5)) }
     try await settle()
 }
 
 @MainActor
 final class PresenterLifetimeTests: XCTestCase {
     func testStateIsKeptAndTheFirstFrameBackIsAlreadyIt() async throws {
-        let record = Record(), owner = SimpleViewModelStoreOwner()
+        let record = Record()
+        let owner = SimpleViewModelStoreOwner()
         let before = Entry(CounterPresenter(record: record), owner: owner)
         before.send(.add)
         try await settle(until: { before.state == CounterState(count: 1, loaded: true) })
@@ -145,7 +149,8 @@ final class PresenterLifetimeTests: XCTestCase {
     }
 
     func testAnotherKeyLoadsAgain() async throws {
-        let record = Record(), owner = SimpleViewModelStoreOwner()
+        let record = Record()
+        let owner = SimpleViewModelStoreOwner()
         for (loaded, loadKey) in [1, 2, 1].enumerated() {
             let entry = Entry(CounterPresenter(record: record, loadKey: loadKey), owner: owner)
             try await settle(until: { record.loads == loaded + 1 })
@@ -155,7 +160,8 @@ final class PresenterLifetimeTests: XCTestCase {
     }
 
     func testAWatcherStopsWhenCoveredWhenItsValueGoesAndStartsOverWhenItChanges() async throws {
-        let record = Record(), entry = Entry(CounterPresenter(record: record))
+        let record = Record()
+        let entry = Entry(CounterPresenter(record: record))
         entry.send(.watch("a"))
         try await settle(until: { record.watching == ["a"] })
         XCTAssertEqual(record.watching, ["a"])

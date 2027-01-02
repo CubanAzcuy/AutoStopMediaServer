@@ -19,8 +19,8 @@ public enum ApiResult<Value: Sendable>: Sendable {
     /// The value, or throws the `ApiError`. Handy for a chain of calls inside one `do`.
     public func getOrThrow() throws -> Value {
         switch self {
-        case .content(let value): return value
-        case .error(let error): throw error
+            case .content(let value): return value
+            case .error(let error): throw error
         }
     }
 
@@ -36,17 +36,18 @@ public enum ApiResult<Value: Sendable>: Sendable {
         return self
     }
 
-    public func fold<Result>(onContent: (Value) -> Result, onError: (ApiError) -> Result) -> Result {
+    public func fold<Result>(onContent: (Value) -> Result, onError: (ApiError) -> Result) -> Result
+    {
         switch self {
-        case .content(let value): onContent(value)
-        case .error(let error): onError(error)
+            case .content(let value): onContent(value)
+            case .error(let error): onError(error)
         }
     }
 
     public func map<Mapped: Sendable>(_ transform: (Value) -> Mapped) -> ApiResult<Mapped> {
         switch self {
-        case .content(let value): .content(transform(value))
-        case .error(let error): .error(error)
+            case .content(let value): .content(transform(value))
+            case .error(let error): .error(error)
         }
     }
 
@@ -58,18 +59,20 @@ public enum ApiResult<Value: Sendable>: Sendable {
     }
 
     /// Runs the next call only if this one worked: `await sdk.connect(address: a).then { server in await sdk.startSignIn(server: server) }`.
-    public func then<Next: Sendable>(_ next: (Value) async -> ApiResult<Next>) async -> ApiResult<Next> {
+    public func then<Next: Sendable>(_ next: (Value) async -> ApiResult<Next>) async -> ApiResult<
+        Next
+    > {
         switch self {
-        case .content(let value): await next(value)
-        case .error(let error): .error(error)
+            case .content(let value): await next(value)
+            case .error(let error): .error(error)
         }
     }
 
     /// `then` for a next step that doesn't wait for anything.
     public func then<Next: Sendable>(_ next: (Value) -> ApiResult<Next>) -> ApiResult<Next> {
         switch self {
-        case .content(let value): next(value)
-        case .error(let error): .error(error)
+            case .content(let value): next(value)
+            case .error(let error): .error(error)
         }
     }
 }

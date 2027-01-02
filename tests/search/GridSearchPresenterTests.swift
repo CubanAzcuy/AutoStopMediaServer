@@ -1,22 +1,27 @@
 import CoreNavigation
 import CorePresenter
 import FeatureMainApi
-@testable import FeatureSearchImpl
 import FeatureShellFakes
 import SdkApi
 import SdkSession
 import SwiftMultiplatformNavigation
 import XCTest
 
+@testable import FeatureSearchImpl
+
 @MainActor
 final class GridSearchPresenterTests: XCTestCase {
     private let repository = FakeLibraryRepository()
     private let dune = film("m1", "Dune", year: 2021)
 
-    private func open(clock: FakeWatchClock = FakeWatchClock()) -> PresenterTester<GridSearchPresenter> {
+    private func open(clock: FakeWatchClock = FakeWatchClock()) -> PresenterTester<
+        GridSearchPresenter
+    > {
         let providers = FakeLibraryProviders(repository: repository, clock: clock)
         let signInManager = FakeSignInManager(childGraph(look: .grid))
-        return PresenterTester { GridSearchPresenter(signInManager: signInManager, libraryProviders: providers) }
+        return PresenterTester {
+            GridSearchPresenter(signInManager: signInManager, libraryProviders: providers)
+        }
     }
 
     func testSearchesOnceTypingPausesAndPlaysInPlaceOfThisScreen() async throws {
@@ -33,7 +38,10 @@ final class GridSearchPresenterTests: XCTestCase {
         XCTAssertEqual(state.results?.map(\.id), ["m1"])
         screen.send(.play("m1"))
         screen.send(.play("m1"))
-        XCTAssertEqual(screen.navigator.calls, [.back, .push(AnyNavKey(TitlePlayer(itemId: "m1", startMs: 0)))])
+        XCTAssertEqual(
+            screen.navigator.calls,
+            [.back, .push(AnyNavKey(TitlePlayer(itemId: "m1", startMs: 0)))],
+        )
     }
 
     func testNothingCalledThatAndAFailureSaySo() async throws {
@@ -76,11 +84,22 @@ final class GridSearchPresenterTests: XCTestCase {
     }
 
     func testAShowIsItsEpisodesOnlyTheFirstShowsAreOpenedAndOnlyWhatFitsIsKept() async throws {
-        let shows = (1 ... 8).map { film("s\($0)", "Show \($0)", type: .series, minutes: nil) }
-        let found = shows + [dune, film("long", "Long", minutes: 300), film("unknown", "Unknown", minutes: nil), dune]
+        let shows = (1...8).map { film("s\($0)", "Show \($0)", type: .series, minutes: nil) }
+        let found =
+            shows + [
+                dune, film("long", "Long", minutes: 300), film("unknown", "Unknown", minutes: nil),
+                dune,
+            ]
         repository.searchAnswer = { _ in .content(found) }
-        for number in 1 ... 8 { repository.episodesOf["s\(number)"] = [film("e\(number)", "Pilot", type: .episode, minutes: 22)] }
-        let search = SearchPlayableTitles(library: repository, clock: FakeWatchClock(left: .seconds(100 * 60)))
+        for number in 1...8 {
+            repository.episodesOf["s\(number)"] = [
+                film("e\(number)", "Pilot", type: .episode, minutes: 22)
+            ]
+        }
+        let search = SearchPlayableTitles(
+            library: repository,
+            clock: FakeWatchClock(left: .seconds(100 * 60)),
+        )
         guard case .content(let items) = await search("show") else { return XCTFail("no answer") }
         XCTAssertEqual(Set(repository.episodeAsks), ["s1", "s2", "s3", "s4", "s5"])
         XCTAssertEqual(items.map(\.id), ["e1", "e2", "e3", "e4", "e5", "m1"])

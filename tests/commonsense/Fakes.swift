@@ -3,21 +3,49 @@ import CoreStorageApi
 import CoreStorageImpl
 import Foundation
 import IntegrationsCommonSenseApi
-@testable import IntegrationsCommonSenseImpl
 import SdkApi
 import SdkSession
 
+@testable import IntegrationsCommonSenseImpl
+
 let owner = LibraryOwner(baseUrl: "http://den.media.example", userId: "u1")
 
-func catalogItem(_ id: String, _ title: String, year: Int? = 2015, kind: CatalogKind = .movie) -> CatalogItem {
-    CatalogItem(itemId: id, kind: kind, title: title, sortName: title, year: year, overview: nil, genres: [], officialRating: nil,
-                posterUrl: nil)
+func catalogItem(_ id: String, _ title: String, year: Int? = 2015, kind: CatalogKind = .movie)
+    -> CatalogItem
+{
+    CatalogItem(
+        itemId: id,
+        kind: kind,
+        title: title,
+        sortName: title,
+        year: year,
+        overview: nil,
+        genres: [],
+        officialRating: nil,
+        posterUrl: nil,
+    )
 }
 
-func review(_ slug: String, title: String, year: Int? = 2015, age: Int? = 8, mediaType: String? = "movie") -> CommonSenseReview {
-    CommonSenseReview(url: "https://www.commonsensemedia.org/movie-reviews/\(slug)", title: title, year: year, mediaType: mediaType,
-                      ageRecommendation: age, officialRating: nil, overallRating: nil, parentsSay: nil, kidsSay: nil, verdict: nil,
-                      contentAreas: [])
+func review(
+    _ slug: String,
+    title: String,
+    year: Int? = 2015,
+    age: Int? = 8,
+    mediaType: String? = "movie",
+) -> CommonSenseReview {
+    CommonSenseReview(
+        url: "https://www.commonsensemedia.org/movie-reviews/\(slug)",
+        title: title,
+        year: year,
+        mediaType: mediaType,
+        ageRecommendation: age,
+        officialRating: nil,
+        overallRating: nil,
+        parentsSay: nil,
+        kidsSay: nil,
+        verdict: nil,
+        contentAreas: [],
+    )
 }
 
 /// An in-memory catalog holding `items` as the owner's movies.
@@ -25,7 +53,13 @@ func catalog(_ items: [CatalogItem]) async throws -> SqlCatalogStore {
     let database = try StorageDatabase.inMemory()
     let servers = SqlServerStore(storageDatabase: database)
     try await servers.saveServer(baseUrl: owner.baseUrl, kind: .jellyfin, name: "Den")
-    try await servers.saveUser(baseUrl: owner.baseUrl, userId: owner.userId, userName: "First", imageUrl: nil, accessToken: "token")
+    try await servers.saveUser(
+        baseUrl: owner.baseUrl,
+        userId: owner.userId,
+        userName: "First",
+        imageUrl: nil,
+        accessToken: "token",
+    )
     let store = SqlCatalogStore(storageDatabase: database)
     try await store.saveLibrary(owner: owner, kind: .movie, items: items)
     return store
@@ -80,9 +114,13 @@ final class FakeCommonSenseApi: CommonSenseApi, @unchecked Sendable {
         return lock.withLock {
             checkCount += 1
             if lookup.id == "titles" {
-                return titleAnswers.count > 1 ? titleAnswers.removeFirst() : titleAnswers.first ?? LookupProgress(matches: [], state: .running)
+                return titleAnswers.count > 1
+                    ? titleAnswers.removeFirst()
+                    : titleAnswers.first ?? LookupProgress(matches: [], state: .running)
             }
-            return pageAnswers.count > 1 ? pageAnswers.removeFirst() : pageAnswers.first ?? LookupProgress(matches: [], state: .running)
+            return pageAnswers.count > 1
+                ? pageAnswers.removeFirst()
+                : pageAnswers.first ?? LookupProgress(matches: [], state: .running)
         }
     }
 
@@ -115,7 +153,7 @@ final class FakeLanguageModel: LanguageModel, @unchecked Sendable {
 
 /// Waits until `holds`, up to a few seconds.
 func waitFor(_ holds: () async throws -> Bool) async throws -> Bool {
-    for _ in 0 ..< 600 {
+    for _ in 0..<600 {
         if try await holds() { return true }
         try await Task.sleep(for: .milliseconds(5))
     }

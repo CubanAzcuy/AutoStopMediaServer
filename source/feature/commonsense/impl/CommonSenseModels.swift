@@ -23,9 +23,19 @@ public struct CommonSenseState: UiState {
     /// Where each letter starts in `allTitles` (the A–Z rail).
     public var letters: LetterIndex { letterIndexOf(sortNames) }
 
-    public init(loading: Bool = true, syncDetail: String? = nil, query: String = "", kind: TitleKind = .all, couldNotFind: [TitleLine] = [],
-                allTitles: [TitleLine] = [], sortNames: [String] = [], titleSheet: TitleSheet? = nil, linkSheet: LinkSheet? = nil,
-                agePicker: OwnAgePicker? = nil, notice: String? = nil) {
+    public init(
+        loading: Bool = true,
+        syncDetail: String? = nil,
+        query: String = "",
+        kind: TitleKind = .all,
+        couldNotFind: [TitleLine] = [],
+        allTitles: [TitleLine] = [],
+        sortNames: [String] = [],
+        titleSheet: TitleSheet? = nil,
+        linkSheet: LinkSheet? = nil,
+        agePicker: OwnAgePicker? = nil,
+        notice: String? = nil,
+    ) {
         self.loading = loading
         self.syncDetail = syncDetail
         self.query = query
@@ -98,9 +108,9 @@ public enum TitleKind: CaseIterable, Hashable, Sendable {
 
     public var label: String {
         switch self {
-        case .all: "All"
-        case .movies: "Movies"
-        case .shows: "Shows"
+            case .all: "All"
+            case .movies: "Movies"
+            case .shows: "Shows"
         }
     }
 }

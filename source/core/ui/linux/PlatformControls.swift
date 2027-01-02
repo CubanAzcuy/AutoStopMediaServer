@@ -4,12 +4,23 @@ import SwiftMultiplatformRuntime
 // Linux: the app's own design everywhere. The signatures of `apple/PlatformControls.swift`.
 
 @Composable
-func PlatformSheet(onDismiss: @escaping () -> Void, spacing: CGFloat, content: @escaping () -> Void, own: () -> Void) {
+func PlatformSheet(
+    onDismiss: @escaping () -> Void,
+    spacing: CGFloat,
+    content: @escaping () -> Void,
+    own: () -> Void,
+) {
     own()
 }
 
 @Composable
-func PlatformAlert(title: String, message: String, cancel: PlatformChoice, confirm: PlatformChoice?, own: () -> Void) {
+func PlatformAlert(
+    title: String,
+    message: String,
+    cancel: PlatformChoice,
+    confirm: PlatformChoice?,
+    own: () -> Void,
+) {
     own()
 }
 
@@ -19,27 +30,56 @@ public func PlatformSheetRows(_ choices: [PlatformChoice], own: () -> Void) {
 }
 
 @Composable
-func PlatformTextField(value: String, onValueChange: @escaping (String) -> Void, modifier: Modifier, label: String?, placeholder: String?,
-                       supportingText: String?, errorText: String?, enabled: Bool, secure: Bool, keyboardOptions: KeyboardOptions,
-                       onImeAction: (() -> Void)?, own: () -> Void) {
+func PlatformTextField(
+    value: String,
+    onValueChange: @escaping (String) -> Void,
+    modifier: Modifier,
+    label: String?,
+    placeholder: String?,
+    supportingText: String?,
+    errorText: String?,
+    enabled: Bool,
+    secure: Bool,
+    keyboardOptions: KeyboardOptions,
+    onImeAction: (() -> Void)?,
+    own: () -> Void,
+) {
     own()
 }
 
 @Composable
-func PlatformSearchField(query: String, onQueryChange: @escaping (String) -> Void, onSubmit: @escaping (String) -> Void, modifier: Modifier,
-                         own: () -> Void) {
+func PlatformSearchField(
+    query: String,
+    onQueryChange: @escaping (String) -> Void,
+    onSubmit: @escaping (String) -> Void,
+    modifier: Modifier,
+    own: () -> Void,
+) {
     own()
 }
 
 @Composable
-public func PlatformSegmented(_ labels: [String], selected: Int, onSelect: @escaping (Int) -> Void, requestInitialFocus: Bool = false,
-                              inTray: Bool = false, own: () -> Void) {
+public func PlatformSegmented(
+    _ labels: [String],
+    selected: Int,
+    onSelect: @escaping (Int) -> Void,
+    requestInitialFocus: Bool = false,
+    inTray: Bool = false,
+    own: () -> Void,
+) {
     own()
 }
 
 @Composable
-public func PlatformButton(_ label: String, onClick: @escaping () -> Void, modifier: Modifier, enabled: Bool = true, busy: Bool = false,
-                           prominent: Bool = true, own: () -> Void) {
+public func PlatformButton(
+    _ label: String,
+    onClick: @escaping () -> Void,
+    modifier: Modifier,
+    enabled: Bool = true,
+    busy: Bool = false,
+    prominent: Bool = true,
+    own: () -> Void,
+) {
     own()
 }
 

@@ -35,13 +35,21 @@ final class ShelfSpot {
     static let saver: Saver<ShelfSpot, [Any]> = listSaver(
         save: { spot in [spot.openedId ?? "", spot.focusedId ?? "", spot.focusedIndex] },
         restore: { saved in
-            guard saved.count == 3, let opened = saved[0] as? String, let focused = saved[1] as? String, let index = saved[2] as? Int
+            guard saved.count == 3, let opened = saved[0] as? String,
+                let focused = saved[1] as? String, let index = saved[2] as? Int
             else { return nil }
-            return ShelfSpot(openedId: opened.isEmpty ? nil : opened, focusedId: focused.isEmpty ? nil : focused, focusedIndex: index)
-        })
+            return ShelfSpot(
+                openedId: opened.isEmpty ? nil : opened,
+                focusedId: focused.isEmpty ? nil : focused,
+                focusedIndex: index,
+            )
+        },
+    )
 }
 
-func rememberShelfSpot(file: StaticString = #fileID, line: UInt = #line, column: UInt = #column) -> ShelfSpot {
+func rememberShelfSpot(file: StaticString = #fileID, line: UInt = #line, column: UInt = #column)
+    -> ShelfSpot
+{
     rememberSaveable(saver: ShelfSpot.saver, file: file, line: line, column: column) { ShelfSpot() }
 }
 
@@ -51,7 +59,9 @@ extension Modifier {
     __consuming func shelfFocus(_ spot: ShelfSpot, restores: Bool = true) -> Modifier {
         let watched = onFocusChanged { state in spot.hasFocus = state.hasFocus }
             .onPreviewKeyEvent { event in
-                if event.type == .keyDown && directionKeys.contains(event.key) { spot.openedId = nil }
+                if event.type == .keyDown && directionKeys.contains(event.key) {
+                    spot.openedId = nil
+                }
                 return false
             }
         return (restores ? watched.focusRestorer() : watched).focusGroup()
@@ -59,28 +69,42 @@ extension Modifier {
 
     /// On a card: remembers it. `requester` is `ShelfSpot.requester` on the card to go back to, and a spare one of the card's own on the
     /// others, so the chain of modifiers keeps its shape.
-    __consuming func cardFocus(_ spot: ShelfSpot, id: String, index: Int, requester: FocusRequester) -> Modifier {
-        focusRequester(requester).onFocusChanged { state in
-            if state.isFocused { spot.focused(id, index: index) }
-        }
+    __consuming func cardFocus(
+        _ spot: ShelfSpot,
+        id: String,
+        index: Int,
+        requester: FocusRequester,
+    ) -> Modifier {
+        focusRequester(requester)
+            .onFocusChanged { state in
+                if state.isFocused { spot.focused(id, index: index) }
+            }
     }
 }
 
 /// Focuses the card to go back to in a row, as the row comes on screen or gets a new `listState` while it has focus. `ids`: the row's cards
 /// in order; `loops`: they repeat round and round. Returns the list index of that card (`noCard`: none), for `cardFocus`.
 @Composable
-func rememberReturnCard(_ listState: LazyListState, _ spot: ShelfSpot, ids: [String], loops: Bool) -> Int {
+func rememberReturnCard(_ listState: LazyListState, _ spot: ShelfSpot, ids: [String], loops: Bool)
+    -> Int
+{
     let identity = ObjectIdentifier(listState)
     let wanted = remember(identity) { spot.openedId ?? (spot.hasFocus ? spot.focusedId : nil) }
     let card = remember(identity) { mutableStateOf(noCard) }
     LaunchedEffect(identity) { _ in
         guard let id = wanted, let index = ids.firstIndex(of: id) else { return }
-        _ = try? await withFrameNanos { _ in }      // the list's first layout
+        _ = try? await withFrameNanos { _ in }  // the list's first layout
         var target = index
         if loops {
             // The copy of it that's on screen, else the one in the round showing.
-            let onScreen = listState.layoutInfo.visibleItemsInfo.first { $0.offset >= 0 && ids[$0.index % ids.count] == id }?.index
-            target = onScreen ?? (listState.firstVisibleItemIndex - listState.firstVisibleItemIndex % ids.count + index)
+            let onScreen = listState.layoutInfo.visibleItemsInfo.first {
+                $0.offset >= 0 && ids[$0.index % ids.count] == id
+            }?
+            .index
+            target =
+                onScreen
+                ?? (listState.firstVisibleItemIndex - listState.firstVisibleItemIndex % ids.count
+                    + index)
         }
         card.value = target
         await listState.showItem(target)

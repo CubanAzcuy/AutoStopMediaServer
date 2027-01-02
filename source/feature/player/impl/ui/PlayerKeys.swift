@@ -41,14 +41,18 @@ func playbackKeys(_ controls: ControlsShown, actions: PlayerKeyActions) -> Modif
             if event.type != .keyDown {
                 if pressed != used.key { return false }
                 used.key = nil
-                if pressed == Key.DirectionLeft || pressed == Key.DirectionRight || pressed == Key.MediaRewind
-                    || pressed == Key.MediaFastForward {
+                if pressed == Key.DirectionLeft || pressed == Key.DirectionRight
+                    || pressed == Key.MediaRewind
+                    || pressed == Key.MediaFastForward
+                {
                     actions.seekEnded()
                 }
                 return true
             }
-            if pressed == Key.MediaPlayPause || pressed == Key.MediaPlay || pressed == Key.MediaPause
-                || pressed == Key.MediaRewind || pressed == Key.MediaFastForward {
+            if pressed == Key.MediaPlayPause || pressed == Key.MediaPlay
+                || pressed == Key.MediaPause
+                || pressed == Key.MediaRewind || pressed == Key.MediaFastForward
+            {
                 if pressed == Key.MediaPlayPause { actions.playPause() }
                 if pressed == Key.MediaPlay { actions.play() }
                 if pressed == Key.MediaPause { actions.pause() }
@@ -61,14 +65,20 @@ func playbackKeys(_ controls: ControlsShown, actions: PlayerKeyActions) -> Modif
             if shown.value == .all {
                 if pressed == used.key && event.repeatCount > 0 { return true }
                 used.key = nil
-                if pressed == Key.DirectionUp || pressed == Key.DirectionDown { actions.hide() } else { actions.show(.all) }
+                if pressed == Key.DirectionUp || pressed == Key.DirectionDown {
+                    actions.hide()
+                } else {
+                    actions.show(.all)
+                }
                 return false
             }
             var handled = true
             if pressed == Key.DirectionLeft || pressed == Key.DirectionRight {
                 actions.seek(pressed == Key.DirectionRight)
                 actions.show(.timeline)
-            } else if pressed == Key.DirectionCenter || pressed == Key.Enter || pressed == Key.NumPadEnter || pressed == Key.Spacebar {
+            } else if pressed == Key.DirectionCenter || pressed == Key.Enter
+                || pressed == Key.NumPadEnter || pressed == Key.Spacebar
+            {
                 actions.playPause()
                 actions.show(.all)
             } else if pressed == Key.DirectionUp || pressed == Key.DirectionDown {

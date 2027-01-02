@@ -15,7 +15,11 @@ final class SignOutCleanupTests: XCTestCase {
     }
 
     private func forgetting(_ forgotten: Forgotten) throws -> SessionSetup {
-        try SessionSetup(cleanup: { servers in ForgetsSignedOutServer(serverStore: servers, removed: { forgotten.removed += 1 }) { forgotten.all = true } })
+        try SessionSetup(cleanup: { servers in
+            ForgetsSignedOutServer(serverStore: servers, removed: { forgotten.removed += 1 }) {
+                forgotten.all = true
+            }
+        })
     }
 
     func testAnOwnerSigningOutForgetsTheServerAndWithTheLastOneEverything() async throws {
@@ -46,7 +50,11 @@ final class SignOutCleanupTests: XCTestCase {
         let left = try await setup.servers.servers().map(\.baseUrl)
         XCTAssertEqual(left, [other])
         XCTAssertFalse(forgotten.all)
-        XCTAssertEqual(forgotten.removed, 1, "what was kept of the removed server goes, though another stays")
+        XCTAssertEqual(
+            forgotten.removed,
+            1,
+            "what was kept of the removed server goes, though another stays",
+        )
     }
 
     func testASessionTheAppEndsKeepsTheServer() async throws {

@@ -10,12 +10,21 @@ private let chipLockSize: CGFloat = 14
 /// calls `onOpen` with its setting (open `PlaybackOptionsSheet` for it). A chip with nothing else to pick (one audio track, one version)
 /// shows a lock and isn't focusable.
 @Composable
-public func PlaybackChips(_ choices: PlaybackChoices, onOpen: @escaping (PlaybackSetting) -> Void, modifier: Modifier = .empty) {
+public func PlaybackChips(
+    _ choices: PlaybackChoices,
+    onOpen: @escaping (PlaybackSetting) -> Void,
+    modifier: Modifier = .empty,
+) {
     Row(modifier, horizontalArrangement: .spacedBy(10), verticalAlignment: .center) {
         for setting in choices.settings {
             if let choice = choices[setting], let selected = choice.selected {
                 key(setting) {
-                    PlaybackChip(setting, text: selected.short, changeable: choice.changeable, onClick: { onOpen(setting) })
+                    PlaybackChip(
+                        setting,
+                        text: selected.short,
+                        changeable: choice.changeable,
+                        onClick: { onOpen(setting) },
+                    )
                 }
             }
         }
@@ -24,24 +33,47 @@ public func PlaybackChips(_ choices: PlaybackChoices, onOpen: @escaping (Playbac
 
 /// One chip: the platform's own small button (`PlatformChipButton`), else the app's dark one.
 @Composable
-private func PlaybackChip(_ setting: PlaybackSetting, text: String, changeable: Bool, onClick: @escaping () -> Void) {
-    PlatformChipButton(onClick: onClick, enabled: changeable, content: { ink in
-        ChipContent(setting, text: text, changeable: changeable, ink: ink)
-    }) {
+private func PlaybackChip(
+    _ setting: PlaybackSetting,
+    text: String,
+    changeable: Bool,
+    onClick: @escaping () -> Void,
+) {
+    PlatformChipButton(
+        onClick: onClick,
+        enabled: changeable,
+        content: { ink in
+            ChipContent(setting, text: text, changeable: changeable, ink: ink)
+        },
+    ) {
         OwnPlaybackChip(setting, text: text, changeable: changeable, onClick: onClick)
     }
 }
 
 @Composable
-private func OwnPlaybackChip(_ setting: PlaybackSetting, text: String, changeable: Bool, onClick: @escaping () -> Void) {
+private func OwnPlaybackChip(
+    _ setting: PlaybackSetting,
+    text: String,
+    changeable: Bool,
+    onClick: @escaping () -> Void,
+) {
     let source = remember { MutableInteractionSource() }
     let lit = isLit(source) && changeable
-    let ink = lit ? Color(0xFF000000) : Color(0xFFFFFFFF)
-    Row(Modifier.empty
-        .clip(chipShape)
-        .background(lit ? Color(0xFFFFFFFF) : Color(0, 0, 0, 0.55))
-        .clickable(interactionSource: source, indication: pressIndication(), enabled: changeable, role: .button, onClick: onClick)
-        .padding(horizontal: 10, vertical: 5), verticalAlignment: .center) {
+    let ink = lit ? Color(0xFF00_0000) : Color(0xFFFF_FFFF)
+    Row(
+        Modifier.empty
+            .clip(chipShape)
+            .background(lit ? Color(0xFFFF_FFFF) : Color(0, 0, 0, 0.55))
+            .clickable(
+                interactionSource: source,
+                indication: pressIndication(),
+                enabled: changeable,
+                role: .button,
+                onClick: onClick,
+            )
+            .padding(horizontal: 10, vertical: 5),
+        verticalAlignment: .center,
+    ) {
         ChipContent(setting, text: text, changeable: changeable, ink: ink)
     }
 }
@@ -52,22 +84,41 @@ private func ChipContent(_ setting: PlaybackSetting, text: String, changeable: B
     Row(spacing: 6, verticalAlignment: .center) {
         PlaybackIcon(setting, size: chipIconSize, color: ink)
         // A long name gives way to the other chips.
-        BasicText(text, modifier: Modifier.empty.widthIn(max: 320), style: LocalAppTypography.current.labelLarge.copy(color: ink),
-                  overflow: .ellipsis, maxLines: 1)
-        if !changeable { LockIcon(size: chipLockSize, color: ink.copy(alpha: 0.7), contentDescription: "Only one") }
+        BasicText(
+            text,
+            modifier: Modifier.empty.widthIn(max: 320),
+            style: LocalAppTypography.current.labelLarge.copy(color: ink),
+            overflow: .ellipsis,
+            maxLines: 1,
+        )
+        if !changeable {
+            LockIcon(
+                size: chipLockSize,
+                color: ink.copy(alpha: 0.7),
+                contentDescription: "Only one",
+            )
+        }
     }
 }
 
 /// What will play, one line per setting: its name, the pick and its details, and a › when there's something else to pick. OK on a line calls
 /// `onOpen` with its setting: open `PlaybackOptionsSheet` for it.
 @Composable
-public func PlaybackSummary(_ choices: PlaybackChoices, onOpen: @escaping (PlaybackSetting) -> Void, modifier: Modifier = .empty) {
+public func PlaybackSummary(
+    _ choices: PlaybackChoices,
+    onOpen: @escaping (PlaybackSetting) -> Void,
+    modifier: Modifier = .empty,
+) {
     Column(modifier, spacing: 4) {
         for setting in choices.settings {
             if let choice = choices[setting] {
                 key(setting) {
-                    ChoiceLine(name: playbackTitle(setting), value: choice.selected?.short ?? "—", detail: choice.selected?.detail,
-                               onClick: choice.changeable ? { onOpen(setting) } : nil)
+                    ChoiceLine(
+                        name: playbackTitle(setting),
+                        value: choice.selected?.short ?? "—",
+                        detail: choice.selected?.detail,
+                        onClick: choice.changeable ? { onOpen(setting) } : nil,
+                    )
                 }
             }
         }
@@ -77,12 +128,20 @@ public func PlaybackSummary(_ choices: PlaybackChoices, onOpen: @escaping (Playb
 /// The options for `setting` in a sheet, the picked one ticked and focused first. OK picks one (`onSelect`, by id) and closes; Back closes.
 /// Show it while something is being picked.
 @Composable
-public func PlaybackOptionsSheet(_ setting: PlaybackSetting, _ choices: PlaybackChoices, onSelect: @escaping (String?) -> Void,
-                                 onDismiss: @escaping () -> Void) {
+public func PlaybackOptionsSheet(
+    _ setting: PlaybackSetting,
+    _ choices: PlaybackChoices,
+    onSelect: @escaping (String?) -> Void,
+    onDismiss: @escaping () -> Void,
+) {
     if let choice = choices[setting] {
         HourGlassSheet(onDismiss: onDismiss) {
-            BasicText(playbackTitle(setting),
-                      style: LocalAppTypography.current.headlineSmall.copy(color: LocalGlassColors.current.onGlass))
+            BasicText(
+                playbackTitle(setting),
+                style: LocalAppTypography.current.headlineSmall.copy(
+                    color: LocalGlassColors.current.onGlass
+                ),
+            )
             Spacer(Modifier.empty.height(16))
             OptionList(choice) { id in
                 onSelect(id)
@@ -102,9 +161,16 @@ private func OptionList(_ choice: PlaybackChoice, onPicked: @escaping (String?) 
             key(option.id ?? "\u{0}off") {
                 let spare = remember { FocusRequester() }
                 // The chip's wording ("4K Dolby Vision P7 (HEVC)"), so the options match what's shown.
-                ChoiceLine(name: nil, value: option.short, detail: option.detail, onClick: { onPicked(option.id) },
-                           modifier: Modifier.empty.focusRequester(index == pickedIndex ? pickedFocus : spare),
-                           picked: option.id == choice.selectedId)
+                ChoiceLine(
+                    name: nil,
+                    value: option.short,
+                    detail: option.detail,
+                    onClick: { onPicked(option.id) },
+                    modifier: Modifier.empty.focusRequester(
+                        index == pickedIndex ? pickedFocus : spare
+                    ),
+                    picked: option.id == choice.selectedId,
+                )
             }
         }
     }
@@ -114,8 +180,8 @@ private func OptionList(_ choice: PlaybackChoice, onPicked: @escaping (String?) 
 /// The setting's name, as shown.
 private func playbackTitle(_ setting: PlaybackSetting) -> String {
     switch setting {
-    case .version: "Version"
-    case .audio: "Audio"
-    case .subtitles: "Subtitles"
+        case .version: "Version"
+        case .audio: "Audio"
+        case .subtitles: "Subtitles"
     }
 }

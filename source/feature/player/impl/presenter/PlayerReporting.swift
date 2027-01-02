@@ -19,8 +19,10 @@ extension PlayerPresenter {
         // Taken as composed, as the key is: the task runs a little later, when a value may already belong to the next key.
         let shownController = scene.controller.value
         let reportable = shownStream != nil && held.failure.value == nil && !held.ended.value
-        let reportKey = AnyHashable([AnyHashable(shownController.map { ObjectIdentifier($0) }), AnyHashable(shownStream),
-                                     AnyHashable(held.failure.value), AnyHashable(held.ended.value)])
+        let reportKey = AnyHashable([
+            AnyHashable(shownController.map { ObjectIdentifier($0) }), AnyHashable(shownStream),
+            AnyHashable(held.failure.value), AnyHashable(held.ended.value),
+        ])
         StartedEffect(reportKey) {
             guard let made = shownController, reportable else { return }
             while made.engine.status != .playing && made.engine.status != .paused {
@@ -37,8 +39,16 @@ extension PlayerPresenter {
     func reportOf(_ kept: Kept, _ player: PlaybackController) -> PlaybackReport? {
         guard let title = kept.item, let playing = kept.streams.playing else { return nil }
         let picks = kept.streams.picks
-        return PlaybackReport(itemId: title.id, event: .progress, position: .milliseconds(player.positionMs), duration: title.runtime,
-                              paused: !player.engine.playWhenReady, stream: playing, versionId: picks.versionId ?? title.versions.first?.id,
-                              audioId: picks.audioId, subtitleId: picks.subtitleId)
+        return PlaybackReport(
+            itemId: title.id,
+            event: .progress,
+            position: .milliseconds(player.positionMs),
+            duration: title.runtime,
+            paused: !player.engine.playWhenReady,
+            stream: playing,
+            versionId: picks.versionId ?? title.versions.first?.id,
+            audioId: picks.audioId,
+            subtitleId: picks.subtitleId,
+        )
     }
 }

@@ -4,6 +4,7 @@ import DataLibraryApi
 import Foundation
 import IntegrationsTraktApi
 import XCTest
+
 @testable import IntegrationsTraktImpl
 
 let rob = AccountKey(baseUrl: "http://media.example", accountId: "u1")
@@ -15,8 +16,10 @@ let hourMillis: Int64 = 60 * 60 * 1000
 let dayMillis: Int64 = 24 * hourMillis
 
 /// Waits until `condition` holds, failing after a few seconds.
-func eventually(_ condition: () async -> Bool, file: StaticString = #filePath, line: UInt = #line) async {
-    for _ in 0 ..< 2_500 {
+func eventually(_ condition: () async -> Bool, file: StaticString = #filePath, line: UInt = #line)
+    async
+{
+    for _ in 0..<2_500 {
         if await condition() { return }
         try? await Task.sleep(nanoseconds: 2_000_000)
     }
@@ -27,7 +30,8 @@ func eventually(_ condition: () async -> Bool, file: StaticString = #filePath, l
 final class ManualClock: TraktClock, @unchecked Sendable {
     private let lock = NSLock()
     private var now = Duration.zero
-    private var sleepers: [UUID: (deadline: Duration, continuation: CheckedContinuation<Void, Error>)] = [:]
+    private var sleepers:
+        [UUID: (deadline: Duration, continuation: CheckedContinuation<Void, Error>)] = [:]
     private var cancelled: Set<UUID> = []
 
     var sleeperCount: Int { lock.withLock { sleepers.count } }
@@ -39,7 +43,8 @@ final class ManualClock: TraktClock, @unchecked Sendable {
     func sleep(for duration: Duration) async throws {
         let id = UUID()
         try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            try await withCheckedThrowingContinuation {
+                (continuation: CheckedContinuation<Void, Error>) in
                 let alreadyCancelled = lock.withLock {
                     if cancelled.remove(id) != nil { return true }
                     sleepers[id] = (now + duration, continuation)
@@ -114,8 +119,13 @@ final class ScriptedTrakt: TraktApi, @unchecked Sendable {
 
     func startDeviceAuth() async throws -> TraktDeviceCode {
         try await onStart?()
-        return TraktDeviceCode(deviceCode: "device", userCode: "ABCD1234", verificationUrl: "https://trakt.tv/activate", intervalSeconds: 5,
-                               expiresInSeconds: 600)
+        return TraktDeviceCode(
+            deviceCode: "device",
+            userCode: "ABCD1234",
+            verificationUrl: "https://trakt.tv/activate",
+            intervalSeconds: 5,
+            expiresInSeconds: 600,
+        )
     }
 
     func pollDeviceAuth(code: TraktDeviceCode) async throws -> TraktTokens? {
@@ -124,25 +134,43 @@ final class ScriptedTrakt: TraktApi, @unchecked Sendable {
             return polls
         }
         if let onPoll { return try await onPoll() }
-        return poll > pollsBeforeApproval ? TraktTokens(accessToken: "access", refreshToken: "refresh", expiresInSeconds: 90 * 24 * 3600) : nil
+        return poll > pollsBeforeApproval
+            ? TraktTokens(
+                accessToken: "access",
+                refreshToken: "refresh",
+                expiresInSeconds: 90 * 24 * 3600,
+            ) : nil
     }
 
     func refresh(refreshToken: String) async throws -> TraktTokens {
         lock.withLock { refreshed.append(refreshToken) }
         if let onRefresh { return try await onRefresh() }
-        return TraktTokens(accessToken: "new-access", refreshToken: "new-refresh", expiresInSeconds: 90 * 24 * 3600)
+        return TraktTokens(
+            accessToken: "new-access",
+            refreshToken: "new-refresh",
+            expiresInSeconds: 90 * 24 * 3600,
+        )
     }
 
     func username(accessToken: String) async throws -> String { "viewer" }
 
-    func scrobble(accessToken: String, action: ScrobbleAction, media: TraktMedia, progressPercent: Double) async throws {
+    func scrobble(
+        accessToken: String,
+        action: ScrobbleAction,
+        media: TraktMedia,
+        progressPercent: Double,
+    ) async throws {
         lock.withLock { tokensUsed.append(accessToken) }
         try await onScrobble?()
     }
 
-    func addToHistory(accessToken: String, media: [TraktMedia]) async throws { lock.withLock { added += media } }
+    func addToHistory(accessToken: String, media: [TraktMedia]) async throws {
+        lock.withLock { added += media }
+    }
 
-    func removeFromHistory(accessToken: String, media: [TraktMedia]) async throws { lock.withLock { removed += media } }
+    func removeFromHistory(accessToken: String, media: [TraktMedia]) async throws {
+        lock.withLock { removed += media }
+    }
 
     func watched(accessToken: String) async throws -> TraktWatched {
         lock.withLock { watchedAsked += 1 }
@@ -165,8 +193,15 @@ struct TraktSetup {
     }
 
     func signIn(_ account: AccountKey = rob, expiresInMillis: Int64 = 90 * dayMillis) async throws {
-        try await store.save(account: account, link: StoredTraktLink(username: "viewer", accessToken: "access", refreshToken: "refresh",
-                                                                     expiresAtMillis: expiresInMillis))
+        try await store.save(
+            account: account,
+            link: StoredTraktLink(
+                username: "viewer",
+                accessToken: "access",
+                refreshToken: "refresh",
+                expiresAtMillis: expiresInMillis,
+            ),
+        )
     }
 
     func stored(_ account: AccountKey = rob) async -> StoredTraktLink? {

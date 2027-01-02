@@ -63,17 +63,38 @@ struct AccountSetup {
         servers = SqlServerStore(storageDatabase: database)
         locks = SqlAccountLockStore(storageDatabase: database)
         pinAttempts = PinAttempts(accountClock: clock)
-        accounts = DefaultAccountRepository(serverStore: servers, accountLockStore: locks, signInManager: signInManager,
-                                            pinAttempts: pinAttempts, accountClock: clock)
-        owners = DefaultSubAccountRepository(signInManager: signInManager, accountLockStore: locks, pinAttempts: pinAttempts,
-                                             accountClock: clock)
+        accounts = DefaultAccountRepository(
+            serverStore: servers,
+            accountLockStore: locks,
+            signInManager: signInManager,
+            pinAttempts: pinAttempts,
+            accountClock: clock,
+        )
+        owners = DefaultSubAccountRepository(
+            signInManager: signInManager,
+            accountLockStore: locks,
+            pinAttempts: pinAttempts,
+            accountClock: clock,
+        )
     }
 
     func saveUsers() async throws {
         try await servers.saveServer(baseUrl: den, kind: .jellyfin, name: "Den")
-        try await servers.saveUser(baseUrl: den, userId: "u1", userName: "First", imageUrl: nil, accessToken: "token-one")
+        try await servers.saveUser(
+            baseUrl: den,
+            userId: "u1",
+            userName: "First",
+            imageUrl: nil,
+            accessToken: "token-one",
+        )
         try await servers.saveServer(baseUrl: attic, kind: .plex, name: "Attic")
-        try await servers.saveUser(baseUrl: attic, userId: "u2", userName: "Second", imageUrl: nil, accessToken: "token-two")
+        try await servers.saveUser(
+            baseUrl: attic,
+            userId: "u2",
+            userName: "Second",
+            imageUrl: nil,
+            accessToken: "token-two",
+        )
     }
 
     func saved(_ baseUrl: String) async throws -> (server: SavedServer, user: SavedUser) {
@@ -85,7 +106,9 @@ struct AccountSetup {
     /// Signs the first user in as themself, so `owners` manages their PIN and sub accounts.
     func signInAsFirstOwner() async throws {
         let first = try await saved(den)
-        await signInManager.signIn(.owner(PrimaryAccountOwner(server: first.server, user: first.user)))
+        await signInManager.signIn(
+            .owner(PrimaryAccountOwner(server: first.server, user: first.user))
+        )
     }
 }
 
@@ -93,7 +116,9 @@ struct NoLibrary: LibraryApi {
     private var error: ApiError { .notSupported(what: "browse") }
 
     func libraries() async -> ApiResult<[Library]> { .error(error) }
-    func items(library: Library, startIndex: Int, limit: Int) async -> ApiResult<[MediaItem]> { .error(error) }
+    func items(library: Library, startIndex: Int, limit: Int) async -> ApiResult<[MediaItem]> {
+        .error(error)
+    }
     func search(query: String) async -> ApiResult<[MediaItem]> { .error(error) }
     func details(itemId: String) async -> ApiResult<MediaItem> { .error(error) }
     func similar(itemId: String, limit: Int) async -> ApiResult<[MediaItem]> { .error(error) }
@@ -103,11 +128,15 @@ struct NoLibrary: LibraryApi {
     func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .error(error) }
     func setPlayed(itemId: String, played: Bool) async -> ApiResult<Void> { .error(error) }
     func setFavorite(itemId: String, favorite: Bool) async -> ApiResult<Void> { .error(error) }
-    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]> { .error(error) }
+    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?)
+        async -> ApiResult<[PlaybackStream]>
+    { .error(error) }
     func fetchHome() async -> ApiResult<Shelves> { .error(error) }
     func fetchAll(type: LibraryType) async -> ApiResult<[MediaItem]> { .error(error) }
     func favorites() async -> ApiResult<[MediaItem]> { .error(error) }
-    func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> { .error(error) }
+    func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> {
+        .error(error)
+    }
     func randomEpisodes(count: Int) async -> ApiResult<[MediaItem]> { .error(error) }
     func reportPlayback(report: PlaybackReport) async -> ApiResult<Void> { .error(error) }
 }

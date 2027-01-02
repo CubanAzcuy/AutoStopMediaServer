@@ -6,15 +6,29 @@ import FeatureAccountsImpl
 import Foundation
 import SafeDI
 import SdkApi
-@testable import SharedApp
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 import XCTest
 
+@testable import SharedApp
+
 private let rightPin = "4821"
 private let anasTries = AccountKey(baseUrl: denAddress, accountId: "user-1")
-private let den = SavedServer(baseUrl: denAddress, kind: .jellyfin, name: "Den", addedAtMillis: 0, lastUsedAtMillis: 0)
-private let savedAna = SavedUser(baseUrl: denAddress, userId: "user-1", userName: "Ana", imageUrl: nil, accessToken: "token-made-up", lastUsedAtMillis: 0)
+private let den = SavedServer(
+    baseUrl: denAddress,
+    kind: .jellyfin,
+    name: "Den",
+    addedAtMillis: 0,
+    lastUsedAtMillis: 0,
+)
+private let savedAna = SavedUser(
+    baseUrl: denAddress,
+    userId: "user-1",
+    userName: "Ana",
+    imageUrl: nil,
+    accessToken: "token-made-up",
+    lastUsedAtMillis: 0,
+)
 
 /// The time of day, which goes on while the command is stopped. A test moves it.
 private final class Day: @unchecked Sendable {
@@ -46,16 +60,24 @@ private struct OnePinAccounts: AccountRepository {
 
     func accounts() async throws -> [ServerAccounts] { [] }
 
-    func signIn(server: SavedServer, user: SavedUser, subAccount: SubAccount?, pin: String?, allowance: Duration?) async throws -> SignInResult {
+    func signIn(
+        server: SavedServer,
+        user: SavedUser,
+        subAccount: SubAccount?,
+        pin: String?,
+        allowance: Duration?,
+    ) async throws -> SignInResult {
         guard let pin else { return .pinNeeded }
         switch attempts.attempt(anasTries, matches: { pin == rightPin }) {
-        case .right: return .signedIn
-        case .wrong: return .wrongPin
-        case .locked(let wait): return .lockedOut(wait: wait)
+            case .right: return .signedIn
+            case .wrong: return .wrongPin
+            case .locked(let wait): return .lockedOut(wait: wait)
         }
     }
 
-    func checkParentPin(_ pin: String?, signingInAs: SavedUser?) async throws -> ParentPinCheck { .passed }
+    func checkParentPin(_ pin: String?, signingInAs: SavedUser?) async throws -> ParentPinCheck {
+        .passed
+    }
 }
 
 /// The wrong PIN tries are kept in the terminal's own folder, so that starting the command again does not start the count again.
@@ -71,16 +93,26 @@ final class PinTriesTests: XCTestCase {
     private func started() -> PinTriesKept {
         let day = day
         let attempts = PinAttempts(accountClock: RunClock(day))
-        return PinTriesKept(OnePinAccounts(attempts: attempts), attempts: attempts, file: PinTriesFile(folder: folder, nowMillis: { day.millis }))
+        return PinTriesKept(
+            OnePinAccounts(attempts: attempts),
+            attempts: attempts,
+            file: PinTriesFile(folder: folder, nowMillis: { day.millis }),
+        )
     }
 
     private func tried(_ pin: String, _ accounts: PinTriesKept) async throws -> SignInResult {
-        try await accounts.signIn(server: den, user: savedAna, subAccount: nil, pin: pin, allowance: nil)
+        try await accounts.signIn(
+            server: den,
+            user: savedAna,
+            subAccount: nil,
+            pin: pin,
+            allowance: nil,
+        )
     }
 
     func testTheCountGoesOnWhereTheLastRunLeftIt() async throws {
         let first = started()
-        for _ in 1 ... 4 {
+        for _ in 1...4 {
             let result = try await tried("1111", first)
             XCTAssertEqual(result, .wrongPin)
         }
@@ -92,7 +124,7 @@ final class PinTriesTests: XCTestCase {
 
     func testALockOutIsWaitedOutAlsoWhileTheCommandIsStopped() async throws {
         let first = started()
-        for _ in 1 ... 5 { _ = try await tried("1111", first) }
+        for _ in 1...5 { _ = try await tried("1111", first) }
         day.pass(.seconds(10))
 
         // Started again inside the wait: also the right PIN is not taken, for what is left of it.
@@ -112,10 +144,10 @@ final class PinTriesTests: XCTestCase {
 
     func testTheNextLockOutIsTwiceAsLongAfterARestart() async throws {
         let first = started()
-        for _ in 1 ... 5 { _ = try await tried("1111", first) }
+        for _ in 1...5 { _ = try await tried("1111", first) }
         day.pass(.seconds(31))
         let second = started()
-        for _ in 6 ... 9 {
+        for _ in 6...9 {
             let result = try await tried("1111", second)
             XCTAssertEqual(result, .wrongPin)
         }
@@ -127,14 +159,17 @@ final class PinTriesTests: XCTestCase {
     func testARightPinStartsOverAndTheFileGoes() async throws {
         let path = folder + "/" + PinTriesFile.fileName
         let first = started()
-        XCTAssertFalse(FileManager.default.fileExists(atPath: path), "nothing is written before a PIN is tried")
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: path),
+            "nothing is written before a PIN is tried",
+        )
         _ = try await tried("1111", first)
         XCTAssertTrue(FileManager.default.fileExists(atPath: path))
         let right = try await tried(rightPin, first)
         XCTAssertEqual(right, .signedIn)
         XCTAssertFalse(FileManager.default.fileExists(atPath: path))
         let second = started()
-        for _ in 1 ... 4 {
+        for _ in 1...4 {
             let result = try await tried("1111", second)
             XCTAssertEqual(result, .wrongPin)
         }
@@ -151,20 +186,26 @@ final class PinTriesTests: XCTestCase {
         XCTAssertFalse(written.contains(rightPin), written)
         XCTAssertTrue(written.contains("\"count\":2"), written)
         #if !os(Windows)
-        let permissions = try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? Int
+        let permissions =
+            try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? Int
         XCTAssertEqual(permissions, 0o600)
         #endif
         // Only the terminal's folder is written to.
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder), [PinTriesFile.fileName])
+        XCTAssertEqual(
+            try FileManager.default.contentsOfDirectory(atPath: folder),
+            [PinTriesFile.fileName],
+        )
     }
 
     func testAClockSetBackOrAFileChangedByHandLocksNoLongerThanTheLongestWait() async throws {
         let first = started()
-        for _ in 1 ... 5 { _ = try await tried("1111", first) }
+        for _ in 1...5 { _ = try await tried("1111", first) }
         // The clock is set back a year: the saved end of the wait is then far away.
         day.set(day.millis - 365 * 24 * 3_600_000)
         let second = started()
-        guard case .lockedOut(let wait) = try await tried(rightPin, second) else { return XCTFail("the wait still holds") }
+        guard case .lockedOut(let wait) = try await tried(rightPin, second) else {
+            return XCTFail("the wait still holds")
+        }
         XCTAssertEqual(wait, .seconds(15 * 60))
 
         // A count no counting gets to, and no end of the wait: the next wrong try is counted without overflowing.
@@ -177,7 +218,8 @@ final class PinTriesTests: XCTestCase {
     }
 
     func testAFileThatCannotBeReadStartsTheCountOver() async throws {
-        try "not what was written".write(toFile: folder + "/" + PinTriesFile.fileName, atomically: true, encoding: .utf8)
+        try "not what was written"
+            .write(toFile: folder + "/" + PinTriesFile.fileName, atomically: true, encoding: .utf8)
         let first = started()
         let result = try await tried("1111", first)
         XCTAssertEqual(result, .wrongPin)
@@ -188,28 +230,45 @@ final class PinTriesTests: XCTestCase {
     /// The command started over `folder`: the app as the tests have it, with its accounts kept as the terminal's wiring keeps them.
     private func commandStarted() -> (world: World, screen: TerminalTest, file: PinTriesFile) {
         let world = World(folder: folder, library: filledLibrary())
-        let database = StorageDatabase(databaseFile: DatabaseFile(path: folder + "/" + DatabaseFile.fileName))
+        let database = StorageDatabase(
+            databaseFile: DatabaseFile(path: folder + "/" + DatabaseFile.fileName)
+        )
         let clock = SystemAccountClock()
         let attempts = PinAttempts(accountClock: clock)
         let signIns = world.signIns
         let file = PinTriesFile(folder: folder)
-        let repository = DefaultAccountRepository(serverStore: SqlServerStore(storageDatabase: database),
-                                                  accountLockStore: SqlAccountLockStore(storageDatabase: database), signInManager: signIns,
-                                                  pinAttempts: attempts, accountClock: clock)
+        let repository = DefaultAccountRepository(
+            serverStore: SqlServerStore(storageDatabase: database),
+            accountLockStore: SqlAccountLockStore(storageDatabase: database),
+            signInManager: signIns,
+            pinAttempts: attempts,
+            accountClock: clock,
+        )
         let accounts = PinTriesKept(repository, attempts: attempts, file: file)
         var parts = world.parts
-        parts.accounts = Instantiator { AccountsPresenter(accountRepository: accounts, signInManager: signIns) }
+        parts.accounts = Instantiator {
+            AccountsPresenter(accountRepository: accounts, signInManager: signIns)
+        }
         let wired = parts
-        return (world, TerminalTest(columns: 100, rows: 24, fullscreen: true) { HourGlassTerminal(wired) }, file)
+        return (
+            world,
+            TerminalTest(columns: 100, rows: 24, fullscreen: true) { HourGlassTerminal(wired) },
+            file,
+        )
     }
 
     /// Types a wrong PIN into the PIN box until the saved tries are `count`. A PIN sent while the one before is still being answered
     /// is not taken, so it is typed again.
-    private func wrongPin(_ screen: TerminalTest, tries count: Int, in file: PinTriesFile, line: UInt = #line) async {
-        for _ in 0 ..< 3 {
+    private func wrongPin(
+        _ screen: TerminalTest,
+        tries count: Int,
+        in file: PinTriesFile,
+        line: UInt = #line,
+    ) async {
+        for _ in 0..<3 {
             screen.type("1111")
             screen.press(.enter)
-            for _ in 0 ..< 200 {
+            for _ in 0..<200 {
                 if file.read().first?.count == count { return }
                 await screen.advance(50)
                 try? await Task.sleep(for: .milliseconds(5))
@@ -229,7 +288,7 @@ final class PinTriesTests: XCTestCase {
         await first.screen.untilShows("Who is watching?")
         first.screen.press(.enter)
         await first.screen.untilShows("Enter Ana's PIN")
-        for count in 1 ... 4 { await wrongPin(first.screen, tries: count, in: first.file) }
+        for count in 1...4 { await wrongPin(first.screen, tries: count, in: first.file) }
         XCTAssertFalse(first.screen.frame.contains("Too many tries"), first.screen.frame)
         first.screen.close()
 

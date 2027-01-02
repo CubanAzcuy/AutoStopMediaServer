@@ -13,11 +13,20 @@ public final class HostComponent: Instantiable {
     @Instantiated(fulfilledByType: "SystemHostDevice") public let device: any HostDevice
     @Instantiated(fulfilledByType: "SystemProgramFinder") public let programs: any ProgramFinder
     @Instantiated(fulfilledByType: "SystemInstallHints") public let installHints: any InstallHints
-    @Instantiated(fulfilledByType: "SystemPlayerProcesses") public let playerProcesses: any PlayerProcesses
-    @Instantiated(fulfilledByType: "SystemPlayerChannels") public let playerChannels: any PlayerChannels
+    @Instantiated(fulfilledByType: "SystemPlayerProcesses") public let playerProcesses:
+        any PlayerProcesses
+    @Instantiated(fulfilledByType: "SystemPlayerChannels") public let playerChannels:
+        any PlayerChannels
 
-    public init(dataFolders: any DataFolders, links: any LinkOpener, device: any HostDevice, programs: any ProgramFinder,
-                installHints: any InstallHints, playerProcesses: any PlayerProcesses, playerChannels: any PlayerChannels) {
+    public init(
+        dataFolders: any DataFolders,
+        links: any LinkOpener,
+        device: any HostDevice,
+        programs: any ProgramFinder,
+        installHints: any InstallHints,
+        playerProcesses: any PlayerProcesses,
+        playerChannels: any PlayerChannels,
+    ) {
         self.dataFolders = dataFolders
         self.links = links
         self.device = device

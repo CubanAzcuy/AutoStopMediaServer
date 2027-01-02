@@ -11,7 +11,13 @@ public struct PlexClientInfo: Equatable, Sendable {
     public var platform: String
     public var device: String
 
-    public init(product: String, version: String, clientId: String, platform: String, device: String) {
+    public init(
+        product: String,
+        version: String,
+        clientId: String,
+        platform: String,
+        device: String,
+    ) {
         self.product = product
         self.version = version
         self.clientId = clientId
@@ -25,7 +31,8 @@ public struct PlexClientInfo: Equatable, Sendable {
         // The app's old name, for good: Plex ties the sign-ins to it.
         clientId: "looking-glass-tv-android",
         platform: "Android TV",
-        device: "Android TV")
+        device: "Android TV",
+    )
 }
 
 /// Entry point, mirroring Jellyfin's createJellyfin { }.
@@ -39,8 +46,15 @@ public struct Plex: Sendable {
 
     /// Mirrors Jellyfin.createApi(baseUrl, accessToken). baseUrl is the Plex Media Server; nil for plex.tv-only calls.
     /// `timeout`: seconds one call may take, start to end.
-    public func createApi(baseUrl: String? = nil, accessToken: String? = nil, timeout: Double = 15) -> PlexApiClient {
-        PlexApiClient(plex: self, baseUrl: baseUrl.map(withoutTrailingSlashes), accessToken: accessToken, timeout: timeout)
+    public func createApi(baseUrl: String? = nil, accessToken: String? = nil, timeout: Double = 15)
+        -> PlexApiClient
+    {
+        PlexApiClient(
+            plex: self,
+            baseUrl: baseUrl.map(withoutTrailingSlashes),
+            accessToken: accessToken,
+            timeout: timeout,
+        )
     }
 
     private func withoutTrailingSlashes(_ address: String) -> String {
@@ -65,7 +79,9 @@ public struct PlexApiClient: Sendable {
     var resourcesApi: PlexResourcesOperations { PlexResourcesOperations(api: self) }
 
     func requireBaseUrl() throws -> String {
-        guard let baseUrl else { throw PlexException(message: "This call needs a Plex Media Server base URL") }
+        guard let baseUrl else {
+            throw PlexException(message: "This call needs a Plex Media Server base URL")
+        }
         return baseUrl
     }
 
@@ -95,8 +111,13 @@ public struct PlexApiClient: Sendable {
     /// audio when this device can play them and re-encodes what it can't. `audioStreamId` /
     /// `subtitleStreamId`: the tracks to keep (Stream ids; nil: the default audio, no subtitles).
     /// `session`: a new id per playback, to stop or report on it later.
-    func transcodeUrl(ratingKey: String, mediaIndex: Int, audioStreamId: String?, subtitleStreamId: String?,
-                      session: String) throws -> String {
+    func transcodeUrl(
+        ratingKey: String,
+        mediaIndex: Int,
+        audioStreamId: String?,
+        subtitleStreamId: String?,
+        session: String,
+    ) throws -> String {
         HttpUrl("\(try requireBaseUrl())/video/:/transcode/universal/start.m3u8")
             .addQueryParameter("path", "/library/metadata/\(ratingKey)")
             .addQueryParameter("mediaIndex", String(mediaIndex))

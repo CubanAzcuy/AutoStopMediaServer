@@ -11,20 +11,27 @@ public final class WebAccountLockStore: AccountLockStore, Instantiable {
     @Received let storageDatabase: StorageDatabase
 
     /// The database notes when each row was written; nothing reads that, so `now` is only here to be made as the database's store is.
-    public init(storageDatabase: StorageDatabase, now: @escaping @Sendable () -> Int64 = currentTimeMillis) {
+    public init(
+        storageDatabase: StorageDatabase,
+        now: @escaping @Sendable () -> Int64 = currentTimeMillis,
+    ) {
         self.storageDatabase = storageDatabase
     }
 
     public func savePin(baseUrl: String, userId: String, pin: StoredPin) async throws {
-        try await storageDatabase.changeRecord(SharedRecord.pins.key, empty: [String: StoredPin]()) { pins in pins[joined(baseUrl, userId)] = pin }
+        try await storageDatabase.changeRecord(SharedRecord.pins.key, empty: [String: StoredPin]())
+        { pins in pins[joined(baseUrl, userId)] = pin }
     }
 
     public func pin(baseUrl: String, userId: String) async throws -> StoredPin? {
         await storageDatabase.value(.pins, as: [String: StoredPin].self)?[joined(baseUrl, userId)]
     }
 
-    public func subAccounts(baseUrl: String, parentUserId: String) async throws -> [StoredSubAccount] {
-        await all().filter { $0.baseUrl == baseUrl && $0.parentUserId == parentUserId }.sorted { $0.createdAtMillis < $1.createdAtMillis }
+    public func subAccounts(baseUrl: String, parentUserId: String) async throws
+        -> [StoredSubAccount]
+    {
+        await all().filter { $0.baseUrl == baseUrl && $0.parentUserId == parentUserId }
+            .sorted { $0.createdAtMillis < $1.createdAtMillis }
     }
 
     public func subAccount(id: String) async throws -> StoredSubAccount? {
@@ -33,7 +40,10 @@ public final class WebAccountLockStore: AccountLockStore, Instantiable {
 
     public func insertSubAccount(_ account: StoredSubAccount) async throws {
         let taken = Taken()
-        try await storageDatabase.changeRecord(SharedRecord.subAccounts.key, empty: [StoredSubAccount]()) { accounts in
+        try await storageDatabase.changeRecord(
+            SharedRecord.subAccounts.key,
+            empty: [StoredSubAccount](),
+        ) { accounts in
             taken.already = accounts.contains { $0.id == account.id }
             if !taken.already { accounts.append(account) }
         }
@@ -57,17 +67,25 @@ public final class WebAccountLockStore: AccountLockStore, Instantiable {
     }
 
     public func deleteSubAccount(id: String) async throws {
-        var changes = [StorageDatabase.edit(SharedRecord.subAccounts.key, empty: [StoredSubAccount]()) { accounts in
-            accounts.removeAll { $0.id == id }
-        }]
+        var changes = [
+            StorageDatabase.edit(SharedRecord.subAccounts.key, empty: [StoredSubAccount]()) {
+                accounts in
+                accounts.removeAll { $0.id == id }
+            }
+        ]
         if let account = await all().first(where: { $0.id == id }) {
             let key = AccountKey(baseUrl: account.baseUrl, accountId: Self.subAccountPrefix + id)
             for table in ["favorites", "choices", "progress"] {
                 changes.append(StorageDatabase.removal(WebAccountItemStore.key(table, key)))
             }
-            changes.append(StorageDatabase.edit(SharedRecord.traktLinks.key, empty: [String: StoredTraktLink]()) { links in
-                links[joined(key.baseUrl, key.accountId)] = nil
-            })
+            changes.append(
+                StorageDatabase.edit(
+                    SharedRecord.traktLinks.key,
+                    empty: [String: StoredTraktLink](),
+                ) { links in
+                    links[joined(key.baseUrl, key.accountId)] = nil
+                }
+            )
         }
         try await storageDatabase.write(changes)
     }
@@ -76,8 +94,13 @@ public final class WebAccountLockStore: AccountLockStore, Instantiable {
         await storageDatabase.value(.subAccounts) ?? []
     }
 
-    private func edit(_ id: String, _ change: @escaping @Sendable (inout StoredSubAccount) -> Void) async throws {
-        try await storageDatabase.changeRecord(SharedRecord.subAccounts.key, empty: [StoredSubAccount]()) { accounts in
+    private func edit(_ id: String, _ change: @escaping @Sendable (inout StoredSubAccount) -> Void)
+        async throws
+    {
+        try await storageDatabase.changeRecord(
+            SharedRecord.subAccounts.key,
+            empty: [StoredSubAccount](),
+        ) { accounts in
             guard let place = accounts.firstIndex(where: { $0.id == id }) else { return }
             change(&accounts[place])
         }

@@ -14,8 +14,12 @@ final class PlatformEngines: VideoEngineFactory, @unchecked Sendable {
     /// Buffers as the Kotlin app sets them.
     func makeEngine(options: VideoEngineOptions) -> any VideoEngine {
         let memory = DeviceMedia(context: context).appMemoryMB
-        let player = PlayerOptions(mediaSession: options.mediaSession, bufferBytes: videoBufferBytes(appMemoryMB: memory),
-                                   backBufferMs: videoBackBufferMs, sessionGoesBack: options.sessionGoesBack)
+        let player = PlayerOptions(
+            mediaSession: options.mediaSession,
+            bufferBytes: videoBufferBytes(appMemoryMB: memory),
+            backBufferMs: videoBackBufferMs,
+            sessionGoesBack: options.sessionGoesBack,
+        )
         return LibraryVideoEngine(ExoPlayerEngine(context: context, options: player))
     }
 }

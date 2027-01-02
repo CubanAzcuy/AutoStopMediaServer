@@ -43,11 +43,31 @@ public struct MediaItem: Hashable, Sendable {
     /// Its TMDB / IMDb / TVDB ids, for other services (Trakt).
     public var externalIds: ExternalIds
 
-    public init(id: String, name: String, year: Int?, type: ItemType, libraryId: String?, sortName: String? = nil, seasonNumber: Int? = nil,
-                episodeNumber: Int? = nil, seriesId: String? = nil, originalTitle: String? = nil, overview: String? = nil,
-                tagline: String? = nil, genres: [String] = [], officialRating: String? = nil, ratings: Ratings = .none,
-                artwork: Artwork = .none, versions: [MediaVersion] = [], runtime: Duration? = nil, userData: UserData = .none,
-                people: [Person] = [], chapters: [Chapter] = [], remoteTrailers: [RemoteTrailer] = [], externalIds: ExternalIds = .none) {
+    public init(
+        id: String,
+        name: String,
+        year: Int?,
+        type: ItemType,
+        libraryId: String?,
+        sortName: String? = nil,
+        seasonNumber: Int? = nil,
+        episodeNumber: Int? = nil,
+        seriesId: String? = nil,
+        originalTitle: String? = nil,
+        overview: String? = nil,
+        tagline: String? = nil,
+        genres: [String] = [],
+        officialRating: String? = nil,
+        ratings: Ratings = .none,
+        artwork: Artwork = .none,
+        versions: [MediaVersion] = [],
+        runtime: Duration? = nil,
+        userData: UserData = .none,
+        people: [Person] = [],
+        chapters: [Chapter] = [],
+        remoteTrailers: [RemoteTrailer] = [],
+        externalIds: ExternalIds = .none,
+    ) {
         self.id = id
         self.name = name
         self.year = year
@@ -76,9 +96,12 @@ public struct MediaItem: Hashable, Sendable {
     /// The best video across its versions: the highest resolution, HDR before SDR at the same one. Nil when there are no versions (a series, or a
     /// list result without them).
     public var bestVideo: VideoTrack? {
-        versions.compactMap(\.video).min { first, second in
-            (first.resolution.rank, first.isHdr ? 0 : 1) < (second.resolution.rank, second.isHdr ? 0 : 1)
-        }
+        versions.compactMap(\.video)
+            .min { first, second in
+                (first.resolution.rank, first.isHdr ? 0 : 1) < (
+                    second.resolution.rank, second.isHdr ? 0 : 1,
+                )
+            }
     }
 }
 

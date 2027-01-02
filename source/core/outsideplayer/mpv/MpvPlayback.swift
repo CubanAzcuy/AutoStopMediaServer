@@ -4,7 +4,9 @@ import FeaturePlayerApi
 /// it sends the commands and hands in what comes back. The same split as the video library's `MpvSession` for libmpv.
 struct MpvPlayback {
     /// What mpv is asked to tell whenever it changes.
-    static let observed = ["pause", "eof-reached", "paused-for-cache", "time-pos", "duration", "track-list"]
+    static let observed = [
+        "pause", "eof-reached", "paused-for-cache", "time-pos", "duration", "track-list",
+    ]
     /// A `loadfile` answered by an mpv too old to say which playlist entry it made: the next file read is taken for it.
     private static let anyEntry = -1
 
@@ -56,21 +58,36 @@ struct MpvPlayback {
 
     var tracks: [VideoEngineTrack] {
         listed.compactMap { track in
-            let kind: VideoEngineTrack.Kind? = switch track.type {
-            case "video": .video
-            case "audio": .audio
-            case "sub": .subtitle
-            default: nil
-            }
+            let kind: VideoEngineTrack.Kind? =
+                switch track.type {
+                    case "video": .video
+                    case "audio": .audio
+                    case "sub": .subtitle
+                    default: nil
+                }
             guard let kind else { return nil }
-            let label = !track.title.isEmpty ? track.title : !track.language.isEmpty ? track.language : "Track \(track.id)"
-            return VideoEngineTrack(id: "\(track.id)", kind: kind, label: label, isSelected: track.selected, language: track.language,
-                                    codec: track.codec, channels: track.channels, isDefault: track.isDefault, isForced: track.forced,
-                                    fileID: track.fileIndex.map { "\($0)" } ?? "", isExternal: track.external)
+            let label =
+                !track.title.isEmpty
+                ? track.title : !track.language.isEmpty ? track.language : "Track \(track.id)"
+            return VideoEngineTrack(
+                id: "\(track.id)",
+                kind: kind,
+                label: label,
+                isSelected: track.selected,
+                language: track.language,
+                codec: track.codec,
+                channels: track.channels,
+                isDefault: track.isDefault,
+                isForced: track.forced,
+                fileID: track.fileIndex.map { "\($0)" } ?? "",
+                isExternal: track.external,
+            )
         }
     }
 
-    private func milliseconds(_ seconds: Double) -> Int64 { seconds.isFinite && seconds > 0 ? Int64((seconds * 1000).rounded()) : 0 }
+    private func milliseconds(_ seconds: Double) -> Int64 {
+        seconds.isFinite && seconds > 0 ? Int64((seconds * 1000).rounded()) : 0
+    }
 
     // MARK: What the player asks
 
@@ -82,7 +99,9 @@ struct MpvPlayback {
     /// Once the channel is open.
     mutating func connected() -> [MpvCommand] {
         var commands: [MpvCommand] = []
-        for (number, name) in Self.observed.enumerated() { commands.append(command(.text("observe_property"), .whole(number + 1), .text(name))) }
+        for (number, name) in Self.observed.enumerated() {
+            commands.append(command(.text("observe_property"), .whole(number + 1), .text(name)))
+        }
         return commands
     }
 
@@ -107,12 +126,22 @@ struct MpvPlayback {
         listed = []
         // A line break would end a header and start another.
         // By scalar: a carriage return and a line feed together are one character.
-        let headers = source.headers.sorted { $0.key < $1.key }.map { header in
-            String(String.UnicodeScalarView("\(header.key): \(header.value)".unicodeScalars.filter { $0 != "\r" && $0 != "\n" }))
-        }
+        let headers = source.headers.sorted { $0.key < $1.key }
+            .map { header in
+                String(
+                    String.UnicodeScalarView(
+                        "\(header.key): \(header.value)".unicodeScalars
+                            .filter { $0 != "\r" && $0 != "\n" }
+                    )
+                )
+            }
         var commands = [
             command(.text("set_property"), .text("http-header-fields"), .list(headers)),
-            command(.text("set_property"), .text("start"), .text(startMs > 0 ? "\(Double(startMs) / 1000)" : "none")),
+            command(
+                .text("set_property"),
+                .text("start"),
+                .text(startMs > 0 ? "\(Double(startMs) / 1000)" : "none"),
+            ),
             command(.text("set_property"), .text("force-media-title"), .text(source.title)),
             // No subtitles until they are asked for, as the app's other players do.
             command(.text("set_property"), .text("aid"), .text("auto")),
@@ -143,14 +172,22 @@ struct MpvPlayback {
         }
         seekingTo = toMs
         ended = false
-        let seek = command(.text("seek"), .number(Double(toMs) / 1000), .text(exact ? "absolute+exact" : "absolute+keyframes"))
+        let seek = command(
+            .text("seek"),
+            .number(Double(toMs) / 1000),
+            .text(exact ? "absolute+exact" : "absolute+keyframes"),
+        )
         seekId = seek.id
         return [seek]
     }
 
-    mutating func setSpeed(_ speed: Float) -> [MpvCommand] { [command(.text("set_property"), .text("speed"), .number(Double(speed)))] }
+    mutating func setSpeed(_ speed: Float) -> [MpvCommand] {
+        [command(.text("set_property"), .text("speed"), .number(Double(speed)))]
+    }
 
-    mutating func setMuted(_ muted: Bool) -> [MpvCommand] { [command(.text("set_property"), .text("mute"), .flag(muted))] }
+    mutating func setMuted(_ muted: Bool) -> [MpvCommand] {
+        [command(.text("set_property"), .text("mute"), .flag(muted))]
+    }
 
     mutating func selectAudio(_ trackId: String) -> [MpvCommand] {
         guard let number = Int(trackId) else { return [] }
@@ -158,7 +195,9 @@ struct MpvPlayback {
     }
 
     mutating func selectSubtitle(_ trackId: String?) -> [MpvCommand] {
-        guard let trackId else { return [command(.text("set_property"), .text("sid"), .text("no"))] }
+        guard let trackId else {
+            return [command(.text("set_property"), .text("sid"), .text("no"))]
+        }
         guard let number = Int(trackId) else { return [] }
         return [command(.text("set_property"), .text("sid"), .whole(number))]
     }
@@ -169,31 +208,37 @@ struct MpvPlayback {
 
     mutating func take(_ message: MpvMessage) -> [MpvCommand] {
         switch message {
-        case .reply(let id, let error, let entry):
-            // A seek mpv refuses is never followed by `playback-restart`: it is still where it was.
-            if id == seekId && error != nil { seekingTo = nil }
-            guard id == loadId else { return [] }
-            if let error {
-                failure = error
+            case .reply(let id, let error, let entry):
+                // A seek mpv refuses is never followed by `playback-restart`: it is still where it was.
+                if id == seekId && error != nil { seekingTo = nil }
+                guard id == loadId else { return [] }
+                if let error {
+                    failure = error
+                    return []
+                }
+                wanted = entry ?? Self.anyEntry
+                return handOver()
+            case .event("start-file", let entry, _, _):
+                started = entry ?? Self.anyEntry
                 return []
-            }
-            wanted = entry ?? Self.anyEntry
-            return handOver()
-        case .event("start-file", let entry, _, _):
-            started = entry ?? Self.anyEntry
-            return []
-        case .event("file-loaded", _, _, _):
-            fileRead = started ?? Self.anyEntry
-            return handOver()
-        case .event("end-file", let entry, let reason, let error):
-            guard let wanted, entry == nil || entry == wanted || wanted == Self.anyEntry else { return [] }
-            if reason == "error" { failure = error ?? "error" } else if reason == "eof" { ended = true }
-            return []
-        case .event("playback-restart", _, _, _):
-            seekingTo = nil
-            return []
-        case .event: return []
-        case .property(let name, let value): return take(name, value)
+            case .event("file-loaded", _, _, _):
+                fileRead = started ?? Self.anyEntry
+                return handOver()
+            case .event("end-file", let entry, let reason, let error):
+                guard let wanted, entry == nil || entry == wanted || wanted == Self.anyEntry else {
+                    return []
+                }
+                if reason == "error" {
+                    failure = error ?? "error"
+                } else if reason == "eof" {
+                    ended = true
+                }
+                return []
+            case .event("playback-restart", _, _, _):
+                seekingTo = nil
+                return []
+            case .event: return []
+            case .property(let name, let value): return take(name, value)
         }
     }
 
@@ -204,7 +249,15 @@ struct MpvPlayback {
         handedOver = true
         var commands: [MpvCommand] = []
         if let sidecar {
-            commands.append(command(.text("sub-add"), .text(sidecar.url), .text("auto"), .text(sidecar.id), .text(sidecar.language ?? "")))
+            commands.append(
+                command(
+                    .text("sub-add"),
+                    .text(sidecar.url),
+                    .text("auto"),
+                    .text(sidecar.id),
+                    .text(sidecar.language ?? ""),
+                )
+            )
         }
         if let waiting = waitingSeek {
             waitingSeek = nil
@@ -215,17 +268,17 @@ struct MpvPlayback {
 
     private mutating func take(_ name: String, _ value: MpvProperty) -> [MpvCommand] {
         switch (name, value) {
-        // Also the viewer's own pause in mpv's window, and mpv stopping on the last frame.
-        case ("pause", .flag(let flag)):
-            paused = flag
-            if loadId != nil { playWhenReady = !flag }
-        case ("eof-reached", .flag(let flag)): ended = flag
-        case ("eof-reached", .none): ended = false
-        case ("paused-for-cache", .flag(let flag)): starved = flag
-        case ("time-pos", .number(let seconds)): time = seconds
-        case ("duration", .number(let seconds)): length = seconds
-        case ("track-list", .tracks(let tracks)): listed = tracks
-        default: break
+            // Also the viewer's own pause in mpv's window, and mpv stopping on the last frame.
+            case ("pause", .flag(let flag)):
+                paused = flag
+                if loadId != nil { playWhenReady = !flag }
+            case ("eof-reached", .flag(let flag)): ended = flag
+            case ("eof-reached", .none): ended = false
+            case ("paused-for-cache", .flag(let flag)): starved = flag
+            case ("time-pos", .number(let seconds)): time = seconds
+            case ("duration", .number(let seconds)): length = seconds
+            case ("track-list", .tracks(let tracks)): listed = tracks
+            default: break
         }
         return []
     }

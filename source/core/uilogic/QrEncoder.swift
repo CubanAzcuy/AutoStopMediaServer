@@ -12,15 +12,20 @@ public struct QrMatrix: Equatable, Sendable {
     private static let dataCodewords = [16, 28, 44, 64, 86, 108, 124, 154, 182, 216]
     private static let correctionPerBlock = [10, 16, 26, 18, 24, 16, 18, 22, 22, 26]
     private static let blockCounts = [1, 1, 1, 2, 2, 4, 4, 4, 5, 5]
-    private static let alignmentPlaces = [[], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]]
+    private static let alignmentPlaces = [
+        [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46],
+        [6, 28, 50],
+    ]
 
     /// Nil when `text` is too long.
     public init?(_ text: String) {
         let bytes = Array(text.utf8)
         // The count takes 8 bits up to version 9 and 16 from version 10; the mode takes 4.
-        guard let index = Self.dataCodewords.indices.first(where: { index in
-            4 + (index < 9 ? 8 : 16) + bytes.count * 8 <= Self.dataCodewords[index] * 8
-        }) else { return nil }
+        guard
+            let index = Self.dataCodewords.indices.first(where: { index in
+                4 + (index < 9 ? 8 : 16) + bytes.count * 8 <= Self.dataCodewords[index] * 8
+            })
+        else { return nil }
         let version = index + 1
         size = 17 + 4 * version
         modules = [Bool](repeating: false, count: size * size)
@@ -89,11 +94,13 @@ public struct QrMatrix: Equatable, Sendable {
         let places = Self.alignmentPlaces[version - 1]
         for row in places.indices {
             for column in places.indices {
-                let onFinder = row == 0 && column == 0 || row == 0 && column == places.count - 1 || row == places.count - 1 && column == 0
+                let onFinder =
+                    row == 0 && column == 0 || row == 0 && column == places.count - 1
+                    || row == places.count - 1 && column == 0
                 if !onFinder { drawAlignment(column: places[column], row: places[row]) }
             }
         }
-        drawFormat(mask: 0)      // holds its place until the mask is chosen
+        drawFormat(mask: 0)  // holds its place until the mask is chosen
         if version >= 7 { drawVersion(version) }
     }
 
@@ -102,7 +109,8 @@ public struct QrMatrix: Equatable, Sendable {
         for down in -4...4 {
             for across in -4...4 {
                 let ring = max(abs(across), abs(down))
-                let x = column + across, y = row + down
+                let x = column + across
+                let y = row + down
                 if x >= 0 && x < size && y >= 0 && y < size { set(x, y, ring != 2 && ring != 4) }
             }
         }
@@ -110,13 +118,15 @@ public struct QrMatrix: Equatable, Sendable {
 
     private mutating func drawAlignment(column: Int, row: Int) {
         for down in -2...2 {
-            for across in -2...2 { set(column + across, row + down, max(abs(across), abs(down)) != 1) }
+            for across in -2...2 {
+                set(column + across, row + down, max(abs(across), abs(down)) != 1)
+            }
         }
     }
 
     /// Which error correction and mask, twice, with its own correction bits.
     private mutating func drawFormat(mask: Int) {
-        var remainder = mask      // level M is 00
+        var remainder = mask  // level M is 00
         for _ in 0..<10 { remainder = (remainder << 1) ^ ((remainder >> 9) * 0x537) }
         let bits = (mask << 10 | remainder) ^ 0x5412
         for position in 0...5 { set(8, position, bits >> position & 1 != 0) }
@@ -135,7 +145,8 @@ public struct QrMatrix: Equatable, Sendable {
         let bits = version << 12 | remainder
         for position in 0..<18 {
             let dark = bits >> position & 1 != 0
-            let far = size - 11 + position % 3, near = position / 3
+            let far = size - 11 + position % 3
+            let near = position / 3
             set(far, near, dark)
             set(near, far, dark)
         }
@@ -146,11 +157,12 @@ public struct QrMatrix: Equatable, Sendable {
         var bit = 0
         var right = size - 1
         while right >= 1 {
-            if right == 6 { right = 5 }      // the timing column
+            if right == 6 { right = 5 }  // the timing column
             for step in 0..<size {
                 let upward = (right + 1) & 2 == 0
                 let row = upward ? size - 1 - step : step
-                for column in [right, right - 1] where !fixed[row * size + column] && bit < codewords.count * 8 {
+                for column in [right, right - 1]
+                where !fixed[row * size + column] && bit < codewords.count * 8 {
                     modules[row * size + column] = codewords[bit >> 3] >> (7 - bit & 7) & 1 != 0
                     bit += 1
                 }
@@ -177,16 +189,17 @@ public struct QrMatrix: Equatable, Sendable {
     private mutating func apply(mask: Int) {
         for row in 0..<size {
             for column in 0..<size where !fixed[row * size + column] {
-                let invert = switch mask {
-                case 0: (column + row) % 2 == 0
-                case 1: row % 2 == 0
-                case 2: column % 3 == 0
-                case 3: (column + row) % 3 == 0
-                case 4: (column / 3 + row / 2) % 2 == 0
-                case 5: column * row % 2 + column * row % 3 == 0
-                case 6: (column * row % 2 + column * row % 3) % 2 == 0
-                default: ((column + row) % 2 + column * row % 3) % 2 == 0
-                }
+                let invert =
+                    switch mask {
+                        case 0: (column + row) % 2 == 0
+                        case 1: row % 2 == 0
+                        case 2: column % 3 == 0
+                        case 3: (column + row) % 3 == 0
+                        case 4: (column / 3 + row / 2) % 2 == 0
+                        case 5: column * row % 2 + column * row % 3 == 0
+                        case 6: (column * row % 2 + column * row % 3) % 2 == 0
+                        default: ((column + row) % 2 + column * row % 3) % 2 == 0
+                    }
                 if invert { modules[row * size + column].toggle() }
             }
         }
@@ -207,14 +220,20 @@ public struct QrMatrix: Equatable, Sendable {
                     last = dark
                     if run == 5 { total += 3 } else if run > 5 { total += 1 }
                     window = (window << 1 | (dark ? 1 : 0)) & 0x7FF
-                    if position >= 10 && (window == 0b10111010000 || window == 0b00001011101) { total += 40 }
+                    if position >= 10 && (window == 0b101_11010000 || window == 0b000_01011101) {
+                        total += 40
+                    }
                 }
             }
         }
         for row in 0..<size - 1 {
             for column in 0..<size - 1 {
                 let color = self[column, row]
-                if self[column + 1, row] == color && self[column, row + 1] == color && self[column + 1, row + 1] == color { total += 3 }
+                if self[column + 1, row] == color && self[column, row + 1] == color
+                    && self[column + 1, row + 1] == color
+                {
+                    total += 3
+                }
             }
         }
         let dark = modules.filter { $0 }.count
@@ -226,13 +245,16 @@ private struct BitBuffer {
     var values: [Bool] = []
 
     mutating func append(_ value: Int, count: Int) {
-        for position in stride(from: count - 1, through: 0, by: -1) { values.append(value >> position & 1 != 0) }
+        for position in stride(from: count - 1, through: 0, by: -1) {
+            values.append(value >> position & 1 != 0)
+        }
     }
 
     var bytes: [UInt8] {
-        stride(from: 0, to: values.count, by: 8).map { start in
-            values[start..<start + 8].reduce(UInt8(0)) { $0 << 1 | ($1 ? 1 : 0) }
-        }
+        stride(from: 0, to: values.count, by: 8)
+            .map { start in
+                values[start..<start + 8].reduce(UInt8(0)) { $0 << 1 | ($1 ? 1 : 0) }
+            }
     }
 }
 
@@ -265,7 +287,9 @@ private enum ReedSolomon {
         for byte in data {
             let factor = byte ^ result.removeFirst()
             result.append(0)
-            for position in divisor.indices { result[position] ^= multiply(divisor[position], factor) }
+            for position in divisor.indices {
+                result[position] ^= multiply(divisor[position], factor)
+            }
         }
         return result
     }

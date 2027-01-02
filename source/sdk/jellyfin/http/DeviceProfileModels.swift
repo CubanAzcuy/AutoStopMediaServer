@@ -11,9 +11,14 @@ struct DeviceProfile: Encodable, Sendable {
     var responseProfiles: [ResponseProfile] = []
 
     enum CodingKeys: String, CodingKey {
-        case name = "Name", maxStreamingBitrate = "MaxStreamingBitrate", maxStaticBitrate = "MaxStaticBitrate"
-        case directPlayProfiles = "DirectPlayProfiles", transcodingProfiles = "TranscodingProfiles", codecProfiles = "CodecProfiles"
-        case subtitleProfiles = "SubtitleProfiles", responseProfiles = "ResponseProfiles"
+        case name = "Name"
+        case maxStreamingBitrate = "MaxStreamingBitrate"
+        case maxStaticBitrate = "MaxStaticBitrate"
+        case directPlayProfiles = "DirectPlayProfiles"
+        case transcodingProfiles = "TranscodingProfiles"
+        case codecProfiles = "CodecProfiles"
+        case subtitleProfiles = "SubtitleProfiles"
+        case responseProfiles = "ResponseProfiles"
     }
 }
 
@@ -24,7 +29,10 @@ struct DirectPlayProfile: Encodable, Sendable {
     var audioCodec: String
 
     enum CodingKeys: String, CodingKey {
-        case type = "Type", container = "Container", videoCodec = "VideoCodec", audioCodec = "AudioCodec"
+        case type = "Type"
+        case container = "Container"
+        case videoCodec = "VideoCodec"
+        case audioCodec = "AudioCodec"
     }
 }
 
@@ -44,9 +52,17 @@ struct TranscodingProfile: Encodable, Sendable {
     var breakOnNonKeyFrames: Bool? = nil
 
     enum CodingKeys: String, CodingKey {
-        case applyConditions = "ApplyConditions", minSegments = "MinSegments", breakOnNonKeyFrames = "BreakOnNonKeyFrames"
-        case type = "Type", context = "Context", streamingProtocol = "Protocol", container = "Container", videoCodec = "VideoCodec"
-        case audioCodec = "AudioCodec", maxAudioChannels = "MaxAudioChannels", conditions = "Conditions"
+        case applyConditions = "ApplyConditions"
+        case minSegments = "MinSegments"
+        case breakOnNonKeyFrames = "BreakOnNonKeyFrames"
+        case type = "Type"
+        case context = "Context"
+        case streamingProtocol = "Protocol"
+        case container = "Container"
+        case videoCodec = "VideoCodec"
+        case audioCodec = "AudioCodec"
+        case maxAudioChannels = "MaxAudioChannels"
+        case conditions = "Conditions"
     }
 }
 
@@ -58,7 +74,10 @@ struct CodecProfile: Encodable, Sendable {
     var applyConditions: [ProfileCondition] = []
 
     enum CodingKeys: String, CodingKey {
-        case type = "Type", codec = "Codec", conditions = "Conditions", applyConditions = "ApplyConditions"
+        case type = "Type"
+        case codec = "Codec"
+        case conditions = "Conditions"
+        case applyConditions = "ApplyConditions"
     }
 }
 
@@ -69,7 +88,10 @@ struct ProfileCondition: Encodable, Equatable, Sendable {
     var isRequired = false
 
     enum CodingKeys: String, CodingKey {
-        case condition = "Condition", property = "Property", value = "Value", isRequired = "IsRequired"
+        case condition = "Condition"
+        case property = "Property"
+        case value = "Value"
+        case isRequired = "IsRequired"
     }
 }
 
@@ -79,7 +101,9 @@ struct ResponseProfile: Encodable, Sendable {
     var mimeType: String
 
     enum CodingKeys: String, CodingKey {
-        case type = "Type", container = "Container", mimeType = "MimeType"
+        case type = "Type"
+        case container = "Container"
+        case mimeType = "MimeType"
     }
 }
 
@@ -88,6 +112,7 @@ struct SubtitleProfile: Encodable, Sendable {
     var method: String
 
     enum CodingKeys: String, CodingKey {
-        case format = "Format", method = "Method"
+        case format = "Format"
+        case method = "Method"
     }
 }

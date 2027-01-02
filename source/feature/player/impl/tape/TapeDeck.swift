@@ -24,7 +24,12 @@ final class TapeDeck {
     private let wait: @Sendable (Duration) async throws -> Void
     private var rewinding: Task<Void, Never>?
 
-    init(tape: any Tape, wait: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
+    init(
+        tape: any Tape,
+        wait: @escaping @Sendable (Duration) async throws -> Void = {
+            try await Task.sleep(for: $0)
+        },
+    ) {
         self.tape = tape
         self.wait = wait
     }
@@ -47,10 +52,10 @@ final class TapeDeck {
             return
         }
         switch next.direction {
-        case .fastForward: tape.fastForward(speed: next.speed)
-        case .rewind:
-            tape.startRewind()
-            rewinding = Task { @MainActor [weak self] in await self?.rewind(speed: next.speed) }
+            case .fastForward: tape.fastForward(speed: next.speed)
+            case .rewind:
+                tape.startRewind()
+                rewinding = Task { @MainActor [weak self] in await self?.rewind(speed: next.speed) }
         }
     }
 

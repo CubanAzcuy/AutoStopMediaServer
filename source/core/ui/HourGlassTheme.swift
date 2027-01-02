@@ -15,16 +15,22 @@ public let LocalScreenForm = compositionLocalOf { ScreenForm.phone }
 public func HourGlassTheme(colors: GlassColors = GlassColors(), content: @escaping () -> Void) {
     let device = platformDeviceKind()
     let size = LocalWindowInfo.current.containerSize
-    let windowClass = WindowClass(width: Double(size.width), height: Double(size.height), device: device)
+    let windowClass = WindowClass(
+        width: Double(size.width),
+        height: Double(size.height),
+        device: device,
+    )
     let lastPointer = remember { mutableStateOf(nil as PointerKind?) }
     let typography = remember(device) { appTypography(device: device) }
-    CompositionLocalProvider(LocalDeviceKind.provides(device),
-                             LocalWindowClass.provides(windowClass),
-                             LocalLayoutStyle.provides(layoutStyle(device: device, window: windowClass)),
-                             LocalScreenForm.provides(screenForm(device: device, window: windowClass)),
-                             LocalInputStyle.provides(inputStyle(device: device, lastPointer: lastPointer.value)),
-                             LocalGlassColors.provides(colors),
-                             LocalAppTypography.provides(typography)) {
+    CompositionLocalProvider(
+        LocalDeviceKind.provides(device),
+        LocalWindowClass.provides(windowClass),
+        LocalLayoutStyle.provides(layoutStyle(device: device, window: windowClass)),
+        LocalScreenForm.provides(screenForm(device: device, window: windowClass)),
+        LocalInputStyle.provides(inputStyle(device: device, lastPointer: lastPointer.value)),
+        LocalGlassColors.provides(colors),
+        LocalAppTypography.provides(typography),
+    ) {
         PlatformTheme {
             Box(Modifier.empty.fillMaxSize().trackingPointer(lastPointer)) { content() }
         }

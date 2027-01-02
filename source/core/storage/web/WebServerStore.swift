@@ -9,7 +9,10 @@ public final class WebServerStore: ServerStore, Instantiable {
     @Received let storageDatabase: StorageDatabase
     private let now: @Sendable () -> Int64
 
-    public init(storageDatabase: StorageDatabase, now: @escaping @Sendable () -> Int64 = currentTimeMillis) {
+    public init(
+        storageDatabase: StorageDatabase,
+        now: @escaping @Sendable () -> Int64 = currentTimeMillis,
+    ) {
         self.storageDatabase = storageDatabase
         self.now = now
     }
@@ -33,13 +36,22 @@ public final class WebServerStore: ServerStore, Instantiable {
 
     public func saveServer(baseUrl: String, kind: ServerKind, name: String) async throws {
         let time = now()
-        try await storageDatabase.changeRecord(SharedRecord.servers.key, empty: [SavedServer]()) { servers in
+        try await storageDatabase.changeRecord(SharedRecord.servers.key, empty: [SavedServer]()) {
+            servers in
             if let place = servers.firstIndex(where: { $0.baseUrl == baseUrl }) {
                 servers[place].kind = kind
                 servers[place].name = name
                 servers[place].lastUsedAtMillis = time
             } else {
-                servers.append(SavedServer(baseUrl: baseUrl, kind: kind, name: name, addedAtMillis: time, lastUsedAtMillis: time))
+                servers.append(
+                    SavedServer(
+                        baseUrl: baseUrl,
+                        kind: kind,
+                        name: name,
+                        addedAtMillis: time,
+                        lastUsedAtMillis: time,
+                    )
+                )
             }
         }
     }
@@ -48,12 +60,18 @@ public final class WebServerStore: ServerStore, Instantiable {
     public func removeServer(baseUrl: String) async throws {
         let under = joined(baseUrl, "")
         var changes = [
-            StorageDatabase.edit(SharedRecord.users.key, empty: [SavedUser]()) { users in users.removeAll { $0.baseUrl == baseUrl } },
-            StorageDatabase.edit(SharedRecord.servers.key, empty: [SavedServer]()) { servers in servers.removeAll { $0.baseUrl == baseUrl } },
-            StorageDatabase.edit(SharedRecord.traktLinks.key, empty: [String: StoredTraktLink]()) { links in
+            StorageDatabase.edit(SharedRecord.users.key, empty: [SavedUser]()) { users in
+                users.removeAll { $0.baseUrl == baseUrl }
+            },
+            StorageDatabase.edit(SharedRecord.servers.key, empty: [SavedServer]()) { servers in
+                servers.removeAll { $0.baseUrl == baseUrl }
+            },
+            StorageDatabase.edit(SharedRecord.traktLinks.key, empty: [String: StoredTraktLink]()) {
+                links in
                 links = links.filter { !$0.key.utf8.starts(with: under.utf8) }
             },
-            StorageDatabase.edit(SharedRecord.subAccounts.key, empty: [StoredSubAccount]()) { accounts in
+            StorageDatabase.edit(SharedRecord.subAccounts.key, empty: [StoredSubAccount]()) {
+                accounts in
                 accounts.removeAll { $0.baseUrl == baseUrl }
             },
             StorageDatabase.edit(SharedRecord.pins.key, empty: [String: StoredPin]()) { pins in
@@ -63,7 +81,9 @@ public final class WebServerStore: ServerStore, Instantiable {
                 reports.rows.removeAll { $0.report.baseUrl == baseUrl }
             },
         ]
-        for table in ["library", "favorites", "choices", "progress", "ownAges", "links", "candidates"] {
+        for table in [
+            "library", "favorites", "choices", "progress", "ownAges", "links", "candidates",
+        ] {
             changes.append(StorageDatabase.removal([table, baseUrl]))
         }
         try await storageDatabase.write(changes)
@@ -78,10 +98,23 @@ public final class WebServerStore: ServerStore, Instantiable {
         await Self.users(storageDatabase, baseUrl: baseUrl)
     }
 
-    public func saveUser(baseUrl: String, userId: String, userName: String, imageUrl: String?, accessToken: String) async throws {
+    public func saveUser(
+        baseUrl: String,
+        userId: String,
+        userName: String,
+        imageUrl: String?,
+        accessToken: String,
+    ) async throws {
         let time = now()
         guard try await server(baseUrl: baseUrl) != nil else { throw UnsavedServer() }
-        let user = SavedUser(baseUrl: baseUrl, userId: userId, userName: userName, imageUrl: imageUrl, accessToken: accessToken, lastUsedAtMillis: time)
+        let user = SavedUser(
+            baseUrl: baseUrl,
+            userId: userId,
+            userName: userName,
+            imageUrl: imageUrl,
+            accessToken: accessToken,
+            lastUsedAtMillis: time,
+        )
         try await storageDatabase.write([
             StorageDatabase.edit(SharedRecord.users.key, empty: [SavedUser]()) { users in
                 users.removeAll { $0.baseUrl == baseUrl && $0.userId == userId }
@@ -95,7 +128,11 @@ public final class WebServerStore: ServerStore, Instantiable {
         let time = now()
         try await storageDatabase.write([
             StorageDatabase.edit(SharedRecord.users.key, empty: [SavedUser]()) { users in
-                guard let place = users.firstIndex(where: { $0.baseUrl == baseUrl && $0.userId == userId }) else { return }
+                guard
+                    let place = users.firstIndex(where: {
+                        $0.baseUrl == baseUrl && $0.userId == userId
+                    })
+                else { return }
                 users[place].lastUsedAtMillis = time
             },
             Self.touching(baseUrl, at: time),
@@ -115,11 +152,20 @@ public final class WebServerStore: ServerStore, Instantiable {
         let users: [SavedUser] = await storageDatabase.value(.users) ?? []
         let servers = await Self.servers(storageDatabase)
         let signedIn = users.compactMap { user in
-            servers.first { $0.baseUrl == user.baseUrl }.map { server in
-                // When it was added isn't needed to resume.
-                SavedSession(server: SavedServer(baseUrl: server.baseUrl, kind: server.kind, name: server.name, addedAtMillis: 0,
-                                                 lastUsedAtMillis: user.lastUsedAtMillis), user: user)
-            }
+            servers.first { $0.baseUrl == user.baseUrl }
+                .map { server in
+                    // When it was added isn't needed to resume.
+                    SavedSession(
+                        server: SavedServer(
+                            baseUrl: server.baseUrl,
+                            kind: server.kind,
+                            name: server.name,
+                            addedAtMillis: 0,
+                            lastUsedAtMillis: user.lastUsedAtMillis,
+                        ),
+                        user: user,
+                    )
+                }
         }
         return signedIn.max { $0.user.lastUsedAtMillis < $1.user.lastUsedAtMillis }
     }
@@ -132,11 +178,13 @@ public final class WebServerStore: ServerStore, Instantiable {
     }
 
     private static func servers(_ database: StorageDatabase) async -> [SavedServer] {
-        (await database.value(.servers, as: [SavedServer].self) ?? []).sorted { $0.lastUsedAtMillis > $1.lastUsedAtMillis }
+        (await database.value(.servers, as: [SavedServer].self) ?? [])
+            .sorted { $0.lastUsedAtMillis > $1.lastUsedAtMillis }
     }
 
     private static func users(_ database: StorageDatabase, baseUrl: String) async -> [SavedUser] {
-        (await database.value(.users, as: [SavedUser].self) ?? []).filter { $0.baseUrl == baseUrl }.sorted { $0.lastUsedAtMillis > $1.lastUsedAtMillis }
+        (await database.value(.users, as: [SavedUser].self) ?? []).filter { $0.baseUrl == baseUrl }
+            .sorted { $0.lastUsedAtMillis > $1.lastUsedAtMillis }
     }
 }
 

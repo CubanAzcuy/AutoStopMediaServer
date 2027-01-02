@@ -13,16 +13,18 @@ enum HomeFeed: Equatable, Sendable {
     /// Nothing at all to show.
     var isEmpty: Bool {
         switch self {
-        case .rows(let spotlight, let shelves): spotlight.isEmpty && shelves.allSatisfy { $0.items.isEmpty }
-        case .grid(let items): items.isEmpty
+            case .rows(let spotlight, let shelves):
+                spotlight.isEmpty && shelves.allSatisfy { $0.items.isEmpty }
+            case .grid(let items): items.isEmpty
         }
     }
 
     /// The title with this id, wherever on the page it is.
     func item(_ itemId: String) -> MediaItem? {
         switch self {
-        case .rows(let spotlight, let shelves): (spotlight + shelves.flatMap(\.items)).first { $0.id == itemId }
-        case .grid(let items): items.first { $0.id == itemId }
+            case .rows(let spotlight, let shelves):
+                (spotlight + shelves.flatMap(\.items)).first { $0.id == itemId }
+            case .grid(let items): items.first { $0.id == itemId }
         }
     }
 }
@@ -71,10 +73,21 @@ struct LoadHomeFeed: Sendable {
         let randomMovies = await moviesAsked
         let randomEpisodes = await episodesAsked
         var random = SystemRandomNumberGenerator()
-        let picked = HomeGrid.pick(favorites: favorites.contentOrNil ?? [], rewatched: rewatched, randomMovies: randomMovies.contentOrNil ?? [],
-                                   randomEpisodes: randomEpisodes.contentOrNil ?? [], fits: { clock.fitsNow($0) }, keep: keep, exclude: played,
-                                   random: &random)
-        return unlessFailed(.grid(picked), shown: shown, failures: [favorites.errorOrNil, randomMovies.errorOrNil, randomEpisodes.errorOrNil])
+        let picked = HomeGrid.pick(
+            favorites: favorites.contentOrNil ?? [],
+            rewatched: rewatched,
+            randomMovies: randomMovies.contentOrNil ?? [],
+            randomEpisodes: randomEpisodes.contentOrNil ?? [],
+            fits: { clock.fitsNow($0) },
+            keep: keep,
+            exclude: played,
+            random: &random,
+        )
+        return unlessFailed(
+            .grid(picked),
+            shown: shown,
+            failures: [favorites.errorOrNil, randomMovies.errorOrNil, randomEpisodes.errorOrNil],
+        )
     }
 
     /// A sub account's Home (its library only has titles up to its age): the spotlight is the `kidsNewest` newest and `kidsRandom` random
@@ -84,20 +97,25 @@ struct LoadHomeFeed: Sendable {
         async let showsAsked = library.randomItems(type: .shows, count: kidsAsk)
         async let episodesAsked = library.randomEpisodes(count: kidsAsk)
         switch await library.fetchHome() {
-        case .error(let error): return .error(error)
-        case .content(let home):
-            let movies = await moviesAsked
-            let shows = await showsAsked
-            let episodes = await episodesAsked
-            let randomMovies = movies.contentOrNil ?? []
-            let newest = Array((home[.latest] ?? []).prefix(kidsNewest))
-            let picked = (randomMovies + (shows.contentOrNil ?? [])).shuffled()
-                .filter { item in !newest.contains { $0.id == item.id } }.prefix(kidsRandom)
-            let shelves = shelvesOf((.continueWatching, Array((home[.continueWatching] ?? []).prefix(1))),
-                                    (.tv, Array((episodes.contentOrNil ?? []).prefix(kidsRow))),
-                                    (.movies, Array(randomMovies.shuffled().prefix(kidsRow))))
-            return unlessFailed(.rows(spotlight: newest + picked, shelves: shelves), shown: shown,
-                                failures: [movies.errorOrNil, shows.errorOrNil, episodes.errorOrNil])
+            case .error(let error): return .error(error)
+            case .content(let home):
+                let movies = await moviesAsked
+                let shows = await showsAsked
+                let episodes = await episodesAsked
+                let randomMovies = movies.contentOrNil ?? []
+                let newest = Array((home[.latest] ?? []).prefix(kidsNewest))
+                let picked = (randomMovies + (shows.contentOrNil ?? [])).shuffled()
+                    .filter { item in !newest.contains { $0.id == item.id } }.prefix(kidsRandom)
+                let shelves = shelvesOf(
+                    (.continueWatching, Array((home[.continueWatching] ?? []).prefix(1))),
+                    (.tv, Array((episodes.contentOrNil ?? []).prefix(kidsRow))),
+                    (.movies, Array(randomMovies.shuffled().prefix(kidsRow))),
+                )
+                return unlessFailed(
+                    .rows(spotlight: newest + picked, shelves: shelves),
+                    shown: shown,
+                    failures: [movies.errorOrNil, shows.errorOrNil, episodes.errorOrNil],
+                )
         }
     }
 
@@ -107,25 +125,39 @@ struct LoadHomeFeed: Sendable {
         async let favoritesAsked = library.favorites()
         async let moviesAsked = library.randomItems(type: .movies, count: randomMovieCount)
         switch await library.fetchHome() {
-        case .error(let error): return .error(error)
-        case .content(let home):
-            let randomMovies = await moviesAsked
-            var random = SystemRandomNumberGenerator()
-            let spotlight = spotlightsOf(shelves: home, favorites: await favoritesAsked.contentOrNil ?? [],
-                                         randomMovies: randomMovies.contentOrNil ?? [], random: &random)
-            return unlessFailed(.rows(spotlight: spotlight, shelves: home), shown: nil, failures: [randomMovies.errorOrNil])
+            case .error(let error): return .error(error)
+            case .content(let home):
+                let randomMovies = await moviesAsked
+                var random = SystemRandomNumberGenerator()
+                let spotlight = spotlightsOf(
+                    shelves: home,
+                    favorites: await favoritesAsked.contentOrNil ?? [],
+                    randomMovies: randomMovies.contentOrNil ?? [],
+                    random: &random,
+                )
+                return unlessFailed(
+                    .rows(spotlight: spotlight, shelves: home),
+                    shown: nil,
+                    failures: [randomMovies.errorOrNil],
+                )
         }
     }
 
     /// `feed`, unless a request failed and it would show too little: nothing at all, or less than what's `shown` already. Then the failure, so
     /// nobody takes it for an empty library.
-    private func unlessFailed(_ feed: HomeFeed, shown: HomeFeed?, failures: [ApiError?]) -> ApiResult<HomeFeed> {
-        if let failure = failures.compactMap({ $0 }).first, shown != nil || feed.isEmpty { return .error(failure) }
+    private func unlessFailed(_ feed: HomeFeed, shown: HomeFeed?, failures: [ApiError?])
+        -> ApiResult<HomeFeed>
+    {
+        if let failure = failures.compactMap({ $0 }).first, shown != nil || feed.isEmpty {
+            return .error(failure)
+        }
         return .content(feed)
     }
 }
 
 extension WatchClock {
     /// What's left of `item` fits in the time left (unknown length: only when there's no time limit).
-    func fitsNow(_ item: MediaItem) -> Bool { item.lengthLeft.map { fits($0) } ?? (session == .unlimited) }
+    func fitsNow(_ item: MediaItem) -> Bool {
+        item.lengthLeft.map { fits($0) } ?? (session == .unlimited)
+    }
 }

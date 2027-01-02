@@ -33,8 +33,13 @@ public struct PlayerTimings: Sendable {
     /// How often to check whether a new stream is ready, before its first report.
     public var readyPoll: Duration
 
-    public init(afterEnd: Duration = .seconds(3), controlsFor: Duration = .seconds(5), noticeFor: Duration = .seconds(5),
-                reportEvery: Duration = .seconds(10), readyPoll: Duration = .milliseconds(500)) {
+    public init(
+        afterEnd: Duration = .seconds(3),
+        controlsFor: Duration = .seconds(5),
+        noticeFor: Duration = .seconds(5),
+        reportEvery: Duration = .seconds(10),
+        readyPoll: Duration = .milliseconds(500),
+    ) {
         self.afterEnd = afterEnd
         self.controlsFor = controlsFor
         self.noticeFor = noticeFor

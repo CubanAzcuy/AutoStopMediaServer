@@ -3,7 +3,6 @@ import CoreUILogic
 import DataLibraryApi
 import FeatureAccountsApi
 import FeatureHomeApi
-@testable import FeatureHomeImpl
 import FeatureMainApi
 import FeatureSearchApi
 import FeatureShellFakes
@@ -12,27 +11,47 @@ import SdkSession
 import SwiftMultiplatformNavigation
 import XCTest
 
+@testable import FeatureHomeImpl
+
 private let dune = MediaItem(id: "1", name: "Dune", year: 2021, type: .movie, libraryId: nil)
 private let arrival = MediaItem(id: "2", name: "Arrival", year: 2016, type: .movie, libraryId: nil)
 
 private func timedItem(_ id: String, _ type: ItemType, minutes: Int) -> MediaItem {
-    MediaItem(id: id, name: id, year: 2020, type: type, libraryId: nil, runtime: .seconds(minutes * 60))
+    MediaItem(
+        id: id,
+        name: id,
+        year: 2020,
+        type: type,
+        libraryId: nil,
+        runtime: .seconds(minutes * 60),
+    )
 }
 
 @MainActor
 final class HomePresenterTests: XCTestCase {
     private let repository = FakeLibraryRepository()
 
-    private func open(_ graph: SessionGraph = ownerGraph(), clock: FakeWatchClock = FakeWatchClock()) -> PresenterTester<HomePresenter> {
+    private func open(
+        _ graph: SessionGraph = ownerGraph(),
+        clock: FakeWatchClock = FakeWatchClock(),
+    ) -> PresenterTester<HomePresenter> {
         let signInManager = FakeSignInManager(graph)
         let providers = FakeLibraryProviders(repository: repository, clock: clock)
-        return PresenterTester { HomePresenter(signInManager: signInManager, libraryProviders: providers) }
+        return PresenterTester {
+            HomePresenter(signInManager: signInManager, libraryProviders: providers)
+        }
     }
 
-    private func pushed(_ keys: any NavKey...) -> [RecordingNavigator.Call] { keys.map { .push(AnyNavKey($0)) } }
+    private func pushed(_ keys: any NavKey...) -> [RecordingNavigator.Call] {
+        keys.map { .push(AnyNavKey($0)) }
+    }
 
     private func rows(_ state: HomeState) -> (spotlight: [ShelfCard], shelves: [HomeShelf])? {
-        if case .rows(let spotlight, let shelves) = state.stage { (spotlight, shelves) } else { nil }
+        if case .rows(let spotlight, let shelves) = state.stage {
+            (spotlight, shelves)
+        } else {
+            nil
+        }
     }
 
     private func grid(_ state: HomeState) -> [ShelfCard]? {
@@ -46,7 +65,11 @@ final class HomePresenterTests: XCTestCase {
     func testStartLoadsTheShelvesInOrder() async throws {
         repository.home = .content(shelvesOf((.continueWatching, [dune]), (.latest, [arrival])))
         let screen = open()
-        if case .loading(let message) = screen.current.stage { XCTAssertEqual(message.accent, .jellyfin) } else { XCTFail("not loading") }
+        if case .loading(let message) = screen.current.stage {
+            XCTAssertEqual(message.accent, .jellyfin)
+        } else {
+            XCTFail("not loading")
+        }
         let state = try await screen.state { rows($0) != nil }
         let page = try XCTUnwrap(rows(state))
         XCTAssertEqual(page.shelves.map(\.key), [.continueWatching, .latest])
@@ -68,8 +91,17 @@ final class HomePresenterTests: XCTestCase {
     }
 
     func testAnEpisodePlaysFromWhereItStopped() async throws {
-        let episode = MediaItem(id: "e1", name: "Pilot", year: 2020, type: .episode, libraryId: nil, seasonNumber: 1, episodeNumber: 3,
-                                runtime: .seconds(48 * 60), userData: UserData(resumePosition: .seconds(12 * 60)))
+        let episode = MediaItem(
+            id: "e1",
+            name: "Pilot",
+            year: 2020,
+            type: .episode,
+            libraryId: nil,
+            seasonNumber: 1,
+            episodeNumber: 3,
+            runtime: .seconds(48 * 60),
+            userData: UserData(resumePosition: .seconds(12 * 60)),
+        )
         repository.home = .content(shelvesOf((.continueWatching, [episode])))
         let screen = open()
         let state = try await screen.state { rows($0) != nil }
@@ -77,7 +109,10 @@ final class HomePresenterTests: XCTestCase {
         XCTAssertEqual(card.subtitle, "S1 · E3")
         XCTAssertEqual(card.progress, 0.25)
         screen.send(.itemClicked("e1"))
-        XCTAssertEqual(screen.navigator.calls, pushed(TitlePlayer(itemId: "e1", startMs: 12 * 60_000)))
+        XCTAssertEqual(
+            screen.navigator.calls,
+            pushed(TitlePlayer(itemId: "e1", startMs: 12 * 60_000)),
+        )
     }
 
     func testAnEmptyLibrary_isContentWithNothingInIt() async throws {
@@ -111,9 +146,11 @@ final class HomePresenterTests: XCTestCase {
     }
 
     func testTheSimpleLookHasItsOwnRows_andOpensEverythingsOverview() async throws {
-        let episodes = (1 ... 20).map { timedItem("e\($0)", .episode, minutes: 20) }
-        let movies = (1 ... 20).map { timedItem("m\($0)", .movie, minutes: 90) }
-        repository.home = .content(shelvesOf((.continueWatching, [dune, arrival]), (.latest, [dune])))
+        let episodes = (1...20).map { timedItem("e\($0)", .episode, minutes: 20) }
+        let movies = (1...20).map { timedItem("m\($0)", .movie, minutes: 90) }
+        repository.home = .content(
+            shelvesOf((.continueWatching, [dune, arrival]), (.latest, [dune]))
+        )
         repository.episodesAnswer = .content(episodes)
         repository.randomMovies = .content(movies)
         let screen = open(childGraph(look: .simple))
@@ -127,8 +164,12 @@ final class HomePresenterTests: XCTestCase {
     }
 
     func testTheGridLookPlaysOnOkAndOnlyShowsWhatFits() async throws {
-        repository.randomMovies = .content((1 ... 20).map { timedItem("m\($0)", .movie, minutes: 40 + $0) })
-        repository.episodesAnswer = .content((1 ... 20).map { timedItem("e\($0)", .episode, minutes: 22) })
+        repository.randomMovies = .content(
+            (1...20).map { timedItem("m\($0)", .movie, minutes: 40 + $0) }
+        )
+        repository.episodesAnswer = .content(
+            (1...20).map { timedItem("e\($0)", .episode, minutes: 22) }
+        )
         let clock = FakeWatchClock(left: .seconds(50 * 60))
         let screen = open(childGraph(look: .grid, timed: true), clock: clock)
         let state = try await screen.state { grid($0) != nil }
@@ -137,7 +178,10 @@ final class HomePresenterTests: XCTestCase {
         XCTAssertTrue(tiles.allSatisfy(\.available))
         XCTAssertEqual(tiles[0].length, "22m")
         screen.send(.itemClicked(tiles[0].id))
-        XCTAssertEqual(screen.navigator.calls, pushed(TitlePlayer(itemId: tiles[0].id, startMs: 0)))
+        XCTAssertEqual(
+            screen.navigator.calls,
+            pushed(TitlePlayer(itemId: tiles[0].id, startMs: 0)),
+        )
         XCTAssertEqual(clock.ended, [])
     }
 
@@ -145,10 +189,21 @@ final class HomePresenterTests: XCTestCase {
         repository.randomMovies = .content([timedItem("short", .movie, minutes: 20)])
         repository.home = .content(Shelves())
         let long = timedItem("long", .movie, minutes: 120)
-        let unknown = MediaItem(id: "unknown", name: "unknown", year: nil, type: .movie, libraryId: nil)
+        let unknown = MediaItem(
+            id: "unknown",
+            name: "unknown",
+            year: nil,
+            type: .movie,
+            libraryId: nil,
+        )
         let clock = FakeWatchClock(left: .seconds(30 * 60))
         // A full-look timed account: the usual rows, which can hold what doesn't fit; only playing asks.
-        repository.home = .content(shelvesOf((.continueWatching, [timedItem("e-long", .episode, minutes: 120)]), (.latest, [long, unknown])))
+        repository.home = .content(
+            shelvesOf(
+                (.continueWatching, [timedItem("e-long", .episode, minutes: 120)]),
+                (.latest, [long, unknown]),
+            )
+        )
         let screen = open(childGraph(look: .full, timed: true), clock: clock)
         try await screen.state { rows($0) != nil }
         screen.send(.itemClicked("e-long"))
@@ -159,7 +214,9 @@ final class HomePresenterTests: XCTestCase {
     }
 
     func testASecondClickDoesntOpenASecondPlayer_untilHomeIsBack() async throws {
-        repository.home = .content(shelvesOf((.continueWatching, [timedItem("e1", .episode, minutes: 20)])))
+        repository.home = .content(
+            shelvesOf((.continueWatching, [timedItem("e1", .episode, minutes: 20)]))
+        )
         let screen = open()
         try await screen.state { rows($0) != nil }
         screen.send(.itemClicked("e1"))
@@ -170,7 +227,7 @@ final class HomePresenterTests: XCTestCase {
         screen.show()
         try await screen.settle()
         // The screen takes clicks again only after it was composed: on a busy machine the first can come too soon.
-        for _ in 0 ..< 50 where screen.navigator.calls.count < 2 {
+        for _ in 0..<50 where screen.navigator.calls.count < 2 {
             screen.send(.itemClicked("e1"))
             try await screen.settle()
         }
@@ -189,7 +246,9 @@ final class HomePresenterTests: XCTestCase {
     }
 
     func testTheGridReloadsWhenShownAgain_andAFailureKeepsIt() async throws {
-        repository.randomMovies = .content([timedItem("m1", .movie, minutes: 20), timedItem("m2", .movie, minutes: 25)])
+        repository.randomMovies = .content([
+            timedItem("m1", .movie, minutes: 20), timedItem("m2", .movie, minutes: 25),
+        ])
         let screen = open(childGraph(look: .grid))
         try await screen.state { grid($0)?.count == 2 }
         repository.played = ["m1"]
@@ -214,7 +273,10 @@ final class HomePresenterTests: XCTestCase {
         XCTAssertEqual(state.timeUp, "Nothing is short enough to fit in the time left.")
         XCTAssertEqual(clock.foundNothing, 1)
         screen.send(.timeUpOk)
-        XCTAssertEqual(clock.ended, ["Time's up. Nothing is short enough to fit in the time left."])
+        XCTAssertEqual(
+            clock.ended,
+            ["Time's up. Nothing is short enough to fit in the time left."],
+        )
         XCTAssertEqual(screen.navigator.calls, [.goTo([AnyNavKey(Accounts())])])
     }
 

@@ -1,9 +1,10 @@
 import CoreStorageApi
 import DataLibraryApi
-@testable import DataLibraryImpl
 import SdkApi
 import SdkSession
 import XCTest
+
+@testable import DataLibraryImpl
 
 private let dune = item("m1", "Dune")
 private let bluey = item("s1", "Bluey", .series, rating: "TV-Y")
@@ -13,10 +14,24 @@ private let wanted = item("m2", "Wanted", rating: "R")
 private let homeVideo = item("m3", "Birthday")
 private let gentle = item("m4", "Gentle", rating: "PG-13")
 
-private let matrix = MediaItem(id: "m9", name: "The Matrix", year: 1999, type: .movie, libraryId: nil, runtime: minutes(136),
-                               externalIds: ExternalIds(tmdb: 603))
+private let matrix = MediaItem(
+    id: "m9",
+    name: "The Matrix",
+    year: 1999,
+    type: .movie,
+    libraryId: nil,
+    runtime: minutes(136),
+    externalIds: ExternalIds(tmdb: 603),
+)
 private let pilot = item("e9", "Pilot", .episode, series: "s9", season: 1, episode: 1)
-private let thrones = MediaItem(id: "s9", name: "Thrones", year: 2011, type: .series, libraryId: nil, externalIds: ExternalIds(tvdb: 121361))
+private let thrones = MediaItem(
+    id: "s9",
+    name: "Thrones",
+    year: 2011,
+    type: .series,
+    libraryId: nil,
+    externalIds: ExternalIds(tvdb: 121361),
+)
 
 /// The parent's progress, as the server has it.
 private var parentsDune: MediaItem {
@@ -66,7 +81,11 @@ final class LibraryRepositoryTests: XCTestCase {
             let setup = try await LibrarySetup()
             try await setup.saveHandSetCatalog(ownAge: ownAge)
             // Common Sense says 4: that doesn't count over the ceiling.
-            try await setup.catalog.saveCommonSense(baseUrl: den, found: ["m2": review("m2", 4)], notFound: [])
+            try await setup.catalog.saveCommonSense(
+                baseUrl: den,
+                found: ["m2": review("m2", 4)],
+                notFound: [],
+            )
             let server = FakeLibraryApi()
             server.allAnswer = []
             server.searchAnswer = []
@@ -109,7 +128,9 @@ final class LibraryRepositoryTests: XCTestCase {
 
         try await setup.catalog.setOwnAge(baseUrl: den, itemId: "m1", age: 8)
 
-        try await eventually("Zootopia shown") { try await library.fetchAll(type: .movies).names() == ["Zootopia"] }
+        try await eventually("Zootopia shown") {
+            try await library.fetchAll(type: .movies).names() == ["Zootopia"]
+        }
     }
 
     func testNoAgeLimitKeepsEverything() async throws {
@@ -127,8 +148,10 @@ final class LibraryRepositoryTests: XCTestCase {
         let server = FakeLibraryApi()
         server.randomEpisodesAnswer = [blueyEpisode]
 
-        let four = try await setup.repository(server, as: childSession(maxAge: 4)).randomEpisodes(count: 12).names()
-        let three = try await setup.repository(server, as: childSession(maxAge: 3)).randomEpisodes(count: 12).names()
+        let four = try await setup.repository(server, as: childSession(maxAge: 4))
+            .randomEpisodes(count: 12).names()
+        let three = try await setup.repository(server, as: childSession(maxAge: 3))
+            .randomEpisodes(count: 12).names()
 
         XCTAssertEqual(four, ["Magic Xylophone"])
         XCTAssertEqual(three, [])
@@ -143,7 +166,8 @@ final class LibraryRepositoryTests: XCTestCase {
         let server = FakeLibraryApi()
         server.episodesAnswer = [rated, blueyEpisode]
 
-        let episodes = try await setup.repository(server, as: childSession(maxAge: 10)).episodes(seriesId: "s1").names()
+        let episodes = try await setup.repository(server, as: childSession(maxAge: 10))
+            .episodes(seriesId: "s1").names()
 
         XCTAssertEqual(episodes, [])
     }
@@ -170,7 +194,8 @@ final class LibraryRepositoryTests: XCTestCase {
         let server = FakeLibraryApi()
         server.extrasAnswer = [Extra(id: "x1", name: "Trailer", kind: .trailer)]
 
-        let child = await setup.repository(server, as: childSession(maxAge: 10)).extras(itemId: "m1")
+        let child = await setup.repository(server, as: childSession(maxAge: 10))
+            .extras(itemId: "m1")
         let parents = await setup.repository(server).extras(itemId: "m1")
 
         XCTAssertEqual(child.contentOrNil, [])
@@ -186,7 +211,12 @@ final class LibraryRepositoryTests: XCTestCase {
         let forbidden = [zootopia, wanted, homeVideo, adultEpisode]
         let mixed = forbidden + [bluey, gentle]
         let server = FakeLibraryApi()
-        server.homeAnswer = shelvesOf((.continueWatching, mixed), (.latest, mixed), (.tv, [adultEpisode]), (.movies, forbidden))
+        server.homeAnswer = shelvesOf(
+            (.continueWatching, mixed),
+            (.latest, mixed),
+            (.tv, [adultEpisode]),
+            (.movies, forbidden),
+        )
         server.allAnswer = mixed
         server.searchAnswer = mixed
         server.similarAnswer = mixed
@@ -197,11 +227,18 @@ final class LibraryRepositoryTests: XCTestCase {
         server.previousAnswer = adultEpisode
         server.streamsAnswer = [testStream]
         server.extrasAnswer = [Extra(id: "x1", name: "Trailer", kind: .trailer)]
-        server.detailsById = Dictionary(uniqueKeysWithValues: (forbidden + [bluey, gentle]).map { ($0.id, $0) })
+        server.detailsById = Dictionary(
+            uniqueKeysWithValues: (forbidden + [bluey, gentle]).map { ($0.id, $0) }
+        )
         // What the account has saved from before: all of it forbidden now.
         for title in forbidden {
             try await setup.items.setFavorite(account: childKey, itemId: title.id, favorite: true)
-            try await setup.items.saveProgress(account: childKey, itemId: title.id, positionMs: 60_000, played: false)
+            try await setup.items.saveProgress(
+                account: childKey,
+                itemId: title.id,
+                positionMs: 60_000,
+                played: false,
+            )
             try await setup.items.addWatch(account: childKey, itemId: title.id)
             try await setup.items.addWatch(account: childKey, itemId: title.id)
         }
@@ -278,20 +315,39 @@ final class LibraryRepositoryTests: XCTestCase {
         let server = FakeLibraryApi()
         server.allAnswer = [short, long, unknown, show]
 
-        let names = try await setup.repository(server, as: childSession(maxAge: nil, allowance: minutes(30))).fetchAll(type: .movies).names()
+        let names =
+            try await setup.repository(
+                server,
+                as: childSession(maxAge: nil, allowance: minutes(30)),
+            )
+            .fetchAll(type: .movies).names()
 
         XCTAssertEqual(names, ["Short", "A show"])
     }
 
     func testALengthTheServerLeftOutIsTheSavedOneAndWhatIsLeftCounts() async throws {
         let setup = try await LibrarySetup()
-        try await setup.catalog.saveLibrary(owner: owner, kind: .movie, items: [catalogItem("m2", nil, runtimeMs: 20 * 60_000)])
+        try await setup.catalog.saveLibrary(
+            owner: owner,
+            kind: .movie,
+            items: [catalogItem("m2", nil, runtimeMs: 20 * 60_000)],
+        )
         let halfSeen = item("m1", "Half seen", runtime: minutes(95))
-        try await setup.items.saveProgress(account: childKey, itemId: "m1", positionMs: 80 * 60_000, played: false)
+        try await setup.items.saveProgress(
+            account: childKey,
+            itemId: "m1",
+            positionMs: 80 * 60_000,
+            played: false,
+        )
         let server = FakeLibraryApi()
         server.allAnswer = [halfSeen, item("m2", "Saved length")]
 
-        let names = try await setup.repository(server, as: childSession(maxAge: nil, allowance: minutes(30))).fetchAll(type: .movies).names()
+        let names =
+            try await setup.repository(
+                server,
+                as: childSession(maxAge: nil, allowance: minutes(30)),
+            )
+            .fetchAll(type: .movies).names()
 
         XCTAssertEqual(names, ["Half seen", "Saved length"])
     }
@@ -303,7 +359,10 @@ final class LibraryRepositoryTests: XCTestCase {
         var short = blueyEpisode
         short.runtime = minutes(22)
         let server = FakeLibraryApi()
-        let library = setup.repository(server, as: childSession(maxAge: nil, allowance: minutes(30)))
+        let library = setup.repository(
+            server,
+            as: childSession(maxAge: nil, allowance: minutes(30)),
+        )
 
         server.nextAnswer = long
         let tooLong = try await library.nextEpisode(episodeId: "e0").value()
@@ -327,7 +386,8 @@ final class LibraryRepositoryTests: XCTestCase {
         let timed = setup.repository(server, as: childSession(maxAge: 7, allowance: minutes(30)))
         let allowed = try await timed.previousEpisode(episodeId: "e2").value()
         server.previousAnswer = adult
-        let tooOld = try await setup.repository(server, as: childSession(maxAge: 7)).previousEpisode(episodeId: "e2").value()
+        let tooOld = try await setup.repository(server, as: childSession(maxAge: 7))
+            .previousEpisode(episodeId: "e2").value()
 
         XCTAssertEqual(allowed?.id, "e1")
         XCTAssertNil(tooOld)
@@ -336,9 +396,12 @@ final class LibraryRepositoryTests: XCTestCase {
     func testRandomPicksAskForMoreWhileARuleDropsTitles() async throws {
         let setup = try await LibrarySetup()
         let server = FakeLibraryApi()
-        server.randomAnswer = [bluey, item("m7", "Seven", rating: "G"), item("m8", "Eight", rating: "G")]
+        server.randomAnswer = [
+            bluey, item("m7", "Seven", rating: "G"), item("m8", "Eight", rating: "G"),
+        ]
 
-        let limited = try await setup.repository(server, as: childSession(maxAge: 7)).randomItems(type: .movies, count: 2).names()
+        let limited = try await setup.repository(server, as: childSession(maxAge: 7))
+            .randomItems(type: .movies, count: 2).names()
         _ = await setup.repository(server).randomItems(type: .movies, count: 2)
 
         XCTAssertEqual(limited, ["Bluey", "Seven"])
@@ -350,7 +413,9 @@ final class LibraryRepositoryTests: XCTestCase {
     func testOnlyTheOwnerGetsRemoteTrailers() async throws {
         let setup = try await LibrarySetup()
         var withTrailer = dune
-        withTrailer.remoteTrailers = [RemoteTrailer(url: "https://video.media.example/watch", name: "Trailer")]
+        withTrailer.remoteTrailers = [
+            RemoteTrailer(url: "https://video.media.example/watch", name: "Trailer")
+        ]
         let server = FakeLibraryApi()
         server.detailsAnswer = withTrailer
         server.allAnswer = [withTrailer]
@@ -388,12 +453,19 @@ final class LibraryRepositoryTests: XCTestCase {
 
     func testAPickIsRememberedForTheAccount() async throws {
         let setup = try await LibrarySetup()
-        let choice = ItemChoice(versionId: "hd", audioId: "2", audioLanguage: "jpn", subtitleId: nil, subtitleLanguage: nil)
+        let choice = ItemChoice(
+            versionId: "hd",
+            audioId: "2",
+            audioLanguage: "jpn",
+            subtitleId: nil,
+            subtitleLanguage: nil,
+        )
         let parents = setup.repository(FakeLibraryApi())
         try await parents.saveChoice(itemId: "m1", choice: choice)
 
         let saved = try await parents.choice(itemId: "m1")
-        let childs = try await setup.repository(FakeLibraryApi(), as: childSession(maxAge: nil)).choice(itemId: "m1")
+        let childs = try await setup.repository(FakeLibraryApi(), as: childSession(maxAge: nil))
+            .choice(itemId: "m1")
 
         XCTAssertEqual(saved, choice)
         XCTAssertNil(childs)
@@ -441,7 +513,7 @@ final class LibraryRepositoryTests: XCTestCase {
         let setup = try await LibrarySetup()
         let server = FakeLibraryApi()
         server.detailsAnswer = dune
-        for _ in 0 ..< 2 {
+        for _ in 0..<2 {
             let library = setup.repository(server, as: childSession(maxAge: nil))
             library.reportPlayback(report: playback(.started, 0))
             library.reportPlayback(report: playback(.stopped, 149))
@@ -493,8 +565,10 @@ final class LibraryRepositoryTests: XCTestCase {
 
     func testWatchedOnTraktShowsAsWatched() async throws {
         let setup = try await LibrarySetup()
-        setup.trakt.watchedBy[parentKey] = TraktWatched(movies: [TraktIds(tmdb: 603)],
-                                                        episodes: [.episode(show: TraktIds(tvdb: 121361), season: 1, number: 1)])
+        setup.trakt.watchedBy[parentKey] = TraktWatched(
+            movies: [TraktIds(tmdb: 603)],
+            episodes: [.episode(show: TraktIds(tvdb: 121361), season: 1, number: 1)],
+        )
         let server = FakeLibraryApi()
         server.allAnswer = [matrix, dune, pilot]
         server.detailsAnswer = thrones
@@ -514,8 +588,12 @@ final class LibraryRepositoryTests: XCTestCase {
 
         library.reportPlayback(report: playback(.started, 0, id: "m9", length: 136))
         library.reportPlayback(report: playback(.progress, 10, id: "m9", length: 136))
-        library.reportPlayback(report: playback(.progress, 20, id: "m9", length: 136, paused: true))
-        library.reportPlayback(report: playback(.progress, 20, id: "m9", length: 136, paused: true))
+        library.reportPlayback(
+            report: playback(.progress, 20, id: "m9", length: 136, paused: true)
+        )
+        library.reportPlayback(
+            report: playback(.progress, 20, id: "m9", length: 136, paused: true)
+        )
         library.reportPlayback(report: playback(.stopped, 130, id: "m9", length: 136))
         await library.reporting.finished()
 
@@ -580,8 +658,18 @@ final class LibraryRepositoryTests: XCTestCase {
         let session = setup.signIn(server, as: ownerSession())
         let saved = expectation(description: "saved")
 
-        session.endingReports.report(item: item("e3", "Keepy Uppy", .episode, series: "s1", season: 1, episode: 3, runtime: minutes(7)),
-                                     positionMs: 90_000) { saved.fulfill() }
+        session.endingReports.report(
+            item: item(
+                "e3",
+                "Keepy Uppy",
+                .episode,
+                series: "s1",
+                season: 1,
+                episode: 3,
+                runtime: minutes(7),
+            ),
+            positionMs: 90_000,
+        ) { saved.fulfill() }
         await fulfillment(of: [saved], timeout: 5)
 
         let reports = try await setup.reports.unsent()

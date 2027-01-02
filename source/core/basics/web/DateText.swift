@@ -10,6 +10,7 @@ public func dayAndTimeText(millis: Int64, locale: Locale, timeZone: TimeZone) ->
     options.hour = "2-digit"
     options.minute = "2-digit"
     options.hourCycle = "h23"
-    let format = JSObject.global.Intl.object!.DateTimeFormat.function!.new(locale.identifier, options)
+    let format = JSObject.global.Intl.object!.DateTimeFormat.function!
+        .new(locale.identifier, options)
     return format.format.function!(this: format, Double(millis)).string!
 }

@@ -12,7 +12,12 @@ private let barCells = 40
 /// What is playing: its picks, state, place and length, and the keys. With the video drawn on the terminal the screen is the
 /// player's while this is here: nothing of it is seen then, and every key still works.
 @Composable
-func NowPlayingPanel(_ nowPlaying: NowPlaying, playing: TerminalPlaying, send: EventSink<PlayerEvent>, onStop: @escaping () -> Void) {
+func NowPlayingPanel(
+    _ nowPlaying: NowPlaying,
+    playing: TerminalPlaying,
+    send: EventSink<PlayerEvent>,
+    onStop: @escaping () -> Void,
+) {
     let terminal = LocalTerminal.current
     let engine = nowPlaying.player.controller.engine
     let outside = engine as? any OutsidePlayer
@@ -46,8 +51,14 @@ func NowPlayingPanel(_ nowPlaying: NowPlaying, playing: TerminalPlaying, send: E
         Text(durationMs > 0 ? clock(.milliseconds(durationMs)) : "--:--")
     }
     if let notice = nowPlaying.notice { Text(notice, color: .yellow) }
-    if outside?.picture != .thisTerminal { Text("The video is in mpv's window. Its own keys work there too.", style: .dim) }
-    if let audio = nowPlaying.settings.audio?.selected { Text("Audio      \(audio.short)", style: .dim) }
-    if let subtitles = nowPlaying.settings.subtitles?.selected { Text("Subtitles  \(subtitles.short)", style: .dim) }
+    if outside?.picture != .thisTerminal {
+        Text("The video is in mpv's window. Its own keys work there too.", style: .dim)
+    }
+    if let audio = nowPlaying.settings.audio?.selected {
+        Text("Audio      \(audio.short)", style: .dim)
+    }
+    if let subtitles = nowPlaying.settings.subtitles?.selected {
+        Text("Subtitles  \(subtitles.short)", style: .dim)
+    }
     PlayingKeys(nowPlaying, send: send, onSkip: { skips.value += 1 })
 }

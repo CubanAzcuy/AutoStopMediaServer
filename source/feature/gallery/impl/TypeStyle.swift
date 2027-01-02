@@ -1,7 +1,9 @@
 import CoreBasics
 
 /// The weights the Weight row cycles through. The first keeps each style's own weight.
-public let galleryWeightNames = ["Default", "Light", "Regular", "Medium", "SemiBold", "Bold", "Black"]
+public let galleryWeightNames = [
+    "Default", "Light", "Regular", "Medium", "SemiBold", "Bold", "Black",
+]
 
 /// The categories of text, as the app's typography takes them.
 public enum TypeCategory: Int, CaseIterable, Equatable, Sendable {
@@ -9,11 +11,11 @@ public enum TypeCategory: Int, CaseIterable, Equatable, Sendable {
 
     public var label: String {
         switch self {
-        case .title: "Title"
-        case .subtitle: "Subtitle"
-        case .body: "Body"
-        case .buttons: "Buttons"
-        case .metadata: "Metadata"
+            case .title: "Title"
+            case .subtitle: "Subtitle"
+            case .body: "Body"
+            case .buttons: "Buttons"
+            case .metadata: "Metadata"
         }
     }
 
@@ -29,7 +31,13 @@ public struct TypeStyle: Equatable, Sendable {
     public var letterSpacing: Double
     public var lineHeightDelta: Double
 
-    public init(font: Int, weight: Int = 0, sizeDelta: Double = 0, letterSpacing: Double = 0, lineHeightDelta: Double = 0) {
+    public init(
+        font: Int,
+        weight: Int = 0,
+        sizeDelta: Double = 0,
+        letterSpacing: Double = 0,
+        lineHeightDelta: Double = 0,
+    ) {
         self.font = font
         self.weight = weight
         self.sizeDelta = sizeDelta
@@ -50,10 +58,16 @@ public struct TypeStyle: Equatable, Sendable {
     /// This style as a `TextSpec(...)` call, leaving out defaults.
     public func code(fontCode: String) -> String {
         var parts = [fontCode]
-        if weight != 0 { parts.append("weight: .\(weight == 2 ? "Normal" : galleryWeightNames[weight])") }
+        if weight != 0 {
+            parts.append("weight: .\(weight == 2 ? "Normal" : galleryWeightNames[weight])")
+        }
         if sizeDelta != 0 { parts.append("sizeDelta: \(formattedNumber(sizeDelta, decimals: 0))") }
-        if letterSpacing != 0 { parts.append("letterSpacing: \(formattedNumber(letterSpacing, decimals: 2))") }
-        if lineHeightDelta != 0 { parts.append("lineHeightDelta: \(formattedNumber(lineHeightDelta, decimals: 0))") }
+        if letterSpacing != 0 {
+            parts.append("letterSpacing: \(formattedNumber(letterSpacing, decimals: 2))")
+        }
+        if lineHeightDelta != 0 {
+            parts.append("lineHeightDelta: \(formattedNumber(lineHeightDelta, decimals: 0))")
+        }
         return "TextSpec(\(parts.joined(separator: ", ")))"
     }
 
@@ -73,7 +87,10 @@ public struct TypeStyle: Equatable, Sendable {
     /// In hundredths of an em.
     public func steppingSpacing(_ steps: Int) -> TypeStyle {
         var next = self
-        next.letterSpacing = min(max(((letterSpacing * 100).rounded() + Double(steps)) / 100, -0.1), 0.3)
+        next.letterSpacing = min(
+            max(((letterSpacing * 100).rounded() + Double(steps)) / 100, -0.1),
+            0.3,
+        )
         return next
     }
 

@@ -19,22 +19,46 @@ final class RetainedStore: ViewModel {
 
 /// Like `remember`, but as long as the screen is on the back stack. A value is found by the line of code that asks for it and not by the place in the
 /// layout, so it also stays when the screen moves to another column. A line that runs more than once for one screen, as in a loop, needs a `key`.
-public func rememberRetained<T>(key: AnyHashable = 0, file: StaticString = #fileID, line: UInt = #line, column: UInt = #column, _ make: () -> T) -> T {
+public func rememberRetained<T>(
+    key: AnyHashable = 0,
+    file: StaticString = #fileID,
+    line: UInt = #line,
+    column: UInt = #column,
+    _ make: () -> T,
+) -> T {
     retained([siteKey(file, line, column), key], make).value
 }
 
 /// `rememberRetained` for state that is also written down, for when the system stops the app in the background.
-public func rememberRetainedSaveable<T: Codable>(key: AnyHashable = 0, file: StaticString = #fileID, line: UInt = #line, column: UInt = #column,
-                                                 _ initial: () -> T) -> MutableState<T> {
+public func rememberRetainedSaveable<T: Codable>(
+    key: AnyHashable = 0,
+    file: StaticString = #fileID,
+    line: UInt = #line,
+    column: UInt = #column,
+    _ initial: () -> T,
+) -> MutableState<T> {
     let (state, isNew) = retained([siteKey(file, line, column), key]) { mutableStateOf(initial()) }
     // Only new state takes what was saved: what was kept is newer.
     let saver = Saver<MutableState<T>, String>(
-        save: { (try? JSONEncoder().encode([$0.value])).map { String(decoding: $0, as: UTF8.self) } },
+        save: {
+            (try? JSONEncoder().encode([$0.value])).map { String(decoding: $0, as: UTF8.self) }
+        },
         restore: { saved in
-            if isNew, let value = try? JSONDecoder().decode([T].self, from: Data(saved.utf8)).first { state.value = value }
+            if isNew, let value = try? JSONDecoder().decode([T].self, from: Data(saved.utf8)).first
+            {
+                state.value = value
+            }
             return state
-        })
-    _ = rememberSaveable(ObjectIdentifier(state), key, saver: saver, file: file, line: line, column: column) { state }
+        },
+    )
+    _ = rememberSaveable(
+        ObjectIdentifier(state),
+        key,
+        saver: saver,
+        file: file,
+        line: line,
+        column: column,
+    ) { state }
     return state
 }
 

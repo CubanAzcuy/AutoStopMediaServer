@@ -2,9 +2,13 @@ import CoreStorageApi
 import DataLibraryApi
 import IntegrationsTraktApi
 import XCTest
+
 @testable import IntegrationsTraktImpl
 
-private let waitingForCode = TraktLink.waiting(userCode: "ABCD1234", url: "https://trakt.tv/activate")
+private let waitingForCode = TraktLink.waiting(
+    userCode: "ABCD1234",
+    url: "https://trakt.tv/activate",
+)
 
 /// Linking: the state machine.
 final class TraktAccountsTests: XCTestCase {
@@ -26,8 +30,15 @@ final class TraktAccountsTests: XCTestCase {
         let other = await setup.linkNow(mia)
         XCTAssertEqual(other, .notLinked)
         let saved = await setup.stored()
-        XCTAssertEqual(saved, StoredTraktLink(username: "viewer", accessToken: "access", refreshToken: "refresh",
-                                              expiresAtMillis: 10_000 + 90 * dayMillis))
+        XCTAssertEqual(
+            saved,
+            StoredTraktLink(
+                username: "viewer",
+                accessToken: "access",
+                refreshToken: "refresh",
+                expiresAtMillis: 10_000 + 90 * dayMillis,
+            ),
+        )
     }
 
     func testASubAccountLinksItsOwn() async throws {
@@ -76,7 +87,9 @@ final class TraktAccountsTests: XCTestCase {
         setup.trakt.startLinking(account: rob)
         await eventually { setup.clock.sleeperCount == 1 }
         setup.trakt.startLinking(account: rob)
-        await eventually { await setup.linkNow() == waitingForCode && setup.clock.sleeperCount == 1 }
+        await eventually {
+            await setup.linkNow() == waitingForCode && setup.clock.sleeperCount == 1
+        }
         await setup.clock.wake()
         await eventually { setup.api.polls == 1 && setup.clock.sleeperCount == 1 }
     }
@@ -90,7 +103,7 @@ final class TraktAccountsTests: XCTestCase {
         }
         setup.trakt.startLinking(account: rob)
         var times: [Duration] = []
-        for poll in 1 ... 3 {
+        for poll in 1...3 {
             await setup.clock.wake()
             await eventually { api.polls == poll }
             times.append(setup.clock.elapsed())
@@ -119,7 +132,9 @@ final class TraktAccountsTests: XCTestCase {
         await eventually { setup.clock.sleeperCount == 1 }
         setup.clock.advance(by: .seconds(600))
         await setup.clock.wake()
-        await eventually { await setup.linkNow() == .failed(message: "The code ran out. Start again.") }
+        await eventually {
+            await setup.linkNow() == .failed(message: "The code ran out. Start again.")
+        }
     }
 
     func testABuildWithoutAKeyIsUnavailable() async throws {
@@ -154,11 +169,22 @@ final class TraktAccountsTests: XCTestCase {
         let gate = Gate()
         api.onRefresh = {
             try await gate.wait()
-            return TraktTokens(accessToken: "new-access", refreshToken: "new-refresh", expiresInSeconds: 90 * 24 * 3600)
+            return TraktTokens(
+                accessToken: "new-access",
+                refreshToken: "new-refresh",
+                expiresInSeconds: 90 * 24 * 3600,
+            )
         }
         let setup = try TraktSetup(api)
         try await setup.signIn(expiresInMillis: hourMillis / 2)
-        let playing = Task { await setup.trakt.scrobble(account: rob, action: .start, media: matrix, progressPercent: 0) }
+        let playing = Task {
+            await setup.trakt.scrobble(
+                account: rob,
+                action: .start,
+                media: matrix,
+                progressPercent: 0,
+            )
+        }
         await eventually { api.refreshed.count == 1 }
         let unlinking = Task { try await setup.trakt.unlink(account: rob) }
         // A moment for unlink to get in line behind the refresh.
@@ -180,8 +206,15 @@ final class TraktSyncTests: XCTestCase {
         XCTAssertEqual(setup.api.refreshed, ["refresh"])
         XCTAssertEqual(setup.api.tokensUsed, ["new-access"])
         let saved = await setup.stored()
-        XCTAssertEqual(saved, StoredTraktLink(username: "viewer", accessToken: "new-access", refreshToken: "new-refresh",
-                                              expiresAtMillis: 90 * dayMillis))
+        XCTAssertEqual(
+            saved,
+            StoredTraktLink(
+                username: "viewer",
+                accessToken: "new-access",
+                refreshToken: "new-refresh",
+                expiresAtMillis: 90 * dayMillis,
+            ),
+        )
     }
 
     /// Trakt's tokens last a day: refreshing one that has hours left would do it on every call.
@@ -197,8 +230,15 @@ final class TraktSyncTests: XCTestCase {
         let setup = try TraktSetup()
         try await setup.signIn(expiresInMillis: hourMillis / 2)
         await withTaskGroup(of: Void.self) { group in
-            for _ in 0 ..< 4 {
-                group.addTask { await setup.trakt.scrobble(account: rob, action: .start, media: matrix, progressPercent: 0) }
+            for _ in 0..<4 {
+                group.addTask {
+                    await setup.trakt.scrobble(
+                        account: rob,
+                        action: .start,
+                        media: matrix,
+                        progressPercent: 0,
+                    )
+                }
             }
         }
         XCTAssertEqual(setup.api.refreshed, ["refresh"])
@@ -279,7 +319,12 @@ final class TraktSyncTests: XCTestCase {
         XCTAssertFalse(first.has(matrix))
 
         await setup.trakt.scrobble(account: rob, action: .stop, media: matrix, progressPercent: 79)
-        await setup.trakt.scrobble(account: rob, action: .pause, media: matrix, progressPercent: 95)
+        await setup.trakt.scrobble(
+            account: rob,
+            action: .pause,
+            media: matrix,
+            progressPercent: 95,
+        )
         let early = await setup.trakt.watched(account: rob)
         XCTAssertFalse(early.has(matrix))
 
@@ -308,9 +353,9 @@ final class TraktSyncTests: XCTestCase {
         }
         let setup = try TraktSetup(api)
         try await setup.signIn()
-        let asking = (0 ..< 4).map { _ in Task { await setup.trakt.watched(account: rob) } }
+        let asking = (0..<4).map { _ in Task { await setup.trakt.watched(account: rob) } }
         await eventually { api.watchedAsked == 1 && setup.clock.sleeperCount == 4 }
-        for _ in 0 ..< 4 { await setup.clock.wake() }
+        for _ in 0..<4 { await setup.clock.wake() }
         for task in asking {
             let watched = await task.value
             XCTAssertTrue(watched.isEmpty)
@@ -357,7 +402,7 @@ final class TraktSyncTests: XCTestCase {
         api.onWatched = { throw TraktException.failed("Trakt returned 503") }
         let setup = try TraktSetup(api)
         try await setup.signIn()
-        for _ in 0 ..< 3 {
+        for _ in 0..<3 {
             let watched = await setup.trakt.watched(account: rob)
             XCTAssertTrue(watched.isEmpty)
         }

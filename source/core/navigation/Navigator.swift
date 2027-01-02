@@ -13,20 +13,27 @@ public protocol Navigator: AnyObject {
     func back()
 }
 
-public extension Navigator {
-    func goTo(_ root: any NavKey) { goTo(root, above: []) }
+extension Navigator {
+    public func goTo(_ root: any NavKey) { goTo(root, above: []) }
 }
 
 /// Writes down every call, for the tests of presenters.
 public final class RecordingNavigator: Navigator {
     public enum Call: Hashable {
-        case push(AnyNavKey), showBeside(AnyNavKey), goTo([AnyNavKey]), back
+        case push(AnyNavKey)
+        case showBeside(AnyNavKey)
+        case goTo([AnyNavKey])
+        case back
     }
     public private(set) var calls: [Call] = []
 
     public init() {}
     public func push(_ destination: any NavKey) { calls.append(.push(AnyNavKey(destination))) }
-    public func showBeside(_ destination: any NavKey) { calls.append(.showBeside(AnyNavKey(destination))) }
-    public func goTo(_ root: any NavKey, above: [any NavKey]) { calls.append(.goTo(([root] + above).map { AnyNavKey($0) })) }
+    public func showBeside(_ destination: any NavKey) {
+        calls.append(.showBeside(AnyNavKey(destination)))
+    }
+    public func goTo(_ root: any NavKey, above: [any NavKey]) {
+        calls.append(.goTo(([root] + above).map { AnyNavKey($0) }))
+    }
     public func back() { calls.append(.back) }
 }

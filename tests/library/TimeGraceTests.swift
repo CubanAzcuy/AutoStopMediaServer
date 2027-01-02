@@ -4,7 +4,9 @@ import XCTest
 final class TimeGraceTests: XCTestCase {
     func testTheGraceAtEachPoint() {
         let expected = [10: 2, 15: 3, 30: 5, 60: 7, 90: 9, 105: 11, 120: 13, 180: 15, 360: 28]
-        for (left, grace) in expected { XCTAssertEqual(TimeGrace.of(minutes(left)), minutes(grace), "at \(left) min") }
+        for (left, grace) in expected {
+            XCTAssertEqual(TimeGrace.of(minutes(left)), minutes(grace), "at \(left) min")
+        }
     }
 
     func testBetweenPointsItsInBetween() {

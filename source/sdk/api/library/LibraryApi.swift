@@ -36,7 +36,8 @@ public protocol LibraryApi: Sendable {
     /// The ways `itemId` can be played on this box, best first: direct play if it can, then the server's repackaged or transcoded stream.
     /// `versionId` picks the file (a `MediaItem.versions` id; nil: the first); `audioId` / `subtitleId` the tracks a transcode should keep (track
     /// ids from that version; nil: the server's default audio, no subtitles). Empty: nothing works.
-    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]>
+    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?)
+        async -> ApiResult<[PlaybackStream]>
 
     /// The home screen's shelves, fetched together (in parallel). All or nothing: if any shelf fails the whole call is an error (so a 401 is still
     /// seen). See `Shelves`.
@@ -72,10 +73,14 @@ extension LibraryApi {
     public func endConversion(playSessionId: String) async {}
 
     /// The twenty best matches.
-    public func similar(itemId: String) async -> ApiResult<[MediaItem]> { await similar(itemId: itemId, limit: 20) }
+    public func similar(itemId: String) async -> ApiResult<[MediaItem]> {
+        await similar(itemId: itemId, limit: 20)
+    }
 
     /// The server's default audio, no subtitles.
-    public func possibleStreams(itemId: String, versionId: String?) async -> ApiResult<[PlaybackStream]> {
+    public func possibleStreams(itemId: String, versionId: String?) async -> ApiResult<
+        [PlaybackStream]
+    > {
         await possibleStreams(itemId: itemId, versionId: versionId, audioId: nil, subtitleId: nil)
     }
 }

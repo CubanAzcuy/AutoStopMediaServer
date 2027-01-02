@@ -38,9 +38,14 @@ public struct ApifyCommonSenseApi: CommonSenseApi {
     private func run(_ input: CommonSenseInput, count: Int) async throws -> CommonSenseLookup {
         guard !apify.token.allSatisfy(\.isWhitespace) else { throw NoApifyToken() }
         // Rounded to a millionth: a price, not 0.11599999999999999.
-        let maxChargeUsd = ((startChargeUsd + chargePerTitleUsd * Double(count)) * 1_000_000).rounded() / 1_000_000
-        let run = try await apify.startRun(input: input, timeoutSeconds: min(maxTimeoutSeconds, baseTimeoutSeconds + secondsPerTitle * count),
-                                           memoryMegabytes: memoryMegabytes, maxChargeUsd: maxChargeUsd)
+        let maxChargeUsd =
+            ((startChargeUsd + chargePerTitleUsd * Double(count)) * 1_000_000).rounded() / 1_000_000
+        let run = try await apify.startRun(
+            input: input,
+            timeoutSeconds: min(maxTimeoutSeconds, baseTimeoutSeconds + secondsPerTitle * count),
+            memoryMegabytes: memoryMegabytes,
+            maxChargeUsd: maxChargeUsd,
+        )
         return CommonSenseLookup(id: run.id, resultsId: run.defaultDatasetId)
     }
 
@@ -59,29 +64,41 @@ public struct ApifyCommonSenseApi: CommonSenseApi {
     /// Nil for a page that isn't a review (a wrong URL comes back as "Oops!…" with nothing in it).
     private func toMatch(_ item: CommonSenseItem) -> CommonSenseMatch? {
         guard let page = item.url else { return nil }
-        if item.releaseYear == nil && item.ageRecommendation == nil && item.overallRating == nil { return nil }
+        if item.releaseYear == nil && item.ageRecommendation == nil && item.overallRating == nil {
+            return nil
+        }
         let areas = ContentArea.allCases.compactMap { area in
             item.contentDomains[key(area)].map { ContentAreaLevel(area: area, level: $0) }
         }
         return CommonSenseMatch(
             query: item.matchedQuery ?? item.title,
             review: CommonSenseReview(
-                url: page, title: item.title, year: item.releaseYear, mediaType: item.mediaType, ageRecommendation: item.ageRecommendation,
-                officialRating: item.officialRating, overallRating: item.overallRating, parentsSay: item.parentsSay, kidsSay: item.kidsSay,
-                verdict: item.verdict, contentAreas: areas))
+                url: page,
+                title: item.title,
+                year: item.releaseYear,
+                mediaType: item.mediaType,
+                ageRecommendation: item.ageRecommendation,
+                officialRating: item.officialRating,
+                overallRating: item.overallRating,
+                parentsSay: item.parentsSay,
+                kidsSay: item.kidsSay,
+                verdict: item.verdict,
+                contentAreas: areas,
+            ),
+        )
     }
 
     /// The actor's name for each content area.
     private func key(_ area: ContentArea) -> String {
         switch area {
-        case .positiveMessages: "positive_messages"
-        case .positiveRoleModels: "positive_role_models"
-        case .diverseRepresentations: "diverse_representations"
-        case .violence: "violence"
-        case .sex: "sex"
-        case .language: "language"
-        case .consumerism: "consumerism"
-        case .drinkingDrugsSmoking: "drinking_drugs_smoking"
+            case .positiveMessages: "positive_messages"
+            case .positiveRoleModels: "positive_role_models"
+            case .diverseRepresentations: "diverse_representations"
+            case .violence: "violence"
+            case .sex: "sex"
+            case .language: "language"
+            case .consumerism: "consumerism"
+            case .drinkingDrugsSmoking: "drinking_drugs_smoking"
         }
     }
 }

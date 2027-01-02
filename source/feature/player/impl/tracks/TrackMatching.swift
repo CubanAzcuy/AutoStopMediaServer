@@ -2,21 +2,31 @@ import FeaturePlayerApi
 
 /// The languages a server names with three letters where a player says two ("eng" and "en"), both of the three letter forms.
 private let shortLanguages: [String: String] = [
-    "ara": "ar", "bel": "be", "ben": "bn", "bos": "bs", "bul": "bg", "cat": "ca", "ces": "cs", "cze": "cs", "cym": "cy", "wel": "cy",
-    "chi": "zh", "zho": "zh", "dan": "da", "deu": "de", "ger": "de", "ell": "el", "gre": "el", "eng": "en", "est": "et", "eus": "eu",
-    "baq": "eu", "fas": "fa", "per": "fa", "fin": "fi", "fra": "fr", "fre": "fr", "gle": "ga", "glg": "gl", "heb": "he", "hin": "hi",
-    "hrv": "hr", "hun": "hu", "hye": "hy", "arm": "hy", "ind": "id", "isl": "is", "ice": "is", "ita": "it", "jpn": "ja", "kat": "ka",
-    "geo": "ka", "kan": "kn", "kaz": "kk", "kor": "ko", "lav": "lv", "lit": "lt", "mal": "ml", "mar": "mr", "mkd": "mk", "mac": "mk",
-    "msa": "ms", "may": "ms", "mya": "my", "bur": "my", "nld": "nl", "dut": "nl", "nor": "no", "nob": "nb", "nno": "nn", "pan": "pa",
-    "pol": "pl", "por": "pt", "ron": "ro", "rum": "ro", "rus": "ru", "slk": "sk", "slo": "sk", "slv": "sl", "spa": "es", "sqi": "sq",
-    "alb": "sq", "srp": "sr", "swa": "sw", "swe": "sv", "tam": "ta", "tel": "te", "tgl": "tl", "tha": "th", "tur": "tr", "ukr": "uk",
+    "ara": "ar", "bel": "be", "ben": "bn", "bos": "bs", "bul": "bg", "cat": "ca", "ces": "cs",
+    "cze": "cs", "cym": "cy", "wel": "cy",
+    "chi": "zh", "zho": "zh", "dan": "da", "deu": "de", "ger": "de", "ell": "el", "gre": "el",
+    "eng": "en", "est": "et", "eus": "eu",
+    "baq": "eu", "fas": "fa", "per": "fa", "fin": "fi", "fra": "fr", "fre": "fr", "gle": "ga",
+    "glg": "gl", "heb": "he", "hin": "hi",
+    "hrv": "hr", "hun": "hu", "hye": "hy", "arm": "hy", "ind": "id", "isl": "is", "ice": "is",
+    "ita": "it", "jpn": "ja", "kat": "ka",
+    "geo": "ka", "kan": "kn", "kaz": "kk", "kor": "ko", "lav": "lv", "lit": "lt", "mal": "ml",
+    "mar": "mr", "mkd": "mk", "mac": "mk",
+    "msa": "ms", "may": "ms", "mya": "my", "bur": "my", "nld": "nl", "dut": "nl", "nor": "no",
+    "nob": "nb", "nno": "nn", "pan": "pa",
+    "pol": "pl", "por": "pt", "ron": "ro", "rum": "ro", "rus": "ru", "slk": "sk", "slo": "sk",
+    "slv": "sl", "spa": "es", "sqi": "sq",
+    "alb": "sq", "srp": "sr", "swa": "sw", "swe": "sv", "tam": "ta", "tel": "te", "tgl": "tl",
+    "tha": "th", "tur": "tr", "ukr": "uk",
     "urd": "ur", "vie": "vi",
 ]
 
 /// The names servers (Jellyfin, Plex) and players give one format.
 private let codecNames: [String: String] = [
-    "srt": "subrip", "vtt": "webvtt", "ssa": "ass", "pgs": "pgs", "pgssub": "pgs", "hdmv_pgs_subtitle": "pgs", "vobsub": "vobsub",
-    "dvdsub": "vobsub", "dvd_subtitle": "vobsub", "dvbsub": "dvbsub", "dvb_subtitle": "dvbsub", "dca": "dts", "dtshd": "dts", "dts-hd": "dts",
+    "srt": "subrip", "vtt": "webvtt", "ssa": "ass", "pgs": "pgs", "pgssub": "pgs",
+    "hdmv_pgs_subtitle": "pgs", "vobsub": "vobsub",
+    "dvdsub": "vobsub", "dvd_subtitle": "vobsub", "dvbsub": "dvbsub", "dvb_subtitle": "dvbsub",
+    "dca": "dts", "dtshd": "dts", "dts-hd": "dts",
 ]
 
 /// Android's players number a file's tracks from 1 where the server counts from 0; Apple's count as the server does.
@@ -31,7 +41,8 @@ let platformTrustsTrackFlags = true
 
 /// One form for a language however it is written ("eng", "en", "en-US" are all "en"); nil for none or unknown.
 func languageKey(_ language: String?) -> String? {
-    guard let first = language?.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first else { return nil }
+    guard let first = language?.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first
+    else { return nil }
     let code = String(first)
     if code == "und" { return nil }
     return shortLanguages[code] ?? code
@@ -48,9 +59,18 @@ func codecKey(_ codec: String?) -> String? {
 ///
 /// A separate file only answers to a separate file. Then by language (and "forced"), codec and channels; among those that are alike by the
 /// track's own name, then by its number in the file, then in order. Tracks with no language to go by come last.
-func matchTracks(_ files: [FileTrack], _ tracks: [VideoEngineTrack], fileIdOffset: Int = platformFileIdOffset,
-                 trustsFlags: Bool = platformTrustsTrackFlags) -> [Int: VideoEngineTrack] {
-    var matcher = TrackMatcher(files: files, tracks: tracks, fileIdOffset: fileIdOffset, trustsFlags: trustsFlags)
+func matchTracks(
+    _ files: [FileTrack],
+    _ tracks: [VideoEngineTrack],
+    fileIdOffset: Int = platformFileIdOffset,
+    trustsFlags: Bool = platformTrustsTrackFlags,
+) -> [Int: VideoEngineTrack] {
+    var matcher = TrackMatcher(
+        files: files,
+        tracks: tracks,
+        fileIdOffset: fileIdOffset,
+        trustsFlags: trustsFlags,
+    )
     let languages = Set(files.compactMap { languageKey($0.language) })
     for language in languages {
         for external in [false, true] {
@@ -83,12 +103,14 @@ private struct TrackMatcher {
     mutating func matchLanguage(_ language: String, external: Bool) {
         for forced in [false, true] {
             let places = files.indices.filter {
-                matched[$0] == nil && files[$0].isExternal == external && languageKey(files[$0].language) == language
+                matched[$0] == nil && files[$0].isExternal == external
+                    && languageKey(files[$0].language) == language
                     && (!forcedIsSaid || files[$0].isForced == forced)
             }
             let candidates = free.filter {
                 tracks[$0].isExternal == external && languageKey(tracks[$0].language) == language
-                    && (!forcedIsSaid || saysForced(tracks[$0], trustsFlags: trustsFlags) == forced)
+                    && (!forcedIsSaid
+                        || saysForced(tracks[$0], trustsFlags: trustsFlags) == forced)
             }
             matchAlike(places, candidates)
             if !forcedIsSaid { break }
@@ -97,10 +119,14 @@ private struct TrackMatcher {
 
     /// Within one language: first those whose codec and channels agree, then what is left.
     private mutating func matchAlike(_ places: [Int], _ candidates: [Int]) {
-        for place in places where matched[place] == nil && (codecKey(files[place].codec) != nil || files[place].channels != nil) {
+        for place in places
+        where matched[place] == nil
+            && (codecKey(files[place].codec) != nil || files[place].channels != nil)
+        {
             let file = files[place]
             let alikePlaces = places.filter {
-                matched[$0] == nil && codecKey(files[$0].codec) == codecKey(file.codec) && files[$0].channels == file.channels
+                matched[$0] == nil && codecKey(files[$0].codec) == codecKey(file.codec)
+                    && files[$0].channels == file.channels
             }
             let alike = candidates.filter { free.contains($0) && isAlike(file, tracks[$0]) }
             if !alike.isEmpty { resolve(alikePlaces, alike) }
@@ -117,8 +143,12 @@ private struct TrackMatcher {
 
     /// Both say what they are, and it differs.
     private func contradicts(_ file: FileTrack, _ track: VideoEngineTrack) -> Bool {
-        if let first = codecKey(file.codec), let second = codecKey(track.codec), first != second { return true }
-        if let channels = file.channels, track.channels > 0, channels != track.channels { return true }
+        if let first = codecKey(file.codec), let second = codecKey(track.codec), first != second {
+            return true
+        }
+        if let channels = file.channels, track.channels > 0, channels != track.channels {
+            return true
+        }
         return false
     }
 
@@ -129,14 +159,18 @@ private struct TrackMatcher {
             guard let title = files[place].title?.lowercased(), !title.isEmpty else { continue }
             // A name two tracks share ("English") says nothing about which is which.
             if places.filter({ files[$0].title?.lowercased() == title }).count > 1 { continue }
-            let named = candidates.filter { free.contains($0) && tracks[$0].label.lowercased() == title }
+            let named = candidates.filter {
+                free.contains($0) && tracks[$0].label.lowercased() == title
+            }
             if named.count == 1 { take(named[0], for: place) }
         }
         // The number only helps where order can't: some are missing, or the player counts as the server does.
         if fileIdOffset == 0 || places.count != candidates.count {
             for place in places where matched[place] == nil {
                 guard let index = files[place].index else { continue }
-                if let numbered = candidates.first(where: { free.contains($0) && tracks[$0].fileID == String(index + fileIdOffset) }) {
+                if let numbered = candidates.first(where: {
+                    free.contains($0) && tracks[$0].fileID == String(index + fileIdOffset)
+                }) {
                     take(numbered, for: place)
                 }
             }
@@ -148,7 +182,8 @@ private struct TrackMatcher {
     /// track isn't given one that says it is something else; with fewer still, those past the end share its last one.
     private mutating func inOrder(_ places: [Int], _ candidates: [Int]) {
         if candidates.isEmpty { return }
-        let listed = candidates.count < places.count ? places.filter { !files[$0].isPicture } : places
+        let listed =
+            candidates.count < places.count ? places.filter { !files[$0].isPicture } : places
         let allListed = listed.count == candidates.count
         var shared: [Int] = []
         for place in listed {
@@ -166,16 +201,21 @@ private struct TrackMatcher {
             guard let title = files[place].title?.lowercased(), !title.isEmpty else { continue }
             if files.filter({ $0.title?.lowercased() == title }).count > 1 { continue }
             let named = free.filter {
-                tracks[$0].isExternal == files[place].isExternal && tracks[$0].label.lowercased() == title
-                    && (languageKey(files[place].language) == nil || languageKey(tracks[$0].language) == nil)
+                tracks[$0].isExternal == files[place].isExternal
+                    && tracks[$0].label.lowercased() == title
+                    && (languageKey(files[place].language) == nil
+                        || languageKey(tracks[$0].language) == nil)
             }
             if named.count == 1 { take(named[0], for: place) }
         }
-        let places = files.indices.filter { matched[$0] == nil && !(files[$0].isPicture && tracks.count < files.count) }
+        let places = files.indices.filter {
+            matched[$0] == nil && !(files[$0].isPicture && tracks.count < files.count)
+        }
         for place in places {
             let next = free.first {
                 tracks[$0].isExternal == files[place].isExternal
-                    && (languageKey(files[place].language) == nil || languageKey(tracks[$0].language) == nil)
+                    && (languageKey(files[place].language) == nil
+                        || languageKey(tracks[$0].language) == nil)
                     && !contradicts(files[place], tracks[$0])
             }
             if let next { take(next, for: place) }

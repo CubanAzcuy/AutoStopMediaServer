@@ -33,10 +33,16 @@ public struct ServerAddPresenter: Presenter, Instantiable {
     /// How long the panel stays up instead when it says that some servers failed: long enough to read.
     private let noticeTime: Duration
 
-    public init(key: ServerAdd, mediaApis: any MediaApis, serverStore: any ServerStore, completeSignIn: CompleteSignIn,
-                serverAddressRules: any ServerAddressRules = EveryServerAddress(),
-                phrases: any LoadingPhrases = DefaultLoadingPhrases(), pollInterval: Duration = .seconds(3),
-                noticeTime: Duration = .seconds(4)) {
+    public init(
+        key: ServerAdd,
+        mediaApis: any MediaApis,
+        serverStore: any ServerStore,
+        completeSignIn: CompleteSignIn,
+        serverAddressRules: any ServerAddressRules = EveryServerAddress(),
+        phrases: any LoadingPhrases = DefaultLoadingPhrases(),
+        pollInterval: Duration = .seconds(3),
+        noticeTime: Duration = .seconds(4),
+    ) {
         self.key = key
         self.mediaApis = mediaApis
         self.serverStore = serverStore
@@ -49,9 +55,17 @@ public struct ServerAddPresenter: Presenter, Instantiable {
 
     @Composable
     public func present(navigator: any Navigator) -> Screen<ServerAddState, ServerAddEvent> {
-        let steps = SignInSteps(mediaApis: self.mediaApis, serverStore: self.serverStore, completeSignIn: self.completeSignIn,
-                                serverAddressRules: self.serverAddressRules, phrases: self.phrases, pollInterval: self.pollInterval)
-        let step = rememberRetained { mutableStateOf(self.key.baseUrl.map { Step.openingSaved(baseUrl: $0) } ?? .chooseType) }
+        let steps = SignInSteps(
+            mediaApis: self.mediaApis,
+            serverStore: self.serverStore,
+            completeSignIn: self.completeSignIn,
+            serverAddressRules: self.serverAddressRules,
+            phrases: self.phrases,
+            pollInterval: self.pollInterval,
+        )
+        let step = rememberRetained {
+            mutableStateOf(self.key.baseUrl.map { Step.openingSaved(baseUrl: $0) } ?? .chooseType)
+        }
         let background = rememberRetained { mutableStateOf(ServerKind.jellyfin) }
         // Deep link: the saved server a user is being added to. Back then leaves the screen.
         let addingTo = rememberRetained { mutableStateOf(self.key.baseUrl) }
@@ -76,7 +90,8 @@ public struct ServerAddPresenter: Presenter, Instantiable {
                 if !Task.isCancelled { navigator.goTo(Main()) }
                 return
             }
-            let next = await steps.next(now, addingTo: addingTo.value, device: device.value) { server in
+            let next = await steps.next(now, addingTo: addingTo.value, device: device.value) {
+                server in
                 found.value = found.value.filter { $0.id != server.id } + [server]
             }
             // A late answer for a step that has been left is dropped.
@@ -88,51 +103,89 @@ public struct ServerAddPresenter: Presenter, Instantiable {
 
         let eventSink = rememberEventSink { (event: ServerAddEvent) in
             switch event {
-            case .shownOn(let kindOfDevice): device.value = kindOfDevice
-            case .typeHovered(let kind): background.value = kind
-            case .typePicked(let kind):
-                guard step.value == .chooseType else { return }
-                background.value = kind
-                found.value = []
-                step.value = steps.first(kind)
-            case .serverPicked(let server): step.value = steps.picked(step.value, server: server)
-            case .serverToggled(let server): step.value = steps.toggled(step.value, server: server)
-            case .connectSelectedClicked: step.value = steps.connectTicked(step.value)
-            case .enterAddressClicked: step.value = steps.enterAddress(step.value)
-            case .addressChanged(let address):
-                if case .enterAddress(let kind, _, _, let account) = step.value {
-                    step.value = .enterAddress(kind, address: address, error: nil, account: account)
-                }
-            case .connectClicked:
-                if case .enterAddress(let kind, let address, _, let account) = step.value, !isBlank(address) {
-                    step.value = .connecting(kind, address: normalizeServerAddress(address), account: account)
-                }
-            case .methodPicked(let method): step.value = steps.switched(step.value, to: method)
-            case .nameChanged(let name):
-                if case .password(let kind, let server, _, let password, _) = step.value {
-                    step.value = .password(kind, server: server, name: name, password: password, error: nil)
-                }
-            case .passwordChanged(let password):
-                if case .password(let kind, let server, let name, _, _) = step.value {
-                    step.value = .password(kind, server: server, name: name, password: password, error: nil)
-                }
-            case .signInClicked:
-                if case .password(let kind, let server, let name, let password, _) = step.value, !isBlank(name) {
-                    step.value = .signingIn(kind, server: server, name: trimmedName(name), password: password)
-                }
-            case .newCodeClicked: step.value = steps.newCode(step.value)
-            case .settingsClicked: navigator.push(Settings())
-            case .backPressed:
-                if addingTo.value == nil, let back = steps.back(step.value) {
-                    step.value = back
-                } else {
-                    leaving.value = true
-                    navigator.back()
-                }
+                case .shownOn(let kindOfDevice): device.value = kindOfDevice
+                case .typeHovered(let kind): background.value = kind
+                case .typePicked(let kind):
+                    guard step.value == .chooseType else { return }
+                    background.value = kind
+                    found.value = []
+                    step.value = steps.first(kind)
+                case .serverPicked(let server):
+                    step.value = steps.picked(step.value, server: server)
+                case .serverToggled(let server):
+                    step.value = steps.toggled(step.value, server: server)
+                case .connectSelectedClicked: step.value = steps.connectTicked(step.value)
+                case .enterAddressClicked: step.value = steps.enterAddress(step.value)
+                case .addressChanged(let address):
+                    if case .enterAddress(let kind, _, _, let account) = step.value {
+                        step.value = .enterAddress(
+                            kind,
+                            address: address,
+                            error: nil,
+                            account: account,
+                        )
+                    }
+                case .connectClicked:
+                    if case .enterAddress(let kind, let address, _, let account) = step.value,
+                        !isBlank(address)
+                    {
+                        step.value = .connecting(
+                            kind,
+                            address: normalizeServerAddress(address),
+                            account: account,
+                        )
+                    }
+                case .methodPicked(let method): step.value = steps.switched(step.value, to: method)
+                case .nameChanged(let name):
+                    if case .password(let kind, let server, _, let password, _) = step.value {
+                        step.value = .password(
+                            kind,
+                            server: server,
+                            name: name,
+                            password: password,
+                            error: nil,
+                        )
+                    }
+                case .passwordChanged(let password):
+                    if case .password(let kind, let server, let name, _, _) = step.value {
+                        step.value = .password(
+                            kind,
+                            server: server,
+                            name: name,
+                            password: password,
+                            error: nil,
+                        )
+                    }
+                case .signInClicked:
+                    if case .password(let kind, let server, let name, let password, _) = step.value,
+                        !isBlank(name)
+                    {
+                        step.value = .signingIn(
+                            kind,
+                            server: server,
+                            name: trimmedName(name),
+                            password: password,
+                        )
+                    }
+                case .newCodeClicked: step.value = steps.newCode(step.value)
+                case .settingsClicked: navigator.push(Settings())
+                case .backPressed:
+                    if addingTo.value == nil, let back = steps.back(step.value) {
+                        step.value = back
+                    } else {
+                        leaving.value = true
+                        navigator.back()
+                    }
             }
         }
 
-        return Screen(ServerAddState(background: background.value, panel: steps.panel(now, found: found.value)), eventSink)
+        return Screen(
+            ServerAddState(
+                background: background.value,
+                panel: steps.panel(now, found: found.value),
+            ),
+            eventSink,
+        )
     }
 }
 

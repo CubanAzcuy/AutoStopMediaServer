@@ -3,14 +3,15 @@ import FeatureAccountsApi
 import FeatureHomeApi
 import FeatureLibraryApi
 import FeatureMainApi
-import FeatureSettingsApi
 import FeatureSearchApi
-@testable import FeatureMainImpl
+import FeatureSettingsApi
 import FeatureShellFakes
 import SdkApi
 import SdkSession
 import SwiftMultiplatformNavigation
 import XCTest
+
+@testable import FeatureMainImpl
 
 private let leftNotice = "Sam left. Their time ended: pick a time again to come back."
 
@@ -20,9 +21,17 @@ final class MainPresenterTests: XCTestCase {
     private let accounts = RecordingNavigator.Call.goTo([AnyNavKey(Accounts())])
     private let home = RecordingNavigator.Call.goTo([AnyNavKey(Home())])
 
-    private func open(_ signInManager: FakeSignInManager, tab: MainTab = .home) -> PresenterTester<MainPresenter> {
+    private func open(_ signInManager: FakeSignInManager, tab: MainTab = .home) -> PresenterTester<
+        MainPresenter
+    > {
         let providers = FakeLibraryProviders(clock: clock)
-        return PresenterTester { MainPresenter(key: Main(tab: tab), signInManager: signInManager, libraryProviders: providers) }
+        return PresenterTester {
+            MainPresenter(
+                key: Main(tab: tab),
+                signInManager: signInManager,
+                libraryProviders: providers,
+            )
+        }
     }
 
     func testTheOwnerHasTheTabsAndTheirAccount() async throws {
@@ -32,8 +41,16 @@ final class MainPresenterTests: XCTestCase {
         XCTAssertEqual(state.tabs, [.home, .movies, .shows, .search])
         XCTAssertEqual(state.selected, .home)
         XCTAssertFalse(state.homeOnly)
-        XCTAssertEqual(state.account, MainAccount(id: "u1", name: "First", serverName: "Den", kind: .jellyfin,
-                                                  pictureUrl: "http://den.media.example/u1.jpg"))
+        XCTAssertEqual(
+            state.account,
+            MainAccount(
+                id: "u1",
+                name: "First",
+                serverName: "Den",
+                kind: .jellyfin,
+                pictureUrl: "http://den.media.example/u1.jpg",
+            ),
+        )
         XCTAssertNotNil(state.session)
         XCTAssertNil(state.accountMenu)
         XCTAssertNil(state.leaveConfirm)
@@ -52,7 +69,10 @@ final class MainPresenterTests: XCTestCase {
     }
 
     func testTheFirstFrameAlreadyHasTheTabItOpenedOn() {
-        XCTAssertEqual(open(FakeSignInManager(ownerGraph()), tab: .movies).current.selected, .movies)
+        XCTAssertEqual(
+            open(FakeSignInManager(ownerGraph()), tab: .movies).current.selected,
+            .movies,
+        )
     }
 
     func testPickingATabOpensIt_andTheStackSaysWhichShows() async throws {
@@ -86,14 +106,20 @@ final class MainPresenterTests: XCTestCase {
         screen.send(.searchChanged("du", submitted: false))
         screen.send(.searchChanged("dune", submitted: true))
         XCTAssertEqual(graph.searchQuery.text.value, "dune")
-        XCTAssertEqual(graph.searchQuery.submitted.value, SearchSubmission(text: "dune", spoken: false, number: 1))
+        XCTAssertEqual(
+            graph.searchQuery.submitted.value,
+            SearchSubmission(text: "dune", spoken: false, number: 1),
+        )
     }
 
     func testTheAccountMenuOpensAndCloses() async throws {
         let screen = open(FakeSignInManager(ownerGraph()))
         screen.send(.accountClicked)
         try await screen.state { $0.accountMenu == [.settings, .switchAccount, .signOut] }
-        XCTAssertEqual(screen.current.accountMenu?.map(\.label), ["Settings", "Switch account", "Sign out"])
+        XCTAssertEqual(
+            screen.current.accountMenu?.map(\.label),
+            ["Settings", "Switch account", "Sign out"],
+        )
         screen.send(.menuDismissed)
         try await screen.state { $0.accountMenu == nil }
     }
@@ -121,7 +147,10 @@ final class MainPresenterTests: XCTestCase {
         let screen = open(signInManager)
         try await screen.settle(until: { screen.current.account != nil })
         screen.send(.signOutClicked)
-        try await screen.settle(until: { signInManager.signOuts == 1 && screen.navigator.calls == [accounts] && !screen.current.signingOut })
+        try await screen.settle(until: {
+            signInManager.signOuts == 1 && screen.navigator.calls == [accounts]
+                && !screen.current.signingOut
+        })
         XCTAssertEqual(signInManager.signOuts, 1)
         XCTAssertEqual(screen.navigator.calls, [accounts])
         XCTAssertFalse(screen.current.signingOut)
@@ -138,7 +167,10 @@ final class MainPresenterTests: XCTestCase {
         let screen = open(signInManager)
         try await screen.settle(until: { screen.current.account != nil })
         signInManager.graph.value = nil
-        try await screen.settle(until: { screen.navigator.calls == [accounts] && screen.current.account == nil && screen.current.session == nil })
+        try await screen.settle(until: {
+            screen.navigator.calls == [accounts] && screen.current.account == nil
+                && screen.current.session == nil
+        })
         XCTAssertEqual(screen.navigator.calls, [accounts])
         XCTAssertNil(screen.current.account)
         XCTAssertNil(screen.current.session)
@@ -160,14 +192,18 @@ final class MainPresenterTests: XCTestCase {
         screen.send(.accountClicked)
         let before = screen.current.session
         signInManager.graph.value = ownerGraph()
-        let state = try await screen.state { $0.session != before && $0.accountMenu == nil && $0.selected == .home }
+        let state = try await screen.state {
+            $0.session != before && $0.accountMenu == nil && $0.selected == .home
+        }
         XCTAssertEqual(state.account?.name, "First")
         XCTAssertEqual(screen.navigator.calls, [home])
     }
 
     func testASubAccountWithTheSimpleLook_hasHomeOnly() async throws {
         let screen = open(FakeSignInManager(childGraph()), tab: .movies)
-        try await screen.settle(until: { screen.current.homeOnly && screen.navigator.calls == [home] })
+        try await screen.settle(until: {
+            screen.current.homeOnly && screen.navigator.calls == [home]
+        })
         XCTAssertTrue(screen.current.homeOnly)
         XCTAssertEqual(screen.current.tabs, [])
         XCTAssertEqual(screen.current.selected, .home)

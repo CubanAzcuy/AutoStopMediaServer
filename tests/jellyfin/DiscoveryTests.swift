@@ -4,57 +4,86 @@ import SdkJellyfin
 import XCTest
 
 final class DiscoveryTests: XCTestCase {
-    private let home = #"{"Address":"http://192.168.1.20:8096","Id":"abc","Name":"Home","EndpointAddress":null}"#
+    private let home =
+        #"{"Address":"http://192.168.1.20:8096","Id":"abc","Name":"Home","EndpointAddress":null}"#
 
     func testAServerThatAnswersIsFound() async {
         let found = await discovered([home])
-        XCTAssertEqual(found, [DiscoveredServer(id: "abc", name: "Home", address: "http://192.168.1.20:8096")])
+        XCTAssertEqual(
+            found,
+            [DiscoveredServer(id: "abc", name: "Home", address: "http://192.168.1.20:8096")],
+        )
     }
 
     func testAServerThatAnswersTwiceIsFoundOnceAsItFirstAnswered() async {
-        let found = await discovered([home, answer(address: "http://10.0.0.20:8096", id: "abc", name: "Other"),
-                                      answer(address: "http://192.168.1.30:8096", id: "def", name: "Attic")])
+        let found = await discovered([
+            home, answer(address: "http://10.0.0.20:8096", id: "abc", name: "Other"),
+            answer(address: "http://192.168.1.30:8096", id: "def", name: "Attic"),
+        ])
         XCTAssertEqual(found.map(\.id), ["abc", "def"])
         XCTAssertEqual(found.first?.address, "http://192.168.1.20:8096")
     }
 
     func testAnAnswerThatIsNoServersIsPassedOver() async {
-        let broken = ["", "hello", "{", "[]", "null", "7", #"{"Name":"No address"}"#, #"{"Address":"http://media.example"}"#,
-                      #"{"Address":7,"Id":"x"}"#, #"{"Address":"http://media.example","Id":["x"]}"#,
-                      #"{"Address":"http://media.example","Id":""}"#, #"{"Address":"","Id":"x"}"#,
-                      answer(address: "http://media.example", id: String(repeating: "x", count: 129)),
-                      #"{"Address":"http://media.example","Id":"a\u0000b"}"#]
+        let broken = [
+            "", "hello", "{", "[]", "null", "7", #"{"Name":"No address"}"#,
+            #"{"Address":"http://media.example"}"#,
+            #"{"Address":7,"Id":"x"}"#, #"{"Address":"http://media.example","Id":["x"]}"#,
+            #"{"Address":"http://media.example","Id":""}"#, #"{"Address":"","Id":"x"}"#,
+            answer(address: "http://media.example", id: String(repeating: "x", count: 129)),
+            #"{"Address":"http://media.example","Id":"a\u0000b"}"#,
+        ]
         let found = await discovered(broken + [home])
         XCTAssertEqual(found.map(\.id), ["abc"])
     }
 
     func testAnAddressThatIsNotHttpOrHttpsIsDropped() async {
-        let addresses = ["ftp://media.example", "file:///etc/hosts", "javascript:alert(1)", "media.example:8096", "192.168.1.20",
-                         "//media.example", "http://", "https:///path", "http://user:secret@media.example", "http://user@media.example",
-                         "http://media.example/?next=1", "http://media.example/#part", "http://media.example:70000",
-                         "http://media .example", "http://media.example\\n", "http://media.example/" + String(repeating: "a", count: 300)]
-        let found = await discovered(addresses.enumerated().map { answer(address: $0.element, id: "server\($0.offset)") })
+        let addresses = [
+            "ftp://media.example", "file:///etc/hosts", "javascript:alert(1)", "media.example:8096",
+            "192.168.1.20",
+            "//media.example", "http://", "https:///path", "http://user:secret@media.example",
+            "http://user@media.example",
+            "http://media.example/?next=1", "http://media.example/#part",
+            "http://media.example:70000",
+            "http://media .example", "http://media.example\\n",
+            "http://media.example/" + String(repeating: "a", count: 300),
+        ]
+        let found = await discovered(
+            addresses.enumerated().map { answer(address: $0.element, id: "server\($0.offset)") }
+        )
         XCTAssertEqual(found.map(\.address), [])
     }
 
     func testHttpsAPortAPathAndAnIpv6HostAreKept() async {
-        let addresses = ["https://media.example", "HTTP://media.example:8096", "http://media.example/jellyfin", "http://[fe80::1]:8096"]
-        let found = await discovered(addresses.enumerated().map { answer(address: $0.element, id: "server\($0.offset)") })
+        let addresses = [
+            "https://media.example", "HTTP://media.example:8096", "http://media.example/jellyfin",
+            "http://[fe80::1]:8096",
+        ]
+        let found = await discovered(
+            addresses.enumerated().map { answer(address: $0.element, id: "server\($0.offset)") }
+        )
         XCTAssertEqual(found.map(\.address), addresses)
     }
 
     func testAServerWithoutANameIsCalledJellyfin() async {
-        let found = await discovered([#"{"Address":"http://media.example","Id":"abc"}"#, answer(id: "def", name: "  ")])
+        let found = await discovered([
+            #"{"Address":"http://media.example","Id":"abc"}"#, answer(id: "def", name: "  "),
+        ])
         XCTAssertEqual(found.map(\.name), ["Jellyfin", "Jellyfin"])
     }
 
     func testANameIsKeptToOneShortLine() async {
-        let found = await discovered([answer(id: "abc", name: #"Ho\nme\u202e"#), answer(id: "def", name: String(repeating: "n", count: 500))])
+        let found = await discovered([
+            answer(id: "abc", name: #"Ho\nme\u202e"#),
+            answer(id: "def", name: String(repeating: "n", count: 500)),
+        ])
         XCTAssertEqual(found.map(\.name), ["Home", String(repeating: "n", count: 64)])
     }
 
     func testAnAnswerTooLongIsNotRead() async {
-        let padded = #"{"Address":"http://media.example","Id":"big","Name":""# + String(repeating: "n", count: 5_000) + #""}"#
+        let padded =
+            #"{"Address":"http://media.example","Id":"big","Name":""#
+            + String(repeating: "n", count: 5_000) + #""}"#
         let found = await discovered([padded, home])
         XCTAssertEqual(found.map(\.id), ["abc"])
     }
@@ -84,15 +113,23 @@ final class DiscoveryTests: XCTestCase {
         await servers(found: FakeFinder(answers: answers), window: .seconds(30))
     }
 
-    private func servers(found finder: any ServerFinder, window: Duration) async -> [DiscoveredServer] {
+    private func servers(found finder: any ServerFinder, window: Duration) async
+        -> [DiscoveredServer]
+    {
         var found: [DiscoveredServer] = []
-        for await result in JellyfinServerApi(client: client(server([:])), finder: finder).discover(window: window) {
+        for await result in JellyfinServerApi(client: client(server([:])), finder: finder)
+            .discover(window: window)
+        {
             if case .content(let server) = result { found.append(server) }
         }
         return found
     }
 
-    private func answer(address: String = "http://media.example:8096", id: String, name: String = "Home") -> String {
+    private func answer(
+        address: String = "http://media.example:8096",
+        id: String,
+        name: String = "Home",
+    ) -> String {
         #"{"Address":"\#(address)","Id":"\#(id)","Name":"\#(name)"}"#
     }
 }

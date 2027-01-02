@@ -6,13 +6,15 @@ import SwiftMultiplatformRuntime
 // Provide one around a list: CompositionLocalProvider(LocalBringIntoViewSpec.provides(centerOnFocus)) { … }
 
 private struct CenterOnFocus: BringIntoViewSpec {
-    func calculateScrollDistance(offset: CGFloat, size: CGFloat, containerSize: CGFloat) -> CGFloat {
+    func calculateScrollDistance(offset: CGFloat, size: CGFloat, containerSize: CGFloat) -> CGFloat
+    {
         offset - (containerSize - size) / 2
     }
 }
 
 private struct ScrollOnlyIfNeeded: BringIntoViewSpec {
-    func calculateScrollDistance(offset: CGFloat, size: CGFloat, containerSize: CGFloat) -> CGFloat {
+    func calculateScrollDistance(offset: CGFloat, size: CGFloat, containerSize: CGFloat) -> CGFloat
+    {
         if offset >= 0 && offset + size <= containerSize { return 0 }
         if offset < 0 || size > containerSize { return offset }
         return offset + size - containerSize
@@ -20,19 +22,22 @@ private struct ScrollOnlyIfNeeded: BringIntoViewSpec {
 }
 
 private struct NoScroll: BringIntoViewSpec {
-    func calculateScrollDistance(offset: CGFloat, size: CGFloat, containerSize: CGFloat) -> CGFloat { 0 }
+    func calculateScrollDistance(offset: CGFloat, size: CGFloat, containerSize: CGFloat) -> CGFloat
+    { 0 }
 }
 
 private struct PeekOnFocus: BringIntoViewSpec {
     let lead: CGFloat
 
     // offset = the card's leading edge now; move it to lead.
-    func calculateScrollDistance(offset: CGFloat, size: CGFloat, containerSize: CGFloat) -> CGFloat { offset - lead }
+    func calculateScrollDistance(offset: CGFloat, size: CGFloat, containerSize: CGFloat) -> CGFloat
+    { offset - lead }
 }
 
 /// A TV's own rule: what takes focus moves to 30% from the leading edge, or ends at the far edge where it is too big for that.
 private struct Pivot: BringIntoViewSpec {
-    func calculateScrollDistance(offset: CGFloat, size: CGFloat, containerSize: CGFloat) -> CGFloat {
+    func calculateScrollDistance(offset: CGFloat, size: CGFloat, containerSize: CGFloat) -> CGFloat
+    {
         var target = containerSize * 0.3
         if size <= containerSize && containerSize - target < size { target = containerSize - size }
         return offset - target

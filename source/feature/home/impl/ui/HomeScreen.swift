@@ -20,62 +20,112 @@ public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
 
     Box(Modifier.empty.fillMaxSize()) {
         switch state.stage {
-        case .loading(let message):
-            // Its own insets take care of the navigation bar; this clears the tab bar above that.
-            ScreenLoading(message, hazeState: hazeState,
-                          modifier: phone ? Modifier.empty.padding(bottom: glassTabBarHeight() - navigationBarHeight()) : .empty)
-        case .failed(let reason):
-            HomeFailure(reason: "Couldn't load Home: \(reason)", onRetry: { screen.eventSink(.retryClicked) })
-        case .rows(let spotlight, let shelves):
-            if spotlight.isEmpty && shelves.allSatisfy({ $0.cards.isEmpty }) {
-                ScreenError("Nothing here yet.")
-            } else {
-                HomeRows(spotlight: spotlight, shelves: shelves, initialFocus: initialFocus,
-                         onInitialFocus: { hasRequestedFocus.value = true }, onClick: { screen.eventSink(.itemClicked($0.id)) })
-            }
-        case .grid(let cards):
-            if cards.isEmpty {
-                ScreenError("Nothing to watch right now.")
-            } else {
-                PosterGrid(cards, onClick: { screen.eventSink(.itemClicked($0.id)) }, contentPadding: gridPadding(), header: {
-                    HourGlassButton("Search", hazeState: hazeState, onClick: { screen.eventSink(.searchClicked) })
-                })
-            }
+            case .loading(let message):
+                // Its own insets take care of the navigation bar; this clears the tab bar above that.
+                ScreenLoading(
+                    message,
+                    hazeState: hazeState,
+                    modifier: phone
+                        ? Modifier.empty.padding(
+                            bottom: glassTabBarHeight() - navigationBarHeight()
+                        ) : .empty,
+                )
+            case .failed(let reason):
+                HomeFailure(
+                    reason: "Couldn't load Home: \(reason)",
+                    onRetry: { screen.eventSink(.retryClicked) },
+                )
+            case .rows(let spotlight, let shelves):
+                if spotlight.isEmpty && shelves.allSatisfy({ $0.cards.isEmpty }) {
+                    ScreenError("Nothing here yet.")
+                } else {
+                    HomeRows(
+                        spotlight: spotlight,
+                        shelves: shelves,
+                        initialFocus: initialFocus,
+                        onInitialFocus: { hasRequestedFocus.value = true },
+                        onClick: { screen.eventSink(.itemClicked($0.id)) },
+                    )
+                }
+            case .grid(let cards):
+                if cards.isEmpty {
+                    ScreenError("Nothing to watch right now.")
+                } else {
+                    PosterGrid(
+                        cards,
+                        onClick: { screen.eventSink(.itemClicked($0.id)) },
+                        contentPadding: gridPadding(),
+                        header: {
+                            HourGlassButton(
+                                "Search",
+                                hazeState: hazeState,
+                                onClick: { screen.eventSink(.searchClicked) },
+                            )
+                        },
+                    )
+                }
         }
     }
     if let notice = state.notice {
-        NoticeSheet(title: "Can't play this now", message: notice, onOk: { screen.eventSink(.noticeClosed) })
+        NoticeSheet(
+            title: "Can't play this now",
+            message: notice,
+            onOk: { screen.eventSink(.noticeClosed) },
+        )
     }
     TimeUpPopup(state.timeUp, onOk: { screen.eventSink(.timeUpOk) })
 }
 
 /// The loaded tab: the spotlight row, then a row per shelf. It scrolls behind the shell's bars.
 @Composable
-private func HomeRows(spotlight: [ShelfCard], shelves: [HomeShelf], initialFocus: FocusRequester?, onInitialFocus: @escaping () -> Void,
-                      onClick: @escaping (ShelfCard) -> Void) {
+private func HomeRows(
+    spotlight: [ShelfCard],
+    shelves: [HomeShelf],
+    initialFocus: FocusRequester?,
+    onInitialFocus: @escaping () -> Void,
+    onClick: @escaping (ShelfCard) -> Void,
+) {
     let padding = gridPadding()
     // In the TV style Continue watching is a row of posters like the others, the focused one widening; a phone keeps 16:9 cards.
     let wideResume = LocalLayoutStyle.current == .phone
     let listState = rememberLazyListState()
     TopBarFollowsList(listState)
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(pageBringIntoView())) {
-    RestsHoverWhileScrolling(listState, scrolling: { listState.isScrollInProgress }) {
-        LazyColumn(Modifier.empty.fillMaxSize(), state: listState, contentPadding: EdgeInsets(left: 0, top: padding.top, right: 0, bottom: padding.bottom),
-                   verticalArrangement: .spacedBy(16)) { list in
-            if !spotlight.isEmpty {
-                list.item(key: "spotlight", contentType: "spotlight") {
-                    SpotlightRow(spotlight, onClick: onClick, initialFocus: initialFocus, onInitialFocus: onInitialFocus)
+        RestsHoverWhileScrolling(listState, scrolling: { listState.isScrollInProgress }) {
+            LazyColumn(
+                Modifier.empty.fillMaxSize(),
+                state: listState,
+                contentPadding: EdgeInsets(
+                    left: 0,
+                    top: padding.top,
+                    right: 0,
+                    bottom: padding.bottom,
+                ),
+                verticalArrangement: .spacedBy(16),
+            ) { list in
+                if !spotlight.isEmpty {
+                    list.item(key: "spotlight", contentType: "spotlight") {
+                        SpotlightRow(
+                            spotlight,
+                            onClick: onClick,
+                            initialFocus: initialFocus,
+                            onInitialFocus: onInitialFocus,
+                        )
+                    }
                 }
-            }
-            list.itemsIndexed(shelves, key: { _, shelf in shelf.title }, contentType: { _, _ in "shelf" }) { _, shelf in
-                if shelf.key == .continueWatching && wideResume {
-                    WideShelf(shelf.title, shelf.cards, onClick: onClick)
-                } else {
-                    PosterShelf(shelf.title, shelf.cards, onClick: onClick)
+                list.itemsIndexed(
+                    shelves,
+                    key: { _, shelf in shelf.title },
+                    contentType: { _, _ in "shelf" },
+                ) { _, shelf in
+                    if shelf.key == .continueWatching && wideResume {
+                        WideShelf(shelf.title, shelf.cards, onClick: onClick)
+                    } else {
+                        PosterShelf(shelf.title, shelf.cards, onClick: onClick)
+                    }
                 }
             }
         }
-    }
     }
 }
 
@@ -85,9 +135,18 @@ private func HomeFailure(reason: String, onRetry: @escaping () -> Void) {
     let hazeState = LocalHazeState.current
     let retry = remember { FocusRequester() }
     let remote = LocalInputStyle.current == .remote
-    Column(Modifier.empty.fillMaxSize(), verticalArrangement: .spacedBy(16, alignment: VAlign.center), horizontalAlignment: .center) {
+    Column(
+        Modifier.empty.fillMaxSize(),
+        verticalArrangement: .spacedBy(16, alignment: VAlign.center),
+        horizontalAlignment: .center,
+    ) {
         ScreenError(reason, modifier: Modifier.empty.height(160))
-        HourGlassButton("Retry", hazeState: hazeState, onClick: onRetry, modifier: Modifier.empty.focusRequester(retry))
+        HourGlassButton(
+            "Retry",
+            hazeState: hazeState,
+            onClick: onRetry,
+            modifier: Modifier.empty.focusRequester(retry),
+        )
     }
     LaunchedEffect(remote) { _ in
         if remote { _ = await retry.requestWhenReady() }
@@ -99,9 +158,19 @@ private func HomeFailure(reason: String, onRetry: @escaping () -> Void) {
 private func gridPadding() -> EdgeInsets {
     let side = screenSidePadding()
     if LocalLayoutStyle.current == .phone {
-        return EdgeInsets(left: side, top: glassTopBarHeight(), right: side, bottom: glassTabBarHeight())
+        return EdgeInsets(
+            left: side,
+            top: glassTopBarHeight(),
+            right: side,
+            bottom: glassTabBarHeight(),
+        )
     }
-    return EdgeInsets(left: side, top: tabBarHeight() + 8, right: side, bottom: navigationBarHeight() + 48)
+    return EdgeInsets(
+        left: side,
+        top: tabBarHeight() + 8,
+        right: side,
+        bottom: navigationBarHeight() + 48,
+    )
 }
 
 @Composable

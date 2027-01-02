@@ -3,8 +3,11 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-private let longText = Array(repeating: "A made-up story about a town by the sea, and the people who keep its lamps lit.", count: 20)
-    .joined(separator: " ")
+private let longText = Array(
+    repeating: "A made-up story about a town by the sea, and the people who keep its lamps lit.",
+    count: 20,
+)
+.joined(separator: " ")
 
 @Composable
 func CardsAndStatusDemo(onBack: @escaping () -> Void) {
@@ -21,8 +24,10 @@ func CardsAndStatusDemo(onBack: @escaping () -> Void) {
 @Composable
 private func WindowFacts() {
     let size = LocalWindowInfo.current.containerSize
-    Readout("window \(LocalWindowClass.current) (\(Int(size.width)) wide)  ·  input \(LocalInputStyle.current)  ·  "
-        + "device \(LocalDeviceKind.current)")
+    Readout(
+        "window \(LocalWindowClass.current) (\(Int(size.width)) wide)  ·  input \(LocalInputStyle.current)  ·  "
+            + "device \(LocalDeviceKind.current)"
+    )
 }
 
 @Composable
@@ -46,7 +51,10 @@ private func SampleAvatars() {
 private func ScrollingCard(hazeState: HazeState) {
     let scroll = rememberScrollState()
     let style = LocalAppTypography.current.bodyMedium.copy(color: LocalGlassColors.current.onGlass)
-    HourGlassCard(hazeState: hazeState, modifier: Modifier.empty.widthIn(max: 420).fillMaxWidth().height(160)) {
+    HourGlassCard(
+        hazeState: hazeState,
+        modifier: Modifier.empty.widthIn(max: 420).fillMaxWidth().height(160),
+    ) {
         Box(Modifier.empty.fillMaxSize().dpadScrollable(scroll)) {
             BasicText(longText, style: style)
         }
@@ -55,7 +63,9 @@ private func ScrollingCard(hazeState: HazeState) {
 
 @Composable
 private func SampleStatus(hazeState: HazeState) {
-    let message = remember { DefaultLoadingPhrases().message(.addServer, accent: .jellyfin, language: .english) }
+    let message = remember {
+        DefaultLoadingPhrases().message(.addServer, accent: .jellyfin, language: .english)
+    }
     Box(Modifier.empty.fillMaxWidth().height(180)) {
         ScreenLoading(message, hazeState: hazeState)
     }

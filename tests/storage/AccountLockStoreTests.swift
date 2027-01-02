@@ -1,17 +1,30 @@
 import CoreStorageApi
-@testable import CoreStorageImpl
 import SdkApi
 import XCTest
+
+@testable import CoreStorageImpl
 
 /// Ported from AccountLockStoreTest.kt.
 final class AccountLockStoreTests: XCTestCase {
     private let den = "http://den.media.example"
-    private let child = StoredSubAccount(id: "sub-1", baseUrl: "http://den.media.example", parentUserId: "u1", name: "Child", maxAge: nil,
-                                         pin: StoredPin(hash: "aa", salt: "bb"), createdAtMillis: 1, lastUsedAtMillis: 1)
+    private let child = StoredSubAccount(
+        id: "sub-1",
+        baseUrl: "http://den.media.example",
+        parentUserId: "u1",
+        name: "Child",
+        maxAge: nil,
+        pin: StoredPin(hash: "aa", salt: "bb"),
+        createdAtMillis: 1,
+        lastUsedAtMillis: 1,
+    )
 
     func testPinsAndSubAccountsRoundTrip() async throws {
         let locks = try TestStores().locks
-        try await locks.savePin(baseUrl: den, userId: "u1", pin: StoredPin(hash: "hash", salt: "salt"))
+        try await locks.savePin(
+            baseUrl: den,
+            userId: "u1",
+            pin: StoredPin(hash: "hash", salt: "salt"),
+        )
         let pin = try await locks.pin(baseUrl: den, userId: "u1")
         XCTAssertEqual(pin, StoredPin(hash: "hash", salt: "salt"))
 
@@ -46,15 +59,40 @@ final class AccountLockStoreTests: XCTestCase {
     func testSigningInAgainKeepsThemAndRemovingTheServerDropsThem() async throws {
         let stores = try TestStores()
         try await stores.servers.saveServer(baseUrl: den, kind: .jellyfin, name: "Den")
-        try await stores.servers.saveUser(baseUrl: den, userId: "u1", userName: "Parent", imageUrl: nil, accessToken: "token-1")
-        try await stores.locks.savePin(baseUrl: den, userId: "u1", pin: StoredPin(hash: "hash", salt: "salt"))
+        try await stores.servers.saveUser(
+            baseUrl: den,
+            userId: "u1",
+            userName: "Parent",
+            imageUrl: nil,
+            accessToken: "token-1",
+        )
+        try await stores.locks.savePin(
+            baseUrl: den,
+            userId: "u1",
+            pin: StoredPin(hash: "hash", salt: "salt"),
+        )
         try await stores.locks.insertSubAccount(child)
         let childKey = AccountKey(baseUrl: den, accountId: "sub:sub-1")
         try await stores.items.setFavorite(account: childKey, itemId: "m1", favorite: true)
-        try await stores.items.saveChoice(account: childKey, itemId: "m1", choice: StoredChoice(
-            versionId: "v1", audioId: "2", audioLanguage: "jpn", subtitleId: nil, subtitleLanguage: nil))
+        try await stores.items.saveChoice(
+            account: childKey,
+            itemId: "m1",
+            choice: StoredChoice(
+                versionId: "v1",
+                audioId: "2",
+                audioLanguage: "jpn",
+                subtitleId: nil,
+                subtitleLanguage: nil,
+            ),
+        )
 
-        try await stores.servers.saveUser(baseUrl: den, userId: "u1", userName: "Parent", imageUrl: nil, accessToken: "token-2")
+        try await stores.servers.saveUser(
+            baseUrl: den,
+            userId: "u1",
+            userName: "Parent",
+            imageUrl: nil,
+            accessToken: "token-2",
+        )
         try await stores.servers.removeUser(baseUrl: den, userId: "u1")
         var pin = try await stores.locks.pin(baseUrl: den, userId: "u1")
         var subAccounts = try await stores.locks.subAccounts(baseUrl: den, parentUserId: "u1")
@@ -79,11 +117,32 @@ final class AccountLockStoreTests: XCTestCase {
         try await stores.locks.insertSubAccount(child)
         for account in [owner, childKey] {
             try await stores.items.setFavorite(account: account, itemId: "m1", favorite: true)
-            try await stores.items.saveChoice(account: account, itemId: "m1", choice: StoredChoice(
-                versionId: "v1", audioId: "2", audioLanguage: "jpn", subtitleId: nil, subtitleLanguage: nil))
-            try await stores.items.saveProgress(account: account, itemId: "m1", positionMs: 1_000, played: false)
-            try await stores.traktLinks.save(account: account, link: StoredTraktLink(username: "watcher", accessToken: "access",
-                                                                                     refreshToken: "refresh", expiresAtMillis: 5_000))
+            try await stores.items.saveChoice(
+                account: account,
+                itemId: "m1",
+                choice: StoredChoice(
+                    versionId: "v1",
+                    audioId: "2",
+                    audioLanguage: "jpn",
+                    subtitleId: nil,
+                    subtitleLanguage: nil,
+                ),
+            )
+            try await stores.items.saveProgress(
+                account: account,
+                itemId: "m1",
+                positionMs: 1_000,
+                played: false,
+            )
+            try await stores.traktLinks.save(
+                account: account,
+                link: StoredTraktLink(
+                    username: "watcher",
+                    accessToken: "access",
+                    refreshToken: "refresh",
+                    expiresAtMillis: 5_000,
+                ),
+            )
         }
 
         try await stores.locks.deleteSubAccount(id: "sub-1")
@@ -122,7 +181,13 @@ final class AccountLockStoreTests: XCTestCase {
         parentFavorites = try await items.favorites(account: parent)
         XCTAssertTrue(parentFavorites.isEmpty)
 
-        let choice = StoredChoice(versionId: "v1", audioId: "2", audioLanguage: "jpn", subtitleId: "5", subtitleLanguage: "eng")
+        let choice = StoredChoice(
+            versionId: "v1",
+            audioId: "2",
+            audioLanguage: "jpn",
+            subtitleId: "5",
+            subtitleLanguage: "eng",
+        )
         try await items.saveChoice(account: childKey, itemId: "m2", choice: choice)
         let childChoice = try await items.choice(account: childKey, itemId: "m2")
         let parentChoice = try await items.choice(account: parent, itemId: "m2")

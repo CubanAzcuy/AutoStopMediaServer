@@ -21,7 +21,13 @@ public struct Person: Hashable, Sendable {
     public var role: String?
     public var imageUrl: String?
 
-    public init(id: String, name: String, kind: PersonKind, role: String? = nil, imageUrl: String? = nil) {
+    public init(
+        id: String,
+        name: String,
+        kind: PersonKind,
+        role: String? = nil,
+        imageUrl: String? = nil,
+    ) {
         self.id = id
         self.name = name
         self.kind = kind
@@ -65,7 +71,13 @@ public struct Extra: Hashable, Sendable {
     public var runtime: Duration?
     public var artwork: Artwork
 
-    public init(id: String, name: String, kind: ExtraKind, runtime: Duration? = nil, artwork: Artwork = .none) {
+    public init(
+        id: String,
+        name: String,
+        kind: ExtraKind,
+        runtime: Duration? = nil,
+        artwork: Artwork = .none,
+    ) {
         self.id = id
         self.name = name
         self.kind = kind

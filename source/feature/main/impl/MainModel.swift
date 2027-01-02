@@ -48,39 +48,46 @@ enum MainStep: Equatable {
 extension MainModel {
     /// The model after `event`, and what is to be done outside it. The tabs' stack changing comes back as `tabShown`, so picking a tab
     /// only asks for it.
-    func after(_ event: MainEvent, account: MainAccountFacts) -> (model: MainModel, step: MainStep?) {
+    func after(_ event: MainEvent, account: MainAccountFacts) -> (model: MainModel, step: MainStep?)
+    {
         var next = self
         var step: MainStep?
         switch event {
-        case .tabShown(let tab):
-            next.selected = tab
-            if tab != .search { next.lastTab = tab }
-        case .tabSelected(let tab):
-            next.menuOpen = false
-            if !account.homeOnly && tab != selected { step = .show(tab) }
-        case .searchActiveChanged(let active):
-            step = searchStep(opened: active, homeOnly: account.homeOnly)
-        case .searchChanged(let text, let submitted):
-            step = .search(text, submitted: submitted)
-        case .accountClicked:
-            next.menuOpen = account.signedIn
-        case .menuDismissed:
-            next.menuOpen = false
-        case .settingsClicked:
-            next.menuOpen = false
-            if !account.homeOnly { step = .openSettings }
-        case .switchAccountClicked:
-            next.menuOpen = false
-            // With only Home, switching is leaving. Otherwise Back returns from the accounts.
-            if !account.homeOnly { step = .openAccounts } else { step = next.leave(timed: account.timed) }
-        case .signOutClicked:
-            next.menuOpen = false
-            if account.timed { next.confirming = .signOut } else { next.signingOut = true }
-        case .left:
-            step = next.leave(timed: account.timed)
-        case .leaveAnswered(let leave):
-            next.confirming = nil
-            if leave, let confirming, account.signedIn { step = .endTime(thenToAccounts: confirming == .toAccounts) }
+            case .tabShown(let tab):
+                next.selected = tab
+                if tab != .search { next.lastTab = tab }
+            case .tabSelected(let tab):
+                next.menuOpen = false
+                if !account.homeOnly && tab != selected { step = .show(tab) }
+            case .searchActiveChanged(let active):
+                step = searchStep(opened: active, homeOnly: account.homeOnly)
+            case .searchChanged(let text, let submitted):
+                step = .search(text, submitted: submitted)
+            case .accountClicked:
+                next.menuOpen = account.signedIn
+            case .menuDismissed:
+                next.menuOpen = false
+            case .settingsClicked:
+                next.menuOpen = false
+                if !account.homeOnly { step = .openSettings }
+            case .switchAccountClicked:
+                next.menuOpen = false
+                // With only Home, switching is leaving. Otherwise Back returns from the accounts.
+                if !account.homeOnly {
+                    step = .openAccounts
+                } else {
+                    step = next.leave(timed: account.timed)
+                }
+            case .signOutClicked:
+                next.menuOpen = false
+                if account.timed { next.confirming = .signOut } else { next.signingOut = true }
+            case .left:
+                step = next.leave(timed: account.timed)
+            case .leaveAnswered(let leave):
+                next.confirming = nil
+                if leave, let confirming, account.signedIn {
+                    step = .endTime(thenToAccounts: confirming == .toAccounts)
+                }
         }
         return (next, step)
     }

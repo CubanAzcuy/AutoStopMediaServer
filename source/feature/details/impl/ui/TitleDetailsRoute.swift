@@ -25,8 +25,13 @@ private struct UriHandlerLinks: ExternalLinks {
 /// only the top of the page, nothing to wander off into. Everyone else gets the details page. (Kotlin's `MovieDetails` and `TitleOverview`
 /// routes: here one key, `TitleDetails`, opens both.)
 @Composable
-public func TitleDetailsRoute(_ details: Instantiator<MovieDetailsPresenter>, _ overview: Instantiator<TitleOverviewPresenter>,
-                              signInManager: any SignInManager, itemId: String, navigator: any Navigator) {
+public func TitleDetailsRoute(
+    _ details: Instantiator<MovieDetailsPresenter>,
+    _ overview: Instantiator<TitleOverviewPresenter>,
+    signInManager: any SignInManager,
+    itemId: String,
+    navigator: any Navigator,
+) {
     let graph = rememberSignedIn(signInManager)
     let uriHandler = LocalUriHandler.current
     let arguments = DetailsArguments(itemId: itemId, links: UriHandlerLinks(handler: uriHandler))
@@ -48,13 +53,23 @@ public func TitleDetailsRoute(_ details: Instantiator<MovieDetailsPresenter>, _ 
 }
 
 @Composable
-private func DetailsPageScreen(_ presenters: Instantiator<MovieDetailsPresenter>, arguments: DetailsArguments, navigator: any Navigator) {
-    let screen = rememberPresenter { presenters.instantiate(arguments) }.present(navigator: navigator)
+private func DetailsPageScreen(
+    _ presenters: Instantiator<MovieDetailsPresenter>,
+    arguments: DetailsArguments,
+    navigator: any Navigator,
+) {
+    let screen = rememberPresenter { presenters.instantiate(arguments) }
+        .present(navigator: navigator)
     MovieDetailsScreen(screen: screen)
 }
 
 @Composable
-private func OverviewPage(_ presenters: Instantiator<TitleOverviewPresenter>, arguments: DetailsArguments, navigator: any Navigator) {
-    let screen = rememberPresenter { presenters.instantiate(arguments) }.present(navigator: navigator)
+private func OverviewPage(
+    _ presenters: Instantiator<TitleOverviewPresenter>,
+    arguments: DetailsArguments,
+    navigator: any Navigator,
+) {
+    let screen = rememberPresenter { presenters.instantiate(arguments) }
+        .present(navigator: navigator)
     TitleOverviewScreen(screen: screen)
 }

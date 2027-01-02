@@ -1,13 +1,16 @@
 import DataEmailApi
-@testable import DataEmailImpl
 import Foundation
 import XCTest
+
+@testable import DataEmailImpl
 
 private let address = "owner@mail.example"
 private let password = "abcd efgh ijkl mnop"
 /// base64 of "\0owner@mail.example\0abcdefghijklmnop", written out so the test doesn't work it out as the sender does.
 private let credentials = "AG93bmVyQG1haWwuZXhhbXBsZQBhYmNkZWZnaGlqa2xtbm9w"
-private let accepted = ["220 ready", "250 hello", "235 in", "250 from", "250 to", "354 go on", "250 taken", "221 bye"]
+private let accepted = [
+    "220 ready", "250 hello", "235 in", "250 from", "250 to", "354 go on", "250 taken", "221 bye",
+]
 
 final class GmailSenderTests: XCTestCase {
     private func sender(_ connector: FakeMailConnector) -> GmailSender {
@@ -27,23 +30,29 @@ final class GmailSenderTests: XCTestCase {
         let connector = FakeMailConnector(replies: accepted)
         try await sender(connector).send(subject: "Hello", body: "One\nTwo")
         XCTAssertEqual(connector.connections, ["smtp.gmail.com:465"])
-        XCTAssertEqual(connector.connection.written, [
-            "EHLO hour-glass-tv",
-            "AUTH PLAIN \(credentials)",
-            "MAIL FROM:<owner@mail.example>",
-            "RCPT TO:<owner@mail.example>",
-            "DATA",
-            "From: Hour Glass TV <owner@mail.example>\r\nTo: <owner@mail.example>\r\nSubject: =?UTF-8?B?SGVsbG8=?=\r\nMIME-Version: 1.0\r\n"
-                + "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nOne\r\nTwo\r\n.",
-            "QUIT",
-        ])
+        XCTAssertEqual(
+            connector.connection.written,
+            [
+                "EHLO hour-glass-tv",
+                "AUTH PLAIN \(credentials)",
+                "MAIL FROM:<owner@mail.example>",
+                "RCPT TO:<owner@mail.example>",
+                "DATA",
+                "From: Hour Glass TV <owner@mail.example>\r\nTo: <owner@mail.example>\r\nSubject: =?UTF-8?B?SGVsbG8=?=\r\nMIME-Version: 1.0\r\n"
+                    + "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\nOne\r\nTwo\r\n.",
+                "QUIT",
+            ],
+        )
         XCTAssertEqual(connector.connection.unread, [])
         XCTAssertEqual(connector.connection.closed, 1)
     }
 
     func testRepliesOfSeveralLinesAreReadToTheEnd() async throws {
         var replies = accepted
-        replies.replaceSubrange(1...1, with: ["250-smtp.media.example", "250-SIZE 100", "250 AUTH PLAIN"])
+        replies.replaceSubrange(
+            1...1,
+            with: ["250-smtp.media.example", "250-SIZE 100", "250 AUTH PLAIN"],
+        )
         let connector = FakeMailConnector(replies: replies)
         try await sender(connector).send(subject: "Hello", body: "Body")
         XCTAssertEqual(connector.connection.written.count, 7)
@@ -52,11 +61,15 @@ final class GmailSenderTests: XCTestCase {
 
     func testARefusedSignInSaysNeitherThePasswordNorTheCredentials() async {
         // A server that says it all back.
-        let connector = FakeMailConnector(replies: ["220 ready", "250 hello", "535 no: \(credentials) \(password) abcdefghijklmnop"])
+        let connector = FakeMailConnector(replies: [
+            "220 ready", "250 hello", "535 no: \(credentials) \(password) abcdefghijklmnop",
+        ])
         let error = await failure(connector)
         XCTAssertEqual(error as? MailError, .refused(reply: "535 no: … … …"))
         let text = "\(String(describing: error)) \(String(reflecting: error))"
-        for secret in [credentials, password, "abcdefghijklmnop"] { XCTAssertFalse(text.contains(secret)) }
+        for secret in [credentials, password, "abcdefghijklmnop"] {
+            XCTAssertFalse(text.contains(secret))
+        }
         XCTAssertEqual(connector.connection.written.count, 2)
         XCTAssertEqual(connector.connection.closed, 1)
     }
@@ -117,16 +130,33 @@ final class GmailSenderTests: XCTestCase {
 
     func testSpacesAreNotPartOfAnAppPassword() {
         XCTAssertEqual(plainCredentials(address: address, password: password), credentials)
-        XCTAssertEqual(plainCredentials(address: address, password: "abcdefghijklmnop"), credentials)
+        XCTAssertEqual(
+            plainCredentials(address: address, password: "abcdefghijklmnop"),
+            credentials,
+        )
     }
 
     func testConfiguredNeedsAnAddressAPasswordAndAWayToConnect() {
         let open = FakeMailConnector()
-        XCTAssertTrue(GmailSender(address: address, appPassword: password, connector: open).configured)
-        XCTAssertFalse(GmailSender(address: " ", appPassword: password, connector: open).configured)
+        XCTAssertTrue(
+            GmailSender(address: address, appPassword: password, connector: open).configured
+        )
+        XCTAssertFalse(
+            GmailSender(address: " ", appPassword: password, connector: open).configured
+        )
         XCTAssertFalse(GmailSender(address: address, appPassword: "", connector: open).configured)
-        XCTAssertFalse(GmailSender(address: address, appPassword: password, connector: FakeMailConnector(available: false)).configured)
-        XCTAssertFalse(GmailSender(address: address, appPassword: password, connector: NoMailConnector()).configured)
+        XCTAssertFalse(
+            GmailSender(
+                address: address,
+                appPassword: password,
+                connector: FakeMailConnector(available: false),
+            )
+            .configured
+        )
+        XCTAssertFalse(
+            GmailSender(address: address, appPassword: password, connector: NoMailConnector())
+                .configured
+        )
     }
 
     func testWhatIsNotConfiguredDoesNotConnect() async {

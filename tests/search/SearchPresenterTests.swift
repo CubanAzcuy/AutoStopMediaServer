@@ -3,12 +3,13 @@ import CoreNavigation
 import CorePresenter
 import CoreUILogic
 import FeatureMainApi
-@testable import FeatureSearchImpl
 import FeatureShellFakes
 import SdkApi
 import SdkSession
 import SwiftMultiplatformNavigation
 import XCTest
+
+@testable import FeatureSearchImpl
 
 private let spoken = "matt damon grows potatoes on mars"
 
@@ -20,11 +21,20 @@ final class SearchPresenterTests: XCTestCase {
 
     private func finds(_ items: [MediaItem]) { repository.searchAnswer = { _ in .content(items) } }
 
-    private func open(_ model: FakeLanguageModel = FakeLanguageModel(), graph: SessionGraph = ownerGraph(),
-                      clock: FakeWatchClock = FakeWatchClock()) -> PresenterTester<SearchPresenter> {
+    private func open(
+        _ model: FakeLanguageModel = FakeLanguageModel(),
+        graph: SessionGraph = ownerGraph(),
+        clock: FakeWatchClock = FakeWatchClock(),
+    ) -> PresenterTester<SearchPresenter> {
         let providers = FakeLibraryProviders(repository: repository, clock: clock)
         let signInManager = FakeSignInManager(graph)
-        return PresenterTester { SearchPresenter(signInManager: signInManager, libraryProviders: providers, languageModel: model) }
+        return PresenterTester {
+            SearchPresenter(
+                signInManager: signInManager,
+                libraryProviders: providers,
+                languageModel: model,
+            )
+        }
     }
 
     func testTypingSearchesOnceItPauses() async throws {
@@ -65,10 +75,18 @@ final class SearchPresenterTests: XCTestCase {
         try await screen.state { $0.askModel == "Ask AI what this is" }
         screen.send(.askModelClicked)
         let state = try await screen.state { $0.results?.heading == "Best matches" }
-        XCTAssertTrue(model.instructions.single?.hasSuffix("Description: \(spoken)\nAnswer:\n") == true)
-        XCTAssertEqual(Set(repository.searches.filter { $0 != spoken }), ["The Martian", "Red Planet"])
+        XCTAssertTrue(
+            model.instructions.single?.hasSuffix("Description: \(spoken)\nAnswer:\n") == true
+        )
+        XCTAssertEqual(
+            Set(repository.searches.filter { $0 != spoken }),
+            ["The Martian", "Red Planet"],
+        )
         XCTAssertEqual(state.results?.heard, "You asked: “\(spoken)”")
-        XCTAssertEqual(state.results?.guesses, "Looked for: The Martian (2015) · Red Planet (2000)")
+        XCTAssertEqual(
+            state.results?.guesses,
+            "Looked for: The Martian (2015) · Red Planet (2000)",
+        )
         // The first guess's year comes first, each title once.
         XCTAssertEqual(state.results?.cards.map(\.id), ["2", "1"])
         XCTAssertNil(state.askModel)
@@ -110,7 +128,11 @@ final class SearchPresenterTests: XCTestCase {
 
     func testTheWaitingSearchGoesThroughTheModelOnceItArrives() async throws {
         finds([martian])
-        let model = FakeLanguageModel(reply: "The Martian (2015)", canAnswer: false, status: .notDownloaded)
+        let model = FakeLanguageModel(
+            reply: "The Martian (2015)",
+            canAnswer: false,
+            status: .notDownloaded,
+        )
         let screen = open(model)
         screen.send(.queryChanged(spoken, submitted: false))
         screen.send(.askModelClicked)
@@ -155,13 +177,24 @@ final class SearchPresenterTests: XCTestCase {
         screen.send(.itemClicked("2"))
         screen.send(.itemClicked("e"))
         screen.send(.itemClicked("e"))
-        XCTAssertEqual(screen.navigator.calls, [.push(AnyNavKey(TitleDetails(itemId: "2"))),
-                                                .push(AnyNavKey(TitlePlayer(itemId: "e", startMs: 61000)))])
+        XCTAssertEqual(
+            screen.navigator.calls,
+            [
+                .push(AnyNavKey(TitleDetails(itemId: "2"))),
+                .push(AnyNavKey(TitlePlayer(itemId: "e", startMs: 61000))),
+            ],
+        )
     }
 
     func testAnEpisodeTooLongForTheTimeLeftSaysSo() async throws {
-        finds([film("e", "Pilot", type: .episode, minutes: 90), film("u", "Unknown", type: .video, minutes: nil)])
-        let screen = open(graph: childGraph(timed: true), clock: FakeWatchClock(left: .seconds(300)))
+        finds([
+            film("e", "Pilot", type: .episode, minutes: 90),
+            film("u", "Unknown", type: .video, minutes: nil),
+        ])
+        let screen = open(
+            graph: childGraph(timed: true),
+            clock: FakeWatchClock(left: .seconds(300)),
+        )
         screen.send(.queryChanged("x", submitted: true))
         try await screen.state { $0.results != nil }
         screen.send(.itemClicked("e"))

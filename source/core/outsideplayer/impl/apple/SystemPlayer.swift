@@ -59,10 +59,12 @@ final class SpawnedPlayer: PlayerProcess, @unchecked Sendable {
     func stop() {
         guard !end.hasEnded else { return }
         kill(processId, SIGTERM)
-        let processId = processId, end = end
-        DispatchQueue.global().asyncAfter(deadline: .now() + patience) {
-            if !end.hasEnded { kill(processId, SIGKILL) }
-        }
+        let processId = processId
+        let end = end
+        DispatchQueue.global()
+            .asyncAfter(deadline: .now() + patience) {
+                if !end.hasEnded { kill(processId, SIGKILL) }
+            }
     }
 }
 
@@ -77,31 +79,47 @@ public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
     /// the player's, and with nothing of the terminal to write. For this terminal: writing to the terminal the command is on (not to
     /// where the command's own output goes, which may be a file), and left in the command's group, which is the one the terminal tells
     /// of a new size. The command reads its keys one by one there, so Ctrl-C is a key of the command's and no signal to either.
-    public func start(program: String, arguments: [String], picture: PlayerPicture) throws -> any PlayerProcess {
+    public func start(program: String, arguments: [String], picture: PlayerPicture) throws
+        -> any PlayerProcess
+    {
         var attributes: posix_spawnattr_t?
         posix_spawnattr_init(&attributes)
         defer { posix_spawnattr_destroy(&attributes) }
-        var everySignal = sigset_t(), noSignal = sigset_t()
+        var everySignal = sigset_t()
+        var noSignal = sigset_t()
         sigfillset(&everySignal)
         sigemptyset(&noSignal)
         posix_spawnattr_setsigdefault(&attributes, &everySignal)
         posix_spawnattr_setsigmask(&attributes, &noSignal)
         posix_spawnattr_setpgroup(&attributes, 0)
         let ownGroup = picture == .ownWindow ? POSIX_SPAWN_SETPGROUP : 0
-        posix_spawnattr_setflags(&attributes, Int16(ownGroup | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK))
+        posix_spawnattr_setflags(
+            &attributes,
+            Int16(ownGroup | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK),
+        )
 
         var files: posix_spawn_file_actions_t?
         posix_spawn_file_actions_init(&files)
         defer { posix_spawn_file_actions_destroy(&files) }
         posix_spawn_file_actions_addopen(&files, 0, "/dev/null", O_RDONLY, 0)
-        posix_spawn_file_actions_addopen(&files, 1, picture == .thisTerminal ? "/dev/tty" : "/dev/null", O_WRONLY, 0)
+        posix_spawn_file_actions_addopen(
+            &files,
+            1,
+            picture == .thisTerminal ? "/dev/tty" : "/dev/null",
+            O_WRONLY,
+            0,
+        )
         posix_spawn_file_actions_addopen(&files, 2, "/dev/null", O_WRONLY, 0)
         // The lifeline's reading end, open in the player at the number it is told. The writing end stays the command's alone.
-        if let lifelinePipe { posix_spawn_file_actions_adddup2(&files, lifelinePipe.reading, lifelineFile) }
+        if let lifelinePipe {
+            posix_spawn_file_actions_adddup2(&files, lifelinePipe.reading, lifelineFile)
+        }
 
-        let words: [UnsafeMutablePointer<CChar>?] = ([program] + arguments).map { strdup($0) } + [nil]
+        let words: [UnsafeMutablePointer<CChar>?] =
+            ([program] + arguments).map { strdup($0) } + [nil]
         defer { for word in words { free(word) } }
-        let variables: [UnsafeMutablePointer<CChar>?] = ProcessInfo.processInfo.environment.map { strdup("\($0.key)=\($0.value)") } + [nil]
+        let variables: [UnsafeMutablePointer<CChar>?] =
+            ProcessInfo.processInfo.environment.map { strdup("\($0.key)=\($0.value)") } + [nil]
         defer { for variable in variables { free(variable) } }
         var processId: pid_t = 0
         guard posix_spawn(&processId, program, &files, &attributes, words, variables) == 0 else {
@@ -130,7 +148,7 @@ final class SocketChannel: PlayerChannel, @unchecked Sendable {
                 let count = read(socket, &buffer, buffer.count)
                 if count < 0 && errno == EINTR { continue }
                 if count <= 0 { break }
-                for line in cutter.take(Data(buffer[0 ..< count])) { found.yield(line) }
+                for line in cutter.take(Data(buffer[0..<count])) { found.yield(line) }
             }
             found.finish()
             // Closed here and nowhere else, so that the number is not another file's by the time this thread reads again.
@@ -143,7 +161,9 @@ final class SocketChannel: PlayerChannel, @unchecked Sendable {
             guard isOpen else { return }
             var bytes = Array((line + "\n").utf8)[...]
             while !bytes.isEmpty {
-                let sent = bytes.withUnsafeBytes { Darwin.send(socket, $0.baseAddress, $0.count, 0) }
+                let sent = bytes.withUnsafeBytes {
+                    Darwin.send(socket, $0.baseAddress, $0.count, 0)
+                }
                 if sent < 0 && errno == EINTR { continue }
                 if sent <= 0 { return }
                 bytes = bytes.dropFirst(sent)
@@ -171,7 +191,11 @@ public struct SystemPlayerChannels: PlayerChannels, Instantiable {
         let name = unguessableName()
         var folder = (NSTemporaryDirectory() as NSString).appendingPathComponent(name)
         if (folder + "/player").utf8.count > longestSocketPath { folder = "/tmp/" + name }
-        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        try FileManager.default.createDirectory(
+            atPath: folder,
+            withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700],
+        )
         return ChannelPlace(address: folder + "/player", folder: folder)
     }
 
@@ -179,12 +203,16 @@ public struct SystemPlayerChannels: PlayerChannels, Instantiable {
         var address = sockaddr_un()
         address.sun_family = sa_family_t(AF_UNIX)
         let path = Array(place.address.utf8)
-        guard path.count < MemoryLayout.size(ofValue: address.sun_path) else { throw ChannelNotOpen() }
+        guard path.count < MemoryLayout.size(ofValue: address.sun_path) else {
+            throw ChannelNotOpen()
+        }
         withUnsafeMutableBytes(of: &address.sun_path) { $0.copyBytes(from: path) }
         let socket = Darwin.socket(AF_UNIX, SOCK_STREAM, 0)
         guard socket >= 0 else { throw ChannelNotOpen() }
         let connected = withUnsafePointer(to: &address) { pointer in
-            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(socket, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                connect(socket, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
         }
         guard connected == 0 else {
             Darwin.close(socket)

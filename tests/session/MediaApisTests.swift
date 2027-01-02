@@ -7,7 +7,11 @@ import XCTest
 final class MediaApisTests: XCTestCase {
     func testTheDeviceIdIsMadeOnceFromTheModelAndKept() throws {
         let setup = try SessionSetup()
-        let identity = AppIdentity(version: "1.0", platform: "Linux", deviceName: "Google TV Streamer")
+        let identity = AppIdentity(
+            version: "1.0",
+            platform: "Linux",
+            deviceName: "Google TV Streamer",
+        )
         let id = DeviceIdentity(deviceStore: setup.devices, appIdentity: identity).id
         XCTAssertTrue(id.hasPrefix("google-tv-streamer-"), id)
         XCTAssertEqual(id.count, "google-tv-streamer-".count + 36)
@@ -24,9 +28,15 @@ final class MediaApisTests: XCTestCase {
 
     func testAWrongPasswordIsARejectedSignInAndTheAppSaysWhoItIs() async throws {
         let setup = try SessionSetup { _ in FakeHttp.Reply("", status: 401) }
-        let passwords = try XCTUnwrap(setup.mediaApis.server(kind: .jellyfin) as? any PasswordSignIn)
+        let passwords = try XCTUnwrap(
+            setup.mediaApis.server(kind: .jellyfin) as? any PasswordSignIn
+        )
 
-        let result = await passwords.signIn(server: ServerInfo(name: "Den", version: nil, baseUrl: den), name: "someone", password: "wrong")
+        let result = await passwords.signIn(
+            server: ServerInfo(name: "Den", version: nil, baseUrl: den),
+            name: "someone",
+            password: "wrong",
+        )
 
         XCTAssertEqual(result.errorOrNil, .signInRejected(user: "someone"))
         let authorization = try XCTUnwrap(setup.http.requests.first?.headers["Authorization"])
@@ -39,6 +49,9 @@ final class MediaApisTests: XCTestCase {
         let query = SearchQuery()
         query.update("film", submitted: true)
         query.update("film", submitted: true)
-        XCTAssertEqual(query.submitted.value, SearchSubmission(text: "film", spoken: false, number: 2))
+        XCTAssertEqual(
+            query.submitted.value,
+            SearchSubmission(text: "film", spoken: false, number: 2),
+        )
     }
 }

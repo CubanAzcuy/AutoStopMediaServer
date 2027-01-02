@@ -21,19 +21,27 @@ struct PinTriesFile: Sendable {
     /// The time of day in ms since 1970; a test sets it.
     private let nowMillis: @Sendable () -> Int64
 
-    init(folder: String, nowMillis: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) {
+    init(
+        folder: String,
+        nowMillis: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
+    ) {
         path = folder + "/" + Self.fileName
         self.nowMillis = nowMillis
     }
 
     /// What was saved, with each wait as what is left of it now. Nothing when there is no file, or it can't be read.
     func read() -> [PinFailures] {
-        guard let data = FileManager.default.contents(atPath: path), let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return [] }
+        guard let data = FileManager.default.contents(atPath: path),
+            let entries = try? JSONDecoder().decode([Entry].self, from: data)
+        else { return [] }
         let now = nowMillis()
         return entries.map { entry in
             let left = entry.lockedUntilMillis.map { $0 - now } ?? 0
-            return PinFailures(account: AccountKey(baseUrl: entry.baseUrl, accountId: entry.accountId), count: entry.count,
-                               lockedFor: left > 0 ? .milliseconds(left) : nil)
+            return PinFailures(
+                account: AccountKey(baseUrl: entry.baseUrl, accountId: entry.accountId),
+                count: entry.count,
+                lockedFor: left > 0 ? .milliseconds(left) : nil,
+            )
         }
     }
 
@@ -45,10 +53,20 @@ struct PinTriesFile: Sendable {
             return
         }
         let now = nowMillis()
-        let entries = failures.sorted { ($0.account.baseUrl, $0.account.accountId) < ($1.account.baseUrl, $1.account.accountId) }.map { failed in
-            Entry(baseUrl: failed.account.baseUrl, accountId: failed.account.accountId, count: failed.count,
-                  lockedUntilMillis: failed.lockedFor.map { now + millisecondsOf($0) })
-        }
+        let entries =
+            failures.sorted {
+                ($0.account.baseUrl, $0.account.accountId) < (
+                    $1.account.baseUrl, $1.account.accountId,
+                )
+            }
+            .map { failed in
+                Entry(
+                    baseUrl: failed.account.baseUrl,
+                    accountId: failed.account.accountId,
+                    count: failed.count,
+                    lockedUntilMillis: failed.lockedFor.map { now + millisecondsOf($0) },
+                )
+            }
         guard let data = try? JSONEncoder().encode(entries) else { return }
         try? data.write(to: URL(fileURLWithPath: path), options: .atomic)
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)

@@ -6,6 +6,10 @@ struct ServerWatching: Watching {
 
     func adjust(_ titles: [MediaItem]) async throws -> [MediaItem] { titles }
     func continueWatching() async throws -> [String]? { nil }
-    func setPlayed(itemId: String, played: Bool) async -> ApiResult<Void> { await server.setPlayed(itemId: itemId, played: played) }
-    func report(_ report: PlaybackReport) async -> ApiResult<Void> { await server.reportPlayback(report: report) }
+    func setPlayed(itemId: String, played: Bool) async -> ApiResult<Void> {
+        await server.setPlayed(itemId: itemId, played: played)
+    }
+    func report(_ report: PlaybackReport) async -> ApiResult<Void> {
+        await server.reportPlayback(report: report)
+    }
 }

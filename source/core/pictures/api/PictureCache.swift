@@ -28,7 +28,8 @@ public final class PictureCache {
     public func take(_ source: PictureSource) async throws -> FetchedPicture {
         if entries[source] != nil { return hold(source) }
         // A request that everybody had left is not joined.
-        var shared = loading[source].flatMap { $0.task.isCancelled ? nil : $0 }
+        var shared =
+            loading[source].flatMap { $0.task.isCancelled ? nil : $0 }
             ?? Loading(task: Task { [fetcher] in try await fetcher.fetch(source) })
         clock += 1
         let waiter = clock
@@ -69,7 +70,9 @@ public final class PictureCache {
     public func clear() {
         for shared in loading.values {
             shared.task.cancel()
-            Task { [fetcher] in if let picture = try? await shared.task.value { fetcher.release(picture) } }
+            Task { [fetcher] in
+                if let picture = try? await shared.task.value { fetcher.release(picture) }
+            }
         }
         loading = [:]
         for entry in entries.values { fetcher.release(entry.picture) }
@@ -86,7 +89,8 @@ public final class PictureCache {
         return picture
     }
 
-    private func leave(_ source: PictureSource, _ task: Task<FetchedPicture, Error>, _ waiter: Int) {
+    private func leave(_ source: PictureSource, _ task: Task<FetchedPicture, Error>, _ waiter: Int)
+    {
         guard loading[source]?.task == task else { return }
         loading[source]?.waiting.remove(waiter)
         if loading[source]?.waiting.isEmpty == true { task.cancel() }

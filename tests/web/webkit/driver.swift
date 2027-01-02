@@ -10,10 +10,10 @@ let store = WKWebsiteDataStore.nonPersistent()
 
 /// What the page complains of, kept in the page for `errors` to read.
 let hook = """
-window.__errors=[];const say=(...a)=>window.__errors.push(a.map(String).join(' '));
-addEventListener('error',e=>say('error',e.message));addEventListener('unhandledrejection',e=>say('rejection',e.reason));
-for(const k of ['error','warn']){const o=console[k];console[k]=(...a)=>{say(k,...a);o.apply(console,a)}}
-"""
+    window.__errors=[];const say=(...a)=>window.__errors.push(a.map(String).join(' '));
+    addEventListener('error',e=>say('error',e.message));addEventListener('unhandledrejection',e=>say('rejection',e.reason));
+    for(const k of ['error','warn']){const o=console[k];console[k]=(...a)=>{say(k,...a);o.apply(console,a)}}
+    """
 
 func out(_ object: [String: Any]) {
     var line = try! JSONSerialization.data(withJSONObject: object)
@@ -26,7 +26,9 @@ func isLocal(_ url: URL?) -> Bool { url?.scheme == "about" || url?.host == "127.
 @MainActor final class Tabs: NSObject, WKNavigationDelegate {
     var views: [Int: (view: WKWebView, window: NSWindow)] = [:]
 
-    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async
+        -> WKNavigationActionPolicy
+    {
         isLocal(action.request.url) ? .allow : .cancel
     }
 
@@ -35,13 +37,25 @@ func isLocal(_ url: URL?) -> Bool { url?.scheme == "about" || url?.host == "127.
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = store
         // `driver click-to-play` refuses to start anything without a click, as a strict browser does.
-        configuration.mediaTypesRequiringUserActionForPlayback = CommandLine.arguments.contains("click-to-play") ? .all
+        configuration.mediaTypesRequiringUserActionForPlayback =
+            CommandLine.arguments.contains("click-to-play")
+            ? .all
             : CommandLine.arguments.contains("click-for-sound") ? .audio : []
         configuration.preferences.isElementFullscreenEnabled = true
-        configuration.userContentController.addUserScript(WKUserScript(source: hook, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 1280, height: 760), configuration: configuration)
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: hook, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        )
+        let view = WKWebView(
+            frame: NSRect(x: 0, y: 0, width: 1280, height: 760),
+            configuration: configuration,
+        )
         view.navigationDelegate = self
-        let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        let window = NSWindow(
+            contentRect: view.frame,
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false,
+        )
         window.isReleasedWhenClosed = false
         window.contentView = view
         // Kept drawing behind other windows: a page draws no frames otherwise.
@@ -57,33 +71,45 @@ func isLocal(_ url: URL?) -> Bool { url?.scheme == "about" || url?.host == "127.
     }
 
     func handle(_ line: String) async {
-        guard let asked = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
-              let id = asked["id"] as? Int, let op = asked["op"] as? String else { return }
+        guard
+            let asked = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
+            let id = asked["id"] as? Int, let op = asked["op"] as? String
+        else { return }
         let tab = asked["tab"] as? Int ?? 0
         let value = asked["value"] as? String ?? ""
         do {
             switch op {
-            case "load":
-                guard let url = URL(string: value), isLocal(url) else { return out(["id": id, "error": "only 127.0.0.1"]) }
-                view(tab).load(URLRequest(url: url))
-                out(["id": id])
-            case "eval":
-                let result = try await view(tab).evaluateJavaScript("JSON.stringify((\(value))) ?? 'null'")
-                out(["id": id, "value": result as? String ?? "null"])
-            case "shot":
-                let image = try await view(tab).takeSnapshot(configuration: nil)
-                if let data = image.tiffRepresentation, let png = NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:]) {
-                    try png.write(to: URL(fileURLWithPath: value))
-                }
-                out(["id": id])
-            case "close":
-                views.removeValue(forKey: tab)?.window.close()
-                out(["id": id])
-            default:
-                out(["id": id, "error": "no such op"])
+                case "load":
+                    guard let url = URL(string: value), isLocal(url) else {
+                        return out(["id": id, "error": "only 127.0.0.1"])
+                    }
+                    view(tab).load(URLRequest(url: url))
+                    out(["id": id])
+                case "eval":
+                    let result = try await view(tab)
+                        .evaluateJavaScript("JSON.stringify((\(value))) ?? 'null'")
+                    out(["id": id, "value": result as? String ?? "null"])
+                case "shot":
+                    let image = try await view(tab).takeSnapshot(configuration: nil)
+                    if let data = image.tiffRepresentation,
+                        let png = NSBitmapImageRep(data: data)?
+                            .representation(using: .png, properties: [:])
+                    {
+                        try png.write(to: URL(fileURLWithPath: value))
+                    }
+                    out(["id": id])
+                case "close":
+                    views.removeValue(forKey: tab)?.window.close()
+                    out(["id": id])
+                default:
+                    out(["id": id, "error": "no such op"])
             }
         } catch {
-            out(["id": id, "error": "\((error as NSError).userInfo["WKJavaScriptExceptionMessage"] ?? error.localizedDescription)"])
+            out([
+                "id": id,
+                "error":
+                    "\((error as NSError).userInfo["WKJavaScriptExceptionMessage"] ?? error.localizedDescription)",
+            ])
         }
     }
 }

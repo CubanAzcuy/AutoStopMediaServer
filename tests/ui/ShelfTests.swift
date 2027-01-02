@@ -3,10 +3,22 @@ import XCTest
 
 final class ShelfTests: XCTestCase {
     func testCardSizes() {
-        XCTAssertEqual(posterCardSize(device: .tv, window: .expanded), CardSize(width: 80, height: 120))
-        XCTAssertEqual(posterCardSize(device: .phone, window: .compact), CardSize(width: 110, height: 165))
-        XCTAssertEqual(posterCardSize(device: .desk, window: .expanded), CardSize(width: 120, height: 180))
-        XCTAssertEqual(wideCardSize(device: .tv, window: .expanded), CardSize(width: 200, height: 112.5))
+        XCTAssertEqual(
+            posterCardSize(device: .tv, window: .expanded),
+            CardSize(width: 80, height: 120),
+        )
+        XCTAssertEqual(
+            posterCardSize(device: .phone, window: .compact),
+            CardSize(width: 110, height: 165),
+        )
+        XCTAssertEqual(
+            posterCardSize(device: .desk, window: .expanded),
+            CardSize(width: 120, height: 180),
+        )
+        XCTAssertEqual(
+            wideCardSize(device: .tv, window: .expanded),
+            CardSize(width: 200, height: 112.5),
+        )
         for window in [WindowClass.compact, .medium] {
             let wide = wideCardSize(device: .phone, window: window)
             XCTAssertEqual(wide.width / wide.height, 16.0 / 9.0, accuracy: 0.01)
@@ -16,11 +28,26 @@ final class ShelfTests: XCTestCase {
     }
 
     func testSpotlightSizes() {
-        XCTAssertEqual(spotlightCardSize(device: .tv, window: .expanded, windowWidth: 960), CardSize(width: 685, height: 400))
-        XCTAssertEqual(spotlightCardSize(device: .phone, window: .compact, windowWidth: 360), CardSize(width: 328, height: 223))
-        XCTAssertEqual(spotlightCardSize(device: .desk, window: .expanded, windowWidth: 1200), CardSize(width: 600, height: 350))
-        XCTAssertEqual(spotlightCardSize(device: .desk, window: .medium, windowWidth: 700), CardSize(width: 411, height: 240))
-        XCTAssertEqual(spotlightCardSize(device: .desk, window: .expanded, windowWidth: 2400), CardSize(width: 760, height: 444))
+        XCTAssertEqual(
+            spotlightCardSize(device: .tv, window: .expanded, windowWidth: 960),
+            CardSize(width: 685, height: 400),
+        )
+        XCTAssertEqual(
+            spotlightCardSize(device: .phone, window: .compact, windowWidth: 360),
+            CardSize(width: 328, height: 223),
+        )
+        XCTAssertEqual(
+            spotlightCardSize(device: .desk, window: .expanded, windowWidth: 1200),
+            CardSize(width: 600, height: 350),
+        )
+        XCTAssertEqual(
+            spotlightCardSize(device: .desk, window: .medium, windowWidth: 700),
+            CardSize(width: 411, height: 240),
+        )
+        XCTAssertEqual(
+            spotlightCardSize(device: .desk, window: .expanded, windowWidth: 2400),
+            CardSize(width: 760, height: 444),
+        )
     }
 
     func testGridColumns() {
@@ -42,7 +69,10 @@ final class ShelfTests: XCTestCase {
     }
 
     func testOncePerTitle() {
-        let cards = [ShelfCard(id: "a", title: "First"), ShelfCard(id: "b", title: "Second"), ShelfCard(id: "a", title: "Again")]
+        let cards = [
+            ShelfCard(id: "a", title: "First"), ShelfCard(id: "b", title: "Second"),
+            ShelfCard(id: "a", title: "Again"),
+        ]
         XCTAssertEqual(cards.oncePerTitle().map(\.title), ["First", "Second"])
         XCTAssertEqual([ShelfCard]().oncePerTitle(), [])
     }
@@ -52,7 +82,11 @@ final class ShelfTests: XCTestCase {
         XCTAssertNil(ShelfCard(id: "a", title: "A", progress: 0).shownProgress)
         XCTAssertEqual(ShelfCard(id: "a", title: "A", progress: 0.4).shownProgress, 0.4)
         XCTAssertEqual(ShelfCard(id: "a", title: "A", progress: 1.7).shownProgress, 1)
-        XCTAssertEqual(ShelfCard(id: "a", title: "A", posterUrl: "poster", backdropUrl: "backdrop").widePicture, "backdrop")
+        XCTAssertEqual(
+            ShelfCard(id: "a", title: "A", posterUrl: "poster", backdropUrl: "backdrop")
+                .widePicture,
+            "backdrop",
+        )
         XCTAssertEqual(ShelfCard(id: "a", title: "A", posterUrl: "poster").widePicture, "poster")
     }
 
@@ -72,7 +106,10 @@ final class ShelfTests: XCTestCase {
         let empty = letterIndexOf([])
         XCTAssertEqual(empty[nonLetter], LetterStart(index: 0, hasItems: false))
         XCTAssertEqual(empty["Q"], LetterStart(index: 0, hasItems: false))
-        XCTAssertEqual(letterIndexOf(["Alien", "Brazil"])["Z"], LetterStart(index: 1, hasItems: false))
+        XCTAssertEqual(
+            letterIndexOf(["Alien", "Brazil"])["Z"],
+            LetterStart(index: 1, hasItems: false),
+        )
     }
 
     func testLetterOf() {

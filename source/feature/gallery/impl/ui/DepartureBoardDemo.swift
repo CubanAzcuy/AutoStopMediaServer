@@ -30,7 +30,10 @@ struct BoardDemoState: Equatable {
 func DepartureBoardDemo(onBack: @escaping () -> Void) {
     let state = remember { mutableStateOf(BoardDemoState()) }
     PrepareScene(.plex)
-    GeometricBackground(palette: state.value.plex ? .plex : .purple, modifier: underPlatformTopBar()) { hazeState in
+    GeometricBackground(
+        palette: state.value.plex ? .plex : .purple,
+        modifier: underPlatformTopBar(),
+    ) { hazeState in
         BoardDemoBody(state: state, hazeState: hazeState, onBack: onBack)
     }
 }
@@ -41,14 +44,32 @@ func BoardOptions(state: MutableState<BoardDemoState>, hazeState: HazeState, wit
     let settings = state.value
     let phrases = DefaultLoadingPhrases()
     if withSize {
-        BoardChoice(sizeNames, selected: settings.size, hazeState: hazeState) { state.value.size = $0 }
+        BoardChoice(sizeNames, selected: settings.size, hazeState: hazeState) {
+            state.value.size = $0
+        }
     }
-    BoardChoice(looks.map(\.name), selected: settings.look, hazeState: hazeState) { state.value.look = $0 }
-    BoardChoice(["Solid frame", "Glass frame"], selected: settings.frame, hazeState: hazeState) { state.value.frame = $0 }
-    BoardChoice(["Filled 1", "Outline 1", "Plain 1"], selected: settings.badge, hazeState: hazeState) { state.value.badge = $0 }
-    BoardChoice(["Jellyfin", "Plex"], selected: settings.plex ? 1 : 0, hazeState: hazeState) { state.value.plex = $0 == 1 }
-    BoardChoice(["日本語", "English"], selected: settings.english ? 1 : 0, hazeState: hazeState) { state.value.english = $0 == 1 }
-    BoardChoice(destinations.map { phrases.destination($0, settings.language) }, selected: settings.destination, hazeState: hazeState) {
+    BoardChoice(looks.map(\.name), selected: settings.look, hazeState: hazeState) {
+        state.value.look = $0
+    }
+    BoardChoice(["Solid frame", "Glass frame"], selected: settings.frame, hazeState: hazeState) {
+        state.value.frame = $0
+    }
+    BoardChoice(
+        ["Filled 1", "Outline 1", "Plain 1"],
+        selected: settings.badge,
+        hazeState: hazeState,
+    ) { state.value.badge = $0 }
+    BoardChoice(["Jellyfin", "Plex"], selected: settings.plex ? 1 : 0, hazeState: hazeState) {
+        state.value.plex = $0 == 1
+    }
+    BoardChoice(["日本語", "English"], selected: settings.english ? 1 : 0, hazeState: hazeState) {
+        state.value.english = $0 == 1
+    }
+    BoardChoice(
+        destinations.map { phrases.destination($0, settings.language) },
+        selected: settings.destination,
+        hazeState: hazeState,
+    ) {
         state.value.destination = $0
     }
 }
@@ -57,14 +78,30 @@ func BoardOptions(state: MutableState<BoardDemoState>, hazeState: HazeState, wit
 func BoardShown(settings: BoardDemoState, hazeState: HazeState, modifier: Modifier) {
     let phrases = DefaultLoadingPhrases()
     let lines = remember(settings.english) { phrases.phrases(settings.language).shuffled() }
-    LoadingBoard(destination: phrases.destination(destinations[settings.destination], settings.language), phrases: lines,
-                 accent: (settings.plex ? LoadingAccent.plex : .jellyfin).color, modifier: modifier, style: looks[settings.look].style,
-                 frame: frames[settings.frame], badge: badgeStyles[settings.badge], text: settings.english ? .english : .japanese,
-                 hazeState: hazeState)
+    LoadingBoard(
+        destination: phrases.destination(destinations[settings.destination], settings.language),
+        phrases: lines,
+        accent: (settings.plex ? LoadingAccent.plex : .jellyfin).color,
+        modifier: modifier,
+        style: looks[settings.look].style,
+        frame: frames[settings.frame],
+        badge: badgeStyles[settings.badge],
+        text: settings.english ? .english : .japanese,
+        hazeState: hazeState,
+    )
 }
 
 /// A row of choices; `selected` is the index of the current one.
 @Composable
-private func BoardChoice(_ labels: [String], selected: Int, hazeState: HazeState, onSelect: @escaping (Int) -> Void) {
-    ToggleGroup(demoToggles(labels, selected: selected), hazeState: hazeState, onClick: { onSelect($0.key) })
+private func BoardChoice(
+    _ labels: [String],
+    selected: Int,
+    hazeState: HazeState,
+    onSelect: @escaping (Int) -> Void,
+) {
+    ToggleGroup(
+        demoToggles(labels, selected: selected),
+        hazeState: hazeState,
+        onClick: { onSelect($0.key) },
+    )
 }

@@ -12,7 +12,12 @@ public struct PlayerState: UiState {
     /// `error` is playback failing part way: the same stream can be tried again.
     public var canRetry: Bool
 
-    public init(loadingMessage: LoadingMessage? = nil, error: String? = nil, nowPlaying: NowPlaying? = nil, canRetry: Bool = false) {
+    public init(
+        loadingMessage: LoadingMessage? = nil,
+        error: String? = nil,
+        nowPlaying: NowPlaying? = nil,
+        canRetry: Bool = false,
+    ) {
         self.loadingMessage = loadingMessage
         self.error = error
         self.nowPlaying = nowPlaying
@@ -28,7 +33,9 @@ public enum PointerState: Hashable, Sendable { case moving, still, gone }
 public enum ControlsShown: Int, Comparable, Hashable, Sendable {
     case hidden, timeline, all
 
-    public static func < (first: ControlsShown, second: ControlsShown) -> Bool { first.rawValue < second.rawValue }
+    public static func < (first: ControlsShown, second: ControlsShown) -> Bool {
+        first.rawValue < second.rawValue
+    }
 }
 
 /// The video player, in a state: two are equal when they are the same one.
@@ -37,7 +44,9 @@ public struct PlayerHandle: Hashable, Sendable {
 
     public init(_ controller: PlaybackController) { self.controller = controller }
 
-    public static func == (first: PlayerHandle, second: PlayerHandle) -> Bool { first.controller === second.controller }
+    public static func == (first: PlayerHandle, second: PlayerHandle) -> Bool {
+        first.controller === second.controller
+    }
     public func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(controller)) }
 }
 

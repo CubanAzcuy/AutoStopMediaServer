@@ -30,7 +30,12 @@ public enum ServerAddPanel: Hashable, Sendable {
     /// Servers that answered (pick one).
     case serversFound(ServerKind, servers: [DiscoveredServer])
     /// The Plex account's servers, each ticked or not; `ticked` holds ids. `error`: why the last try connected none.
-    case accountServers(ServerKind, servers: [DiscoveredServer], ticked: Set<String>, error: String?)
+    case accountServers(
+        ServerKind,
+        servers: [DiscoveredServer],
+        ticked: Set<String>,
+        error: String?,
+    )
     /// Typing an address. `error` is why the last try failed, if it did.
     case enterAddress(ServerKind, address: String, error: String?)
     /// Checking the address and starting sign-in. `kind` is nil while a saved server is being read.
@@ -53,7 +58,14 @@ public struct SignInCodePanelState: Hashable, Sendable {
     public var error: String?
     public var offersPassword: Bool
 
-    public init(kind: ServerKind, serverName: String, code: String?, url: String? = nil, error: String? = nil, offersPassword: Bool = false) {
+    public init(
+        kind: ServerKind,
+        serverName: String,
+        code: String?,
+        url: String? = nil,
+        error: String? = nil,
+        offersPassword: Bool = false,
+    ) {
         self.kind = kind
         self.serverName = serverName
         self.code = code
@@ -71,7 +83,13 @@ public struct SignInPasswordPanelState: Hashable, Sendable {
     public var error: String?
     public var busy: Bool
 
-    public init(serverName: String, name: String = "", password: String = "", error: String? = nil, busy: Bool = false) {
+    public init(
+        serverName: String,
+        name: String = "",
+        password: String = "",
+        error: String? = nil,
+        busy: Bool = false,
+    ) {
         self.serverName = serverName
         self.name = name
         self.password = password

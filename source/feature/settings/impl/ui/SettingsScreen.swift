@@ -10,18 +10,32 @@ import SwiftMultiplatformRuntime
 public func SettingsScreen(screen: Screen<SettingsState, SettingsEvent>) {
     let state = screen.state
     GeometricBackground(modifier: underPlatformTopBar()) { hazeState in
-        SettingsList(state.rows, hazeState: hazeState, onPick: { screen.eventSink(.settingPicked($0)) },
-                     onBack: { screen.eventSink(.backPressed) })
+        SettingsList(
+            state.rows,
+            hazeState: hazeState,
+            onPick: { screen.eventSink(.settingPicked($0)) },
+            onBack: { screen.eventSink(.backPressed) },
+        )
     }
     if let panel = state.traktPanel {
-        LinkCodeSheet(title: panel.title, message: panel.message, code: panel.code, url: panel.url,
-                      actionLabel: panel.failed ? "Try again" : "Cancel",
-                      onAction: { screen.eventSink(.traktPanelAnswered(retry: panel.failed)) },
-                      onClose: { screen.eventSink(.traktPanelAnswered(retry: false)) })
+        LinkCodeSheet(
+            title: panel.title,
+            message: panel.message,
+            code: panel.code,
+            url: panel.url,
+            actionLabel: panel.failed ? "Try again" : "Cancel",
+            onAction: { screen.eventSink(.traktPanelAnswered(retry: panel.failed)) },
+            onClose: { screen.eventSink(.traktPanelAnswered(retry: false)) },
+        )
     }
     if let confirm = state.unlinkConfirm {
-        ConfirmSheet(title: confirm.title, message: confirm.message, confirmLabel: "Unlink", cancelLabel: "Keep linked",
-                     onConfirm: { screen.eventSink(.unlinkAnswered(unlink: true)) },
-                     onDismiss: { screen.eventSink(.unlinkAnswered(unlink: false)) })
+        ConfirmSheet(
+            title: confirm.title,
+            message: confirm.message,
+            confirmLabel: "Unlink",
+            cancelLabel: "Keep linked",
+            onConfirm: { screen.eventSink(.unlinkAnswered(unlink: true)) },
+            onDismiss: { screen.eventSink(.unlinkAnswered(unlink: false)) },
+        )
     }
 }

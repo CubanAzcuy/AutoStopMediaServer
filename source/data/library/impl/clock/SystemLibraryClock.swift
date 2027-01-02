@@ -1,5 +1,5 @@
-import DataLibraryApi
 import CoreBasics
+import DataLibraryApi
 import SafeDI
 
 /// The device's own time.

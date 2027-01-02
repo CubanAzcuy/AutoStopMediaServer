@@ -43,14 +43,14 @@ public protocol VideoEngine: AnyObject {
     func release()
 }
 
-public extension VideoEngine {
-    var bufferedMs: Int64 { 0 }
-    var needsTap: Bool { false }
-    var trouble: StreamTrouble? { nil }
-    var roomBps: Int? { nil }
-    func switchTo(_ source: VideoSource) { open(source) }
-    var stats: StreamStats? { nil }
-    func setStatsWatched(_ on: Bool) {}
+extension VideoEngine {
+    public var bufferedMs: Int64 { 0 }
+    public var needsTap: Bool { false }
+    public var trouble: StreamTrouble? { nil }
+    public var roomBps: Int? { nil }
+    public func switchTo(_ source: VideoSource) { open(source) }
+    public var stats: StreamStats? { nil }
+    public func setStatsWatched(_ on: Bool) {}
 }
 
 /// Makes one engine for each showing of the player: it holds a video decoder.
@@ -77,15 +77,15 @@ public protocol VideoEngineFactory: AnyObject, Sendable {
     var keepsPlayingWhileHidden: Bool { get }
 }
 
-public extension VideoEngineFactory {
-    var drawsPictureSubtitles: Bool { true }
-    var drawsPgsFiles: Bool { false }
-    var sendsLoginWithFiles: Bool { true }
-    var switchesFileSound: Bool { true }
-    var unansweredText: String { "The server stopped answering" }
-    func savedQuality(server: String) -> String? { nil }
-    func saveQuality(_ code: String, server: String) {}
-    var keepsPlayingWhileHidden: Bool { false }
+extension VideoEngineFactory {
+    public var drawsPictureSubtitles: Bool { true }
+    public var drawsPgsFiles: Bool { false }
+    public var sendsLoginWithFiles: Bool { true }
+    public var switchesFileSound: Bool { true }
+    public var unansweredText: String { "The server stopped answering" }
+    public func savedQuality(server: String) -> String? { nil }
+    public func saveQuality(_ code: String, server: String) {}
+    public var keepsPlayingWhileHidden: Bool { false }
 }
 
 /// What the player asks of an engine when one is made.
@@ -110,7 +110,14 @@ public struct VideoSource: Equatable, Sendable {
     public var isHls: Bool
     public var subtitle: SidecarSubtitle?
 
-    public init(url: String, headers: [String: String], startPositionMs: Int64, title: String, isHls: Bool, subtitle: SidecarSubtitle?) {
+    public init(
+        url: String,
+        headers: [String: String],
+        startPositionMs: Int64,
+        title: String,
+        isHls: Bool,
+        subtitle: SidecarSubtitle?,
+    ) {
         self.url = url
         self.headers = headers
         self.startPositionMs = startPositionMs
@@ -170,8 +177,15 @@ public struct StreamStats: Hashable, Sendable {
     /// The pauses for want of data, in order.
     public var pauses: [StreamPause]?
 
-    public init(width: Int = 0, height: Int = 0, bitrate: Int = 0, speed: Double = 0, frames: Int? = nil, droppedFrames: Int? = nil,
-                loadedSeconds: Double? = nil) {
+    public init(
+        width: Int = 0,
+        height: Int = 0,
+        bitrate: Int = 0,
+        speed: Double = 0,
+        frames: Int? = nil,
+        droppedFrames: Int? = nil,
+        loadedSeconds: Double? = nil,
+    ) {
         self.width = width
         self.height = height
         self.bitrate = bitrate
@@ -229,8 +243,19 @@ public struct VideoEngineTrack: Hashable, Sendable {
     /// From a subtitle file of its own.
     public var isExternal: Bool
 
-    public init(id: String, kind: Kind, label: String, isSelected: Bool, language: String = "", codec: String = "", channels: Int = 0,
-                isDefault: Bool = false, isForced: Bool = false, fileID: String = "", isExternal: Bool = false) {
+    public init(
+        id: String,
+        kind: Kind,
+        label: String,
+        isSelected: Bool,
+        language: String = "",
+        codec: String = "",
+        channels: Int = 0,
+        isDefault: Bool = false,
+        isForced: Bool = false,
+        fileID: String = "",
+        isExternal: Bool = false,
+    ) {
         self.id = id
         self.kind = kind
         self.label = label

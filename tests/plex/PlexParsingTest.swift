@@ -2,13 +2,15 @@ import Foundation
 import SdkApi
 import SwiftMultiplatformHttp
 import XCTest
+
 @testable import SdkPlex
 
 final class PlexParsingTest: XCTestCase {
     private let plexClient = client(fakePlex([:]))
 
     func testIdentityIsInsideTheEnvelope() throws {
-        let identity = try decode(PlexEnvelope<IdentityContainer>.self, PlexSamples.identity).mediaContainer
+        let identity = try decode(PlexEnvelope<IdentityContainer>.self, PlexSamples.identity)
+            .mediaContainer
 
         XCTAssertEqual(identity.machineIdentifier, "machine-placeholder")
         XCTAssertEqual(identity.version, "1.41.0.1234-abcdef")
@@ -37,14 +39,20 @@ final class PlexParsingTest: XCTestCase {
         XCTAssertEqual(version.audio.map(\.isDefault), [true])
         XCTAssertEqual(version.subtitles.map(\.isForced), [true])
         XCTAssertEqual(version.subtitles.map(\.isDefault), [false])
-        XCTAssertEqual(version.subtitles.first?.url, "http://plex.example:32400/library/streams/703")
+        XCTAssertEqual(
+            version.subtitles.first?.url,
+            "http://plex.example:32400/library/streams/703",
+        )
         XCTAssertNil(movies[1].year)
     }
 
     func testPictureUrlsCarryNoToken() throws {
         let first = try items(PlexSamples.movies)[0]
 
-        XCTAssertEqual(first.artwork.poster, "http://plex.example:32400/library/metadata/101/thumb/1")
+        XCTAssertEqual(
+            first.artwork.poster,
+            "http://plex.example:32400/library/metadata/101/thumb/1",
+        )
         XCTAssertEqual(first.people.map(\.imageUrl), ["https://images.example/ada.jpg"])
     }
 
@@ -55,11 +63,15 @@ final class PlexParsingTest: XCTestCase {
         XCTAssertEqual(episodes.map(\.seriesId), ["200", "200"])
         XCTAssertTrue(episodes[0].userData.played)
         XCTAssertEqual(episodes[1].userData.resumePosition, .milliseconds(61_000))
-        XCTAssertEqual(episodes[0].artwork.thumb, "http://plex.example:32400/library/metadata/201/thumb/1?width=320")
+        XCTAssertEqual(
+            episodes[0].artwork.thumb,
+            "http://plex.example:32400/library/metadata/201/thumb/1?width=320",
+        )
     }
 
     func testARowWithoutAnIdIsSkippedNotFatal() throws {
-        let reply = #"{"MediaContainer": {"Metadata": [{"type": "movie"}, {"ratingKey": "1", "type": "movie"}]}}"#
+        let reply =
+            #"{"MediaContainer": {"Metadata": [{"type": "movie"}, {"ratingKey": "1", "type": "movie"}]}}"#
 
         XCTAssertEqual(try items(reply).map(\.id), ["1"])
     }
@@ -76,16 +88,23 @@ final class PlexParsingTest: XCTestCase {
     }
 
     func testBooleansComeThreeWays() throws {
-        let reply = #"[{"owned": true}, {"owned": 1}, {"owned": "1"}, {"owned": "true"}, {"owned": 0}, {"owned": "0"}, {"owned": null}, {}]"#
+        let reply =
+            #"[{"owned": true}, {"owned": 1}, {"owned": "1"}, {"owned": "true"}, {"owned": 0}, {"owned": "0"}, {"owned": null}, {}]"#
 
-        XCTAssertEqual(try decode([PlexResource].self, reply).map(\.owned), [true, true, true, true, false, false, false, false])
+        XCTAssertEqual(
+            try decode([PlexResource].self, reply).map(\.owned),
+            [true, true, true, true, false, false, false, false],
+        )
     }
 
     func testEveryPageIsRead() async throws {
         let all = (1...5).map { PlexMetadata(ratingKey: String($0)) }
 
         let read = try await readAllPages(pageSize: 2) { start in
-            MetadataContainer(metadata: Array(all.dropFirst(start).prefix(2)), totalSize: all.count)
+            MetadataContainer(
+                metadata: Array(all.dropFirst(start).prefix(2)),
+                totalSize: all.count,
+            )
         }
 
         XCTAssertEqual(read, all)
@@ -94,7 +113,10 @@ final class PlexParsingTest: XCTestCase {
     func testAListThatStopsShortFails() async {
         do {
             _ = try await readAllPages(pageSize: 2) { start in
-                MetadataContainer(metadata: start == 0 ? [PlexMetadata(ratingKey: "1")] : [], totalSize: 3)
+                MetadataContainer(
+                    metadata: start == 0 ? [PlexMetadata(ratingKey: "1")] : [],
+                    totalSize: 3,
+                )
             }
             XCTFail("a shortened list was accepted")
         } catch {}
@@ -102,29 +124,35 @@ final class PlexParsingTest: XCTestCase {
 
     func testTitlesSortIgnoringCaseAndAccents() throws {
         let reply = """
-        {"MediaContainer": {"Metadata": [
-            {"ratingKey": "1", "type": "movie", "title": "Zulu"},
-            {"ratingKey": "2", "type": "movie", "title": "eXistenZ"},
-            {"ratingKey": "3", "type": "movie", "title": "Élite"},
-            {"ratingKey": "4", "type": "movie", "title": "Falcon"}]}}
-        """
+            {"MediaContainer": {"Metadata": [
+                {"ratingKey": "1", "type": "movie", "title": "Zulu"},
+                {"ratingKey": "2", "type": "movie", "title": "eXistenZ"},
+                {"ratingKey": "3", "type": "movie", "title": "Élite"},
+                {"ratingKey": "4", "type": "movie", "title": "Falcon"}]}}
+            """
 
-        XCTAssertEqual(try items(reply).sortedByTitle().map(\.name), ["Élite", "eXistenZ", "Falcon", "Zulu"])
+        XCTAssertEqual(
+            try items(reply).sortedByTitle().map(\.name),
+            ["Élite", "eXistenZ", "Falcon", "Zulu"],
+        )
     }
 
     func testArticlesLeaveTheSortNameOnlyAsWholeWords() throws {
         let reply = """
-        {"MediaContainer": {"Metadata": [
-            {"ratingKey": "1", "type": "movie", "title": "An  Ember"},
-            {"ratingKey": "2", "type": "movie", "title": "Another Ember"},
-            {"ratingKey": "3", "type": "movie", "title": "A Kite", "titleSort": "Kite, A"}]}}
-        """
+            {"MediaContainer": {"Metadata": [
+                {"ratingKey": "1", "type": "movie", "title": "An  Ember"},
+                {"ratingKey": "2", "type": "movie", "title": "Another Ember"},
+                {"ratingKey": "3", "type": "movie", "title": "A Kite", "titleSort": "Kite, A"}]}}
+            """
 
         XCTAssertEqual(try items(reply).map(\.sortName), ["Ember", "Another Ember", "Kite, A"])
     }
 
     func testCornerColoursAreAveraged() {
-        let metadata = PlexMetadata(ratingKey: "1", ultraBlurColors: PlexUltraBlurColors(topLeft: "000000", topRight: "#204060"))
+        let metadata = PlexMetadata(
+            ratingKey: "1",
+            ultraBlurColors: PlexUltraBlurColors(topLeft: "000000", topRight: "#204060"),
+        )
 
         XCTAssertEqual(plexClient.toArtwork(metadata, session: session).posterColor, 0x102030)
     }
@@ -135,6 +163,8 @@ final class PlexParsingTest: XCTestCase {
 
     private func items(_ reply: String) throws -> [MediaItem] {
         let container = try decode(PlexEnvelope<MetadataContainer>.self, reply).mediaContainer
-        return container.metadata.compactMap { plexClient.toMediaItem($0, session: session, libraryId: "1") }
+        return container.metadata.compactMap {
+            plexClient.toMediaItem($0, session: session, libraryId: "1")
+        }
     }
 }

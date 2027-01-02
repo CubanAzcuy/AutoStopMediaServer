@@ -14,9 +14,16 @@ enum HomeGrid {
     private static let favoriteShare = 0.25
     private static let rewatchedShare = 0.30
 
-    static func pick(favorites: [MediaItem], rewatched: [MediaItem], randomMovies: [MediaItem], randomEpisodes: [MediaItem],
-                     fits: @escaping (MediaItem) -> Bool, keep: [MediaItem] = [], exclude: Set<String> = [],
-                     random: inout some RandomNumberGenerator) -> [MediaItem] {
+    static func pick(
+        favorites: [MediaItem],
+        rewatched: [MediaItem],
+        randomMovies: [MediaItem],
+        randomEpisodes: [MediaItem],
+        fits: @escaping (MediaItem) -> Bool,
+        keep: [MediaItem] = [],
+        exclude: Set<String> = [],
+        random: inout some RandomNumberGenerator,
+    ) -> [MediaItem] {
         var picking = GridPicking(keep: Array(keep.prefix(size)), exclude: exclude, fits: fits)
         let favoriteCount = Int((Double(size) * favoriteShare).rounded())
         let rewatchedCount = Int((Double(size - favoriteCount) * rewatchedShare).rounded())
@@ -24,11 +31,22 @@ enum HomeGrid {
         let rewatchedIds = Set(rewatched.map(\.id))
         let randomPool = (randomMovies + randomEpisodes).shuffled(using: &random)
         // What's kept counts towards its source's share.
-        picking.take(from: favorites, count: favoriteCount - picking.ids.intersection(favoriteIds).count)
-        picking.take(from: rewatched, count: rewatchedCount - picking.ids.intersection(rewatchedIds).subtracting(favoriteIds).count)
+        picking.take(
+            from: favorites,
+            count: favoriteCount - picking.ids.intersection(favoriteIds).count,
+        )
+        picking.take(
+            from: rewatched,
+            count: rewatchedCount
+                - picking.ids.intersection(rewatchedIds).subtracting(favoriteIds).count,
+        )
         picking.take(from: randomPool, count: size - picking.picked.count)
         // Short: anything that fits, movies past half too.
-        picking.take(from: randomPool + favorites + rewatched, count: size - picking.picked.count, capMovies: false)
+        picking.take(
+            from: randomPool + favorites + rewatched,
+            count: size - picking.picked.count,
+            capMovies: false,
+        )
         return picking.picked.sorted { ($0.runtime ?? .zero) < ($1.runtime ?? .zero) }
     }
 }
@@ -49,13 +67,14 @@ private struct GridPicking {
 
     /// Up to `count` from `pool`: the kind that's behind first, the longest of it.
     mutating func take(from pool: [MediaItem], count: Int, capMovies: Bool = true) {
-        for _ in 0 ..< max(count, 0) {
+        for _ in 0..<max(count, 0) {
             if picked.count >= HomeGrid.size { return }
             let movies = picked.filter { $0.type == .movie }.count
             let moviesAllowed = !capMovies || movies < movieCap
             let wantMovie = moviesAllowed && movies <= picked.count - movies
             let candidates = pool.filter { usable($0) }
-            let next = longest(candidates.filter { ($0.type == .movie) == wantMovie })
+            let next =
+                longest(candidates.filter { ($0.type == .movie) == wantMovie })
                 ?? longest(candidates.filter { $0.type == .episode || moviesAllowed })
             guard let next else { return }
             add(next)
@@ -63,7 +82,8 @@ private struct GridPicking {
     }
 
     private func usable(_ item: MediaItem) -> Bool {
-        !ids.contains(item.id) && !exclude.contains(item.id) && item.runtime != nil && (item.type == .movie || item.type == .episode) && fits(item)
+        !ids.contains(item.id) && !exclude.contains(item.id) && item.runtime != nil
+            && (item.type == .movie || item.type == .episode) && fits(item)
     }
 
     private func longest(_ items: [MediaItem]) -> MediaItem? {

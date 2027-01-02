@@ -13,20 +13,33 @@ public enum TerminalData {
     /// Chooses `asked`, or the usual place, and makes the folder. The desktop app's folder is refused.
     @discardableResult
     public static func use(_ asked: String?, folders: any DataFolders) throws -> DataFolderChoice {
-        let choice = try DataFolderChoice(asked: asked, appName: appName, desktopAppName: DatabaseFile.appName, folders: folders)
+        let choice = try DataFolderChoice(
+            asked: asked,
+            appName: appName,
+            desktopAppName: DatabaseFile.appName,
+            folders: folders,
+        )
         folder = choice
         return choice
     }
 
     /// The database in the chosen folder. There is no other answer: without a chosen folder the app does not start.
     static var databaseFile: DatabaseFile {
-        guard let folder else { fatalError("The terminal's data folder is chosen before the app is made (TerminalData.use)") }
+        guard let folder else {
+            fatalError(
+                "The terminal's data folder is chosen before the app is made (TerminalData.use)"
+            )
+        }
         return DatabaseFile(path: folder.path + "/" + DatabaseFile.fileName)
     }
 
     /// The wrong PIN tries, in the same folder.
     static var pinTriesFile: PinTriesFile {
-        guard let folder else { fatalError("The terminal's data folder is chosen before the app is made (TerminalData.use)") }
+        guard let folder else {
+            fatalError(
+                "The terminal's data folder is chosen before the app is made (TerminalData.use)"
+            )
+        }
         return PinTriesFile(folder: folder.path)
     }
 }

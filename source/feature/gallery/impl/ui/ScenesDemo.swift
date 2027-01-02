@@ -8,9 +8,14 @@ import SwiftMultiplatformRuntime
 func ScenesDemo(onBack: @escaping () -> Void) {
     let plex = remember { mutableStateOf(false) }
     PrepareScene(.plex)
-    GeometricBackground(palette: plex.value ? .plex : .purple, modifier: underPlatformTopBar()) { hazeState in
+    GeometricBackground(palette: plex.value ? .plex : .purple, modifier: underPlatformTopBar()) {
+        hazeState in
         DemoPage(.scenes, hazeState: hazeState, onBack: onBack) {
-            HourGlassButton(plex.value ? "Jellyfin colours" : "Plex colours", hazeState: hazeState, onClick: { plex.value.toggle() })
+            HourGlassButton(
+                plex.value ? "Jellyfin colours" : "Plex colours",
+                hazeState: hazeState,
+                onClick: { plex.value.toggle() },
+            )
             SceneBoards(hazeState: hazeState)
             SceneMarks()
             ManOnSofa(modifier: Modifier.empty.widthIn(max: 420).fillMaxWidth())
@@ -22,9 +27,22 @@ func ScenesDemo(onBack: @escaping () -> Void) {
 private func SceneBoards(hazeState: HazeState) {
     let lines = remember { DefaultLoadingPhrases().phrases(.japanese) }
     let english = remember { DefaultLoadingPhrases().phrases(.english) }
-    LoadingBoard(destination: "映画", phrases: lines, accent: LoadingAccent.jellyfin.color, size: .medium, frame: .glass,
-                 hazeState: hazeState)
-    LoadingBoard(destination: "Shows", phrases: english, accent: LoadingAccent.plex.color, size: .medium, style: .led, text: .english)
+    LoadingBoard(
+        destination: "映画",
+        phrases: lines,
+        accent: LoadingAccent.jellyfin.color,
+        size: .medium,
+        frame: .glass,
+        hazeState: hazeState,
+    )
+    LoadingBoard(
+        destination: "Shows",
+        phrases: english,
+        accent: LoadingAccent.plex.color,
+        size: .medium,
+        style: .led,
+        text: .english,
+    )
 }
 
 @Composable

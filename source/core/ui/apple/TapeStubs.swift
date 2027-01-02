@@ -5,7 +5,8 @@ import SwiftMultiplatformRuntime
 let wallUsesStubs = false
 
 /// Only for stubs: not asked here.
-func wallPosition(_ state: LazyGridState, pitch: CGFloat) -> (rows: Double, middle: Int, reach: Int) { (0, 0, 0) }
+func wallPosition(_ state: LazyGridState, pitch: CGFloat) -> (rows: Double, middle: Int, reach: Int)
+{ (0, 0, 0) }
 
 func keepTapesReady(_ state: LazyGridState) {}
 

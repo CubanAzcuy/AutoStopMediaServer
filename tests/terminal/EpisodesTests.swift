@@ -1,8 +1,9 @@
 import Foundation
 import SdkApi
-@testable import SharedApp
 import SwiftMultiplatformTerminal
 import XCTest
+
+@testable import SharedApp
 
 /// A show opened from a list: its episodes take the left panel.
 @MainActor
@@ -15,7 +16,19 @@ final class EpisodesTests: XCTestCase {
     /// Two shows, so that coming back to "the same row" says something.
     private func library() -> FakeLibrary {
         let library = filledLibrary()
-        library.set(.shows, [MediaItem(id: "s0", name: "Andor", year: 2022, type: .series, libraryId: nil, overview: "A thief becomes a rebel."), severance])
+        library.set(
+            .shows,
+            [
+                MediaItem(
+                    id: "s0",
+                    name: "Andor",
+                    year: 2022,
+                    type: .series,
+                    libraryId: nil,
+                    overview: "A thief becomes a rebel.",
+                ), severance,
+            ],
+        )
         return library
     }
 
@@ -35,7 +48,9 @@ final class EpisodesTests: XCTestCase {
         screen.press(.enter)
         await screen.untilShows("╭─ Severance · 2 ─")
         await screen.untilShows("Someone new arrives on the severed floor.")
-        XCTAssertEqual(screen.frame, """
+        XCTAssertEqual(
+            screen.frame,
+            """
              Movies   ‹Shows›   Search                                                                 Ana · Den
             ╭─ Severance · 2 ──────────────────────╮╭─ Good News About Hell ───────────────────────────────────╮
             │❯ S1 · E1 · 57m Good News About Hell  ││ 2022 · 57m                                               │
@@ -58,7 +73,8 @@ final class EpisodesTests: XCTestCase {
             │ type to find an episode                                                                          │
             ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
             esc back · ↑↓ episode · enter play · ^T other way · ^F favourite · ^W watched · ^D ^U page
-            """)
+            """,
+        )
         screen.press(.down)
         XCTAssertTrue(screen.frame.contains("│❯ S1 · E2 · 53m Half Loop"), screen.frame)
         await screen.untilShows("The team is shown what the work is for.")
@@ -119,7 +135,10 @@ final class EpisodesTests: XCTestCase {
         await screen.untilShows("╭─ Severance · 2 ─")
         screen.press(.down, .enter)
         await screen.untilShows("▶ Playing")
-        XCTAssertEqual(world.mpv.last.commands("loadfile").last?.first, "http://den.media.example/stream/e2")
+        XCTAssertEqual(
+            world.mpv.last.commands("loadfile").last?.first,
+            "http://den.media.example/stream/e2",
+        )
         XCTAssertTrue(screen.frame.contains("╭─ Half Loop ─"), screen.frame)
         screen.press(.character("q"))
         await screen.untilShows("╭─ Severance · 2 ─")
@@ -134,7 +153,10 @@ final class EpisodesTests: XCTestCase {
         await screen.untilShows("^P     Play")
         screen.press(.control("p"))
         await screen.untilShows("▶ Playing")
-        XCTAssertEqual(world.mpv.last.commands("loadfile").last?.first, "http://den.media.example/stream/e1")
+        XCTAssertEqual(
+            world.mpv.last.commands("loadfile").last?.first,
+            "http://den.media.example/stream/e1",
+        )
         screen.press(.character("q"))
         await screen.untilShows("╭─ Shows · 2 ─")
         await world.parts.playing.finished()
@@ -146,7 +168,8 @@ final class EpisodesTests: XCTestCase {
         screen.press(.down, .enter)
         await screen.untilShows("╭─ Severance · 2 ─")
         await screen.untilShows("Someone new arrives")
-        let lines = screen.frame.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let lines = screen.frame.split(separator: "\n", omittingEmptySubsequences: false)
+            .map(String.init)
         XCTAssertEqual(lines.count, 30)
         XCTAssertTrue(lines.allSatisfy { textWidth($0) <= 40 }, screen.frame)
         XCTAssertEqual(lines[1], "╭─ Severance · 2 ──────────────────────╮")

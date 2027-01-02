@@ -15,7 +15,9 @@ struct DefaultCommonSenseSync: CommonSenseSync {
     let active: AccountSession
     let queue: CommonSenseWorkQueue
 
-    private var owner: LibraryOwner? { active.user.map { LibraryOwner(baseUrl: active.baseUrl, userId: $0.id) } }
+    private var owner: LibraryOwner? {
+        active.user.map { LibraryOwner(baseUrl: active.baseUrl, userId: $0.id) }
+    }
 
     /// The owner, when it is them who's signed in.
     private var changer: LibraryOwner? {
@@ -34,7 +36,9 @@ struct DefaultCommonSenseSync: CommonSenseSync {
         guard let changer else { return }
         queue.start(changer) { [library] in
             for type in [LibraryType.movies, LibraryType.shows] {
-                if case .error(let error) = await library.fetchAll(type: type) { return error.message }
+                if case .error(let error) = await library.fetchAll(type: type) {
+                    return error.message
+                }
             }
             return nil
         }
@@ -50,7 +54,8 @@ struct DefaultCommonSenseSync: CommonSenseSync {
     }
 
     func pageLookup(itemId: String) -> AsyncStream<PageLookup> {
-        owner.map { queue.pageLookup($0, itemId: itemId).values } ?? StateHolder(PageLookup.none).values
+        owner.map { queue.pageLookup($0, itemId: itemId).values }
+            ?? StateHolder(PageLookup.none).values
     }
 }
 
@@ -72,8 +77,8 @@ extension CommonSenseReview {
     func fits(_ item: CatalogItem) -> Bool {
         let yearGap = year.flatMap { reviewYear in item.year.map { abs(reviewYear - $0) } } ?? 0
         return switch item.kind {
-        case .show: mediaType != "movie"
-        case .movie: mediaType == "tv" ? yearGap == 0 : yearGap <= movieYearSlack
+            case .show: mediaType != "movie"
+            case .movie: mediaType == "tv" ? yearGap == 0 : yearGap <= movieYearSlack
         }
     }
 }

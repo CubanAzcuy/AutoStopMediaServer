@@ -29,8 +29,12 @@ public final class EventSink<Event>: Hashable {
 }
 
 /// The sink of a presenter: the same one each time, always with the latest `onEvent`.
-public func rememberEventSink<Event>(file: StaticString = #fileID, line: UInt = #line, column: UInt = #column,
-                                     _ onEvent: @escaping (Event) -> Void) -> EventSink<Event> {
+public func rememberEventSink<Event>(
+    file: StaticString = #fileID,
+    line: UInt = #line,
+    column: UInt = #column,
+    _ onEvent: @escaping (Event) -> Void,
+) -> EventSink<Event> {
     let sink = remember(file: file, line: line, column: column) { EventSink(onEvent) }
     SideEffect { sink.onEvent = onEvent }
     return sink

@@ -8,7 +8,12 @@ private let restMillis = 250
 /// The page of `card` in the right panel: what the list knows at once, and its own page (`page`, with a store of its own from `kept`)
 /// when the selection has rested on it.
 @Composable
-public func RestedTitlePage(_ card: ShelfCard?, kept: TitleListKept, modifier: Modifier, page: @escaping (ShelfCard) -> Void) {
+public func RestedTitlePage(
+    _ card: ShelfCard?,
+    kept: TitleListKept,
+    modifier: Modifier,
+    page: @escaping (ShelfCard) -> Void,
+) {
     let rested = remember { mutableStateOf(String?.none) }
     LaunchedEffect(card?.id) { _ in
         guard let id = card?.id else { return }
@@ -18,7 +23,9 @@ public func RestedTitlePage(_ card: ShelfCard?, kept: TitleListKept, modifier: M
     if let card {
         if rested.value == card.id {
             key(card.id) {
-                CompositionLocalProvider(LocalViewModelStoreOwner.provides(kept.title(card.id))) { page(card) }
+                CompositionLocalProvider(LocalViewModelStoreOwner.provides(kept.title(card.id))) {
+                    page(card)
+                }
             }
         } else {
             Panel(card.title, modifier: modifier) { CardSummary(card) }

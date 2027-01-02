@@ -19,7 +19,9 @@ public struct PlexClient: Sendable {
     }
 
     /// Runs one Plex call and turns any failure into an `ApiError`. `address` is named in "unreachable" errors.
-    func call<Value: Sendable>(_ address: String?, _ block: () async throws -> Value) async -> ApiResult<Value> {
+    func call<Value: Sendable>(_ address: String?, _ block: () async throws -> Value) async
+        -> ApiResult<Value>
+    {
         do {
             return .content(try await block())
         } catch {
@@ -30,8 +32,11 @@ public struct PlexClient: Sendable {
     /// `block` as `sessions`'s current session, any failure as an `ApiError` (see `call`). `address`
     /// is named in "unreachable" errors: the session's server unless the call goes elsewhere
     /// (plex.tv).
-    func run<Value: Sendable>(_ sessions: SessionProvider, address: String? = nil,
-                              _ block: (Session) async throws -> Value) async -> ApiResult<Value> {
+    func run<Value: Sendable>(
+        _ sessions: SessionProvider,
+        address: String? = nil,
+        _ block: (Session) async throws -> Value,
+    ) async -> ApiResult<Value> {
         let session = sessions()
         return await call(address ?? session.baseUrl) { try await block(session) }
     }
@@ -40,11 +45,17 @@ public struct PlexClient: Sendable {
         if let status = (error as? PlexException)?.status { return ApiError.fromStatus(status) }
         if let httpError = error as? HttpError {
             switch httpError {
-            case .timeout: return .timeout()
-            case .network(let words): return ApiError.fromNetworkMessage(words, address: address)
-            case .truncated: return ApiError.fromNetworkMessage("the connection closed early", address: address)
-            case .invalidRequest: return .unreachable(address: address, cause: "not a usable address")
-            case .tooManyRedirects: return .unknown(cause: "too many redirects")
+                case .timeout: return .timeout()
+                case .network(let words):
+                    return ApiError.fromNetworkMessage(words, address: address)
+                case .truncated:
+                    return ApiError.fromNetworkMessage(
+                        "the connection closed early",
+                        address: address,
+                    )
+                case .invalidRequest:
+                    return .unreachable(address: address, cause: "not a usable address")
+                case .tooManyRedirects: return .unknown(cause: "too many redirects")
             }
         }
         return ApiError.fromNetwork(error) ?? .unknown(cause: String(describing: error))
@@ -52,14 +63,21 @@ public struct PlexClient: Sendable {
 
     /// The signed-in account is already through any PIN, so `UserProfile.requiresPin` is false.
     func toUserProfile(_ account: PlexAccount) -> UserProfile {
-        UserProfile(id: String(account.id), name: account.title ?? account.username ?? "", requiresPin: false, imageUrl: account.thumb)
+        UserProfile(
+            id: String(account.id),
+            name: account.title ?? account.username ?? "",
+            requiresPin: false,
+            imageUrl: account.thumb,
+        )
     }
 
     /// Plex item → `MediaItem`; nil for kinds we don't show (music, photos, collections…), so lists
     /// use `compactMap`. Versions come from its Media list, which only the full item (`details`) has
     /// with streams.
     func toMediaItem(_ metadata: PlexMetadata, session: Session, libraryId: String?) -> MediaItem? {
-        guard let itemType = toItemType(metadata.type), !metadata.ratingKey.isBlank else { return nil }
+        guard let itemType = toItemType(metadata.type), !metadata.ratingKey.isBlank else {
+            return nil
+        }
         let server = server(session)
         let episode = itemType == .episode
         return MediaItem(
@@ -72,29 +90,43 @@ public struct PlexClient: Sendable {
             seasonNumber: episode ? metadata.parentIndex : nil,
             episodeNumber: episode ? metadata.index : nil,
             seriesId: episode ? metadata.grandparentRatingKey : nil,
-            originalTitle: metadata.originalTitle.nonBlank.flatMap { $0 == metadata.title ? nil : $0 },
+            originalTitle: metadata.originalTitle.nonBlank.flatMap {
+                $0 == metadata.title ? nil : $0
+            },
             overview: metadata.summary.nonBlank,
             tagline: metadata.tagline.nonBlank,
             genres: metadata.genres.map(\.tag).filter { !$0.isBlank },
             officialRating: metadata.contentRating.nonBlank,
             // Plex scores are both 0–10; critic goes to 0–100 to match Jellyfin.
-            ratings: Ratings(community: metadata.audienceRating, critic: metadata.rating.map { Int(($0 * 10).rounded()) }),
+            ratings: Ratings(
+                community: metadata.audienceRating,
+                critic: metadata.rating.map { Int(($0 * 10).rounded()) },
+            ),
             artwork: toArtwork(metadata, session: session),
-            versions: metadata.media.map { media in media.toMediaVersion(fileUrl: { try? server.partUrl($0) }) },
+            versions: metadata.media.map { media in
+                media.toMediaVersion(fileUrl: { try? server.partUrl($0) })
+            },
             runtime: metadata.duration.map { Duration.milliseconds($0) },
             userData: UserData(
                 played: (metadata.viewCount ?? 0) > 0,
-                resumePosition: metadata.viewOffset.flatMap { $0 > 0 ? Duration.milliseconds($0) : nil }),
+                resumePosition: metadata.viewOffset.flatMap {
+                    $0 > 0 ? Duration.milliseconds($0) : nil
+                },
+            ),
             // Main cast first, then the crew.
             people: toPeople(metadata.roles, session: session, kind: .actor)
                 + toPeople(metadata.directors, session: session, kind: .director)
                 + toPeople(metadata.writers, session: session, kind: .writer)
                 + toPeople(metadata.producers, session: session, kind: .producer),
             chapters: metadata.chapters.map { chapter in
-                Chapter(start: .milliseconds(chapter.startTimeOffset), name: chapter.tag.nonBlank,
-                        imageUrl: imageUrl(session, path: chapter.thumb))
+                Chapter(
+                    start: .milliseconds(chapter.startTimeOffset),
+                    name: chapter.tag.nonBlank,
+                    imageUrl: imageUrl(session, path: chapter.thumb),
+                )
             },
-            externalIds: ExternalIds.fromGuids(metadata.guids.map(\.id)))
+            externalIds: ExternalIds.fromGuids(metadata.guids.map(\.id)),
+        )
     }
 
     /// An extra (Plex metadata with an extraType) → `Extra`; nil without an id.
@@ -103,18 +135,24 @@ public struct PlexClient: Sendable {
         // Its own thumb is a frame from the video: the card's picture (the backdrop is the movie's).
         var artwork = toArtwork(metadata, session: session)
         artwork.thumb = artwork.poster ?? artwork.thumb
-        let kind: ExtraKind = switch metadata.extraType {
-        case 1: .trailer
-        case 2: .deletedScene
-        case 3: .interview
-        case 5: .behindTheScenes
-        case 6: .scene
-        case 10: .featurette
-        case 11: .short
-        default: .other
-        }
-        return Extra(id: metadata.ratingKey, name: metadata.title, kind: kind,
-                     runtime: metadata.duration.map { Duration.milliseconds($0) }, artwork: artwork)
+        let kind: ExtraKind =
+            switch metadata.extraType {
+                case 1: .trailer
+                case 2: .deletedScene
+                case 3: .interview
+                case 5: .behindTheScenes
+                case 6: .scene
+                case 10: .featurette
+                case 11: .short
+                default: .other
+            }
+        return Extra(
+            id: metadata.ratingKey,
+            name: metadata.title,
+            kind: kind,
+            runtime: metadata.duration.map { Duration.milliseconds($0) },
+            artwork: artwork,
+        )
     }
 
     private func toPeople(_ people: [PlexPerson], session: Session, kind: PersonKind) -> [Person] {
@@ -122,8 +160,13 @@ public struct PlexClient: Sendable {
     }
 
     private func toPerson(_ person: PlexPerson, session: Session, kind: PersonKind) -> Person {
-        Person(id: person.id.map { String($0) } ?? person.tag, name: person.tag, kind: kind, role: person.role.nonBlank,
-               imageUrl: imageUrl(session, path: person.thumb))
+        Person(
+            id: person.id.map { String($0) } ?? person.tag,
+            name: person.tag,
+            kind: kind,
+            role: person.role.nonBlank,
+            imageUrl: imageUrl(session, path: person.thumb),
+        )
     }
 
     /// A Plex image path (or full URL, as people's photos often are) as a loadable URL. No token in
@@ -147,7 +190,8 @@ public struct PlexClient: Sendable {
             thumb: imageUrl(session, path: episode ? metadata.thumb : nil),
             logo: imageUrl(session, path: metadata.images.first { $0.type == "clearLogo" }?.url),
             banner: imageUrl(session, path: metadata.banner),
-            posterColor: metadata.ultraBlurColors.flatMap(average))
+            posterColor: metadata.ultraBlurColors.flatMap(average),
+        )
     }
 
     /// The four corner colours averaged (0xRRGGBB); nil if the server sent none.
@@ -156,28 +200,29 @@ public struct PlexClient: Sendable {
             .compactMap { $0 }
             .compactMap { Int($0.hasPrefix("#") ? String($0.dropFirst()) : $0, radix: 16) }
         if colors.isEmpty { return nil }
-        let channels = [16, 8, 0].map { shift in colors.reduce(0) { $0 + (($1 >> shift) & 0xFF) } / colors.count }
+        let channels = [16, 8, 0]
+            .map { shift in colors.reduce(0) { $0 + (($1 >> shift) & 0xFF) } / colors.count }
         return (channels[0] << 16) | (channels[1] << 8) | channels[2]
     }
 
     /// Movie and show libraries; nil for the rest (music, photos…).
     func toLibraryType(_ type: String) -> LibraryType? {
         switch type {
-        case "movie": .movies
-        case "show": .shows
-        default: nil
+            case "movie": .movies
+            case "show": .shows
+            default: nil
         }
     }
 
     /// The kinds we show; nil for the rest.
     private func toItemType(_ type: String?) -> ItemType? {
         switch type {
-        case "movie": .movie
-        case "show": .series
-        case "episode": .episode
-        // Extras (trailers, featurettes…) are clips.
-        case "clip", "trailer": .video
-        default: nil
+            case "movie": .movie
+            case "show": .series
+            case "episode": .episode
+            // Extras (trailers, featurettes…) are clips.
+            case "clip", "trailer": .video
+            default: nil
         }
     }
 

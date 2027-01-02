@@ -11,6 +11,6 @@ let playbackSpinner = true
 @Composable
 func PlaybackStarting(_ message: LoadingMessage, hazeState: HazeState) {
     Box(Modifier.empty.fillMaxSize(), contentAlignment: .center) {
-        CircularProgressIndicator(modifier: Modifier.empty.size(48), color: Color(0xFFFFFFFF))
+        CircularProgressIndicator(modifier: Modifier.empty.size(48), color: Color(0xFFFF_FFFF))
     }
 }

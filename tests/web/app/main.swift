@@ -26,10 +26,16 @@ final class Running<P: Presenter> {
     private var molecule: MoleculePresenter<Screen<P.State, P.Event>>!
 
     init(_ make: @escaping () -> P) {
-        let owner = SimpleViewModelStoreOwner(), saved = SaveableStateRegistry(), lifecycle = Lifecycle(initial: .resumed)
+        let owner = SimpleViewModelStoreOwner()
+        let saved = SaveableStateRegistry()
+        let lifecycle = Lifecycle(initial: .resumed)
         molecule = presentHeadless { [navigator] in
             var screen: Screen<P.State, P.Event>?
-            CompositionLocalProvider(LocalSaveableStateRegistry.provides(saved), LocalViewModelStoreOwner.provides(owner), LocalLifecycle.provides(lifecycle)) {
+            CompositionLocalProvider(
+                LocalSaveableStateRegistry.provides(saved),
+                LocalViewModelStoreOwner.provides(owner),
+                LocalLifecycle.provides(lifecycle),
+            ) {
                 screen = rememberPresenter(make).present(navigator: navigator)
             }
             return screen!
@@ -58,38 +64,52 @@ final class Proof {
 
     func run(_ command: String, _ argument: String) {
         switch command {
-        case "add": serverAdd = Running { [component] in component.serverAddScreen(ServerAdd()) }
-        case "home": home = Running { [component] in component.homeScreen() }
-        case "kind": serverAdd?.send(.typePicked(argument == "plex" ? .plex : .jellyfin))
-        case "address": serverAdd?.send(.addressChanged(argument))
-        case "connect": serverAdd?.send(.connectClicked)
-        case "enterAddress": serverAdd?.send(.enterAddressClicked)
-        case "name": serverAdd?.send(.nameChanged(argument))
-        case "password": serverAdd?.send(.passwordChanged(argument))
-        case "signIn": serverAdd?.send(.signInClicked)
-        case "back": serverAdd?.send(.backPressed)
-        case "tick": if case .accountServers(_, let servers, _, _) = serverAdd?.state.panel, let server = servers.first(where: { $0.name == argument }) {
-            serverAdd?.send(.serverToggled(server))
-        }
-        case "connectTicked": serverAdd?.send(.connectSelectedClicked)
-        case "show": pictures.shown.value.append(argument)
-        case "made": pictures.made.value = ImageBitmap(pixels: [UInt32](repeating: 0xFF33_6699, count: 16 * 16), width: 16, height: 16)
-        case "decode": Task { @MainActor [pictures] in
-            let request = ImageRequest(urlString: argument).resized(.fixed(64, 64))
-            let bitmap = await SingletonImageLoader.get().execute(request).success?.image.toSwiftMultiplatformBitmap()
-            pictures.decoded.value = bitmap
-            pictures.result = bitmap.map { bitmap in
-                var pixels: [UInt32] = []
-                bitmap.readPixels(&pixels)
-                return "\(bitmap.width)x\(bitmap.height) \(pixels.first.map { String($0, radix: 16) } ?? "no pixels")"
-            } ?? "failed"
-        }
-        case "signOut": Task { @MainActor [component] in
-            await component.signIns.signOut(notice: nil)
-            serverAdd = nil
-            home = nil
-        }
-        default: fatalError("no command \(command)")
+            case "add":
+                serverAdd = Running { [component] in component.serverAddScreen(ServerAdd()) }
+            case "home": home = Running { [component] in component.homeScreen() }
+            case "kind": serverAdd?.send(.typePicked(argument == "plex" ? .plex : .jellyfin))
+            case "address": serverAdd?.send(.addressChanged(argument))
+            case "connect": serverAdd?.send(.connectClicked)
+            case "enterAddress": serverAdd?.send(.enterAddressClicked)
+            case "name": serverAdd?.send(.nameChanged(argument))
+            case "password": serverAdd?.send(.passwordChanged(argument))
+            case "signIn": serverAdd?.send(.signInClicked)
+            case "back": serverAdd?.send(.backPressed)
+            case "tick":
+                if case .accountServers(_, let servers, _, _) = serverAdd?.state.panel,
+                    let server = servers.first(where: { $0.name == argument })
+                {
+                    serverAdd?.send(.serverToggled(server))
+                }
+            case "connectTicked": serverAdd?.send(.connectSelectedClicked)
+            case "show": pictures.shown.value.append(argument)
+            case "made":
+                pictures.made.value = ImageBitmap(
+                    pixels: [UInt32](repeating: 0xFF33_6699, count: 16 * 16),
+                    width: 16,
+                    height: 16,
+                )
+            case "decode":
+                Task { @MainActor [pictures] in
+                    let request = ImageRequest(urlString: argument).resized(.fixed(64, 64))
+                    let bitmap = await SingletonImageLoader.get().execute(request).success?.image
+                        .toSwiftMultiplatformBitmap()
+                    pictures.decoded.value = bitmap
+                    pictures.result =
+                        bitmap.map { bitmap in
+                            var pixels: [UInt32] = []
+                            bitmap.readPixels(&pixels)
+                            return
+                                "\(bitmap.width)x\(bitmap.height) \(pixels.first.map { String($0, radix: 16) } ?? "no pixels")"
+                        } ?? "failed"
+                }
+            case "signOut":
+                Task { @MainActor [component] in
+                    await component.signIns.signOut(notice: nil)
+                    serverAdd = nil
+                    home = nil
+                }
+            default: fatalError("no command \(command)")
         }
     }
 
@@ -117,9 +137,11 @@ Task { @MainActor in
     proof.start()
     let app = JSObject.global.Object.function!.new()
     app.report = .object(JSClosure { _ in .string(proof.report()) })
-    app.run = .object(JSClosure { arguments in
-        proof.run(arguments[0].string!, arguments.count > 1 ? arguments[1].string ?? "" : "")
-        return .undefined
-    })
+    app.run = .object(
+        JSClosure { arguments in
+            proof.run(arguments[0].string!, arguments.count > 1 ? arguments[1].string ?? "" : "")
+            return .undefined
+        }
+    )
     JSObject.global.hourglass = .object(app)
 }

@@ -8,7 +8,8 @@ import _StringProcessing
 public let maxGuesses = 5
 
 /// How a model talks before (or instead of) its list.
-private let chatterOpening = #"^(sure[,!.]|okay[,!.]|here (is|are)\b|here's (a|an|some|my|the)\b|i think[,:]?\s+(it|this|that|these|the)\b)"#
+private let chatterOpening =
+    #"^(sure[,!.]|okay[,!.]|here (is|are)\b|here's (a|an|some|my|the)\b|i think[,:]?\s+(it|this|that|these|the)\b)"#
 /// "The Martian (2015)", with any "Title:", quotes or ** around it.
 private let titleAndYear = #"^(.+?)\s*\((\d{4})\)"#
 private let label = #"^(title|movie|show|answer)\s*:\s*"#
@@ -55,8 +56,10 @@ public func parseTitleGuesses(_ answer: String) -> [TitleGuess] {
 
 /// The title (and year) in one line of the model's answer ("1. **Con Air (1997)**"); nil when there's none.
 public func parseTitleGuess(_ line: String) -> TitleGuess? {
-    let unmarked = removingItalics(removing(emphasis, from: line.trimmingCharacters(in: .whitespaces))
-        .trimmingCharacters(in: .whitespaces))
+    let unmarked = removingItalics(
+        removing(emphasis, from: line.trimmingCharacters(in: .whitespaces))
+            .trimmingCharacters(in: .whitespaces)
+    )
     let trimmed = removing(listNumber, from: unmarked)
     if trimmed.isEmpty { return nil }
     let cleaned = undecorated(removing(label, from: undecorated(trimmed)))
@@ -76,7 +79,9 @@ private func isChatter(_ line: String) -> Bool {
 }
 
 private func undecorated(_ text: String) -> String {
-    String(text.drop(while: decoration.contains).reversed().drop(while: decoration.contains).reversed())
+    String(
+        text.drop(while: decoration.contains).reversed().drop(while: decoration.contains).reversed()
+    )
 }
 
 /// Without a single * opening or closing the line (italics).
@@ -95,7 +100,8 @@ private func removing(_ pattern: String, from text: String) -> String {
 /// The first match of `pattern` in `text`: the whole match, then each group.
 private func firstMatch(_ pattern: String, in text: String) -> [String]? {
     guard let match = try? expression(pattern)?.firstMatch(in: text) else { return nil }
-    return (0 ..< match.output.count).map { group in match.output[group].substring.map(String.init) ?? "" }
+    return (0..<match.output.count)
+        .map { group in match.output[group].substring.map(String.init) ?? "" }
 }
 
 /// `pattern`, ignoring case, matching by Unicode scalar as ICU's expressions do.

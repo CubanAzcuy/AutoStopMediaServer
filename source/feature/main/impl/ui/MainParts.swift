@@ -7,9 +7,15 @@ import SwiftMultiplatformRuntime
 
 /// The tabs as the bars show them; an item's key is the tab's place in `state.tabs`.
 func tabItems(_ state: MainState) -> [TabItem] {
-    state.tabs.enumerated().map { index, tab in
-        TabItem(key: index, label: tab.label, icon: iconOf(tab), selected: tab == state.selected)
-    }
+    state.tabs.enumerated()
+        .map { index, tab in
+            TabItem(
+                key: index,
+                label: tab.label,
+                icon: iconOf(tab),
+                selected: tab == state.selected,
+            )
+        }
 }
 
 /// The tab with this key was picked in a bar.
@@ -28,10 +34,10 @@ func toggles(for tabs: [MainTab], selected: MainTab) -> [Toggle] {
 
 private func iconOf(_ tab: MainTab) -> CircleIcon {
     switch tab {
-    case .home: .home
-    case .movies: .movies
-    case .shows: .shows
-    case .search: .search
+        case .home: .home
+        case .movies: .movies
+        case .shows: .shows
+        case .search: .search
     }
 }
 
@@ -46,15 +52,21 @@ func BarEnd(account: MainAccount?, hazeState: HazeState, events: EventSink<MainE
 
 func eventOf(_ row: AccountMenuRow) -> MainEvent {
     switch row {
-    case .settings: .settingsClicked
-    case .switchAccount: .switchAccountClicked
-    case .signOut: .signOutClicked
+        case .settings: .settingsClicked
+        case .switchAccount: .switchAccountClicked
+        case .signOut: .signOutClicked
     }
 }
 
 @Composable
 func AccountAvatar(_ account: MainAccount, onClick: @escaping () -> Void) {
-    Avatar(userId: account.id, name: account.name, imageUrl: account.pictureUrl, size: avatarSize, onClick: onClick)
+    Avatar(
+        userId: account.id,
+        name: account.name,
+        imageUrl: account.pictureUrl,
+        size: avatarSize,
+        onClick: onClick,
+    )
 }
 
 @Composable
@@ -62,7 +74,10 @@ func SigningOut(hazeState: HazeState) {
     let colors = LocalGlassColors.current
     Box(Modifier.empty.fillMaxSize(), contentAlignment: .center) {
         HourGlassCard(hazeState: hazeState, contentPadding: 16, tint: colors.shade(0.55)) {
-            BasicText("Signing out…", style: LocalAppTypography.current.titleMedium.copy(color: colors.onGlass))
+            BasicText(
+                "Signing out…",
+                style: LocalAppTypography.current.titleMedium.copy(color: colors.onGlass),
+            )
         }
     }
 }

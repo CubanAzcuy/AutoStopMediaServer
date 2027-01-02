@@ -45,7 +45,9 @@ public func letterIndexOf(_ sortNames: [String]) -> LetterIndex {
 
 /// The letter `sortName` files under: its first letter without accents ("Élite" → E), or nil when it isn't A–Z.
 public func letterOf(_ sortName: String) -> Character? {
-    guard let first = sortName.first, let plain = String(first).decomposedStringWithCanonicalMapping.unicodeScalars.first,
-          let upper = String(plain).uppercased().first, alphabet.contains(upper) else { return nil }
+    guard let first = sortName.first,
+        let plain = String(first).decomposedStringWithCanonicalMapping.unicodeScalars.first,
+        let upper = String(plain).uppercased().first, alphabet.contains(upper)
+    else { return nil }
     return upper
 }

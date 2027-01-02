@@ -34,21 +34,30 @@ private enum ScaffoldSlot: Hashable { case topBar, content }
 /// `content` fills the whole screen and gets the insets that keep it clear of the bar and inside the TV-safe area; apply them
 /// (`Modifier.padding`), or ignore the top one to let a list scroll under the glass bar. With no top bar, the insets are just the safe area.
 @Composable
-public func Scaffold(modifier: Modifier = .empty, topBar: @escaping () -> Void = {}, content: @escaping (EdgeInsets) -> Void) {
+public func Scaffold(
+    modifier: Modifier = .empty,
+    topBar: @escaping () -> Void = {},
+    content: @escaping (EdgeInsets) -> Void,
+) {
     let side = screenSidePadding()
     SubcomposeLayout(modifier) { scope, constraints in
         let loose = Constraints(minW: 0, maxW: constraints.maxW, minH: 0, maxH: constraints.maxH)
         let bar = scope.subcompose(ScaffoldSlot.topBar) { topBar() }.map { $0.measure(loose) }
         let barHeight = bar.map(\.height).max() ?? 0
         // Clear of the bar, plus a gap so content doesn't butt against it.
-        let insets = EdgeInsets(left: side, top: barHeight > 0 ? barHeight + TopAppBarDefaults.contentGap : TvSafeArea.top, right: side,
-                                bottom: TvSafeArea.bottom)
-        let body = scope.subcompose(ScaffoldSlot.content) { content(insets) }.map { $0.measure(constraints) }
+        let insets = EdgeInsets(
+            left: side,
+            top: barHeight > 0 ? barHeight + TopAppBarDefaults.contentGap : TvSafeArea.top,
+            right: side,
+            bottom: TvSafeArea.bottom,
+        )
+        let body = scope.subcompose(ScaffoldSlot.content) { content(insets) }
+            .map { $0.measure(constraints) }
         let width = constraints.maxW.isFinite ? constraints.maxW : body.map(\.width).max() ?? 0
         let height = constraints.maxH.isFinite ? constraints.maxH : body.map(\.height).max() ?? 0
         return scope.layout(width, height) { _ in
             for placeable in body { placeable.place(x: 0, y: 0) }
-            for placeable in bar { placeable.place(x: 0, y: 0) }        // placed last, so it's above the content
+            for placeable in bar { placeable.place(x: 0, y: 0) }  // placed last, so it's above the content
         }
     }
 }
@@ -56,8 +65,13 @@ public func Scaffold(modifier: Modifier = .empty, topBar: @escaping () -> Void =
 /// A top bar with three optional slots: `title` at the start (after an optional `navigationIcon`), `center` in the middle, and `actions` at
 /// the end. All default to empty, so use only what the screen needs.
 @Composable
-public func TopAppBar(modifier: Modifier = .empty, title: @escaping () -> Void = {}, center: @escaping () -> Void = {},
-                      navigationIcon: @escaping () -> Void = {}, actions: @escaping () -> Void = {}) {
+public func TopAppBar(
+    modifier: Modifier = .empty,
+    title: @escaping () -> Void = {},
+    center: @escaping () -> Void = {},
+    navigationIcon: @escaping () -> Void = {},
+    actions: @escaping () -> Void = {},
+) {
     let typography = LocalAppTypography.current
     BarFrame(modifier: modifier) {
         Row(Modifier.empty.align(.centerStart), spacing: 16, verticalAlignment: .center) {
@@ -74,8 +88,12 @@ public func TopAppBar(modifier: Modifier = .empty, title: @escaping () -> Void =
 /// A top bar with `center` in the middle (any content, e.g. the main tabs) and `actions` at the end, like phone Material 3's
 /// CenterAlignedTopAppBar. Every slot defaults to empty.
 @Composable
-public func CenterAlignedTopAppBar(modifier: Modifier = .empty, center: @escaping () -> Void = {},
-                                   navigationIcon: @escaping () -> Void = {}, actions: @escaping () -> Void = {}) {
+public func CenterAlignedTopAppBar(
+    modifier: Modifier = .empty,
+    center: @escaping () -> Void = {},
+    navigationIcon: @escaping () -> Void = {},
+    actions: @escaping () -> Void = {},
+) {
     let typography = LocalAppTypography.current
     BarFrame(modifier: modifier) {
         Box(Modifier.empty.align(.centerStart)) { navigationIcon() }
@@ -88,8 +106,18 @@ public func CenterAlignedTopAppBar(modifier: Modifier = .empty, center: @escapin
 
 /// The settings gear for a bar's actions. Shows "Settings" beside it when focused.
 @Composable
-public func SettingsAction(hazeState: HazeState, onClick: @escaping () -> Void, modifier: Modifier = .empty) {
-    HourGlassCircleButton(label: "Settings", hazeState: hazeState, onClick: onClick, modifier: modifier, labelBeforeIcon: true) {
+public func SettingsAction(
+    hazeState: HazeState,
+    onClick: @escaping () -> Void,
+    modifier: Modifier = .empty,
+) {
+    HourGlassCircleButton(
+        label: "Settings",
+        hazeState: hazeState,
+        onClick: onClick,
+        modifier: modifier,
+        labelBeforeIcon: true,
+    ) {
         GearIcon()
     }
 }
@@ -100,22 +128,30 @@ func BarFrame(modifier: Modifier, content: @escaping () -> Void) {
     let side = screenSidePadding()
     if let line = windowButtonsLine() {
         // On the line of a Mac window's buttons, and right of them.
-        Box(modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
-            .padding(start: max(side, windowButtonsInset().leading), top: max((line - TopAppBarDefaults.height) / 2, 0), end: side)
-            .height(TopAppBarDefaults.height)) {
+        Box(
+            modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
+                .padding(
+                    start: max(side, windowButtonsInset().leading),
+                    top: max((line - TopAppBarDefaults.height) / 2, 0),
+                    end: side,
+                )
+                .height(TopAppBarDefaults.height)
+        ) {
             content()
         }
     } else {
-        Box(modifier
-            .fillMaxWidth()
-            .windowInsetsPadding(.statusBars)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
-            // Below a Mac window's buttons: only what the status bar inset hasn't taken already.
-            .windowInsetsPadding(WindowInsets(top: windowButtonsInset().top))
-            .padding(start: side, top: TopAppBarDefaults.topPadding, end: side)
-            .height(TopAppBarDefaults.height)) {
+        Box(
+            modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(.statusBars)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
+                // Below a Mac window's buttons: only what the status bar inset hasn't taken already.
+                .windowInsetsPadding(WindowInsets(top: windowButtonsInset().top))
+                .padding(start: side, top: TopAppBarDefaults.topPadding, end: side)
+                .height(TopAppBarDefaults.height)
+        ) {
             content()
         }
     }

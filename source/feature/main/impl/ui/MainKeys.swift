@@ -4,7 +4,12 @@ import SwiftMultiplatformRuntime
 
 extension Modifier {
     /// The keys of the whole screen: says when a keyboard is in use (`keysUsed`), offers letters to the list in front, and hears Escape.
-    __consuming func mainKeys(keysUsed: MutableState<Bool>, listKeys: ListKeys, onTop: Bool, onEscape: @escaping () -> Void) -> Modifier {
+    __consuming func mainKeys(
+        keysUsed: MutableState<Bool>,
+        listKeys: ListKeys,
+        onTop: Bool,
+        onEscape: @escaping () -> Void,
+    ) -> Modifier {
         onPreviewKeyEvent { event in
             noteKeys(event, in: keysUsed)
             return heard(event, by: listKeys)
@@ -36,7 +41,9 @@ extension Modifier {
             try await scope.awaitPointerEventScope { events in
                 while true {
                     let event = try await events.awaitPointerEvent(.initial)
-                    if event.changes.contains(where: \.pressed) && keysUsed.value { keysUsed.value = false }
+                    if event.changes.contains(where: \.pressed) && keysUsed.value {
+                        keysUsed.value = false
+                    }
                 }
             }
         }
@@ -46,6 +53,12 @@ extension Modifier {
 /// A key press on its way in: offered to the list in front.
 private func heard(_ event: KeyEvent, by listKeys: ListKeys) -> Bool {
     // With Ctrl held, Android names no character: F is known by its key.
-    guard event.type == .keyDown, let character = event.characters.first ?? (event.key == Key.F ? "f" : nil) else { return false }
-    return listKeys.pressed(character, command: event.isCtrlPressed || event.isMetaPressed, otherModifier: event.isAltPressed)
+    guard event.type == .keyDown,
+        let character = event.characters.first ?? (event.key == Key.F ? "f" : nil)
+    else { return false }
+    return listKeys.pressed(
+        character,
+        command: event.isCtrlPressed || event.isMetaPressed,
+        otherModifier: event.isAltPressed,
+    )
 }

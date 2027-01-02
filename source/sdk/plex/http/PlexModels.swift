@@ -101,7 +101,9 @@ struct PlexMetadata: Decodable, Equatable, Sendable {
     var extraType: Int?
 
     enum CodingKeys: String, CodingKey {
-        case ratingKey, title, titleSort, year, type, index, parentIndex, thumb, art, banner, grandparentRatingKey, grandparentThumb, grandparentArt, summary, originalTitle, tagline, contentRating, rating, audienceRating, duration, viewOffset, viewCount, extraType
+        case ratingKey, title, titleSort, year, type, index, parentIndex, thumb, art, banner,
+            grandparentRatingKey, grandparentThumb, grandparentArt, summary, originalTitle, tagline,
+            contentRating, rating, audienceRating, duration, viewOffset, viewCount, extraType
         case ultraBlurColors = "UltraBlurColors"
         case images = "Image"
         case genres = "Genre"
@@ -195,7 +197,9 @@ struct PlexStream: Decodable, Equatable, Sendable {
     @PlexBoolean var doviElPresent: Bool = false
 
     enum CodingKeys: String, CodingKey {
-        case id, streamType, codec, displayTitle, extendedDisplayTitle, title, language, languageCode, width, height, channels, audioChannelLayout, `default`, forced, key, colorTrc
+        case id, streamType, codec, displayTitle, extendedDisplayTitle, title, language,
+            languageCode, width, height, channels, audioChannelLayout, `default`, forced, key,
+            colorTrc
         case doviPresent = "DOVIPresent"
         case doviProfile = "DOVIProfile"
         case doviLevel = "DOVILevel"
@@ -280,7 +284,13 @@ extension PlexConnection {
         _relay = try fields.decode(PlexBoolean.self, forKey: .relay)
     }
 
-    init(address: String = "", port: Int = 32400, uri: String = "", local: Bool = false, relay: Bool = false) {
+    init(
+        address: String = "",
+        port: Int = 32400,
+        uri: String = "",
+        local: Bool = false,
+        relay: Bool = false,
+    ) {
         self.address = address
         self.port = port
         self.uri = uri

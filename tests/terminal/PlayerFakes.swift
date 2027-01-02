@@ -3,6 +3,7 @@ import CoreHostApi
 import CoreOutsidePlayerApi
 import DataEmailApi
 import Foundation
+
 @testable import SharedApp
 
 /// An mpv that is not real: the program that would be started, and the other end of its channel. It answers a `loadfile` as mpv does
@@ -22,7 +23,9 @@ final class FakeMpv: PlayerProcesses, PlayerChannels, @unchecked Sendable {
     /// The folders made for channels that are still there.
     private(set) var placesLeft: Set<String> = []
 
-    func start(program: String, arguments: [String], picture: PlayerPicture) throws -> any PlayerProcess {
+    func start(program: String, arguments: [String], picture: PlayerPicture) throws
+        -> any PlayerProcess
+    {
         let run = FakeRun(mpv: self, program: program, arguments: arguments, picture: picture)
         lock.withLock {
             run.startedBeside = runs.filter { !$0.hasEnded }.count
@@ -34,14 +37,21 @@ final class FakeMpv: PlayerProcesses, PlayerChannels, @unchecked Sendable {
     func makePlace() throws -> ChannelPlace {
         let place: ChannelPlace = lock.withLock {
             places += 1
-            return ChannelPlace(address: "/made-up/channel-\(places)/player", folder: "/made-up/channel-\(places)")
+            return ChannelPlace(
+                address: "/made-up/channel-\(places)/player",
+                folder: "/made-up/channel-\(places)",
+            )
         }
         lock.withLock { _ = placesLeft.insert(place.folder!) }
         return place
     }
 
     func open(_ place: ChannelPlace) throws -> any PlayerChannel {
-        guard let run = started.first(where: { $0.arguments.contains("--input-ipc-server=" + place.address) }) else { throw ChannelNotOpen() }
+        guard
+            let run = started.first(where: {
+                $0.arguments.contains("--input-ipc-server=" + place.address)
+            })
+        else { throw ChannelNotOpen() }
         return run
     }
 
@@ -85,10 +95,14 @@ final class FakeRun: PlayerProcess, PlayerChannel, @unchecked Sendable {
     var commands: [[String]] { sentLines.compactMap(commandWords) }
 
     /// The commands named `name`, without the name.
-    func commands(_ name: String) -> [[String]] { commands.filter { $0.first == name }.map { Array($0.dropFirst()) } }
+    func commands(_ name: String) -> [[String]] {
+        commands.filter { $0.first == name }.map { Array($0.dropFirst()) }
+    }
 
     /// What a property was last set to.
-    func lastSet(_ property: String) -> String? { commands("set_property").last { $0.first == property }?.last }
+    func lastSet(_ property: String) -> String? {
+        commands("set_property").last { $0.first == property }?.last
+    }
 
     var hasEnded: Bool { lock.withLock { exit != nil } }
 
@@ -121,32 +135,48 @@ final class FakeRun: PlayerProcess, PlayerChannel, @unchecked Sendable {
 
     func send(_ line: String) {
         lock.withLock { received.append(line) }
-        guard let whole = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let words = whole["command"] as? [Any],
-              let id = whole["request_id"] as? Int else { return }
+        guard
+            let whole = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
+            let words = whole["command"] as? [Any],
+            let id = whole["request_id"] as? Int
+        else { return }
         switch words.first as? String {
-        case "loadfile":
-            if mpv.refusesLoads {
-                say(#"{"request_id":\#(id),"error":"success","data":{"playlist_entry_id":\#(nextEntry())}}"#)
-                say(#"{"event":"start-file","playlist_entry_id":\#(entries)}"#)
-                say(#"{"event":"end-file","playlist_entry_id":\#(entries),"reason":"error","file_error":"loading failed"}"#)
-            } else {
-                say(#"{"request_id":\#(id),"error":"success","data":{"playlist_entry_id":\#(nextEntry())}}"#)
-                say(#"{"event":"start-file","playlist_entry_id":\#(entries)}"#)
-                say(#"{"event":"file-loaded"}"#)
-                property("duration", "\(mpv.length)")
-                property("track-list", #"[{"id":1,"type":"video","selected":true,"codec":"h264"},{"id":1,"type":"audio","selected":true,"lang":"eng","codec":"aac"}]"#)
+            case "loadfile":
+                if mpv.refusesLoads {
+                    say(
+                        #"{"request_id":\#(id),"error":"success","data":{"playlist_entry_id":\#(nextEntry())}}"#
+                    )
+                    say(#"{"event":"start-file","playlist_entry_id":\#(entries)}"#)
+                    say(
+                        #"{"event":"end-file","playlist_entry_id":\#(entries),"reason":"error","file_error":"loading failed"}"#
+                    )
+                } else {
+                    say(
+                        #"{"request_id":\#(id),"error":"success","data":{"playlist_entry_id":\#(nextEntry())}}"#
+                    )
+                    say(#"{"event":"start-file","playlist_entry_id":\#(entries)}"#)
+                    say(#"{"event":"file-loaded"}"#)
+                    property("duration", "\(mpv.length)")
+                    property(
+                        "track-list",
+                        #"[{"id":1,"type":"video","selected":true,"codec":"h264"},{"id":1,"type":"audio","selected":true,"lang":"eng","codec":"aac"}]"#,
+                    )
+                    say(#"{"event":"playback-restart"}"#)
+                }
+            case "seek":
+                say(#"{"request_id":\#(id),"error":"success"}"#)
+                if let seconds = words.dropFirst().first as? Double {
+                    property("time-pos", "\(seconds)")
+                }
                 say(#"{"event":"playback-restart"}"#)
-            }
-        case "seek":
-            say(#"{"request_id":\#(id),"error":"success"}"#)
-            if let seconds = words.dropFirst().first as? Double { property("time-pos", "\(seconds)") }
-            say(#"{"event":"playback-restart"}"#)
-        case "set_property":
-            say(#"{"request_id":\#(id),"error":"success"}"#)
-            if words.dropFirst().first as? String == "pause", let flag = words.last as? Bool { property("pause", flag ? "true" : "false") }
-        case "quit":
-            if mpv.quitsWhenAsked { end() }
-        default: say(#"{"request_id":\#(id),"error":"success"}"#)
+            case "set_property":
+                say(#"{"request_id":\#(id),"error":"success"}"#)
+                if words.dropFirst().first as? String == "pause", let flag = words.last as? Bool {
+                    property("pause", flag ? "true" : "false")
+                }
+            case "quit":
+                if mpv.quitsWhenAsked { end() }
+            default: say(#"{"request_id":\#(id),"error":"success"}"#)
         }
     }
 
@@ -161,7 +191,9 @@ final class FakeRun: PlayerProcess, PlayerChannel, @unchecked Sendable {
     func say(_ line: String) { feed.yield(line) }
 
     /// `json`: the value as JSON ("12.5", "true").
-    func property(_ name: String, _ json: String) { say(#"{"event":"property-change","id":1,"name":"\#(name)","data":\#(json)}"#) }
+    func property(_ name: String, _ json: String) {
+        say(#"{"event":"property-change","id":1,"name":"\#(name)","data":\#(json)}"#)
+    }
 
     func close() { lock.withLock { channelClosed = true } }
 }
@@ -187,7 +219,12 @@ struct NoModel: LanguageModel {
     var downloadBytes: Int64 { 0 }
     var status: ModelStatus { .notDownloaded }
     var canAnswer: Bool { false }
-    func observeStatus() -> AsyncStream<ModelStatus> { AsyncStream { $0.yield(.notDownloaded); $0.finish() } }
+    func observeStatus() -> AsyncStream<ModelStatus> {
+        AsyncStream {
+            $0.yield(.notDownloaded)
+            $0.finish()
+        }
+    }
     func startDownload() {}
     func answer(_ instruction: String, maxTokens: Int, temperature: Double) async -> String? { nil }
     func unload() async {}
@@ -216,7 +253,12 @@ final class FakeModel: LanguageModel, @unchecked Sendable {
     var downloadBytes: Int64 { 0 }
     var status: ModelStatus { .ready }
     var canAnswer: Bool { true }
-    func observeStatus() -> AsyncStream<ModelStatus> { AsyncStream { $0.yield(.ready); $0.finish() } }
+    func observeStatus() -> AsyncStream<ModelStatus> {
+        AsyncStream {
+            $0.yield(.ready)
+            $0.finish()
+        }
+    }
     func startDownload() {}
     func unload() async {}
 
@@ -229,7 +271,9 @@ final class FakeModel: LanguageModel, @unchecked Sendable {
 
 /// A command line's words as text. JSONDecoder tells JSON's true from 1 on every platform; Linux's Foundation has no CFBoolean to ask.
 private func commandWords(_ line: String) -> [String]? {
-    guard let sent = try? JSONDecoder().decode(SentCommand.self, from: Data(line.utf8)) else { return nil }
+    guard let sent = try? JSONDecoder().decode(SentCommand.self, from: Data(line.utf8)) else {
+        return nil
+    }
     return sent.command.map(\.text)
 }
 
@@ -238,23 +282,33 @@ private struct SentCommand: Decodable {
 }
 
 private enum SentWord: Decodable {
-    case flag(Bool), number(Double), text(String), list([String])
+    case flag(Bool)
+    case number(Double)
+    case text(String)
+    case list([String])
 
     init(from decoder: any Decoder) throws {
         let value = try decoder.singleValueContainer()
-        if let flag = try? value.decode(Bool.self) { self = .flag(flag) }
-        else if let number = try? value.decode(Double.self) { self = .number(number) }
-        else if let list = try? value.decode([String].self) { self = .list(list) }
-        else { self = .text(try value.decode(String.self)) }
+        if let flag = try? value.decode(Bool.self) {
+            self = .flag(flag)
+        } else if let number = try? value.decode(Double.self) {
+            self = .number(number)
+        } else if let list = try? value.decode([String].self) {
+            self = .list(list)
+        } else {
+            self = .text(try value.decode(String.self))
+        }
     }
 
     /// As the words were written before: whole numbers without a decimal point, lists joined by |.
     var text: String {
         switch self {
-        case .flag(let flag): flag ? "true" : "false"
-        case .number(let number): number == number.rounded() && abs(number) < 1e15 ? String(Int64(number)) : "\(number)"
-        case .text(let text): text
-        case .list(let list): list.joined(separator: "|")
+            case .flag(let flag): flag ? "true" : "false"
+            case .number(let number):
+                number == number.rounded() && abs(number) < 1e15
+                    ? String(Int64(number)) : "\(number)"
+            case .text(let text): text
+            case .list(let list): list.joined(separator: "|")
         }
     }
 }

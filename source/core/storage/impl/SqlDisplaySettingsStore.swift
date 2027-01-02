@@ -13,10 +13,14 @@ public final class SqlDisplaySettingsStore: DisplaySettingsStore, Instantiable {
     }
 
     public var loadingStyle: AsyncStream<String?> {
-        storageDatabase.observedValues { db in try DisplaySettingQueries.selectLoadingStyle().fetchOne(db)?.loadingStyle }
+        storageDatabase.observedValues { db in
+            try DisplaySettingQueries.selectLoadingStyle().fetchOne(db)?.loadingStyle
+        }
     }
 
     public func setLoadingStyle(_ code: String) async throws {
-        try await storageDatabase.writer.write { db in try DisplaySettingQueries.saveLoadingStyle(db, loading_style: code) }
+        try await storageDatabase.writer.write { db in
+            try DisplaySettingQueries.saveLoadingStyle(db, loading_style: code)
+        }
     }
 }

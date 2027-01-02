@@ -5,7 +5,11 @@ import CoreUILogic
 public enum BootLines {
     public static let last = "// READY."
 
-    public static func pick(phrases: any LoadingPhrases = DefaultLoadingPhrases(), count: Int = 6) -> [String] {
-        phrases.phrases(.english).shuffled().prefix(count).map { "// \($0.uppercased())..." } + [last]
+    public static func pick(phrases: any LoadingPhrases = DefaultLoadingPhrases(), count: Int = 6)
+        -> [String]
+    {
+        phrases.phrases(.english).shuffled().prefix(count).map { "// \($0.uppercased())..." } + [
+            last
+        ]
     }
 }

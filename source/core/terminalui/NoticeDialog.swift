@@ -12,7 +12,11 @@ public func NoticeDialog(_ title: String, _ words: String, onOk: @escaping () ->
     Dialog(title) {
         Column(spacing: 1) {
             Text(words)
-            Text("enter  OK", modifier: Modifier.focusedWhenShown().focusable().onKeyEvent(keys), style: .dim)
+            Text(
+                "enter  OK",
+                modifier: Modifier.focusedWhenShown().focusable().onKeyEvent(keys),
+                style: .dim,
+            )
         }
     }
 }

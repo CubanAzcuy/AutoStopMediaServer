@@ -1,8 +1,9 @@
 import CoreStorageApi
-@testable import CoreStorageImpl
 import Foundation
 import SdkApi
 import XCTest
+
+@testable import CoreStorageImpl
 
 /// What the Kotlin tests don't cover: every other store's round trip, the schema and the file.
 final class StoreRoundTripTests: XCTestCase {
@@ -12,10 +13,20 @@ final class StoreRoundTripTests: XCTestCase {
         let stores = try TestStores()
         let items = stores.items
         let account = AccountKey(baseUrl: den, accountId: "sub:sub-1")
-        try await items.saveProgress(account: account, itemId: "m1", positionMs: 500, played: false)
+        try await items.saveProgress(
+            account: account,
+            itemId: "m1",
+            positionMs: 500,
+            played: false,
+        )
         try await items.addWatch(account: account, itemId: "m1")
         stores.clock.nowMillis = 2_000
-        try await items.saveProgress(account: account, itemId: "m2", positionMs: 700, played: false)
+        try await items.saveProgress(
+            account: account,
+            itemId: "m2",
+            positionMs: 700,
+            played: false,
+        )
         try await items.saveProgress(account: account, itemId: "m3", positionMs: 0, played: true)
         var started = try await items.inProgress(account: account, limit: 10)
         XCTAssertEqual(started.map(\.itemId), ["m2", "m1"])
@@ -26,7 +37,16 @@ final class StoreRoundTripTests: XCTestCase {
         try await items.saveProgress(account: account, itemId: "m1", positionMs: 0, played: true)
         try await items.addWatch(account: account, itemId: "m1")
         let progress = try await items.progress(account: account)
-        XCTAssertEqual(progress["m1"], StoredProgress(itemId: "m1", positionMs: 0, played: true, updatedAtMillis: 3_000, watches: 2))
+        XCTAssertEqual(
+            progress["m1"],
+            StoredProgress(
+                itemId: "m1",
+                positionMs: 0,
+                played: true,
+                updatedAtMillis: 3_000,
+                watches: 2,
+            ),
+        )
         XCTAssertEqual(progress.count, 3)
         let rewatched = try await items.rewatched(account: account, limit: 10)
         XCTAssertEqual(rewatched, ["m1"])
@@ -47,11 +67,35 @@ final class StoreRoundTripTests: XCTestCase {
         let catalog = stores.catalog
         let owner = LibraryOwner(baseUrl: den, userId: "1")
         try await stores.servers.saveServer(baseUrl: den, kind: .jellyfin, name: "Den")
-        try await stores.servers.saveUser(baseUrl: den, userId: "1", userName: "Parent", imageUrl: nil, accessToken: "token")
-        let full = CatalogItem(itemId: "m1", kind: .movie, title: "Alpha", sortName: "alpha", year: nil, overview: "About it.",
-                               genres: ["Drama", "Family"], officialRating: nil, posterUrl: "\(den)/p.jpg", runtimeMs: 90)
-        try await catalog.saveLibrary(owner: owner, kind: .movie, items: [full, film("m2", title: "Beta")])
-        try await catalog.saveLibrary(owner: owner, kind: .show, items: [film("s1", title: "Gamma", kind: .show)])
+        try await stores.servers.saveUser(
+            baseUrl: den,
+            userId: "1",
+            userName: "Parent",
+            imageUrl: nil,
+            accessToken: "token",
+        )
+        let full = CatalogItem(
+            itemId: "m1",
+            kind: .movie,
+            title: "Alpha",
+            sortName: "alpha",
+            year: nil,
+            overview: "About it.",
+            genres: ["Drama", "Family"],
+            officialRating: nil,
+            posterUrl: "\(den)/p.jpg",
+            runtimeMs: 90,
+        )
+        try await catalog.saveLibrary(
+            owner: owner,
+            kind: .movie,
+            items: [full, film("m2", title: "Beta")],
+        )
+        try await catalog.saveLibrary(
+            owner: owner,
+            kind: .show,
+            items: [film("s1", title: "Gamma", kind: .show)],
+        )
         stores.clock.nowMillis = 2_000
         try await catalog.saveLibrary(owner: owner, kind: .movie, items: [full])
         var found = try await catalog.items(owner: owner, itemIds: ["m1", "m2", "s1"])
@@ -61,21 +105,47 @@ final class StoreRoundTripTests: XCTestCase {
         found = try await catalog.notLookedUp(owner: owner)
         XCTAssertEqual(found.map(\.itemId), ["m1", "s1"])
 
-        let areas = [ContentAreaLevel(area: .positiveMessages, level: 3), ContentAreaLevel(area: .violence, level: 0)]
-        try await catalog.saveCommonSense(baseUrl: den, found: ["m1": review(contentAreas: areas)], notFound: ["s1"])
+        let areas = [
+            ContentAreaLevel(area: .positiveMessages, level: 3),
+            ContentAreaLevel(area: .violence, level: 0),
+        ]
+        try await catalog.saveCommonSense(
+            baseUrl: den,
+            found: ["m1": review(contentAreas: areas)],
+            notFound: ["s1"],
+        )
         try await catalog.setOwnAge(baseUrl: den, itemId: "s1", age: 6)
         found = try await catalog.notLookedUp(owner: owner)
         XCTAssertEqual(found, [])
         let facts = try await catalog.ageFacts(owner: owner)
-        XCTAssertEqual(facts, ["m1": AgeFacts(officialRating: nil, commonSenseAge: 8),
-                               "s1": AgeFacts(officialRating: "PG", commonSenseAge: nil, ownAge: 6)])
+        XCTAssertEqual(
+            facts,
+            [
+                "m1": AgeFacts(officialRating: nil, commonSenseAge: 8),
+                "s1": AgeFacts(officialRating: "PG", commonSenseAge: nil, ownAge: 6),
+            ],
+        )
         let saved = await first(catalog.observeCommonSense(baseUrl: den, itemId: "m1"))
         XCTAssertEqual(saved??.contentAreas, areas)
         let ratings = await first(catalog.observeRatings(owner: owner))
-        XCTAssertEqual(ratings, [
-            CatalogRating(item: full, lookedUp: true, reviewUrl: "https://media.example/film", commonSenseAge: 8),
-            CatalogRating(item: film("s1", title: "Gamma", kind: .show), lookedUp: true, reviewUrl: nil, commonSenseAge: nil, ownAge: 6),
-        ])
+        XCTAssertEqual(
+            ratings,
+            [
+                CatalogRating(
+                    item: full,
+                    lookedUp: true,
+                    reviewUrl: "https://media.example/film",
+                    commonSenseAge: 8,
+                ),
+                CatalogRating(
+                    item: film("s1", title: "Gamma", kind: .show),
+                    lookedUp: true,
+                    reviewUrl: nil,
+                    commonSenseAge: nil,
+                    ownAge: 6,
+                ),
+            ],
+        )
     }
 
     func testALaterReviewChangesTheAgeOfItsTitle() async throws {
@@ -83,10 +153,24 @@ final class StoreRoundTripTests: XCTestCase {
         let catalog = stores.catalog
         let owner = LibraryOwner(baseUrl: den, userId: "1")
         try await stores.servers.saveServer(baseUrl: den, kind: .jellyfin, name: "Den")
-        try await stores.servers.saveUser(baseUrl: den, userId: "1", userName: "Parent", imageUrl: nil, accessToken: "token")
-        try await catalog.saveLibrary(owner: owner, kind: .movie, items: [film("m1", title: "Alpha")])
+        try await stores.servers.saveUser(
+            baseUrl: den,
+            userId: "1",
+            userName: "Parent",
+            imageUrl: nil,
+            accessToken: "token",
+        )
+        try await catalog.saveLibrary(
+            owner: owner,
+            kind: .movie,
+            items: [film("m1", title: "Alpha")],
+        )
         for age in [8, 12, nil] {
-            try await catalog.saveCommonSense(baseUrl: den, found: ["m1": review(ageRecommendation: age)], notFound: [])
+            try await catalog.saveCommonSense(
+                baseUrl: den,
+                found: ["m1": review(ageRecommendation: age)],
+                notFound: [],
+            )
             let facts = try await catalog.ageFacts(owner: owner)
             XCTAssertEqual(facts["m1"]?.commonSenseAge, age)
         }
@@ -107,8 +191,14 @@ final class StoreRoundTripTests: XCTestCase {
 
     func testCandidatesAreReplacedAndCleared() async throws {
         let catalog = try TestStores().catalog
-        try await catalog.saveCandidates(baseUrl: den, candidates: ["m1": ["https://media.example/a", "https://media.example/b"]])
-        try await catalog.saveCandidates(baseUrl: den, candidates: ["m2": ["https://media.example/c"]])
+        try await catalog.saveCandidates(
+            baseUrl: den,
+            candidates: ["m1": ["https://media.example/a", "https://media.example/b"]],
+        )
+        try await catalog.saveCandidates(
+            baseUrl: den,
+            candidates: ["m2": ["https://media.example/c"]],
+        )
         var candidates = try await catalog.candidates(baseUrl: den)
         XCTAssertEqual(candidates, ["m2": ["https://media.example/c"]])
         try await catalog.clearCandidates(baseUrl: den)
@@ -118,10 +208,28 @@ final class StoreRoundTripTests: XCTestCase {
 
     func testEndingReportsAreUnsentUntilMarked() async throws {
         let reports = try TestStores().reports
-        let later = StoredEndingReport(baseUrl: den, accountId: "1", accountName: "Parent", itemId: "e2", title: "Two", filePath: "/shows/two",
-                                       positionMs: 5, runtimeMs: 9, reportedAtMillis: 20)
-        let earlier = StoredEndingReport(baseUrl: den, accountId: "1", accountName: "Parent", itemId: "e1", title: "One", filePath: nil,
-                                         positionMs: 4, runtimeMs: nil, reportedAtMillis: 10)
+        let later = StoredEndingReport(
+            baseUrl: den,
+            accountId: "1",
+            accountName: "Parent",
+            itemId: "e2",
+            title: "Two",
+            filePath: "/shows/two",
+            positionMs: 5,
+            runtimeMs: 9,
+            reportedAtMillis: 20,
+        )
+        let earlier = StoredEndingReport(
+            baseUrl: den,
+            accountId: "1",
+            accountName: "Parent",
+            itemId: "e1",
+            title: "One",
+            filePath: nil,
+            positionMs: 4,
+            runtimeMs: nil,
+            reportedAtMillis: 10,
+        )
         try await reports.save(later)
         try await reports.save(earlier)
         var unsent = try await reports.unsent()
@@ -158,7 +266,12 @@ final class StoreRoundTripTests: XCTestCase {
     func testATraktLinkIsSavedObservedAndRemoved() async throws {
         let links = try TestStores().traktLinks
         let account = AccountKey(baseUrl: den, accountId: "1")
-        let link = StoredTraktLink(username: "watcher", accessToken: "access", refreshToken: "refresh", expiresAtMillis: 5_000)
+        let link = StoredTraktLink(
+            username: "watcher",
+            accessToken: "access",
+            refreshToken: "refresh",
+            expiresAtMillis: 5_000,
+        )
         var iterator = links.link(account: account).makeAsyncIterator()
         var saved = await iterator.next()
         XCTAssertEqual(saved, .some(nil))

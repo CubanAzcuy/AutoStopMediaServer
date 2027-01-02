@@ -2,13 +2,14 @@ import CoreNavigation
 import CoreStorageApi
 import DataAccountApi
 import FeatureAccountsApi
-@testable import FeatureAccountsImpl
 import FeatureMainApi
 import FeatureServerAddApi
 import SdkApi
 import SdkSession
 import SwiftMultiplatformNavigation
 import XCTest
+
+@testable import FeatureAccountsImpl
 
 private let first = savedUser("u1", "First")
 private let second = savedUser("u2", "Second")
@@ -17,8 +18,13 @@ private let kid = SubAccount(id: "s1", name: "Kid", maxAge: 6, timed: true)
 @MainActor
 final class AccountsPresenterTests: XCTestCase {
     private let repository = FakeAccountRepository([
-        ServerAccounts(server: den, users: [UserAccount(user: first, hasPin: true, subAccounts: [kid]),
-                                            UserAccount(user: second, hasPin: false, subAccounts: [])]),
+        ServerAccounts(
+            server: den,
+            users: [
+                UserAccount(user: first, hasPin: true, subAccounts: [kid]),
+                UserAccount(user: second, hasPin: false, subAccounts: []),
+            ],
+        ),
         ServerAccounts(server: attic, users: []),
     ])
     private let signInManager = FakeSignInManager()
@@ -32,8 +38,16 @@ final class AccountsPresenterTests: XCTestCase {
     }
 
     private func click(_ screen: PresenterTester<AccountsPresenter>, _ name: String) {
-        let row = screen.current.rows.first { ($0.subAccount?.name ?? $0.user?.name ?? $0.serverName) == name }!
-        screen.send(.accountClicked(baseUrl: row.baseUrl, userId: row.user?.userId, subAccountId: row.subAccount?.id))
+        let row = screen.current.rows.first {
+            ($0.subAccount?.name ?? $0.user?.name ?? $0.serverName) == name
+        }!
+        screen.send(
+            .accountClicked(
+                baseUrl: row.baseUrl,
+                userId: row.user?.userId,
+                subAccountId: row.subAccount?.id,
+            )
+        )
     }
 
     private let home = RecordingNavigator.Call.goTo([AnyNavKey(Main())])
@@ -41,17 +55,25 @@ final class AccountsPresenterTests: XCTestCase {
     func testARowPerUser_theirSubAccounts_andAServerWithNoOne() async throws {
         let screen = try await open()
         let rows = screen.current.rows
-        XCTAssertEqual(rows.map { [$0.serverName, $0.subAccount?.name ?? $0.user?.name ?? "-"] },
-                       [["Den", "First"], ["Den", "Kid"], ["Den", "Second"], ["Attic", "-"]])
+        XCTAssertEqual(
+            rows.map { [$0.serverName, $0.subAccount?.name ?? $0.user?.name ?? "-"] },
+            [["Den", "First"], ["Den", "Kid"], ["Den", "Second"], ["Attic", "-"]],
+        )
         XCTAssertEqual(rows.map(\.locked), [true, true, false, false])
         XCTAssertEqual(rows[1].subAccount?.ageLabel, "Simple · Timed · Up to age 6")
     }
 
     func testTheAccountInUse_isMarked_andTheNoticeShown() async throws {
-        signInManager.graph = SessionGraph(active: .owner(PrimaryAccountOwner(server: den, user: second)), library: NoLibrary())
+        signInManager.graph = SessionGraph(
+            active: .owner(PrimaryAccountOwner(server: den, user: second)),
+            library: NoLibrary(),
+        )
         signInManager.signOutNotice = "Time's up"
         let screen = try await open()
-        try await screen.settle(until: { screen.current.rows.map(\.signedIn) == [false, false, true, false] && screen.current.notice == "Time's up" })
+        try await screen.settle(until: {
+            screen.current.rows.map(\.signedIn) == [false, false, true, false]
+                && screen.current.notice == "Time's up"
+        })
         XCTAssertEqual(screen.current.rows.map(\.signedIn), [false, false, true, false])
         XCTAssertEqual(screen.current.notice, "Time's up")
     }
@@ -60,7 +82,10 @@ final class AccountsPresenterTests: XCTestCase {
         let screen = try await open()
         click(screen, "Second")
         try await screen.settle(until: { screen.navigator.calls == [home] })
-        XCTAssertEqual(repository.signIns, [.init(userId: "u2", subAccountId: nil, pin: nil, allowance: nil)])
+        XCTAssertEqual(
+            repository.signIns,
+            [.init(userId: "u2", subAccountId: nil, pin: nil, allowance: nil)],
+        )
         XCTAssertEqual(screen.navigator.calls, [home])
         XCTAssertNil(screen.current.pinPrompt)
     }
@@ -69,7 +94,9 @@ final class AccountsPresenterTests: XCTestCase {
         repository.signInResults = [.pinNeeded, .wrongPin, .signedIn]
         let screen = try await open()
         click(screen, "First")
-        try await screen.state { $0.pinPrompt?.title == "Enter First's PIN" && $0.pinPrompt?.message == nil }
+        try await screen.state {
+            $0.pinPrompt?.title == "Enter First's PIN" && $0.pinPrompt?.message == nil
+        }
         screen.send(.pinEntered("0000"))
         try await screen.state { $0.pinPrompt?.message == "That PIN isn't right. Try again." }
         XCTAssertTrue(screen.navigator.calls.isEmpty)
@@ -92,10 +119,16 @@ final class AccountsPresenterTests: XCTestCase {
         repository.signInResults = [.parentPinNeeded, .wrongPin, .signedIn]
         let screen = try await open()
         click(screen, "Second")
-        try await screen.state { $0.pinPrompt?.title == "A parent's PIN"
-            && $0.pinPrompt?.message == "This profile has no PIN, and this TV has child profiles." }
+        try await screen.state {
+            $0.pinPrompt?.title == "A parent's PIN"
+                && $0.pinPrompt?.message
+                    == "This profile has no PIN, and this TV has child profiles."
+        }
         screen.send(.pinEntered("1111"))
-        try await screen.state { $0.pinPrompt?.title == "A parent's PIN" && $0.pinPrompt?.message == "That PIN isn't right. Try again." }
+        try await screen.state {
+            $0.pinPrompt?.title == "A parent's PIN"
+                && $0.pinPrompt?.message == "That PIN isn't right. Try again."
+        }
         screen.send(.pinEntered("1234"))
         try await screen.state { $0.pinPrompt == nil }
         XCTAssertEqual(screen.navigator.calls, [home])
@@ -109,12 +142,20 @@ final class AccountsPresenterTests: XCTestCase {
         screen.send(.pinEntered("1111"))
         let asked = try await screen.state { $0.timePicker != nil }
         XCTAssertEqual(asked.timePicker?.title, "How long can Kid watch?")
-        XCTAssertEqual(asked.timePicker?.options.map(\.label),
-                       ["15 minutes", "30 minutes", "45 minutes", "1 hour", "1 h 30 min", "1 h 45 min", "2 hours", "3 hours"])
+        XCTAssertEqual(
+            asked.timePicker?.options.map(\.label),
+            [
+                "15 minutes", "30 minutes", "45 minutes", "1 hour", "1 h 30 min", "1 h 45 min",
+                "2 hours", "3 hours",
+            ],
+        )
         XCTAssertNil(asked.pinPrompt)
         screen.send(.timePicked(minutes: 60))
         try await screen.state { $0.timePicker == nil }
-        XCTAssertEqual(repository.signIns.last, .init(userId: "u1", subAccountId: "s1", pin: "1111", allowance: .seconds(3600)))
+        XCTAssertEqual(
+            repository.signIns.last,
+            .init(userId: "u1", subAccountId: "s1", pin: "1111", allowance: .seconds(3600)),
+        )
         XCTAssertEqual(screen.navigator.calls, [home])
     }
 
@@ -133,14 +174,19 @@ final class AccountsPresenterTests: XCTestCase {
         try await screen.settle(until: { screen.navigator.calls.count == 1 })
         click(screen, "Attic")
         try await screen.settle(until: { screen.navigator.calls.count == 2 })
-        XCTAssertEqual(screen.navigator.calls, [.push(AnyNavKey(ServerAdd())), .push(AnyNavKey(ServerAdd(baseUrl: attic.baseUrl)))])
+        XCTAssertEqual(
+            screen.navigator.calls,
+            [.push(AnyNavKey(ServerAdd())), .push(AnyNavKey(ServerAdd(baseUrl: attic.baseUrl)))],
+        )
     }
 
     func testAddServer_asksForAParentsPinFirst() async throws {
         repository.parentResults = [.needed, .wrong, .lockedOut(wait: .seconds(120)), .passed]
         let screen = try await open()
         screen.send(.addServerClicked)
-        try await screen.state { $0.pinPrompt?.message == "Adding a server needs a parent's PIN on this TV." }
+        try await screen.state {
+            $0.pinPrompt?.message == "Adding a server needs a parent's PIN on this TV."
+        }
         screen.send(.pinEntered("0000"))
         try await screen.state { $0.pinPrompt?.message == "That PIN isn't right. Try again." }
         screen.send(.pinEntered("0001"))
@@ -169,7 +215,9 @@ private struct NoLibrary: LibraryApi {
     private var error: ApiError { .notSupported(what: "browse") }
 
     func libraries() async -> ApiResult<[Library]> { .error(error) }
-    func items(library: Library, startIndex: Int, limit: Int) async -> ApiResult<[MediaItem]> { .error(error) }
+    func items(library: Library, startIndex: Int, limit: Int) async -> ApiResult<[MediaItem]> {
+        .error(error)
+    }
     func search(query: String) async -> ApiResult<[MediaItem]> { .error(error) }
     func details(itemId: String) async -> ApiResult<MediaItem> { .error(error) }
     func similar(itemId: String, limit: Int) async -> ApiResult<[MediaItem]> { .error(error) }
@@ -179,11 +227,15 @@ private struct NoLibrary: LibraryApi {
     func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .error(error) }
     func setPlayed(itemId: String, played: Bool) async -> ApiResult<Void> { .error(error) }
     func setFavorite(itemId: String, favorite: Bool) async -> ApiResult<Void> { .error(error) }
-    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]> { .error(error) }
+    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?)
+        async -> ApiResult<[PlaybackStream]>
+    { .error(error) }
     func fetchHome() async -> ApiResult<Shelves> { .error(error) }
     func fetchAll(type: LibraryType) async -> ApiResult<[MediaItem]> { .error(error) }
     func favorites() async -> ApiResult<[MediaItem]> { .error(error) }
-    func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> { .error(error) }
+    func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> {
+        .error(error)
+    }
     func randomEpisodes(count: Int) async -> ApiResult<[MediaItem]> { .error(error) }
     func reportPlayback(report: PlaybackReport) async -> ApiResult<Void> { .error(error) }
 }

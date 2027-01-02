@@ -33,9 +33,22 @@ public final class PlaybackController: @unchecked Sendable {
     /// Rewinding or fast forwarding; nil when playing normally. State.
     public var scan: TapeScan? { deck.scan.value }
 
-    public func play(_ stream: PlaybackStream, startMs: Int64, title: String, startPaused: Bool, subtitle: SidecarSubtitle?,
-                     smoothly: Bool = false) {
-        video.play(stream, startMs: startMs, title: title, startPaused: startPaused, subtitle: subtitle, smoothly: smoothly)
+    public func play(
+        _ stream: PlaybackStream,
+        startMs: Int64,
+        title: String,
+        startPaused: Bool,
+        subtitle: SidecarSubtitle?,
+        smoothly: Bool = false,
+    ) {
+        video.play(
+            stream,
+            startMs: startMs,
+            title: title,
+            startPaused: startPaused,
+            subtitle: subtitle,
+            smoothly: smoothly,
+        )
     }
 
     public func retry() { video.retry() }
@@ -81,14 +94,18 @@ public final class PlaybackController: @unchecked Sendable {
     /// To the next chapter's start, if there's one after where it's playing.
     public func seekToNextChapter(_ chapterStartsMs: [Int64]) {
         let now = positionMs
-        if let next = chapterStartsMs.first(where: { $0 > now + Self.chapterGraceMs }) { jump(toMs: next) }
+        if let next = chapterStartsMs.first(where: { $0 > now + Self.chapterGraceMs }) {
+            jump(toMs: next)
+        }
     }
 
     /// To this chapter's start; or, if it's only just started (under 3 s in), to the one before, like a CD player's back button.
     public func seekToPreviousChapter(_ chapterStartsMs: [Int64]) {
         let now = positionMs
         let current = chapterStartsMs.last { $0 <= now } ?? 0
-        let target = now - current > Self.restartChapterMs ? current : chapterStartsMs.last { $0 < current } ?? 0
+        let target =
+            now - current > Self.restartChapterMs
+            ? current : chapterStartsMs.last { $0 < current } ?? 0
         jump(toMs: target)
     }
 

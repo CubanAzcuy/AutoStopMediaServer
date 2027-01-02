@@ -19,13 +19,19 @@ func CopyCodeButton(code: String, copier: any CodeCopier, hazeState: HazeState) 
         try? await Task.sleep(nanoseconds: 2_000_000_000)
         if !Task.isCancelled { copied.value = nil }
     }
-    let label = switch copied.value {
-    case true?: "Copied"
-    case false?: "Couldn't copy: select the code"
-    case nil: "Copy code"
-    }
+    let label =
+        switch copied.value {
+            case true?: "Copied"
+            case false?: "Couldn't copy: select the code"
+            case nil: "Copy code"
+        }
     // Says the new label to a screen reader.
     Box(Modifier.empty.semantics { $0.liveRegion = .Polite }) {
-        HourGlassButton(label, hazeState: hazeState, onClick: { copier.copy(code) { copied.value = $0 } }, modifier: panelButton())
+        HourGlassButton(
+            label,
+            hazeState: hazeState,
+            onClick: { copier.copy(code) { copied.value = $0 } },
+            modifier: panelButton(),
+        )
     }
 }

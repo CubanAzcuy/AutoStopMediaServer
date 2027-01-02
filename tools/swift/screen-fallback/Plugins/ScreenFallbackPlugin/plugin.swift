@@ -3,7 +3,13 @@ import PackagePlugin
 
 /// Every Swift file under a folder, compiled or not, sorted.
 private func swiftFiles(under folder: URL) -> [URL] {
-    guard let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { return [] }
+    guard
+        let walker = FileManager.default.enumerator(
+            at: folder,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles],
+        )
+    else { return [] }
     var found: [URL] = []
     for case let file as URL in walker where file.pathExtension == "swift" { found.append(file) }
     return found.sorted { $0.path < $1.path }
@@ -21,11 +27,17 @@ private func screensWithForms(among compiled: [URL], settings: URL) throws -> [S
     var names: Set<String> = []
     for file in compiled {
         var folder = file.deletingLastPathComponent()
-        if read.platforms.contains(folder.lastPathComponent) { folder = folder.deletingLastPathComponent() }
+        if read.platforms.contains(folder.lastPathComponent) {
+            folder = folder.deletingLastPathComponent()
+        }
         let form = folder.lastPathComponent
         let ending = form.prefix(1).uppercased() + form.dropFirst() + ".swift"
         let name = file.lastPathComponent
-        if read.groups.contains(where: { $0.forms.contains(form) }), name.hasSuffix(ending), name.count > ending.count { names.insert(String(name.dropLast(ending.count))) }
+        if read.groups.contains(where: { $0.forms.contains(form) }), name.hasSuffix(ending),
+            name.count > ending.count
+        {
+            names.insert(String(name.dropLast(ending.count)))
+        }
     }
     return names.sorted()
 }
@@ -41,13 +53,23 @@ struct ScreenFallbackPlugin: BuildToolPlugin {
         let output = context.pluginWorkDirectoryURL
         let compiled = module.sourceFiles(withSuffix: ".swift").map(\.url)
         let onDisk = swiftFiles(under: folder)
-        let fixed = [package.appending(path: "Package.swift"), package.appending(path: "screen-fallback.json")]
+        let fixed = [
+            package.appending(path: "Package.swift"),
+            package.appending(path: "screen-fallback.json"),
+        ]
         let screens = try screensWithForms(among: compiled, settings: fixed[1])
-        return [.buildCommand(
-            displayName: "Screen fallback for \(target.name)",
-            executable: try context.tool(named: "screen-fallback").url,
-            arguments: ["choosers", "--package", package.path, "--module", target.name, "--folder", folder.path, "--output", output.path] + compiled.map(\.path),
-            inputFiles: fixed + onDisk,
-            outputFiles: [output.appending(path: "ScreenFallback.generated.swift")] + screens.map { output.appending(path: $0 + "General.generated.swift") })]
+        return [
+            .buildCommand(
+                displayName: "Screen fallback for \(target.name)",
+                executable: try context.tool(named: "screen-fallback").url,
+                arguments: [
+                    "choosers", "--package", package.path, "--module", target.name, "--folder",
+                    folder.path, "--output", output.path,
+                ] + compiled.map(\.path),
+                inputFiles: fixed + onDisk,
+                outputFiles: [output.appending(path: "ScreenFallback.generated.swift")]
+                    + screens.map { output.appending(path: $0 + "General.generated.swift") },
+            )
+        ]
     }
 }

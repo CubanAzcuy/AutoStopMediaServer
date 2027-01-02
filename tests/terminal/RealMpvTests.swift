@@ -1,10 +1,11 @@
-@testable import CoreOutsidePlayerMpv
 import CoreHostImpl
 import CoreOutsidePlayerImpl
 import FeaturePlayerApi
 import Foundation
-@testable import SharedApp
 import XCTest
+
+@testable import CoreOutsidePlayerMpv
+@testable import SharedApp
 
 /// The engine against a real mpv, with no window and no sound. Not part of the usual run: it needs mpv, and a local server that wants a
 /// header and answers byte ranges. Set HG_REAL_MPV_URL to the clip's address, HG_REAL_MPV_HEADER to "Name: value", and
@@ -22,24 +23,51 @@ final class RealMpvTests: XCTestCase {
 
     func testHeadersStartSeekPauseEndAndShutdown() async throws {
         let environment = ProcessInfo.processInfo.environment
-        guard let url = environment["HG_REAL_MPV_URL"], let header = environment["HG_REAL_MPV_HEADER"],
-              let length = environment["HG_REAL_MPV_SECONDS"].flatMap(Double.init) else {
+        guard let url = environment["HG_REAL_MPV_URL"],
+            let header = environment["HG_REAL_MPV_HEADER"],
+            let length = environment["HG_REAL_MPV_SECONDS"].flatMap(Double.init)
+        else {
             throw XCTSkip("no local server given")
         }
         let name = String(header.prefix { $0 != ":" })
         let value = String(header.dropFirst(name.count + 1)).trimmingCharacters(in: .whitespaces)
-        let engines = MpvEngines(programs: SystemProgramFinder(), processes: SystemPlayerProcesses(), channels: SystemPlayerChannels(),
-                                 hints: SystemInstallHints(), extraOptions: ["--vo=null", "--ao=null"])
+        let engines = MpvEngines(
+            programs: SystemProgramFinder(),
+            processes: SystemPlayerProcesses(),
+            channels: SystemPlayerChannels(),
+            hints: SystemInstallHints(),
+            extraOptions: ["--vo=null", "--ao=null"],
+        )
         XCTAssertNil(engines.missing)
         let engine = try XCTUnwrap(engines.makeEngine(options: VideoEngineOptions()) as? MpvEngine)
         let processId = try XCTUnwrap(engine.process?.processId)
 
         // Without the header the server refuses: the engine says it failed.
-        engine.open(VideoSource(url: url, headers: [:], startPositionMs: 0, title: "Clip", isHls: false, subtitle: nil))
-        await until("the refused load fails") { if case .failed = engine.status { true } else { false } }
+        engine.open(
+            VideoSource(
+                url: url,
+                headers: [:],
+                startPositionMs: 0,
+                title: "Clip",
+                isHls: false,
+                subtitle: nil,
+            )
+        )
+        await until("the refused load fails") {
+            if case .failed = engine.status { true } else { false }
+        }
 
         // With it, from 12 s in.
-        engine.open(VideoSource(url: url, headers: [name: value], startPositionMs: 12_000, title: "Clip", isHls: false, subtitle: nil))
+        engine.open(
+            VideoSource(
+                url: url,
+                headers: [name: value],
+                startPositionMs: 12_000,
+                title: "Clip",
+                isHls: false,
+                subtitle: nil,
+            )
+        )
         await until("it plays") { engine.status == .playing }
         XCTAssertGreaterThanOrEqual(engine.positionMs, 11_500, "it started where it was asked to")
         XCTAssertLessThan(engine.positionMs, 15_000)
@@ -60,7 +88,9 @@ final class RealMpvTests: XCTestCase {
         XCTAssertEqual(engine.positionMs, pausedAt, "a paused player stays where it is")
 
         engine.seek(toMs: 20_000, exact: true)
-        await until("the seek lands") { engine.status == .paused && abs(engine.positionMs - 20_000) < 300 }
+        await until("the seek lands") {
+            engine.status == .paused && abs(engine.positionMs - 20_000) < 300
+        }
         engine.play()
         await until("it plays on") { engine.status == .playing && engine.positionMs > 20_300 }
         XCTAssertTrue(engine.playWhenReady)
@@ -79,23 +109,45 @@ final class RealMpvTests: XCTestCase {
         XCTAssertEqual(kill(processId, 0), -1, "no mpv is left")
         let stillThere = try shell("/bin/ps", ["-o", "args=", "-p", "\(processId)"])
         XCTAssertEqual(stillThere.trimmingCharacters(in: .whitespacesAndNewlines), "")
-        let socket = String(arguments.split(separator: " ").first { $0.hasPrefix("--input-ipc-server=") }?.dropFirst("--input-ipc-server=".count) ?? "")
+        let socket = String(
+            arguments.split(separator: " ").first { $0.hasPrefix("--input-ipc-server=") }?
+                .dropFirst("--input-ipc-server=".count) ?? ""
+        )
         XCTAssertFalse(socket.isEmpty)
         XCTAssertFalse(FileManager.default.fileExists(atPath: socket), "no socket is left")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: (socket as NSString).deletingLastPathComponent), "nor its folder")
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: (socket as NSString).deletingLastPathComponent),
+            "nor its folder",
+        )
     }
 
     /// The viewer closes mpv themselves: the engine says it went away, and nothing is left.
     func testAPlayerThatGoesAwayIsNoticed() async throws {
         let environment = ProcessInfo.processInfo.environment
-        guard let url = environment["HG_REAL_MPV_URL"], let header = environment["HG_REAL_MPV_HEADER"] else { throw XCTSkip("no local server given") }
+        guard let url = environment["HG_REAL_MPV_URL"],
+            let header = environment["HG_REAL_MPV_HEADER"]
+        else { throw XCTSkip("no local server given") }
         let name = String(header.prefix { $0 != ":" })
         let value = String(header.dropFirst(name.count + 1)).trimmingCharacters(in: .whitespaces)
-        let engines = MpvEngines(programs: SystemProgramFinder(), processes: SystemPlayerProcesses(), channels: SystemPlayerChannels(),
-                                 hints: SystemInstallHints(), extraOptions: ["--vo=null", "--ao=null"])
+        let engines = MpvEngines(
+            programs: SystemProgramFinder(),
+            processes: SystemPlayerProcesses(),
+            channels: SystemPlayerChannels(),
+            hints: SystemInstallHints(),
+            extraOptions: ["--vo=null", "--ao=null"],
+        )
         let engine = try XCTUnwrap(engines.makeEngine(options: VideoEngineOptions()) as? MpvEngine)
         let process = try XCTUnwrap(engine.process)
-        engine.open(VideoSource(url: url, headers: [name: value], startPositionMs: 0, title: "Clip", isHls: false, subtitle: nil))
+        engine.open(
+            VideoSource(
+                url: url,
+                headers: [name: value],
+                startPositionMs: 0,
+                title: "Clip",
+                isHls: false,
+                subtitle: nil,
+            )
+        )
         await until("it plays") { engine.status == .playing }
         kill(process.processId, SIGTERM)
         await until("it is noticed") { engine.wentAway }
@@ -106,7 +158,8 @@ final class RealMpvTests: XCTestCase {
     }
 
     private func shell(_ program: String, _ arguments: [String]) throws -> String {
-        let process = Process(), output = Pipe()
+        let process = Process()
+        let output = Pipe()
         process.executableURL = URL(fileURLWithPath: program)
         process.arguments = arguments
         process.standardOutput = output

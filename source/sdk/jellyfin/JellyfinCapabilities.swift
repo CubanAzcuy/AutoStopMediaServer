@@ -21,7 +21,12 @@ public struct JellyfinCapabilities: Equatable, Sendable {
     public var browser: JellyfinBrowser?
 
     public static func browser(_ browser: JellyfinBrowser) -> JellyfinCapabilities {
-        var capabilities = JellyfinCapabilities(videoDecoders: [], audioCodecs: [], containers: [], drawsPictureSubtitles: false)
+        var capabilities = JellyfinCapabilities(
+            videoDecoders: [],
+            audioCodecs: [],
+            containers: [],
+            drawsPictureSubtitles: false,
+        )
         capabilities.browser = browser
         return capabilities
     }
@@ -29,9 +34,16 @@ public struct JellyfinCapabilities: Equatable, Sendable {
     /// What ExoPlayer and FFmpeg read as a file.
     public static let allContainers = ["mkv", "webm", "mp4", "m4v", "mov", "ts", "mpegts", "m2ts"]
 
-    public init(videoDecoders: [JellyfinVideoDecoder], audioCodecs: [String], passthroughCodecs: [String] = [],
-                hdrTypes: Set<JellyfinHdrType> = [], dolbyVisionDecoder: Bool = false, containers: [String] = JellyfinCapabilities.allContainers,
-                drawsPictureSubtitles: Bool = true, takesHevcStreams: Bool = true) {
+    public init(
+        videoDecoders: [JellyfinVideoDecoder],
+        audioCodecs: [String],
+        passthroughCodecs: [String] = [],
+        hdrTypes: Set<JellyfinHdrType> = [],
+        dolbyVisionDecoder: Bool = false,
+        containers: [String] = JellyfinCapabilities.allContainers,
+        drawsPictureSubtitles: Bool = true,
+        takesHevcStreams: Bool = true,
+    ) {
         self.videoDecoders = videoDecoders
         self.audioCodecs = audioCodecs
         self.passthroughCodecs = passthroughCodecs
@@ -44,9 +56,17 @@ public struct JellyfinCapabilities: Equatable, Sendable {
 
     /// For a platform that hasn't said: H.264 up to 4K and the common sound formats, on an SDR screen.
     public static let basic = JellyfinCapabilities(
-        videoDecoders: [JellyfinVideoDecoder(codec: "h264", maxWidth: 4096, maxHeight: 2304,
-                                             profiles: ["baseline", "main", "high"], maxLevel: 52)],
-        audioCodecs: ["aac", "mp3", "ac3", "eac3", "flac", "opus"])
+        videoDecoders: [
+            JellyfinVideoDecoder(
+                codec: "h264",
+                maxWidth: 4096,
+                maxHeight: 2304,
+                profiles: ["baseline", "main", "high"],
+                maxLevel: 52,
+            )
+        ],
+        audioCodecs: ["aac", "mp3", "ac3", "eac3", "flac", "opus"],
+    )
 }
 
 /// One video decoder's limits. `codec`, `profiles` and `maxLevel` as Jellyfin names them: "hevc", "main 10", and H.264 "4.1" as 41, HEVC level
@@ -58,7 +78,13 @@ public struct JellyfinVideoDecoder: Equatable, Sendable {
     public var profiles: [String]
     public var maxLevel: Int?
 
-    public init(codec: String, maxWidth: Int? = nil, maxHeight: Int? = nil, profiles: [String] = [], maxLevel: Int? = nil) {
+    public init(
+        codec: String,
+        maxWidth: Int? = nil,
+        maxHeight: Int? = nil,
+        profiles: [String] = [],
+        maxLevel: Int? = nil,
+    ) {
         self.codec = codec
         self.maxWidth = maxWidth
         self.maxHeight = maxHeight

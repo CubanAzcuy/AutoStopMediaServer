@@ -8,8 +8,14 @@ import SwiftMultiplatformRuntime
 
 /// The titles in the phone style: posters three across, the find field over them and the A–Z rail at the right. `jump` is the TV style's.
 @Composable
-func LibraryGridPhone(cards: [ShelfCard], letters: LetterIndex, type: LibraryType, find: String, jump: LibraryJump?,
-                      onEvent: @escaping (LibraryEvent) -> Void) {
+func LibraryGridPhone(
+    cards: [ShelfCard],
+    letters: LetterIndex,
+    type: LibraryType,
+    find: String,
+    jump: LibraryJump?,
+    onEvent: @escaping (LibraryEvent) -> Void,
+) {
     let hazeState = LocalHazeState.current
     let side = screenSidePadding()
     let top = glassTopBarHeight()
@@ -27,14 +33,27 @@ func LibraryGridPhone(cards: [ShelfCard], letters: LetterIndex, type: LibraryTyp
             LibraryNothingFound(find: find)
         } else {
             // Focus stays on the tray when the tab is picked there, so the grid doesn't take it.
-            PosterGrid(cards, onClick: { onEvent(.itemClicked($0.id)) },
-                       contentPadding: EdgeInsets(left: side, top: top, right: letters.isEmpty ? side : thumbRailWidth + 6,
-                                                  bottom: bottom),
-                       focusFirst: false, state: gridState)
+            PosterGrid(
+                cards,
+                onClick: { onEvent(.itemClicked($0.id)) },
+                contentPadding: EdgeInsets(
+                    left: side,
+                    top: top,
+                    right: letters.isEmpty ? side : thumbRailWidth + 6,
+                    bottom: bottom,
+                ),
+                focusFirst: false,
+                state: gridState,
+            )
         }
         if !letters.isEmpty {
-            ThumbLetterRail(letters, onJump: { index in gridState.scrollToItem(cards.prefix(index).map { $0 }.oncePerTitle().count) },
-                            modifier: Modifier.empty.align(.centerEnd).padding(top: top, bottom: bottom))
+            ThumbLetterRail(
+                letters,
+                onJump: { index in
+                    gridState.scrollToItem(cards.prefix(index).map { $0 }.oncePerTitle().count)
+                },
+                modifier: Modifier.empty.align(.centerEnd).padding(top: top, bottom: bottom),
+            )
         }
     }
 }

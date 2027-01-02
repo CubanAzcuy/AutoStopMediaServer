@@ -5,9 +5,13 @@ struct ServerOrigin: Equatable, Sendable {
     var port: Int
 
     init?(url: String) {
-        guard !url.contains(where: { $0.isWhitespace || $0 == "\\" }), let colon = url.firstIndex(of: ":") else { return nil }
+        guard !url.contains(where: { $0.isWhitespace || $0 == "\\" }),
+            let colon = url.firstIndex(of: ":")
+        else { return nil }
         scheme = url[..<colon].lowercased()
-        guard scheme == "http" || scheme == "https", url[colon...].hasPrefix("://") else { return nil }
+        guard scheme == "http" || scheme == "https", url[colon...].hasPrefix("://") else {
+            return nil
+        }
         let authority = url[colon...].dropFirst(3).prefix { $0 != "/" && $0 != "?" && $0 != "#" }
         guard !authority.contains("@") else { return nil }
         let afterHost: Substring
@@ -25,7 +29,9 @@ struct ServerOrigin: Equatable, Sendable {
         if afterHost.isEmpty || afterHost == ":" {
             port = usualPort
         } else {
-            guard afterHost.hasPrefix(":"), let number = Int(afterHost.dropFirst()), (1 ... 65535).contains(number) else { return nil }
+            guard afterHost.hasPrefix(":"), let number = Int(afterHost.dropFirst()),
+                (1...65535).contains(number)
+            else { return nil }
             port = number
         }
     }

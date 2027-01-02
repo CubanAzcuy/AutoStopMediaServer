@@ -41,12 +41,19 @@ public struct GridSearchPresenter: Presenter, Instantiable {
         let notice = remember { mutableStateOf(String?.none) }
         // This screen is on its way out to the player: another OK must not go back again.
         let playerAsked = remember { mutableStateOf(false) }
-        let watchTime = rememberWatchTime(library?.watchClock, session: session, navigator: navigator)
+        let watchTime = rememberWatchTime(
+            library?.watchClock,
+            session: session,
+            navigator: navigator,
+        )
 
         // Starts over whenever the words change, so an older search never answers for newer words.
         let words = query.value.trimmingCharacters(in: .whitespaces)
         if let library {
-            let searchPlayableTitles = SearchPlayableTitles(library: library.repository, clock: library.watchClock)
+            let searchPlayableTitles = SearchPlayableTitles(
+                library: library.repository,
+                clock: library.watchClock,
+            )
             StartedEffect([AnyHashable(words), AnyHashable(session)]) {
                 searching.value = false
                 if words == searched.value { return }
@@ -68,29 +75,50 @@ public struct GridSearchPresenter: Presenter, Instantiable {
 
         let eventSink = rememberEventSink { (event: GridSearchEvent) in
             switch event {
-            case .timeUpOk: watchTime.confirmTimeUp()
-            case .queryChanged(let text): query.value = text
-            case .play(let itemId):
-                if let library {
-                    self.play(itemId, navigator: navigator, clock: library.watchClock, found: found.value, notice: notice,
-                              playerAsked: playerAsked)
-                }
-            case .noticeClosed: notice.value = nil
-            case .backClicked: navigator.back()
+                case .timeUpOk: watchTime.confirmTimeUp()
+                case .queryChanged(let text): query.value = text
+                case .play(let itemId):
+                    if let library {
+                        self.play(
+                            itemId,
+                            navigator: navigator,
+                            clock: library.watchClock,
+                            found: found.value,
+                            notice: notice,
+                            playerAsked: playerAsked,
+                        )
+                    }
+                case .noticeClosed: notice.value = nil
+                case .backClicked: navigator.back()
             }
         }
 
         let results = found.value?.items
         let message = self.messageOf(found: found.value, searching: searching.value)
-        return Screen(GridSearchState(query: query.value, results: results.map { $0.map { gridCardOf($0, available: true) } },
-                                      message: message, notice: notice.value, timeUp: watchTime.timeUp?.timeUpMessage),
-                      eventSink)
+        return Screen(
+            GridSearchState(
+                query: query.value,
+                results: results.map { $0.map { gridCardOf($0, available: true) } },
+                message: message,
+                notice: notice.value,
+                timeUp: watchTime.timeUp?.timeUpMessage,
+            ),
+            eventSink,
+        )
     }
 
     /// In place of this screen (from where it stopped): done or Back, it's the grid.
-    private func play(_ itemId: String, navigator: any Navigator, clock: any WatchClock, found: ApiResultBox?,
-                      notice: MutableState<String?>, playerAsked: MutableState<Bool>) {
-        guard !playerAsked.value, let item = found?.items?.first(where: { $0.id == itemId }) else { return }
+    private func play(
+        _ itemId: String,
+        navigator: any Navigator,
+        clock: any WatchClock,
+        found: ApiResultBox?,
+        notice: MutableState<String?>,
+        playerAsked: MutableState<Bool>,
+    ) {
+        guard !playerAsked.value, let item = found?.items?.first(where: { $0.id == itemId }) else {
+            return
+        }
         // The time left has gone down since this was found.
         notice.value = refusalOf(item, clock: clock)
         if notice.value == nil {
@@ -121,8 +149,8 @@ struct ApiResultBox: Equatable {
 
     init(_ answer: ApiResult<[MediaItem]>) {
         switch answer {
-        case .content(let found): items = found
-        case .error(let failure): error = failure.message
+            case .content(let found): items = found
+            case .error(let failure): error = failure.message
         }
     }
 }

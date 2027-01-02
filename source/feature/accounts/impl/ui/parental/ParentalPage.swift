@@ -15,13 +15,22 @@ func ParentalPage(state: ParentalState, eventSink: EventSink<ParentalEvent>, haz
     let hint = parentalHint(state)
     let side = screenSidePadding()
     let television = LocalDeviceKind.current == .tv
-    HeaderPage(parentalTitle, hint: hint, columnWidth: columnWidth, hazeState: hazeState, onBack: { eventSink(.backPressed) }) {
+    HeaderPage(
+        parentalTitle,
+        hint: hint,
+        columnWidth: columnWidth,
+        hazeState: hazeState,
+        onBack: { eventSink(.backPressed) },
+    ) {
         if !state.loading {
-            HourGlassCard(hazeState: hazeState,
-                          modifier: television
-                            ? Modifier.empty.padding(start: 96, bottom: 24).width(televisionLineWidth + 56)
-                            : Modifier.empty.padding(start: side, end: side, bottom: 24).fillMaxWidth(),
-                          spacing: 10, contentPadding: television ? 28 : 12) {
+            HourGlassCard(
+                hazeState: hazeState,
+                modifier: television
+                    ? Modifier.empty.padding(start: 96, bottom: 24).width(televisionLineWidth + 56)
+                    : Modifier.empty.padding(start: side, end: side, bottom: 24).fillMaxWidth(),
+                spacing: 10,
+                contentPadding: television ? 28 : 12,
+            ) {
                 ParentalLines(lines: state.lines, eventSink: eventSink)
             }
         }

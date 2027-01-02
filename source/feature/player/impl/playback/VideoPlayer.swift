@@ -25,14 +25,26 @@ final class VideoPlayer: Tape {
     /// to the server's transcode). `startPaused` only counts the first time. `subtitle` is a subtitle file to load with it: one not loaded yet
     /// reloads the same stream where it is, playing or paused as it was. Without one, what's loaded stays (it's just not selected).
     /// `smoothly`: a switch goes over without a pause where the engine can, the stream playing going on until the new one is ready.
-    func play(_ stream: PlaybackStream, startMs: Int64, title: String, startPaused: Bool, subtitle: SidecarSubtitle?,
-              smoothly: Bool = false) {
+    func play(
+        _ stream: PlaybackStream,
+        startMs: Int64,
+        title: String,
+        startPaused: Bool,
+        subtitle: SidecarSubtitle?,
+        smoothly: Bool = false,
+    ) {
         let sameStream = stream.url == playing
         if sameStream && (subtitle == nil || subtitle?.id == loadedSubtitle) { return }
         let first = playing == nil
         let paused = sameStream ? !engine.playWhenReady : first && startPaused
-        let next = VideoSource(url: stream.url, headers: stream.headers, startPositionMs: first ? startMs : engine.positionMs,
-                               title: title, isHls: stream.format == .hls, subtitle: subtitle)
+        let next = VideoSource(
+            url: stream.url,
+            headers: stream.headers,
+            startPositionMs: first ? startMs : engine.positionMs,
+            title: title,
+            isHls: stream.format == .hls,
+            subtitle: subtitle,
+        )
         let smooth = smoothly && !first && !sameStream && subtitle?.id == loadedSubtitle
         playing = stream.url
         loadedSubtitle = subtitle?.id

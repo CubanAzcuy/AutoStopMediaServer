@@ -19,8 +19,12 @@ public struct AppSettingsConnections: SettingsConnections, Instantiable {
     @Received private let commonSenseProviders: any CommonSenseProviders
     @Received private let signInManager: any SignInManager
 
-    public init(traktApi: any TraktApi, traktAccounts: any TraktAccounts, commonSenseProviders: any CommonSenseProviders,
-                signInManager: any SignInManager) {
+    public init(
+        traktApi: any TraktApi,
+        traktAccounts: any TraktAccounts,
+        commonSenseProviders: any CommonSenseProviders,
+        signInManager: any SignInManager,
+    ) {
         self.traktApi = traktApi
         self.traktAccounts = traktAccounts
         self.commonSenseProviders = commonSenseProviders
@@ -33,7 +37,10 @@ public struct AppSettingsConnections: SettingsConnections, Instantiable {
     }
 
     public var commonSense: (any SettingsCommonSense)? {
-        SignedInSettingsCommonSense(commonSenseProviders: commonSenseProviders, signInManager: signInManager)
+        SignedInSettingsCommonSense(
+            commonSenseProviders: commonSenseProviders,
+            signInManager: signInManager,
+        )
     }
 
     public var parentalControls: (any NavKey)? { ParentalControls() }
@@ -86,20 +93,20 @@ private struct SignedInSettingsCommonSense: SettingsCommonSense {
 
 private func linkState(_ link: TraktLink) -> TraktLinkState {
     switch link {
-    case .unavailable: .unavailable
-    case .notLinked: .notLinked
-    case .starting: .starting
-    case .waiting(let userCode, let url): .waiting(userCode: userCode, url: url)
-    case .linked(let username): .linked(username: username)
-    case .failed(let message): .failed(message: message)
+        case .unavailable: .unavailable
+        case .notLinked: .notLinked
+        case .starting: .starting
+        case .waiting(let userCode, let url): .waiting(userCode: userCode, url: url)
+        case .linked(let username): .linked(username: username)
+        case .failed(let message): .failed(message: message)
     }
 }
 
 private func commonSenseProgress(_ progress: SyncProgress) -> CommonSenseProgress {
     switch progress {
-    case .idle: .idle
-    case .running(let rated, let total): .running(rated: rated, total: total)
-    case .done(let rated, let total): .done(rated: rated, total: total)
-    case .failed(let reason): .failed(reason: reason)
+        case .idle: .idle
+        case .running(let rated, let total): .running(rated: rated, total: total)
+        case .done(let rated, let total): .done(rated: rated, total: total)
+        case .failed(let reason): .failed(reason: reason)
     }
 }

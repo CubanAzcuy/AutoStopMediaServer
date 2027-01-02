@@ -2,17 +2,22 @@ import CoreNavigation
 import CoreStorageApi
 import FeatureMainApi
 import FeatureSettingsApi
-@testable import FeatureServerAddImpl
 import SdkApi
 import SwiftMultiplatformNavigation
 import XCTest
+
+@testable import FeatureServerAddImpl
 
 @MainActor
 final class ServerAddPresenterTests: XCTestCase {
     private let home = RecordingNavigator.Call.goTo([AnyNavKey(Main())])
 
     /// Choose Jellyfin and type the address.
-    private func toAddress(_ screen: PresenterTester, _ kind: ServerKind = .jellyfin, address: String = "media.example") async throws {
+    private func toAddress(
+        _ screen: PresenterTester,
+        _ kind: ServerKind = .jellyfin,
+        address: String = "media.example",
+    ) async throws {
         screen.send(.typePicked(kind))
         try await screen.state { $0.panel.isEnterAddress }
         screen.send(.addressChanged(address))
@@ -31,11 +36,23 @@ final class ServerAddPresenterTests: XCTestCase {
     }
 
     private func saved(_ kind: ServerKind, _ address: String) -> SavedServer {
-        SavedServer(baseUrl: address, kind: kind, name: "Den", addedAtMillis: 0, lastUsedAtMillis: 0)
+        SavedServer(
+            baseUrl: address,
+            kind: kind,
+            name: "Den",
+            addedAtMillis: 0,
+            lastUsedAtMillis: 0,
+        )
     }
 
     private func accountServer(_ id: String, _ address: String) -> AccountServer {
-        AccountServer(id: id, name: id, owned: true, addresses: [address], accessToken: "server-token")
+        AccountServer(
+            id: id,
+            name: id,
+            owned: true,
+            addresses: [address],
+            accessToken: "server-token",
+        )
     }
 
     func testStartsOnTheTypes_andTheBackgroundFollowsTheFocusedOne() async throws {
@@ -69,7 +86,10 @@ final class ServerAddPresenterTests: XCTestCase {
         let screen = setup.open()
         try await toAddress(screen, address: " media.example/ ")
         let failed = try await screen.state { $0.panel.addressError != nil }
-        XCTAssertEqual(failed.panel, .enterAddress(.jellyfin, address: denAddress, error: "Couldn't reach \(denAddress)"))
+        XCTAssertEqual(
+            failed.panel,
+            .enterAddress(.jellyfin, address: denAddress, error: "Couldn't reach \(denAddress)"),
+        )
         setup.jellyfin.connectError = nil
         screen.send(.connectClicked)
         try await screen.state { $0.panel.passwordState != nil }
@@ -84,18 +104,28 @@ final class ServerAddPresenterTests: XCTestCase {
     }
 
     func testAnEmptyAddressDoesNothing() async throws {
-        let setup = Setup(), screen = setup.open()
+        let setup = Setup()
+        let screen = setup.open()
         try await toAddress(screen, address: "   ")
         try await screen.settle()
         XCTAssertEqual(setup.jellyfin.connected, [])
     }
 
     func testAWrongPasswordIsShown_thenTheRightOneSavesAndGoesHome() async throws {
-        let setup = Setup(), screen = setup.open()
+        let setup = Setup()
+        let screen = setup.open()
         try await toPassword(screen)
         signIn(screen, "wrong")
         let refused = try await screen.state { $0.panel.passwordState?.error != nil }
-        XCTAssertEqual(refused.panel.passwordState, SignInPasswordPanelState(serverName: "Den", name: "Ana", password: "wrong", error: "Wrong name or password"))
+        XCTAssertEqual(
+            refused.panel.passwordState,
+            SignInPasswordPanelState(
+                serverName: "Den",
+                name: "Ana",
+                password: "wrong",
+                error: "Wrong name or password",
+            ),
+        )
         screen.send(.passwordChanged("secret"))
         try await screen.state { $0.panel.passwordState?.error == nil }
         screen.send(.signInClicked)
@@ -108,7 +138,8 @@ final class ServerAddPresenterTests: XCTestCase {
     }
 
     func testHomeOpensABeatAfterSigningIn() async throws {
-        let setup = Setup(), screen = setup.open()
+        let setup = Setup()
+        let screen = setup.open()
         try await toPassword(screen)
         signIn(screen, "secret")
         try await screen.settle(until: { setup.signIns.started.count == 1 })
@@ -128,7 +159,8 @@ final class ServerAddPresenterTests: XCTestCase {
     }
 
     func testOnATv_jellyfinStartsWithQuickConnect_waits_andIsApproved() async throws {
-        let setup = Setup(), screen = setup.open()
+        let setup = Setup()
+        let screen = setup.open()
         screen.send(.shownOn(.tv))
         try await toAddress(screen)
         let waiting = try await screen.state { $0.panel.codeState?.code != nil }
@@ -144,7 +176,8 @@ final class ServerAddPresenterTests: XCTestCase {
     }
 
     func testSwitchingBetweenPasswordAndQuickConnect_andPollingStops() async throws {
-        let setup = Setup(), screen = setup.open()
+        let setup = Setup()
+        let screen = setup.open()
         try await toPassword(screen)
         XCTAssertEqual(setup.jellyfin.startedCodes, 0)
         screen.send(.methodPicked(.quickConnect))
@@ -158,18 +191,22 @@ final class ServerAddPresenterTests: XCTestCase {
     }
 
     func testAnExpiredCode_offersANewOne() async throws {
-        let setup = Setup(), screen = setup.open()
+        let setup = Setup()
+        let screen = setup.open()
         setup.jellyfin.checkErrors = [.notFound()]
         screen.send(.shownOn(.tv))
         try await toAddress(screen)
         let expired = try await screen.state { $0.panel.codeState?.error != nil }
         XCTAssertEqual(expired.panel.codeState?.error, "The code expired")
         screen.send(.newCodeClicked)
-        try await screen.state { $0.panel.codeState?.code == "CODE2" && $0.panel.codeState?.error == nil }
+        try await screen.state {
+            $0.panel.codeState?.code == "CODE2" && $0.panel.codeState?.error == nil
+        }
     }
 
     func testQuickConnectRefused_isShownWithTheCode_andAPasswordStillWorks() async throws {
-        let setup = Setup(), screen = setup.open()
+        let setup = Setup()
+        let screen = setup.open()
         setup.jellyfin.startError = .unauthorized
         screen.send(.shownOn(.tv))
         try await toAddress(screen)
@@ -198,7 +235,8 @@ final class ServerAddPresenterTests: XCTestCase {
 
     /// Signed in to a Plex account with three servers, on their list.
     private func toList(_ setup: Setup, ids: [String]? = nil) async throws -> PresenterTester {
-        setup.plex.accountServerList = (ids ?? allThree).map { accountServer($0, "http://\($0).media.example") }
+        setup.plex.accountServerList = (ids ?? allThree)
+            .map { accountServer($0, "http://\($0).media.example") }
         setup.plex.approved = true
         let screen = setup.open()
         screen.send(.typePicked(.plex))
@@ -207,7 +245,11 @@ final class ServerAddPresenterTests: XCTestCase {
     }
 
     private func toggle(_ screen: PresenterTester, _ id: String) {
-        screen.send(.serverToggled(DiscoveredServer(id: id, name: id, address: "http://\(id).media.example")))
+        screen.send(
+            .serverToggled(
+                DiscoveredServer(id: id, name: id, address: "http://\(id).media.example")
+            )
+        )
     }
 
     func testPlex_severalServersShowTheList_allTicked() async throws {
@@ -246,7 +288,10 @@ final class ServerAddPresenterTests: XCTestCase {
         XCTAssertEqual(setup.plex.connectedServers, allThree)
         // Saved from last to first: the first is the one left active.
         XCTAssertEqual(setup.store.savedTokens, ["token-attic", "token-office", "token-den"])
-        XCTAssertEqual(setup.signIns.started.map(\.session.accessToken), ["token-attic", "token-office", "token-den"])
+        XCTAssertEqual(
+            setup.signIns.started.map(\.session.accessToken),
+            ["token-attic", "token-office", "token-den"],
+        )
         XCTAssertEqual(setup.signIns.started.last?.session.baseUrl, "http://den.media.example")
         XCTAssertEqual(screen.navigator.calls, [home])
     }
@@ -284,8 +329,13 @@ final class ServerAddPresenterTests: XCTestCase {
         setup.plex.unreachableServers = ["den"]
         let screen = try await toList(setup)
         screen.send(.connectSelectedClicked)
-        let done = try await screen.state { if case .connectedPartly = $0.panel { true } else { false } }
-        XCTAssertEqual(done.panel, .connectedPartly(.plex, name: "office", notice: "Couldn't reach den"))
+        let done = try await screen.state {
+            if case .connectedPartly = $0.panel { true } else { false }
+        }
+        XCTAssertEqual(
+            done.panel,
+            .connectedPartly(.plex, name: "office", notice: "Couldn't reach den"),
+        )
         XCTAssertEqual(setup.plex.connectedServers, allThree)
         XCTAssertEqual(setup.store.savedTokens, ["token-attic", "token-office"])
         // The notice stays up longer than the usual beat.
@@ -315,8 +365,13 @@ final class ServerAddPresenterTests: XCTestCase {
         setup.store.unsavable = ["http://den.media.example"]
         let screen = try await toList(setup)
         screen.send(.connectSelectedClicked)
-        let done = try await screen.state { if case .connectedPartly = $0.panel { true } else { false } }
-        XCTAssertEqual(done.panel, .connectedPartly(.plex, name: "office", notice: "Couldn't save den"))
+        let done = try await screen.state {
+            if case .connectedPartly = $0.panel { true } else { false }
+        }
+        XCTAssertEqual(
+            done.panel,
+            .connectedPartly(.plex, name: "office", notice: "Couldn't save den"),
+        )
         XCTAssertEqual(setup.signIns.started.last?.session.accessToken, "token-office")
     }
 
@@ -346,10 +401,15 @@ final class ServerAddPresenterTests: XCTestCase {
     func testAddingAPlexUser_toAServerTheAccountDoesNotList_picksJustOne() async throws {
         let setup = Setup()
         setup.store.known = [saved(.plex, "http://gone.media.example")]
-        setup.plex.accountServerList = [accountServer("den", denAddress), accountServer("office", "http://office.media.example")]
+        setup.plex.accountServerList = [
+            accountServer("den", denAddress),
+            accountServer("office", "http://office.media.example"),
+        ]
         setup.plex.approved = true
         let screen = setup.open(baseUrl: "http://gone.media.example")
-        let list = try await screen.state { if case .serversFound = $0.panel { true } else { false } }
+        let list = try await screen.state {
+            if case .serversFound = $0.panel { true } else { false }
+        }
         guard case .serversFound(_, let servers) = list.panel else { return XCTFail() }
         screen.send(.serverPicked(servers[1]))
         try await screen.settle(until: { screen.navigator.calls == [home] })
@@ -359,8 +419,10 @@ final class ServerAddPresenterTests: XCTestCase {
 
     func testDiscoveredServersAreStillPickedOneAtATime() async throws {
         let setup = Setup()
-        let found = [DiscoveredServer(id: "den", name: "Den", address: denAddress),
-                     DiscoveredServer(id: "office", name: "Office", address: "http://office.media.example")]
+        let found = [
+            DiscoveredServer(id: "den", name: "Den", address: denAddress),
+            DiscoveredServer(id: "office", name: "Office", address: "http://office.media.example"),
+        ]
         setup.jellyfin.found = found
         let screen = setup.open()
         screen.send(.typePicked(.jellyfin))
@@ -402,7 +464,10 @@ final class ServerAddPresenterTests: XCTestCase {
     func testAddingAPlexUser_picksTheSavedServerAmongTheAccounts() async throws {
         let setup = Setup()
         setup.store.known = [saved(.plex, "http://office.media.example")]
-        setup.plex.accountServerList = [accountServer("den", denAddress), accountServer("office", "http://office.media.example/")]
+        setup.plex.accountServerList = [
+            accountServer("den", denAddress),
+            accountServer("office", "http://office.media.example/"),
+        ]
         setup.plex.approved = true
         let screen = setup.open(baseUrl: "http://office.media.example")
         try await screen.state { $0.background == .plex }
@@ -422,10 +487,13 @@ final class ServerAddPresenterTests: XCTestCase {
     }
 
     func testBackStepsThroughThePanels_thenLeaves() async throws {
-        let setup = Setup(), screen = setup.open()
+        let setup = Setup()
+        let screen = setup.open()
         try await toPassword(screen)
         screen.send(.backPressed)
-        try await screen.state { $0.panel == .enterAddress(.jellyfin, address: denAddress, error: nil) }
+        try await screen.state {
+            $0.panel == .enterAddress(.jellyfin, address: denAddress, error: nil)
+        }
         screen.send(.backPressed)
         try await screen.state { $0.panel == .chooseType }
         XCTAssertEqual(screen.navigator.calls, [])
@@ -452,7 +520,7 @@ final class ServerAddPresenterTests: XCTestCase {
         try await screen.settle(until: { setup.jellyfin.checks == 1 })
         XCTAssertEqual(setup.jellyfin.checks, 1)
         screen.send(.backPressed)
-        setup.jellyfin.release()                    // answers at once, before anything is recomposed
+        setup.jellyfin.release()  // answers at once, before anything is recomposed
         try await screen.settle()
         XCTAssertEqual(screen.panel, .enterAddress(.jellyfin, address: denAddress, error: nil))
         XCTAssertEqual(setup.signIns.started.count, 0)

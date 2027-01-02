@@ -10,4 +10,6 @@ private struct DesktopTextCopier: TextCopier {
 }
 
 @Composable
-func platformTextCopier() -> (any TextCopier)? { DesktopTextCopier(clipboard: LocalClipboardManager.current) }
+func platformTextCopier() -> (any TextCopier)? {
+    DesktopTextCopier(clipboard: LocalClipboardManager.current)
+}

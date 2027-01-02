@@ -16,7 +16,11 @@ public struct MainPresenter: Presenter, Instantiable {
     @Received private let signInManager: any SignInManager
     @Received private let libraryProviders: any LibraryProviders
 
-    public init(key: Main, signInManager: any SignInManager, libraryProviders: any LibraryProviders) {
+    public init(
+        key: Main,
+        signInManager: any SignInManager,
+        libraryProviders: any LibraryProviders,
+    ) {
         self.key = key
         self.signInManager = signInManager
         self.libraryProviders = libraryProviders
@@ -45,18 +49,29 @@ public struct MainPresenter: Presenter, Instantiable {
         }
 
         let active = graph.value?.active
-        let account = MainAccountFacts(signedIn: active != nil, homeOnly: active?.isSimpleApp ?? false, timed: active?.timeAllowance != nil)
+        let account = MainAccountFacts(
+            signedIn: active != nil,
+            homeOnly: active?.isSimpleApp ?? false,
+            timed: active?.timeAllowance != nil,
+        )
         let eventSink = rememberEventSink { (event: MainEvent) in
             let (next, step) = model.value.after(event, account: account)
             model.value = next
             if let step { carryOut(step, for: graph.value, navigator: navigator) }
         }
-        return Screen(state(model.value, graph: graph.value, homeOnly: account.homeOnly), eventSink)
+        return Screen(
+            state(model.value, graph: graph.value, homeOnly: account.homeOnly),
+            eventSink,
+        )
     }
 
     /// The sign-in changed. None: to Accounts. Another one starts on Home, and an account with only Home can't be anywhere else.
-    private func signedIn(_ now: SessionGraph?, model: MutableState<MainModel>, shownSession: MutableState<ObjectIdentifier?>,
-                          navigator: any Navigator) {
+    private func signedIn(
+        _ now: SessionGraph?,
+        model: MutableState<MainModel>,
+        shownSession: MutableState<ObjectIdentifier?>,
+        navigator: any Navigator,
+    ) {
         guard let now else {
             model.value.signingOut = false
             navigator.goTo(Accounts())
@@ -82,35 +97,53 @@ public struct MainPresenter: Presenter, Instantiable {
 
     private func carryOut(_ step: MainStep, for graph: SessionGraph?, navigator: any Navigator) {
         switch step {
-        case .show(let tab): navigator.goTo(tab.key)
-        case .leaveToAccounts: navigator.goTo(Accounts())
-        case .openAccounts: navigator.push(Accounts())
-        case .openSettings: navigator.push(Settings())
-        case .search(let text, let submitted): graph?.searchQuery.update(text, submitted: submitted)
-        case .endTime(let thenToAccounts):
-            guard let graph else { return }
-            // Ends the session, saying why.
-            let who = graph.active.displayName
-            libraryProviders.library(for: graph).watchClock.end(why: "\(who) left. Their time ended: pick a time again to come back.")
-            if thenToAccounts { navigator.goTo(Accounts()) }
+            case .show(let tab): navigator.goTo(tab.key)
+            case .leaveToAccounts: navigator.goTo(Accounts())
+            case .openAccounts: navigator.push(Accounts())
+            case .openSettings: navigator.push(Settings())
+            case .search(let text, let submitted):
+                graph?.searchQuery.update(text, submitted: submitted)
+            case .endTime(let thenToAccounts):
+                guard let graph else { return }
+                // Ends the session, saying why.
+                let who = graph.active.displayName
+                libraryProviders.library(for: graph).watchClock
+                    .end(why: "\(who) left. Their time ended: pick a time again to come back.")
+                if thenToAccounts { navigator.goTo(Accounts()) }
         }
     }
 
     private func state(_ model: MainModel, graph: SessionGraph?, homeOnly: Bool) -> MainState {
         let active = graph?.active
         let account = active.map { active in
-            MainAccount(id: active.accountId, name: active.displayName, serverName: active.serverName, kind: active.kind,
-                        pictureUrl: pictureOf(active))
+            MainAccount(
+                id: active.accountId,
+                name: active.displayName,
+                serverName: active.serverName,
+                kind: active.kind,
+                pictureUrl: pictureOf(active),
+            )
         }
         let confirm = model.confirming.flatMap { _ in
-            active.map { LeaveConfirm(title: "Leave \($0.displayName)?",
-                                      message: "The time picked for this sign-in ends. Coming back means picking a time again.") }
+            active.map {
+                LeaveConfirm(
+                    title: "Leave \($0.displayName)?",
+                    message:
+                        "The time picked for this sign-in ends. Coming back means picking a time again.",
+                )
+            }
         }
-        return MainState(session: graph.map { ObjectIdentifier($0) }, serverKind: active?.kind,
-                         selected: homeOnly ? .home : model.selected,
-                         tabs: homeOnly ? [] : MainTab.allCases, homeOnly: homeOnly, account: account,
-                         accountMenu: model.menuOpen ? menuRows(homeOnly: homeOnly) : nil, leaveConfirm: confirm,
-                         signingOut: model.signingOut)
+        return MainState(
+            session: graph.map { ObjectIdentifier($0) },
+            serverKind: active?.kind,
+            selected: homeOnly ? .home : model.selected,
+            tabs: homeOnly ? [] : MainTab.allCases,
+            homeOnly: homeOnly,
+            account: account,
+            accountMenu: model.menuOpen ? menuRows(homeOnly: homeOnly) : nil,
+            leaveConfirm: confirm,
+            signingOut: model.signingOut,
+        )
     }
 
     private func menuRows(homeOnly: Bool) -> [AccountMenuRow] {

@@ -33,14 +33,16 @@ public func sizedPictureUrl(_ url: String?, _ size: PictureSize) -> String? {
     let address = String(parts[0])
     if address.contains("/Items/") && address.contains("/Images/") {
         let names = size.fitsInside ? ("maxWidth", "maxHeight") : ("fillWidth", "fillHeight")
-        return url + (parts.count > 1 ? "&" : "?") + "\(names.0)=\(size.width)&\(names.1)=\(size.height)"
+        return url + (parts.count > 1 ? "&" : "?")
+            + "\(names.0)=\(size.width)&\(names.1)=\(size.height)"
     }
     guard let split = indexOfLibraryPath(address) else { return url }
     let base = address[..<split]
     let path = String(url[split...])
     let format = size.fitsInside ? "&format=png" : ""
     let minimum = size.fitsInside ? 0 : 1
-    return "\(base)/photo/:/transcode?width=\(size.width)&height=\(size.height)&minSize=\(minimum)&upscale=0\(format)&url=\(percentEncoded(path))"
+    return
+        "\(base)/photo/:/transcode?width=\(size.width)&height=\(size.height)&minSize=\(minimum)&upscale=0\(format)&url=\(percentEncoded(path))"
 }
 
 /// Where Plex's path to one of its own pictures starts in `address`.

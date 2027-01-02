@@ -8,7 +8,13 @@ public struct FindBox {
     public var onChange: (String) -> Void
     public var onEnter: () -> Bool
 
-    public init(title: String, text: String, placeholder: String, onChange: @escaping (String) -> Void, onEnter: @escaping () -> Bool = { false }) {
+    public init(
+        title: String,
+        text: String,
+        placeholder: String,
+        onChange: @escaping (String) -> Void,
+        onEnter: @escaping () -> Bool = { false },
+    ) {
         self.title = title
         self.text = text
         self.placeholder = placeholder

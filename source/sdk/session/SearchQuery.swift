@@ -28,7 +28,13 @@ public final class SearchQuery: Sendable {
     public func update(_ text: String, submitted isSubmitted: Bool = false, spoken: Bool = false) {
         self.text.value = text
         if isSubmitted {
-            submitted.update { last in last = SearchSubmission(text: text, spoken: spoken, number: (last?.number ?? 0) + 1) }
+            submitted.update { last in
+                last = SearchSubmission(
+                    text: text,
+                    spoken: spoken,
+                    number: (last?.number ?? 0) + 1,
+                )
+            }
         }
     }
 }

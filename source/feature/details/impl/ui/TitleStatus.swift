@@ -8,9 +8,18 @@ import SwiftMultiplatformRuntime
 func TitleFailure(_ reason: String, hazeState: HazeState, onRetry: @escaping () -> Void) {
     let retry = remember { FocusRequester() }
     let remote = LocalInputStyle.current == .remote
-    Column(Modifier.empty.fillMaxSize(), verticalArrangement: .spacedBy(16, alignment: VAlign.center), horizontalAlignment: .center) {
+    Column(
+        Modifier.empty.fillMaxSize(),
+        verticalArrangement: .spacedBy(16, alignment: VAlign.center),
+        horizontalAlignment: .center,
+    ) {
         ScreenError(reason, modifier: Modifier.empty.height(160))
-        HourGlassButton("Retry", hazeState: hazeState, onClick: onRetry, modifier: Modifier.empty.focusRequester(retry))
+        HourGlassButton(
+            "Retry",
+            hazeState: hazeState,
+            onClick: onRetry,
+            modifier: Modifier.empty.focusRequester(retry),
+        )
     }
     LaunchedEffect(remote) { _ in
         if remote { _ = await retry.requestWhenReady() }

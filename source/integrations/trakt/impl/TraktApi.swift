@@ -20,7 +20,12 @@ public protocol TraktApi: Sendable {
     func username(accessToken: String) async throws -> String
 
     /// Scrobble start / pause / stop. `progressPercent` is 0-100; stopping at 80%+ marks it watched.
-    func scrobble(accessToken: String, action: ScrobbleAction, media: TraktMedia, progressPercent: Double) async throws
+    func scrobble(
+        accessToken: String,
+        action: ScrobbleAction,
+        media: TraktMedia,
+        progressPercent: Double,
+    ) async throws
 
     /// Adds plays to the watch history (marked watched by hand).
     func addToHistory(accessToken: String, media: [TraktMedia]) async throws

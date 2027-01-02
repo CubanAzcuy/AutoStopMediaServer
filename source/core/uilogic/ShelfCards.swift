@@ -10,7 +10,13 @@ public struct SpineLook: Hashable, Sendable {
     public var category: String?
     public var badges: [MediaBadge]
 
-    public init(posterUrl: String? = nil, logoUrl: String? = nil, color: Int? = nil, category: String? = nil, badges: [MediaBadge] = []) {
+    public init(
+        posterUrl: String? = nil,
+        logoUrl: String? = nil,
+        color: Int? = nil,
+        category: String? = nil,
+        badges: [MediaBadge] = [],
+    ) {
         self.posterUrl = posterUrl
         self.logoUrl = logoUrl
         self.color = color
@@ -48,10 +54,23 @@ public struct ShelfCard: Hashable, Sendable, Identifiable {
     public var available: Bool
     public var spine: SpineLook
 
-    public init(id: String, title: String, subtitle: String? = nil, posterUrl: String? = nil, wideUrl: String? = nil,
-                backdropUrl: String? = nil, stillUrl: String? = nil, facts: String? = nil, overview: String? = nil, length: String? = nil,
-                progress: Double? = nil, watched: Bool = false, available: Bool = true,
-                spine: SpineLook = SpineLook(), badges: [MediaBadge] = []) {
+    public init(
+        id: String,
+        title: String,
+        subtitle: String? = nil,
+        posterUrl: String? = nil,
+        wideUrl: String? = nil,
+        backdropUrl: String? = nil,
+        stillUrl: String? = nil,
+        facts: String? = nil,
+        overview: String? = nil,
+        length: String? = nil,
+        progress: Double? = nil,
+        watched: Bool = false,
+        available: Bool = true,
+        spine: SpineLook = SpineLook(),
+        badges: [MediaBadge] = [],
+    ) {
         self.id = id
         self.title = title
         self.subtitle = subtitle

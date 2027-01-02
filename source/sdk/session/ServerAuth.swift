@@ -7,9 +7,9 @@ private let authHeaders = ["Authorization", "X-Plex-Token"]
 /// The names a server's login goes by that the HTTP client doesn't know as one (`Authorization` it does).
 private let ownLoginHeaders = ["X-Plex-Token", "X-Emby-Token", "X-Emby-Authorization"]
 
-public extension HttpRequest {
+extension HttpRequest {
     /// The request with its login staying at home: where it follows a redirect to another server, that one doesn't get it.
-    func keepingLoginAtHome() -> HttpRequest {
+    public func keepingLoginAtHome() -> HttpRequest {
         var kept = self
         kept.privateHeaders += ownLoginHeaders
         return kept
@@ -31,7 +31,8 @@ public final class ServerAuth: Instantiable, Sendable {
 
     /// From now on requests to `baseUrl`'s scheme, host and port carry `headers`.
     public func signedIn(baseUrl: String, headers: [String: String]) {
-        signedInServer.value = ServerOrigin(url: baseUrl).map { SignedInServer(address: $0, headers: headers) }
+        signedInServer.value = ServerOrigin(url: baseUrl)
+            .map { SignedInServer(address: $0, headers: headers) }
     }
 
     public func signedOut() {
@@ -41,7 +42,8 @@ public final class ServerAuth: Instantiable, Sendable {
     /// What a request to `url` with the headers `present` needs: nothing unless it goes to the signed-in server and has no auth header yet.
     public func headersFor(url: String, present: HttpHeaders = [:]) -> [String: String] {
         guard let server = signedInServer.value, ServerOrigin(url: url) == server.address,
-              authHeaders.allSatisfy({ name in present[name] == nil }) else { return [:] }
+            authHeaders.allSatisfy({ name in present[name] == nil })
+        else { return [:] }
         return server.headers
     }
 

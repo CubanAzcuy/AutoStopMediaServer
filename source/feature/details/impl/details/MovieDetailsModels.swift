@@ -34,7 +34,9 @@ public struct MovieDetailsState: UiState {
     public var timeUp: EndReason?
 
     /// The shelf of this kind; nil: there is none.
-    public subscript(shelf: DetailsShelf) -> ShelfContent? { shelves.first { $0.shelf == shelf }?.content }
+    public subscript(shelf: DetailsShelf) -> ShelfContent? {
+        shelves.first { $0.shelf == shelf }?.content
+    }
 }
 
 /// The top of the page: the badges (rating, resolution, HDR), then `facts`: "1992 · 2h 10m · Western". The picture addresses are sized for
@@ -71,7 +73,9 @@ public enum DetailsSheet: Hashable, Sendable {
 }
 
 /// What a button under the overview does. The screen picks its icon.
-public enum DetailsAction: Hashable, Sendable { case play, restart, trailer, watched, favorite, mediaInfo }
+public enum DetailsAction: Hashable, Sendable {
+    case play, restart, trailer, watched, favorite, mediaInfo
+}
 
 /// One button under the overview: what it does, its `label` ("Resume from 42:10"), and whether it's `on` (watched, a favourite).
 public struct DetailsButton: Hashable, Sendable {
@@ -87,7 +91,9 @@ public struct DetailsButton: Hashable, Sendable {
 }
 
 /// The page's shelves, in display order. The screen localizes the titles.
-public enum DetailsShelf: Hashable, Sendable { case episodes, castAndCrew, chapters, extras, moreLikeThis }
+public enum DetailsShelf: Hashable, Sendable {
+    case episodes, castAndCrew, chapters, extras, moreLikeThis
+}
 
 /// What a shelf holds; each kind has its own row (people, stills, or title cards like Home's).
 public enum ShelfContent: Hashable, Sendable {

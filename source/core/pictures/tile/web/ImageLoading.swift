@@ -17,7 +17,9 @@ public struct ImageSize: Sendable {
         self.height = height
     }
 
-    public static func fixed(_ width: Int, _ height: Int) -> ImageSize { ImageSize(width: .pixels(width), height: .pixels(height)) }
+    public static func fixed(_ width: Int, _ height: Int) -> ImageSize {
+        ImageSize(width: .pixels(width), height: .pixels(height))
+    }
 
     var longerSide: Int {
         guard case .pixels(let across) = width, case .pixels(let down) = height else { return 0 }
@@ -64,12 +66,19 @@ public struct ImageLoader {
         let side = request.size?.longerSide ?? 0
         var bitmap: ImageBitmap?
         if source.headers.isEmpty {
-            bitmap = await ImageBitmap.decode(contentsOf: source.url, maxPixelSize: side > 0 ? side : nil)
+            bitmap = await ImageBitmap.decode(
+                contentsOf: source.url,
+                maxPixelSize: side > 0 ? side : nil,
+            )
         } else if let fetched = try? await pictureCache.take(source) {
-            bitmap = await ImageBitmap.decode(contentsOf: fetched.address, maxPixelSize: side > 0 ? side : nil)
+            bitmap = await ImageBitmap.decode(
+                contentsOf: fetched.address,
+                maxPixelSize: side > 0 ? side : nil,
+            )
             pictureCache.giveBack(source)
         }
-        return bitmap.map { .loaded(ImageResult.Success(image: LoadedImage(bitmap: $0))) } ?? .failed
+        return bitmap.map { .loaded(ImageResult.Success(image: LoadedImage(bitmap: $0))) }
+            ?? .failed
     }
 }
 

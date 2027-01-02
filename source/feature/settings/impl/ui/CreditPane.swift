@@ -18,21 +18,33 @@ func CreditPane(_ credits: [Credit], hazeState: HazeState) {
     let textRequester = remember { FocusRequester() }
     let width = LocalDeviceKind.current == .tv ? televisionListWidth : windowListWidth
     Row(Modifier.empty.fillMaxSize(), spacing: 24) {
-        LazyColumn(Modifier.empty.width(width).fillMaxHeight(), verticalArrangement: .spacedBy(4)) { list in
-            list.itemsIndexed(credits, key: { _, credit in credit.name }, contentType: { _, _ in "credit" }) { index, credit in
-                CreditRow(credit, hazeState: hazeState, selected: index == current.value, modifier: .empty,
-                          onFocused: { current.value = index },
-                          onClick: {
-                              current.value = index
-                              textRequester.requestFocus()
-                          })
+        LazyColumn(Modifier.empty.width(width).fillMaxHeight(), verticalArrangement: .spacedBy(4)) {
+            list in
+            list.itemsIndexed(
+                credits,
+                key: { _, credit in credit.name },
+                contentType: { _, _ in "credit" },
+            ) { index, credit in
+                CreditRow(
+                    credit,
+                    hazeState: hazeState,
+                    selected: index == current.value,
+                    modifier: .empty,
+                    onFocused: { current.value = index },
+                    onClick: {
+                        current.value = index
+                        textRequester.requestFocus()
+                    },
+                )
             }
         }
         if !credits.isEmpty {
             let shown = credits[min(current.value, credits.count - 1)]
             // A new entry's text starts at its top.
             Box(Modifier.empty.weight(1).fillMaxHeight()) {
-                key(shown.name) { CreditText(shown, hazeState: hazeState, requester: textRequester) }
+                key(shown.name) {
+                    CreditText(shown, hazeState: hazeState, requester: textRequester)
+                }
             }
         }
     }
@@ -46,28 +58,39 @@ private func CreditText(_ credit: Credit, hazeState: HazeState, requester: Focus
     let scope = rememberCoroutineScope()
     let focused = remember { mutableStateOf(false) }
     let lines = remember(credit.name) { paragraphs(of: credit.notice) }
-    LazyColumn(Modifier.empty
-        .fillMaxSize()
-        .clip(paneShape)
-        .hourGlass(hazeState, shape: paneShape, tint: colors.tint(colors.isDark ? 0.14 : 0.3), blurRadius: 12,
-                   borderAlpha: focused.value ? 0.55 : 0.2)
-        .focusRequester(requester)
-        .onFocusChanged { focused.value = $0.isFocused }
-        .onPreviewKeyEvent { event in
-            if event.type != .KeyDown { return false }
-            let down = event.key == Key.DirectionDown && listState.canScrollForward
-            let up = event.key == Key.DirectionUp && listState.canScrollBackward
-            if !down && !up { return false }
-            let step = down ? scrollStep : -scrollStep
-            scope.launch { await listState.animateScrollBy(step) }
-            return true
-        }
-        .focusable(), state: listState, contentPadding: EdgeInsets(left: 28, top: 28, right: 28, bottom: 28),
-               verticalArrangement: .spacedBy(8)) { list in
+    LazyColumn(
+        Modifier.empty
+            .fillMaxSize()
+            .clip(paneShape)
+            .hourGlass(
+                hazeState,
+                shape: paneShape,
+                tint: colors.tint(colors.isDark ? 0.14 : 0.3),
+                blurRadius: 12,
+                borderAlpha: focused.value ? 0.55 : 0.2,
+            )
+            .focusRequester(requester)
+            .onFocusChanged { focused.value = $0.isFocused }
+            .onPreviewKeyEvent { event in
+                if event.type != .KeyDown { return false }
+                let down = event.key == Key.DirectionDown && listState.canScrollForward
+                let up = event.key == Key.DirectionUp && listState.canScrollBackward
+                if !down && !up { return false }
+                let step = down ? scrollStep : -scrollStep
+                scope.launch { await listState.animateScrollBy(step) }
+                return true
+            }
+            .focusable(),
+        state: listState,
+        contentPadding: EdgeInsets(left: 28, top: 28, right: 28, bottom: 28),
+        verticalArrangement: .spacedBy(8),
+    ) { list in
         list.item(key: "heading", contentType: "heading") {
             Column(spacing: 8) { CreditHeading(credit) }
         }
-        list.itemsIndexed(lines, key: { index, _ in index }, contentType: { _, _ in "paragraph" }) { _, paragraph in
+        list.itemsIndexed(lines, key: { index, _ in index }, contentType: { _, _ in "paragraph" }) {
+            _,
+            paragraph in
             NoticeParagraph(paragraph)
         }
     }

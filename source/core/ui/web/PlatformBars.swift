@@ -15,7 +15,12 @@ public func PlatformAccent(palette: GeometricPalette, content: @escaping () -> V
 }
 
 @Composable
-func PlatformTabBar(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, modifier: Modifier, own: () -> Void) {
+func PlatformTabBar(
+    _ tabs: [TabItem],
+    onClick: @escaping (TabItem) -> Void,
+    modifier: Modifier,
+    own: () -> Void,
+) {
     own()
 }
 
@@ -23,12 +28,23 @@ func PlatformTabBar(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, mod
 func platformTabBarHeight() -> CGFloat? { nil }
 
 @Composable
-public func PlatformTopTabs(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Void, end: (() -> Void)? = nil, own: () -> Void) {
+public func PlatformTopTabs(
+    _ tabs: [TabItem],
+    onClick: @escaping (TabItem) -> Void,
+    end: (() -> Void)? = nil,
+    own: () -> Void,
+) {
     own()
 }
 
 @Composable
-func PlatformTopBar(_ title: String, start: (() -> Void)?, end: (() -> Void)?, titleOnScroll: Bool, own: () -> Void) {
+func PlatformTopBar(
+    _ title: String,
+    start: (() -> Void)?,
+    end: (() -> Void)?,
+    titleOnScroll: Bool,
+    own: () -> Void,
+) {
     own()
 }
 

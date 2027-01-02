@@ -6,8 +6,10 @@ struct LenientInt: Decodable {
 
     init(from decoder: Decoder) throws {
         let primitive = try decoder.singleValueContainer()
-        let number = (try? primitive.decode(Double.self))
-            ?? (try? primitive.decode(String.self)).flatMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+        let number =
+            (try? primitive.decode(Double.self))
+            ?? (try? primitive.decode(String.self))
+            .flatMap { Double($0.trimmingCharacters(in: .whitespaces)) }
         value = number.flatMap { $0.isFinite ? Int(exactly: $0.rounded()) : nil }
     }
 }

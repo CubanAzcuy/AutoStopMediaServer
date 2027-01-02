@@ -1,17 +1,18 @@
 import SdkApi
 import SwiftMultiplatformHttp
 import XCTest
+
 @testable import SdkPlex
 
 final class PlexLibraryTest: XCTestCase {
     private static let secret = "token-placeholder"
     private static let sections = """
-    {"MediaContainer": {"Directory": [
-        {"key": "1", "title": "Films", "type": "movie"},
-        {"key": "2", "title": "Shows", "type": "show"},
-        {"key": "3", "title": "Songs", "type": "artist"},
-        {"key": "4", "title": "More Films", "type": "movie"}]}}
-    """
+        {"MediaContainer": {"Directory": [
+            {"key": "1", "title": "Films", "type": "movie"},
+            {"key": "2", "title": "Shows", "type": "show"},
+            {"key": "3", "title": "Songs", "type": "artist"},
+            {"key": "4", "title": "More Films", "type": "movie"}]}}
+        """
 
     private let signedOut = Calls()
 
@@ -27,19 +28,33 @@ final class PlexLibraryTest: XCTestCase {
 
         let result = await library(http).fetchAll(type: .movies)
 
-        XCTAssertEqual(result.contentOrNil?.map(\.name), ["Élite Harbour", "The Paper Lantern", "Quiet Pier"])
+        XCTAssertEqual(
+            result.contentOrNil?.map(\.name),
+            ["Élite Harbour", "The Paper Lantern", "Quiet Pier"],
+        )
         XCTAssertEqual(result.contentOrNil?.map(\.libraryId), ["1", "1", "4"])
-        XCTAssertTrue(http.requests.contains { $0.url.contains("X-Plex-Container-Start=0&X-Plex-Container-Size=500") })
+        XCTAssertTrue(
+            http.requests.contains {
+                $0.url.contains("X-Plex-Container-Start=0&X-Plex-Container-Size=500")
+            }
+        )
     }
 
     func testAnAgeLimitAsksPlexToLeaveRatingsOut() async {
         let http = plex()
-        let limited = PlexLibraryApi(client: client(http), sessionProvider: { session }, onUnauthorized: {}, ceiling: RatingCeiling.forAge(13))
+        let limited = PlexLibraryApi(
+            client: client(http),
+            sessionProvider: { session },
+            onUnauthorized: {},
+            ceiling: RatingCeiling.forAge(13),
+        )
 
         _ = await limited.fetchAll(type: .movies)
         _ = await limited.randomEpisodes(count: 3)
 
-        XCTAssertTrue(http.requests.contains { $0.url.contains("contentRating%21=R%2CTV-MA%2CNC-17") })
+        XCTAssertTrue(
+            http.requests.contains { $0.url.contains("contentRating%21=R%2CTV-MA%2CNC-17") }
+        )
         XCTAssertTrue(http.requests.contains { $0.url.contains("type=4&show.contentRating%21=") })
     }
 
@@ -50,23 +65,38 @@ final class PlexLibraryTest: XCTestCase {
     }
 
     func testTheWaysToPlay() async throws {
-        let result = await library(plex()).possibleStreams(itemId: "101", versionId: "501", audioId: "702", subtitleId: nil)
+        let result = await library(plex())
+            .possibleStreams(itemId: "101", versionId: "501", audioId: "702", subtitleId: nil)
 
         let streams = try XCTUnwrap(result.contentOrNil)
         XCTAssertEqual(streams.map(\.method), [.directPlay, .transcode])
         XCTAssertEqual(streams[0].url, "http://plex.example:32400/library/parts/601/1/file.mkv")
         XCTAssertEqual(streams[0].headers["X-Plex-Token"], Self.secret)
-        XCTAssertTrue(streams[1].url.hasPrefix("http://plex.example:32400/video/:/transcode/universal/start.m3u8?"))
+        XCTAssertTrue(
+            streams[1].url
+                .hasPrefix("http://plex.example:32400/video/:/transcode/universal/start.m3u8?")
+        )
         XCTAssertTrue(streams[1].url.hasSuffix("&audioStreamID=702&subtitles=none"))
         XCTAssertEqual(streams[1].headers["X-Plex-Session-Identifier"], streams[1].playSessionId)
     }
 
     func testPlexIsToldWhichBrowserItIsOnlyInOne() async {
         let calls = signedOut
-        let api = PlexLibraryApi(client: client(plex()), sessionProvider: { session }, onUnauthorized: { await calls.add() }, browserName: { "Firefox" })
-        let inBrowser = await api.possibleStreams(itemId: "101", versionId: "501", audioId: nil, subtitleId: nil)
+        let api = PlexLibraryApi(
+            client: client(plex()),
+            sessionProvider: { session },
+            onUnauthorized: { await calls.add() },
+            browserName: { "Firefox" },
+        )
+        let inBrowser = await api.possibleStreams(
+            itemId: "101",
+            versionId: "501",
+            audioId: nil,
+            subtitleId: nil,
+        )
         XCTAssertEqual(inBrowser.contentOrNil?.last?.headers["X-Plex-Platform"], "Firefox")
-        let elsewhere = await library(plex()).possibleStreams(itemId: "101", versionId: "501", audioId: nil, subtitleId: nil)
+        let elsewhere = await library(plex())
+            .possibleStreams(itemId: "101", versionId: "501", audioId: nil, subtitleId: nil)
         XCTAssertEqual(elsewhere.contentOrNil?.last?.headers["X-Plex-Platform"], "Android TV")
     }
 
@@ -117,18 +147,25 @@ final class PlexLibraryTest: XCTestCase {
         XCTAssertFalse(http.requests.contains { $0.url.contains(Self.secret) })
         XCTAssertTrue(http.requests.allSatisfy { $0.headers["X-Plex-Token"] == Self.secret })
         XCTAssertFalse((streams.contentOrNil ?? []).contains { $0.url.contains(Self.secret) })
-        XCTAssertFalse(String(describing: details).split(separator: " ").contains { $0.contains("://") && $0.contains(Self.secret) })
+        XCTAssertFalse(
+            String(describing: details).split(separator: " ")
+                .contains { $0.contains("://") && $0.contains(Self.secret) }
+        )
     }
 
     private func library(_ http: any HttpClient) -> PlexLibraryApi {
         let calls = signedOut
-        return PlexLibraryApi(client: client(http), sessionProvider: { session }, onUnauthorized: { await calls.add() })
+        return PlexLibraryApi(
+            client: client(http),
+            sessionProvider: { session },
+            onUnauthorized: { await calls.add() },
+        )
     }
 
     private func plex() -> FakeHttp {
         let other = """
-        {"MediaContainer": {"totalSize": 1, "Metadata": [{"ratingKey": "103", "type": "movie", "title": "Quiet Pier"}]}}
-        """
+            {"MediaContainer": {"totalSize": 1, "Metadata": [{"ratingKey": "103", "type": "movie", "title": "Quiet Pier"}]}}
+            """
         return fakePlex([
             "/library/sections": FakeHttp.Reply(Self.sections),
             "/library/sections/1/all": FakeHttp.Reply(PlexSamples.movies),

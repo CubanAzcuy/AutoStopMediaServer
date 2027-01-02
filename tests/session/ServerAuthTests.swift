@@ -12,15 +12,25 @@ final class ServerAuthTests: XCTestCase {
     }
 
     func testRequestsToTheSignedInServerGetItsHeaders() {
-        XCTAssertEqual(signedIn().headersFor(url: "http://plex.example:32400/library/metadata/1/thumb/2"), headers)
+        XCTAssertEqual(
+            signedIn().headersFor(url: "http://plex.example:32400/library/metadata/1/thumb/2"),
+            headers,
+        )
         XCTAssertEqual(signedIn().headersFor(url: "HTTP://PLEX.example:32400?a=1"), headers)
-        XCTAssertEqual(signedIn("https://plex.example").headersFor(url: "https://plex.example:443/a"), headers)
+        XCTAssertEqual(
+            signedIn("https://plex.example").headersFor(url: "https://plex.example:443/a"),
+            headers,
+        )
     }
 
     func testAnotherSchemeHostOrPortGetsNothing() {
-        let others = ["https://plex.example:32400/a", "http://other.example:32400/a", "http://plex.example:8096/a", "http://plex.example/a",
-                      "http://plex.example:32400@other.example/a", "http://other.example\\@plex.example:32400/a",
-                      "http://plex.example.other.example:32400/a", "plex.example:32400/a", ""]
+        let others = [
+            "https://plex.example:32400/a", "http://other.example:32400/a",
+            "http://plex.example:8096/a", "http://plex.example/a",
+            "http://plex.example:32400@other.example/a",
+            "http://other.example\\@plex.example:32400/a",
+            "http://plex.example.other.example:32400/a", "plex.example:32400/a", "",
+        ]
         for url in others { XCTAssertEqual(signedIn().headersFor(url: url), [:], url) }
     }
 
@@ -31,8 +41,16 @@ final class ServerAuthTests: XCTestCase {
     }
 
     func testARequestThatSaysWhoItIsFromIsLeftAlone() {
-        XCTAssertEqual(signedIn().headersFor(url: "http://plex.example:32400/a", present: ["authorization": "x"]), [:])
-        XCTAssertEqual(signedIn().headersFor(url: "http://plex.example:32400/a", present: ["x-plex-token": "x"]), [:])
+        XCTAssertEqual(
+            signedIn()
+                .headersFor(url: "http://plex.example:32400/a", present: ["authorization": "x"]),
+            [:],
+        )
+        XCTAssertEqual(
+            signedIn()
+                .headersFor(url: "http://plex.example:32400/a", present: ["x-plex-token": "x"]),
+            [:],
+        )
     }
 
     func testASignedRequestDoesntFollowRedirectsWithTheToken() {

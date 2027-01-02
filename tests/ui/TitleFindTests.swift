@@ -2,9 +2,13 @@ import CoreUILogic
 import XCTest
 
 final class TitleFindTests: XCTestCase {
-    private let titles = ["The Dark Knight", "Knight and Day", "Amélie", "Spider-Man", "Manhunter", "Batman"]
+    private let titles = [
+        "The Dark Knight", "Knight and Day", "Amélie", "Spider-Man", "Manhunter", "Batman",
+    ]
 
-    private func matching(_ query: String) -> [String] { titlesMatching(query, titles: titles, sortNames: titles).map { titles[$0] } }
+    private func matching(_ query: String) -> [String] {
+        titlesMatching(query, titles: titles, sortNames: titles).map { titles[$0] }
+    }
 
     func testAStartComesBeforeAWordStartAndThatBeforeAnInside() {
         XCTAssertEqual(matching("knight"), ["Knight and Day", "The Dark Knight"])
@@ -42,14 +46,23 @@ final class TitleFindTests: XCTestCase {
     }
 
     func testWhichKeysAListTakes() {
-        XCTAssertEqual(listKeyOf("a", command: false, otherModifier: false, typing: false), .typed("a"))
-        XCTAssertEqual(listKeyOf("7", command: false, otherModifier: false, typing: false), .typed("7"))
+        XCTAssertEqual(
+            listKeyOf("a", command: false, otherModifier: false, typing: false),
+            .typed("a"),
+        )
+        XCTAssertEqual(
+            listKeyOf("7", command: false, otherModifier: false, typing: false),
+            .typed("7"),
+        )
         XCTAssertEqual(listKeyOf("/", command: false, otherModifier: false, typing: false), .find)
         XCTAssertEqual(listKeyOf("f", command: true, otherModifier: false, typing: false), .find)
         XCTAssertNil(listKeyOf("c", command: true, otherModifier: false, typing: false))
         XCTAssertNil(listKeyOf("a", command: false, otherModifier: true, typing: false))
         XCTAssertNil(listKeyOf(" ", command: false, otherModifier: false, typing: false))
-        XCTAssertEqual(listKeyOf(" ", command: false, otherModifier: false, typing: true), .typed(" "))
+        XCTAssertEqual(
+            listKeyOf(" ", command: false, otherModifier: false, typing: true),
+            .typed(" "),
+        )
         XCTAssertNil(listKeyOf("\r", command: false, otherModifier: false, typing: true))
         XCTAssertNil(listKeyOf(nil, command: false, otherModifier: false, typing: true))
     }

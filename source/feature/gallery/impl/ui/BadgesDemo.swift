@@ -7,11 +7,16 @@ import SwiftMultiplatformRuntime
 private let badgeHeights: [CGFloat] = [28, 56]
 private let ageRatings = ["G", "PG", "PG-13", "R", "NC-17", "TV-MA"]
 private let dolbyVisionProfiles = [5, 7, 8]
-private let tallTape = [MediaBadge.ageRating("R"), MediaBadge.quality(.uhd4K), MediaBadge.hdr(.dolbyVision, dolbyVisionProfile: 8)]
+private let tallTape = [
+    MediaBadge.ageRating("R"), MediaBadge.quality(.uhd4K),
+    MediaBadge.hdr(.dolbyVision, dolbyVisionProfile: 8),
+]
 private let plainTape = [MediaBadge.ageRating("PG"), MediaBadge.quality(.hd720p)]
 private let tapes: [(title: String, badges: [MediaBadge], color: Int)] = [
-    ("I Come in Peace", tallTape, 0x2BB3C9), ("The Last Horror Movie", tallTape, 0x221A1A), ("Robocop", tallTape, 0x1E3A8A),
-    ("Hellraiser: Inferno", tallTape, 0x141414), ("Ghost World", plainTape, 0x3FB27F), ("Doug's 1st Movie", plainTape, 0xE8EEF2),
+    ("I Come in Peace", tallTape, 0x2BB3C9), ("The Last Horror Movie", tallTape, 0x221A1A),
+    ("Robocop", tallTape, 0x1E3A8A),
+    ("Hellraiser: Inferno", tallTape, 0x141414), ("Ghost World", plainTape, 0x3FB27F),
+    ("Doug's 1st Movie", plainTape, 0xE8EEF2),
 ]
 
 /// Every badge, at card size and large, to check they scale cleanly.
@@ -45,7 +50,9 @@ private func BadgeRows(height: CGFloat) {
             DynamicRangeBadge(.hdr10Plus, height: hdr)
             DynamicRangeBadge(.hlg, height: hdr)
             for profile in dolbyVisionProfiles {
-                key(profile) { DynamicRangeBadge(.dolbyVision, dolbyVisionProfile: profile, height: hdr) }
+                key(profile) {
+                    DynamicRangeBadge(.dolbyVision, dolbyVisionProfile: profile, height: hdr)
+                }
             }
         }
     }
@@ -58,7 +65,9 @@ func VhsSpinesDemo(onBack: @escaping () -> Void) {
         // Standing on one shelf line, like the photo.
         DemoRow(spacing: 6, verticalAlignment: .bottom) {
             for tape in tapes {
-                key(tape.title) { VhsSpine(tape.title, look: SpineLook(color: tape.color, badges: tape.badges)) }
+                key(tape.title) {
+                    VhsSpine(tape.title, look: SpineLook(color: tape.color, badges: tape.badges))
+                }
             }
         }
     }

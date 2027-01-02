@@ -41,16 +41,30 @@ actor LocalWatching: Watching {
 
     func report(_ report: PlaybackReport) async -> ApiResult<Void> {
         let position = report.position.wholeMilliseconds
-        let finished = report.duration.map { Double(position) >= Double($0.wholeMilliseconds) * Self.finishedFraction } ?? false
+        let finished =
+            report.duration.map {
+                Double(position) >= Double($0.wholeMilliseconds) * Self.finishedFraction
+            } ?? false
         if report.event == .started {
-            if finished { startedPastEnd.insert(report.itemId) } else { startedPastEnd.remove(report.itemId) }
+            if finished {
+                startedPastEnd.insert(report.itemId)
+            } else {
+                startedPastEnd.remove(report.itemId)
+            }
             return .content(())
         }
         do {
             if finished || position >= Self.startedMs {
-                try await items.saveProgress(account: account, itemId: report.itemId, positionMs: finished ? 0 : position, played: finished)
+                try await items.saveProgress(
+                    account: account,
+                    itemId: report.itemId,
+                    positionMs: finished ? 0 : position,
+                    played: finished,
+                )
             }
-            if finished, !startedPastEnd.contains(report.itemId), counted.insert(report.itemId).inserted {
+            if finished, !startedPastEnd.contains(report.itemId),
+                counted.insert(report.itemId).inserted
+            {
                 try await items.addWatch(account: account, itemId: report.itemId)
             }
             return .content(())
@@ -61,7 +75,12 @@ actor LocalWatching: Watching {
 
     func setPlayed(itemId: String, played: Bool) async -> ApiResult<Void> {
         do {
-            try await items.saveProgress(account: account, itemId: itemId, positionMs: 0, played: played)
+            try await items.saveProgress(
+                account: account,
+                itemId: itemId,
+                positionMs: 0,
+                played: played,
+            )
             return .content(())
         } catch {
             return .error(.unknown(cause: String(describing: error)))
@@ -73,7 +92,9 @@ actor LocalWatching: Watching {
         let saved = progress[title.id]
         var copy = title
         copy.userData.played = saved?.played ?? false
-        copy.userData.resumePosition = saved.flatMap { $0.positionMs > 0 && !$0.played ? .milliseconds($0.positionMs) : nil }
+        copy.userData.resumePosition = saved.flatMap {
+            $0.positionMs > 0 && !$0.played ? .milliseconds($0.positionMs) : nil
+        }
         return copy
     }
 }

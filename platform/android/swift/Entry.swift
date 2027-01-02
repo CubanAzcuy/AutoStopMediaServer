@@ -1,5 +1,5 @@
-import SwiftMultiplatform
 import SharedApp
+import SwiftMultiplatform
 
 /// Android calls this when the app starts.
 @_cdecl("compose_main")

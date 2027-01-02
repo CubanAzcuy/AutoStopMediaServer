@@ -29,7 +29,11 @@ public struct Shelves: Hashable, Sendable, RandomAccessCollection {
     /// The shelves in the order given. A key given twice keeps its first place and its last items.
     public init(_ all: [Shelf] = []) {
         for shelf in all where !shelf.items.isEmpty {
-            if let index = shelves.firstIndex(where: { $0.key == shelf.key }) { shelves[index] = shelf } else { shelves.append(shelf) }
+            if let index = shelves.firstIndex(where: { $0.key == shelf.key }) {
+                shelves[index] = shelf
+            } else {
+                shelves.append(shelf)
+            }
         }
     }
 

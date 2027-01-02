@@ -28,8 +28,14 @@ public struct Artwork: Hashable, Sendable {
     /// (Plex): sample the picture instead.
     public var posterColor: Int?
 
-    public init(poster: String? = nil, backdrop: String? = nil, thumb: String? = nil, logo: String? = nil, banner: String? = nil,
-                posterColor: Int? = nil) {
+    public init(
+        poster: String? = nil,
+        backdrop: String? = nil,
+        thumb: String? = nil,
+        logo: String? = nil,
+        banner: String? = nil,
+        posterColor: Int? = nil,
+    ) {
         self.poster = poster
         self.backdrop = backdrop
         self.thumb = thumb

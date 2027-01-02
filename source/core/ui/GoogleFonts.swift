@@ -6,12 +6,12 @@ import SwiftMultiplatform
 public enum GoogleFonts {
     public static let Spectral = family("Spectral", .Normal, .Medium, .Bold)
     public static let Orbitron = family("Orbitron", .Normal, .Medium, .Bold)
-    public static let BebasNeue = family("Bebas Neue", .Normal)      // one weight only
+    public static let BebasNeue = family("Bebas Neue", .Normal)  // one weight only
     public static let Figtree = family("Figtree", .Normal, .Medium, .Bold)
     public static let NotoSans = family("Noto Sans", .Normal, .Medium, .Bold)
     public static let SpaceGrotesk = family("Space Grotesk", .Normal, .Medium, .SemiBold, .Bold)
     public static let Unbounded = family("Unbounded", .Normal, .Medium, .SemiBold, .Bold)
-    public static let BowlbyOneSC = family("Bowlby One SC", .Normal)     // one weight only
+    public static let BowlbyOneSC = family("Bowlby One SC", .Normal)  // one weight only
     public static let Manrope = family("Manrope", .Normal, .Medium, .Bold)
     public static let Roboto = family("Roboto", .Normal, .Medium, .Bold)
     public static let Archivo = family("Archivo", .Normal, .Medium, .Bold)
@@ -26,12 +26,12 @@ public enum GoogleFonts {
     public static let PassionOneBlack = family("Passion One", .Black)
 
     public static let SchibstedGrotesk = family("Schibsted Grotesk", .Normal, .Medium, .Bold)
-    public static let PassionOne = family("Passion One", .Normal, .Bold, .Black)     // 400, 700, 900
-    public static let Righteous = family("Righteous", .Normal)          // one weight only
+    public static let PassionOne = family("Passion One", .Normal, .Bold, .Black)  // 400, 700, 900
+    public static let Righteous = family("Righteous", .Normal)  // one weight only
     public static let Oswald = family("Oswald", .Normal, .Medium, .Bold)
-    public static let ArchivoBlack = family("Archivo Black", .Normal)   // one weight only
+    public static let ArchivoBlack = family("Archivo Black", .Normal)  // one weight only
     public static let Syne = family("Syne", .Normal, .Medium, .Bold)
-    public static let TenorSans = family("Tenor Sans", .Normal)         // one weight only
+    public static let TenorSans = family("Tenor Sans", .Normal)  // one weight only
 
     /// Roboto Slab Thin only, as in the Kotlin app's res/font/roboto_slab_thin.xml.
     public static let RobotoSlabThin = family("Roboto Slab", .Thin)

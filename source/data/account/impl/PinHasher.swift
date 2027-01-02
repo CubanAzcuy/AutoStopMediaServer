@@ -9,18 +9,29 @@ enum PinHasher {
 
     /// A PIN is exactly 4 digits.
     static func requireValid(_ pin: String) throws {
-        guard pin.utf8.count == 4, pin.utf8.allSatisfy({ (UInt8(ascii: "0") ... UInt8(ascii: "9")).contains($0) }) else {
+        guard pin.utf8.count == 4,
+            pin.utf8.allSatisfy({ (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) })
+        else {
             throw SubAccountError.invalidPin
         }
     }
 
     static func newSalt() -> String {
         var generator = SystemRandomNumberGenerator()
-        return toHex((0 ..< saltBytes).map { _ in UInt8.random(in: .min ... .max, using: &generator) })
+        return toHex(
+            (0..<saltBytes).map { _ in UInt8.random(in: .min ... .max, using: &generator) }
+        )
     }
 
     static func hash(_ pin: String, salt: String) -> String {
-        toHex(pbkdf2HmacSHA256(password: Array(pin.utf8), salt: hexToBytes(salt), iterations: iterations, keyLength: keyBytes))
+        toHex(
+            pbkdf2HmacSHA256(
+                password: Array(pin.utf8),
+                salt: hexToBytes(salt),
+                iterations: iterations,
+                keyLength: keyBytes,
+            )
+        )
     }
 
     /// Compares in constant time.
@@ -35,15 +46,19 @@ enum PinHasher {
 
     private static func toHex(_ bytes: [UInt8]) -> String {
         let digits = Array("0123456789abcdef".utf8)
-        return String(decoding: bytes.flatMap { byte in [digits[Int(byte >> 4)], digits[Int(byte & 15)]] }, as: UTF8.self)
+        return String(
+            decoding: bytes.flatMap { byte in [digits[Int(byte >> 4)], digits[Int(byte & 15)]] },
+            as: UTF8.self,
+        )
     }
 
     /// Empty for text that isn't hex.
     private static func hexToBytes(_ hex: String) -> [UInt8] {
         let text = Array(hex.utf8)
-        let bytes = stride(from: 0, to: text.count - 1, by: 2).compactMap { place in
-            UInt8(String(decoding: text[place ... place + 1], as: UTF8.self), radix: 16)
-        }
+        let bytes = stride(from: 0, to: text.count - 1, by: 2)
+            .compactMap { place in
+                UInt8(String(decoding: text[place...place + 1], as: UTF8.self), radix: 16)
+            }
         return bytes.count * 2 == text.count ? bytes : []
     }
 }

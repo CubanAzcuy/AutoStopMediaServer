@@ -1,10 +1,11 @@
-@testable import CoreOutsidePlayerMpv
 import CoreOutsidePlayerApi
 import Foundation
 import SdkApi
-@testable import SharedApp
 import SwiftMultiplatformTerminal
 import XCTest
+
+@testable import CoreOutsidePlayerMpv
+@testable import SharedApp
 
 /// The video drawn in the terminal: the same mpv with another output, the screen lent to it, and the same keys.
 @MainActor
@@ -25,7 +26,10 @@ final class TerminalVideoTests: XCTestCase {
         XCTAssertEqual(pictureNamed("window"), .ownWindow)
         XCTAssertEqual(pictureNamed("terminal"), .thisTerminal)
         XCTAssertNil(pictureNamed("somewhere"))
-        XCTAssertEqual("\(UnknownVideoChoice(given: "somewhere"))", "--video is window or terminal, not “somewhere”.")
+        XCTAssertEqual(
+            "\(UnknownVideoChoice(given: "somewhere"))",
+            "--video is window or terminal, not “somewhere”.",
+        )
     }
 
     func testEnterPlaysInAWindowUntilTheOtherWayIsAskedFor() async {
@@ -48,9 +52,15 @@ final class TerminalVideoTests: XCTestCase {
         await screen.until("the screen is mpv's") { _ in screen.isScreenLent }
         let mpv = world.mpv.last
         XCTAssertEqual(mpv.picture, .thisTerminal)
-        XCTAssertEqual(mpv.arguments, MpvLink.terminalOptions + ["--input-ipc-server=/made-up/channel-1/player"])
+        XCTAssertEqual(
+            mpv.arguments,
+            MpvLink.terminalOptions + ["--input-ipc-server=/made-up/channel-1/player"],
+        )
         XCTAssertTrue(mpv.arguments.contains("--vo=tct"))
-        XCTAssertTrue(mpv.arguments.contains("--hwdec=auto-copy-safe"), "the picture is read back to draw it")
+        XCTAssertTrue(
+            mpv.arguments.contains("--hwdec=auto-copy-safe"),
+            "the picture is read back to draw it",
+        )
         XCTAssertTrue(mpv.arguments.contains("--input-terminal=no"), "the keys stay the command's")
         XCTAssertFalse(mpv.arguments.contains("--no-terminal"))
         // The sign-in goes the same way as for a window: over the channel only.
@@ -61,7 +71,9 @@ final class TerminalVideoTests: XCTestCase {
         XCTAssertEqual(screen.frame, "", "the app draws nothing while the video has the screen")
 
         mpv.property("time-pos", "120")
-        await screen.until("where it is, is reported") { _ in world.library.reports.contains { $0.event == .progress && $0.position == .seconds(120) } }
+        await screen.until("where it is, is reported") { _ in
+            world.library.reports.contains { $0.event == .progress && $0.position == .seconds(120) }
+        }
         screen.press(.character(" "))
         await screen.until("paused") { _ in mpv.lastSet("pause") == "true" }
         screen.press(.character(" "))
@@ -85,7 +97,9 @@ final class TerminalVideoTests: XCTestCase {
         // Now that is the way Enter plays, and the key offers the window.
         await screen.untilShows("^T     Play in mpv's window")
         screen.press(.enter)
-        await screen.until("a second player") { _ in world.mpv.started.count == 2 && screen.isScreenLent }
+        await screen.until("a second player") { _ in
+            world.mpv.started.count == 2 && screen.isScreenLent
+        }
         XCTAssertEqual(world.mpv.last.picture, .thisTerminal)
         screen.press(.character("q"))
         await screen.untilShows("‹Movies›")
@@ -98,7 +112,8 @@ final class TerminalVideoTests: XCTestCase {
         let screen = await onMovies(world)
         screen.press(.control("t"))
         await screen.until("the screen is mpv's") { _ in screen.isScreenLent }
-        await screen.until("the file is loaded") { _ in !world.mpv.last.commands("loadfile").isEmpty }
+        await screen.until("the file is loaded") { _ in !world.mpv.last.commands("loadfile").isEmpty
+        }
         screen.press(.character("q"))
         await screen.advance(300)
         XCTAssertFalse(world.mpv.last.hasEnded)
@@ -112,7 +127,7 @@ final class TerminalVideoTests: XCTestCase {
 
     func testTheEndInTheTerminalGoesBackToTheList() async {
         let world = World(folder: folder, library: filledLibrary())
-        world.parts.playing.picture = .thisTerminal         // as `--video terminal`
+        world.parts.playing.picture = .thisTerminal  // as `--video terminal`
         let screen = await onMovies(world)
         XCTAssertTrue(screen.frame.contains("^T     Play in mpv's window"), screen.frame)
         screen.press(.enter)
@@ -152,12 +167,18 @@ final class TerminalVideoTests: XCTestCase {
         screen.press(.enter)
         await screen.untilShows("╭─ Severance · 2 ─")
         screen.press(.enter)
-        await screen.until("the first episode loads") { _ in world.mpv.started.count == 1 && !world.mpv.last.commands("loadfile").isEmpty }
+        await screen.until("the first episode loads") { _ in
+            world.mpv.started.count == 1 && !world.mpv.last.commands("loadfile").isEmpty
+        }
         world.mpv.last.property("time-pos", "5")
         await screen.until("it can go on") { _ in world.library.reports.first?.event == .started }
         await screen.advance(300)
         screen.press(.character("n"))
-        await screen.until("the next episode loads") { _ in world.mpv.started.count == 2 && world.mpv.last.commands("loadfile").last?.first == "http://den.media.example/stream/e2" }
+        await screen.until("the next episode loads") { _ in
+            world.mpv.started.count == 2
+                && world.mpv.last.commands("loadfile").last?.first
+                    == "http://den.media.example/stream/e2"
+        }
         XCTAssertEqual(world.mpv.last.startedBeside, 0, "one mpv on the screen at a time")
         XCTAssertEqual(world.mpv.last.picture, .thisTerminal)
         XCTAssertTrue(screen.isScreenLent, "lent all the way through")

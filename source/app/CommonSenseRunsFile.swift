@@ -11,6 +11,8 @@ private let commonSenseRunsFile = "common-sense-runs.preferences_pb"
 extension PreferencesCommonSenseRunStore: Instantiable {
     public static func instantiate(databaseFile: DatabaseFile) -> PreferencesCommonSenseRunStore {
         let folder = URL(fileURLWithPath: databaseFile.path).deletingLastPathComponent()
-        return PreferencesCommonSenseRunStore(path: folder.appendingPathComponent(commonSenseRunsFile).path)
+        return PreferencesCommonSenseRunStore(
+            path: folder.appendingPathComponent(commonSenseRunsFile).path
+        )
     }
 }

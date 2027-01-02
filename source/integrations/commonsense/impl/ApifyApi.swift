@@ -24,9 +24,15 @@ struct ApifyApi {
 
     /// Starts the actor on `input` (titles to search for, or review pages to read) with `memoryMegabytes` (it charges per GB at the start).
     /// Apify stops it after `timeoutSeconds` whatever it's doing, and it never costs more than `maxChargeUsd`.
-    func startRun(input: CommonSenseInput, timeoutSeconds: Int, memoryMegabytes: Int, maxChargeUsd: Double) async throws -> ApifyRun {
+    func startRun(
+        input: CommonSenseInput,
+        timeoutSeconds: Int,
+        memoryMegabytes: Int,
+        maxChargeUsd: Double,
+    ) async throws -> ApifyRun {
         let path = "/actors/\(Self.actor)/runs"
-        let query = "?timeout=\(timeoutSeconds)&memory=\(memoryMegabytes)&maxTotalChargeUsd=\(maxChargeUsd)"
+        let query =
+            "?timeout=\(timeoutSeconds)&memory=\(memoryMegabytes)&maxTotalChargeUsd=\(maxChargeUsd)"
         let body = Array(try JSONEncoder().encode(input))
         let response = try await send(path, query: query, method: "POST", body: body)
         return try JSONDecoder().decode(ApifyEnvelope.self, from: Data(response.body)).data
@@ -48,14 +54,26 @@ struct ApifyApi {
         _ = try await send("/actor-runs/\(runId)/abort", method: "POST")
     }
 
-    private func send(_ path: String, query: String = "", method: String = "GET", body: [UInt8]? = nil) async throws -> HttpResponse {
+    private func send(
+        _ path: String,
+        query: String = "",
+        method: String = "GET",
+        body: [UInt8]? = nil,
+    ) async throws -> HttpResponse {
         var headers: HttpHeaders = ["Authorization": "Bearer \(token)"]
         if body != nil { headers["Content-Type"] = "application/json" }
-        var request = HttpRequest(apifyBase + path + query, method: method, headers: headers, body: body)
+        var request = HttpRequest(
+            apifyBase + path + query,
+            method: method,
+            headers: headers,
+            body: body,
+        )
         request.readTimeout = requestTimeoutSeconds
         request.followRedirects = false
         let response = try await http.send(request)
-        guard response.isSuccessful else { throw ApifyFailure(status: response.status, path: "/v2" + path) }
+        guard response.isSuccessful else {
+            throw ApifyFailure(status: response.status, path: "/v2" + path)
+        }
         return response
     }
 }
@@ -67,8 +85,12 @@ struct CommonSenseInput: Codable, Equatable {
     var startUrls: [StartUrl]?
     var maxItems: Int
 
-    static func search(_ titles: [String]) -> CommonSenseInput { CommonSenseInput(titles: titles, maxItems: titles.count) }
-    static func pages(_ urls: [String]) -> CommonSenseInput { CommonSenseInput(startUrls: urls.map { StartUrl(url: $0) }, maxItems: urls.count) }
+    static func search(_ titles: [String]) -> CommonSenseInput {
+        CommonSenseInput(titles: titles, maxItems: titles.count)
+    }
+    static func pages(_ urls: [String]) -> CommonSenseInput {
+        CommonSenseInput(startUrls: urls.map { StartUrl(url: $0) }, maxItems: urls.count)
+    }
 }
 
 struct StartUrl: Codable, Equatable {
@@ -146,7 +168,8 @@ struct CommonSenseItem: Decodable {
         title = try row.decodeIfPresent(String.self, forKey: .title) ?? ""
         releaseYear = try row.decodeIfPresent(LenientInt.self, forKey: .releaseYear)?.value
         mediaType = try row.decodeIfPresent(String.self, forKey: .mediaType)
-        ageRecommendation = try row.decodeIfPresent(LenientInt.self, forKey: .ageRecommendation)?.value
+        ageRecommendation = try row.decodeIfPresent(LenientInt.self, forKey: .ageRecommendation)?
+            .value
         officialRating = try row.decodeIfPresent(String.self, forKey: .officialRating)
         overallRating = try row.decodeIfPresent(LenientInt.self, forKey: .overallRating)?.value
         parentsSay = try row.decodeIfPresent(LenientInt.self, forKey: .parentsSay)?.value
@@ -154,6 +177,7 @@ struct CommonSenseItem: Decodable {
         verdict = try row.decodeIfPresent(String.self, forKey: .verdict)
         url = try row.decodeIfPresent(String.self, forKey: .url)
         matchedQuery = try row.decodeIfPresent(String.self, forKey: .matchedQuery)
-        contentDomains = try row.decodeIfPresent(ContentDomains.self, forKey: .contentDomains)?.levels ?? [:]
+        contentDomains =
+            try row.decodeIfPresent(ContentDomains.self, forKey: .contentDomains)?.levels ?? [:]
     }
 }

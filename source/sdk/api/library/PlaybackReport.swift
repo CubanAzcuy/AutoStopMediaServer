@@ -14,8 +14,17 @@ public struct PlaybackReport: Hashable, Sendable {
     public var audioId: String?
     public var subtitleId: String?
 
-    public init(itemId: String, event: PlaybackEvent, position: Duration, duration: Duration?, paused: Bool, stream: PlaybackStream,
-                versionId: String?, audioId: String?, subtitleId: String?) {
+    public init(
+        itemId: String,
+        event: PlaybackEvent,
+        position: Duration,
+        duration: Duration?,
+        paused: Bool,
+        stream: PlaybackStream,
+        versionId: String?,
+        audioId: String?,
+        subtitleId: String?,
+    ) {
         self.itemId = itemId
         self.event = event
         self.position = position

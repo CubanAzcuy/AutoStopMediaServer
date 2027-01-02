@@ -16,8 +16,8 @@ import FeatureHomeImpl
 import FeatureLibraryImpl
 import FeatureMainImpl
 import FeatureMusicImpl
-import FeatureSearchImpl
 import FeaturePlayerImpl
+import FeatureSearchImpl
 import FeatureServerAddImpl
 import FeatureSettingsImpl
 import FeatureStartImpl
@@ -52,8 +52,10 @@ public final class AppComponent: Instantiable {
     @Instantiated let completeSignIn: CompleteSignIn
     @Instantiated(fulfilledByType: "SystemAccountClock") let accountClock: any AccountClock
     @Instantiated let pinAttempts: PinAttempts
-    @Instantiated(fulfilledByType: "DefaultAccountRepository") let accountRepository: any AccountRepository
-    @Instantiated(fulfilledByType: "DefaultSubAccountRepository") let subAccountRepository: any SubAccountRepository
+    @Instantiated(fulfilledByType: "DefaultAccountRepository") let accountRepository:
+        any AccountRepository
+    @Instantiated(fulfilledByType: "DefaultSubAccountRepository") let subAccountRepository:
+        any SubAccountRepository
     @Instantiated(fulfilledByType: "SavedSessionCheck") let startupCheck: any StartupCheck
     @Instantiated let catalogStore: any CatalogStore
     @Instantiated let accountItemStore: any AccountItemStore
@@ -63,10 +65,13 @@ public final class AppComponent: Instantiable {
     @Instantiated(fulfilledByType: "TraktClient") let traktApi: any TraktApi
     @Instantiated let traktLinkStore: any TraktLinkStore
     @Instantiated let defaultTrakt: DefaultTrakt
-    @Received(fulfilledByDependencyNamed: "defaultTrakt", ofType: DefaultTrakt.self) let traktSync: any TraktSync
-    @Received(fulfilledByDependencyNamed: "defaultTrakt", ofType: DefaultTrakt.self) let traktAccounts: any TraktAccounts
+    @Received(fulfilledByDependencyNamed: "defaultTrakt", ofType: DefaultTrakt.self) let traktSync:
+        any TraktSync
+    @Received(fulfilledByDependencyNamed: "defaultTrakt", ofType: DefaultTrakt.self)
+    let traktAccounts: any TraktAccounts
     @Instantiated(fulfilledByType: "SystemLibraryClock") let libraryClock: any LibraryClock
-    @Instantiated(fulfilledByType: "DefaultLibraryProviders") let libraryProviders: any LibraryProviders
+    @Instantiated(fulfilledByType: "DefaultLibraryProviders") let libraryProviders:
+        any LibraryProviders
 
     // The AI that names titles from a description, for Search.
     @Instantiated let geminiModel: GeminiModel
@@ -90,42 +95,85 @@ public final class AppComponent: Instantiable {
     @Instantiated let emailKeys: EmailKeys
     @Instantiated(fulfilledByType: "SecureMailConnector") let mailConnector: any MailConnector
     @Instantiated(fulfilledByType: "GmailSender") let emailSender: any EmailSender
-    @Instantiated(fulfilledByType: "DefaultEndingReportEmails") let endingReportEmails: any EndingReportEmails
+    @Instantiated(fulfilledByType: "DefaultEndingReportEmails") let endingReportEmails:
+        any EndingReportEmails
 
     // Common Sense ratings.
     @Instantiated let commonSenseKeys: CommonSenseKeys
     @Instantiated let commonSenseRunStore: any CommonSenseRunStore
-    @Instantiated(fulfilledByType: "DefaultCommonSenseProviders") let commonSenseProviders: any CommonSenseProviders
+    @Instantiated(fulfilledByType: "DefaultCommonSenseProviders") let commonSenseProviders:
+        any CommonSenseProviders
     @Instantiated let commonSensePresenter: Instantiator<CommonSensePresenter>
 
     // Settings, and what it opens.
     @Instantiated let displaySettings: any DisplaySettingsStore
-    @Instantiated(fulfilledByType: "AppSettingsConnections") let settingsConnections: any SettingsConnections
+    @Instantiated(fulfilledByType: "AppSettingsConnections") let settingsConnections:
+        any SettingsConnections
     @Instantiated let settingsPresenter: Instantiator<SettingsPresenter>
     @Instantiated let parentalPresenter: Instantiator<ParentalPresenter>
 
     /// Holds what the screens on the back stack keep (`rememberRetained`). It is here because the app lives longer than an Android activity.
     let retained = SimpleViewModelStoreOwner()
 
-    public init(appIdentity: AppIdentity, devicePlayback: DevicePlayback, serverAddressRules: any ServerAddressRules, signOutCleanup: any SignOutCleanup, http: any HttpClient, databaseFile: DatabaseFile, storageDatabase: StorageDatabase,
-                serverStore: any ServerStore, accountLockStore: any AccountLockStore, deviceStore: any DeviceStore, serverAuth: ServerAuth,
-                deviceIdentity: DeviceIdentity, mediaApis: any MediaApis, signInManager: any SignInManager, completeSignIn: CompleteSignIn,
-                accountClock: any AccountClock, pinAttempts: PinAttempts, accountRepository: any AccountRepository,
-                subAccountRepository: any SubAccountRepository, startupCheck: any StartupCheck, startPresenter: Instantiator<StartPresenter>,
-                accountsPresenter: Instantiator<AccountsPresenter>, serverAddPresenter: Instantiator<ServerAddPresenter>, catalogStore: any CatalogStore, accountItemStore: any AccountItemStore,
-                endingReportStore: any EndingReportStore, traktKeys: TraktKeys, traktApi: any TraktApi, traktLinkStore: any TraktLinkStore,
-                defaultTrakt: DefaultTrakt, traktSync: any TraktSync, traktAccounts: any TraktAccounts, libraryClock: any LibraryClock,
-                libraryProviders: any LibraryProviders, mainPresenter: Instantiator<MainPresenter>, homePresenter: Instantiator<HomePresenter>,
-                libraryPresenter: Instantiator<LibraryPresenter>, detailsPresenter: Instantiator<MovieDetailsPresenter>,
-                overviewPresenter: Instantiator<TitleOverviewPresenter>, geminiModel: GeminiModel, languageModel: any LanguageModel,
-                searchPresenter: Instantiator<SearchPresenter>, gridSearchPresenter: Instantiator<GridSearchPresenter>,
-                playerPresenter: Instantiator<PlayerPresenter>, musicPresenter: Instantiator<MusicPresenter>,
-                emailKeys: EmailKeys, mailConnector: any MailConnector,
-                emailSender: any EmailSender, endingReportEmails: any EndingReportEmails, commonSenseKeys: CommonSenseKeys,
-                commonSenseRunStore: any CommonSenseRunStore, commonSenseProviders: any CommonSenseProviders,
-                commonSensePresenter: Instantiator<CommonSensePresenter>, displaySettings: any DisplaySettingsStore,
-                settingsConnections: any SettingsConnections, settingsPresenter: Instantiator<SettingsPresenter>,
-                parentalPresenter: Instantiator<ParentalPresenter>) {
+    public init(
+        appIdentity: AppIdentity,
+        devicePlayback: DevicePlayback,
+        serverAddressRules: any ServerAddressRules,
+        signOutCleanup: any SignOutCleanup,
+        http: any HttpClient,
+        databaseFile: DatabaseFile,
+        storageDatabase: StorageDatabase,
+        serverStore: any ServerStore,
+        accountLockStore: any AccountLockStore,
+        deviceStore: any DeviceStore,
+        serverAuth: ServerAuth,
+        deviceIdentity: DeviceIdentity,
+        mediaApis: any MediaApis,
+        signInManager: any SignInManager,
+        completeSignIn: CompleteSignIn,
+        accountClock: any AccountClock,
+        pinAttempts: PinAttempts,
+        accountRepository: any AccountRepository,
+        subAccountRepository: any SubAccountRepository,
+        startupCheck: any StartupCheck,
+        startPresenter: Instantiator<StartPresenter>,
+        accountsPresenter: Instantiator<AccountsPresenter>,
+        serverAddPresenter: Instantiator<ServerAddPresenter>,
+        catalogStore: any CatalogStore,
+        accountItemStore: any AccountItemStore,
+        endingReportStore: any EndingReportStore,
+        traktKeys: TraktKeys,
+        traktApi: any TraktApi,
+        traktLinkStore: any TraktLinkStore,
+        defaultTrakt: DefaultTrakt,
+        traktSync: any TraktSync,
+        traktAccounts: any TraktAccounts,
+        libraryClock: any LibraryClock,
+        libraryProviders: any LibraryProviders,
+        mainPresenter: Instantiator<MainPresenter>,
+        homePresenter: Instantiator<HomePresenter>,
+        libraryPresenter: Instantiator<LibraryPresenter>,
+        detailsPresenter: Instantiator<MovieDetailsPresenter>,
+        overviewPresenter: Instantiator<TitleOverviewPresenter>,
+        geminiModel: GeminiModel,
+        languageModel: any LanguageModel,
+        searchPresenter: Instantiator<SearchPresenter>,
+        gridSearchPresenter: Instantiator<GridSearchPresenter>,
+        playerPresenter: Instantiator<PlayerPresenter>,
+        musicPresenter: Instantiator<MusicPresenter>,
+        emailKeys: EmailKeys,
+        mailConnector: any MailConnector,
+        emailSender: any EmailSender,
+        endingReportEmails: any EndingReportEmails,
+        commonSenseKeys: CommonSenseKeys,
+        commonSenseRunStore: any CommonSenseRunStore,
+        commonSenseProviders: any CommonSenseProviders,
+        commonSensePresenter: Instantiator<CommonSensePresenter>,
+        displaySettings: any DisplaySettingsStore,
+        settingsConnections: any SettingsConnections,
+        settingsPresenter: Instantiator<SettingsPresenter>,
+        parentalPresenter: Instantiator<ParentalPresenter>,
+    ) {
         self.appIdentity = appIdentity
         self.devicePlayback = devicePlayback
         self.serverAddressRules = serverAddressRules

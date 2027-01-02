@@ -19,7 +19,11 @@ public func SearchScreen(screen: Screen<SearchState, SearchEvent>) {
         }
     }
     if let notice = state.notice {
-        NoticeSheet(title: "Can't play this now", message: notice, onOk: { screen.eventSink(.noticeClosed) })
+        NoticeSheet(
+            title: "Can't play this now",
+            message: notice,
+            onOk: { screen.eventSink(.noticeClosed) },
+        )
     }
     TimeUpPopup(state.timeUp, onOk: { screen.eventSink(.timeUpOk) })
 }
@@ -28,5 +32,11 @@ public func SearchScreen(screen: Screen<SearchState, SearchEvent>) {
 @Composable
 private func ModelNote(_ note: String, modifier: Modifier) {
     let phone = LocalLayoutStyle.current == .phone
-    SecondaryText(note, modifier: modifier.padding(start: screenSidePadding(), bottom: phone ? glassTabBarHeight() : 48))
+    SecondaryText(
+        note,
+        modifier: modifier.padding(
+            start: screenSidePadding(),
+            bottom: phone ? glassTabBarHeight() : 48,
+        ),
+    )
 }

@@ -3,7 +3,9 @@ import SwiftMultiplatform
 private struct PageTextCopier: TextCopier {
     let clipboard: Clipboard
 
-    func copy(_ text: String, done: @escaping (Bool) -> Void) { clipboard.setText(text, reply: done) }
+    func copy(_ text: String, done: @escaping (Bool) -> Void) {
+        clipboard.setText(text, reply: done)
+    }
 }
 
 @Composable

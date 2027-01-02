@@ -8,7 +8,8 @@ public struct AppIdentity: Equatable, Sendable {
     /// This device's model or name ("Google TV Streamer"), as a server's dashboard shows it.
     public var deviceName: String
 
-    public init(name: String = "Hour Glass", version: String, platform: String, deviceName: String) {
+    public init(name: String = "Hour Glass", version: String, platform: String, deviceName: String)
+    {
         self.name = name
         self.version = version
         self.platform = platform

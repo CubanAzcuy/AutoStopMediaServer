@@ -16,10 +16,10 @@ struct LoadOverview: Sendable {
 
     func callAsFunction(_ itemId: String) async -> ApiResult<OverviewTitle> {
         switch await library.details(itemId: itemId) {
-        case .error(let error): return .error(error)
-        case .content(let item):
-            let next = item.type == .series ? await nextEpisodeOf(item.id) : nil
-            return .content(OverviewTitle(item: item, nextEpisode: next))
+            case .error(let error): return .error(error)
+            case .content(let item):
+                let next = item.type == .series ? await nextEpisodeOf(item.id) : nil
+                return .content(OverviewTitle(item: item, nextEpisode: next))
         }
     }
 
@@ -27,10 +27,12 @@ struct LoadOverview: Sendable {
     /// Specials come last.
     private func nextEpisodeOf(_ seriesId: String) async -> MediaItem? {
         let listed = await library.episodes(seriesId: seriesId).contentOrNil ?? []
-        let episodes = listed.filter { $0.seasonNumber != 0 } + listed.filter { $0.seasonNumber == 0 }
+        let episodes =
+            listed.filter { $0.seasonNumber != 0 } + listed.filter { $0.seasonNumber == 0 }
         let lastWatched = episodes.lastIndex { $0.userData.played && $0.seasonNumber != 0 } ?? -1
         return episodes.first { $0.userData.resumePosition != nil }
-            ?? episodes.dropFirst(lastWatched + 1).first { !$0.userData.played && $0.seasonNumber != 0 }
+            ?? episodes.dropFirst(lastWatched + 1)
+            .first { !$0.userData.played && $0.seasonNumber != 0 }
             ?? episodes.first { !$0.userData.played }
             ?? episodes.first
     }

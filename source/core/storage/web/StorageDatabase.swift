@@ -57,12 +57,18 @@ public final class StorageDatabase: @unchecked Sendable {
         self.databaseFile = databaseFile
         self.small = small
         self.records = records
-        watching = SmallValue.allCases.map { name in small.observe(name.rawValue) { [weak self] in self?.changed() } }
+        watching = SmallValue.allCases.map { name in
+            small.observe(name.rawValue) { [weak self] in self?.changed() }
+        }
     }
 
     /// An empty one that is gone with this object, for tests.
     public static func inMemory() throws -> StorageDatabase {
-        StorageDatabase(databaseFile: DatabaseFile(path: ":memory:"), small: InMemoryKeyValueStore(), records: InMemoryRecordStore())
+        StorageDatabase(
+            databaseFile: DatabaseFile(path: ":memory:"),
+            small: InMemoryKeyValueStore(),
+            records: InMemoryRecordStore(),
+        )
     }
 
     /// All of it: sign-ins, the saved library, PINs, settings.
@@ -98,11 +104,20 @@ public final class StorageDatabase: @unchecked Sendable {
     }
 
     /// Reads, changes and keeps `name`, as one step.
-    func change<Value: Codable, Result>(_ name: SmallValue, empty: Value, _ change: (inout Value) throws -> Result) throws -> Result {
+    func change<Value: Codable, Result>(
+        _ name: SmallValue,
+        empty: Value,
+        _ change: (inout Value) throws -> Result,
+    ) throws -> Result {
         let result = try lock.withLock {
             var value: Value = read(name) ?? empty
             let result = try change(&value)
-            guard small.set(String(decoding: try JSONEncoder().encode(value), as: UTF8.self), forKey: name.rawValue) else { throw StorageRefused() }
+            guard
+                small.set(
+                    String(decoding: try JSONEncoder().encode(value), as: UTF8.self),
+                    forKey: name.rawValue,
+                )
+            else { throw StorageRefused() }
             return result
         }
         changed()
@@ -110,22 +125,32 @@ public final class StorageDatabase: @unchecked Sendable {
     }
 
     private func read<Value: Decodable>(_ name: SmallValue) -> Value? {
-        small.string(forKey: name.rawValue).flatMap { try? JSONDecoder().decode(Value.self, from: Data($0.utf8)) }
+        small.string(forKey: name.rawValue)
+            .flatMap { try? JSONDecoder().decode(Value.self, from: Data($0.utf8)) }
     }
 
     // MARK: Records
 
-    func record<Value: Decodable>(_ key: [String], as type: Value.Type = Value.self) async throws -> Value? {
-        try await records.value(forKey: Self.name(key)).flatMap { try? JSONDecoder().decode(Value.self, from: Data($0.utf8)) }
+    func record<Value: Decodable>(_ key: [String], as type: Value.Type = Value.self) async throws
+        -> Value?
+    {
+        try await records.value(forKey: Self.name(key))
+            .flatMap { try? JSONDecoder().decode(Value.self, from: Data($0.utf8)) }
     }
 
     /// The value of a record that is one for the whole app.
-    func value<Value: Decodable>(_ record: SharedRecord, as type: Value.Type = Value.self) async -> Value? {
+    func value<Value: Decodable>(_ record: SharedRecord, as type: Value.Type = Value.self) async
+        -> Value?
+    {
         (try? await self.record(record.key)) ?? nil
     }
 
     /// Reads, changes and keeps the record at `key`, as one step.
-    func changeRecord<Value: Codable & Sendable>(_ key: [String], empty: Value, _ change: @escaping @Sendable (inout Value) -> Void) async throws {
+    func changeRecord<Value: Codable & Sendable>(
+        _ key: [String],
+        empty: Value,
+        _ change: @escaping @Sendable (inout Value) -> Void,
+    ) async throws {
         try await write([Self.edit(key, empty: empty, change)])
     }
 
@@ -141,13 +166,19 @@ public final class StorageDatabase: @unchecked Sendable {
     }
 
     /// A change of the record at `key`, for `write`.
-    static func edit<Value: Codable & Sendable>(_ key: [String], empty: Value,
-                                                 _ change: @escaping @Sendable (inout Value) -> Void) -> RecordChange {
+    static func edit<Value: Codable & Sendable>(
+        _ key: [String],
+        empty: Value,
+        _ change: @escaping @Sendable (inout Value) -> Void,
+    ) -> RecordChange {
         .update(name(key)) { saved in
-            var value = saved.flatMap { try? JSONDecoder().decode(Value.self, from: Data($0.utf8)) } ?? empty
+            var value =
+                saved.flatMap { try? JSONDecoder().decode(Value.self, from: Data($0.utf8)) }
+                ?? empty
             change(&value)
             // Nothing in these types can fail to encode.
-            return (try? JSONEncoder().encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? saved
+            return (try? JSONEncoder().encode(value)).map { String(decoding: $0, as: UTF8.self) }
+                ?? saved
         }
     }
 
@@ -163,8 +194,12 @@ public final class StorageDatabase: @unchecked Sendable {
 
     private func noteRecordChange() {
         lock.withLock {
-            let count = small.string(forKey: SmallValue.recordChanges.rawValue).flatMap { Int($0) } ?? 0
-            _ = small.set(String((count + 1) % 1_000_000), forKey: SmallValue.recordChanges.rawValue)
+            let count =
+                small.string(forKey: SmallValue.recordChanges.rawValue).flatMap { Int($0) } ?? 0
+            _ = small.set(
+                String((count + 1) % 1_000_000),
+                forKey: SmallValue.recordChanges.rawValue,
+            )
         }
         changed()
     }
@@ -176,7 +211,9 @@ public final class StorageDatabase: @unchecked Sendable {
     }
 
     /// What `read` gives now, and again after each change that makes it different. Only the newest is kept for a slow reader.
-    func observedValues<Value: Equatable & Sendable>(_ read: @escaping @Sendable () async throws -> Value) -> AsyncStream<Value> {
+    func observedValues<Value: Equatable & Sendable>(
+        _ read: @escaping @Sendable () async throws -> Value
+    ) -> AsyncStream<Value> {
         let ticks = changes.values
         return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             let following = Task {

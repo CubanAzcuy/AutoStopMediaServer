@@ -15,7 +15,11 @@ public func TitleOverviewScreen(screen: Screen<TitleOverviewState, TitleOverview
     let hazeState = LocalHazeState.current
     let state = screen.state
     FollowsTitle(state.info?.title, info: state.info)
-    TitlePage(hazeState: hazeState, title: state.info?.title, onBack: { screen.eventSink(.backClicked) }) {
+    TitlePage(
+        hazeState: hazeState,
+        title: state.info?.title,
+        onBack: { screen.eventSink(.backClicked) },
+    ) {
         OverviewBody(state, hazeState: hazeState, events: screen.eventSink)
     }
     if state.overviewOpen, let info = state.info {
@@ -26,11 +30,19 @@ public func TitleOverviewScreen(screen: Screen<TitleOverviewState, TitleOverview
 
 /// The page once loaded, or why it isn't yet.
 @Composable
-private func OverviewBody(_ state: TitleOverviewState, hazeState: HazeState, events: EventSink<TitleOverviewEvent>) {
+private func OverviewBody(
+    _ state: TitleOverviewState,
+    hazeState: HazeState,
+    events: EventSink<TitleOverviewEvent>,
+) {
     if let info = state.info {
         OverviewContent(info, state: state, hazeState: hazeState, onEvent: { events($0) })
     } else if let error = state.error {
-        TitleFailure("Couldn't load: \(error)", hazeState: hazeState, onRetry: { events(.retryClicked) })
+        TitleFailure(
+            "Couldn't load: \(error)",
+            hazeState: hazeState,
+            onRetry: { events(.retryClicked) },
+        )
     } else if let loading = state.loadingMessage {
         ScreenLoading(loading, hazeState: hazeState)
     }

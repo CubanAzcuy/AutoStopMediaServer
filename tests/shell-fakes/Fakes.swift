@@ -43,7 +43,9 @@ private struct UnusedLibraryApi: LibraryApi {
     private var error: ApiError { .notSupported(what: "browse") }
 
     func libraries() async -> ApiResult<[Library]> { .error(error) }
-    func items(library: Library, startIndex: Int, limit: Int) async -> ApiResult<[MediaItem]> { .error(error) }
+    func items(library: Library, startIndex: Int, limit: Int) async -> ApiResult<[MediaItem]> {
+        .error(error)
+    }
     func search(query: String) async -> ApiResult<[MediaItem]> { .error(error) }
     func details(itemId: String) async -> ApiResult<MediaItem> { .error(error) }
     func similar(itemId: String, limit: Int) async -> ApiResult<[MediaItem]> { .error(error) }
@@ -53,19 +55,33 @@ private struct UnusedLibraryApi: LibraryApi {
     func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .error(error) }
     func setPlayed(itemId: String, played: Bool) async -> ApiResult<Void> { .error(error) }
     func setFavorite(itemId: String, favorite: Bool) async -> ApiResult<Void> { .error(error) }
-    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]> { .error(error) }
+    func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?)
+        async -> ApiResult<[PlaybackStream]>
+    { .error(error) }
     func fetchHome() async -> ApiResult<Shelves> { .error(error) }
     func fetchAll(type: LibraryType) async -> ApiResult<[MediaItem]> { .error(error) }
     func favorites() async -> ApiResult<[MediaItem]> { .error(error) }
-    func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> { .error(error) }
+    func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> {
+        .error(error)
+    }
     func randomEpisodes(count: Int) async -> ApiResult<[MediaItem]> { .error(error) }
     func reportPlayback(report: PlaybackReport) async -> ApiResult<Void> { .error(error) }
 }
 
 private let owner = PrimaryAccountOwner(
-    kind: .jellyfin, serverName: "Den",
-    session: Session(baseUrl: "http://den.media.example", accessToken: "token",
-                     user: UserProfile(id: "u1", name: "First", requiresPin: false, imageUrl: "http://den.media.example/u1.jpg")))
+    kind: .jellyfin,
+    serverName: "Den",
+    session: Session(
+        baseUrl: "http://den.media.example",
+        accessToken: "token",
+        user: UserProfile(
+            id: "u1",
+            name: "First",
+            requiresPin: false,
+            imageUrl: "http://den.media.example/u1.jpg",
+        ),
+    ),
+)
 
 public func ownerGraph(kind: ServerKind = .jellyfin) -> SessionGraph {
     var signedIn = owner
@@ -73,9 +89,21 @@ public func ownerGraph(kind: ServerKind = .jellyfin) -> SessionGraph {
     return SessionGraph(active: .owner(signedIn), library: UnusedLibraryApi())
 }
 
-public func childGraph(look: SubAccountLook = .simple, timed: Bool = false, name: String = "Sam") -> SessionGraph {
-    let profile = SubProfile(id: "sub-1", name: name, maxAge: 8, look: look, timed: timed, allowance: timed ? .seconds(30 * 60) : nil)
-    return SessionGraph(active: .subAccount(SubAccountSession(owner: owner, subAccount: profile)), library: UnusedLibraryApi())
+public func childGraph(look: SubAccountLook = .simple, timed: Bool = false, name: String = "Sam")
+    -> SessionGraph
+{
+    let profile = SubProfile(
+        id: "sub-1",
+        name: name,
+        maxAge: 8,
+        look: look,
+        timed: timed,
+        allowance: timed ? .seconds(30 * 60) : nil,
+    )
+    return SessionGraph(
+        active: .subAccount(SubAccountSession(owner: owner, subAccount: profile)),
+        library: UnusedLibraryApi(),
+    )
 }
 
 /// Answers from what the test sets; anything left nil fails.
@@ -88,7 +116,9 @@ public final class FakeLibraryRepository: LibraryRepository, @unchecked Sendable
     public var episodesAnswer: ApiResult<[MediaItem]> = .content([])
     public var played: Set<String> = []
     /// What each search finds; the words asked for are in `searches`.
-    public var searchAnswer: @Sendable (String) async -> ApiResult<[MediaItem]> = { _ in .error(.notSupported(what: "browse")) }
+    public var searchAnswer: @Sendable (String) async -> ApiResult<[MediaItem]> = { _ in
+        .error(.notSupported(what: "browse"))
+    }
     /// A show's episodes by its id; else `episodesAnswer` (unused unless set).
     public var episodesOf: [String: [MediaItem]] = [:]
     private var searched: [String] = []
@@ -125,7 +155,9 @@ public final class FakeLibraryRepository: LibraryRepository, @unchecked Sendable
         return await searchAnswer(query)
     }
     public func details(itemId: String) async -> ApiResult<MediaItem> { .error(unused) }
-    public func similar(itemId: String, limit: Int) async -> ApiResult<[MediaItem]> { .error(unused) }
+    public func similar(itemId: String, limit: Int) async -> ApiResult<[MediaItem]> {
+        .error(unused)
+    }
     public func extras(itemId: String) async -> ApiResult<[Extra]> { .error(unused) }
     public func episodes(seriesId: String) async -> ApiResult<[MediaItem]> {
         lock.withLock { seriesAsked.append(seriesId) }
@@ -133,9 +165,16 @@ public final class FakeLibraryRepository: LibraryRepository, @unchecked Sendable
     }
     public func nextEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .error(unused) }
     public func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?> { .error(unused) }
-    public func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?) async -> ApiResult<[PlaybackStream]> { .error(unused) }
+    public func possibleStreams(
+        itemId: String,
+        versionId: String?,
+        audioId: String?,
+        subtitleId: String?,
+    ) async -> ApiResult<[PlaybackStream]> { .error(unused) }
     public func setPlayed(itemId: String, played: Bool) async -> ApiResult<Void> { .error(unused) }
-    public func setFavorite(itemId: String, favorite: Bool) async -> ApiResult<Void> { .error(unused) }
+    public func setFavorite(itemId: String, favorite: Bool) async -> ApiResult<Void> {
+        .error(unused)
+    }
     public func reportPlayback(report: PlaybackReport) {}
     public func choice(itemId: String) async throws -> ItemChoice? { nil }
     public func saveChoice(itemId: String, choice: ItemChoice) async throws {}
@@ -152,12 +191,16 @@ public final class FakeWatchClock: WatchClock, @unchecked Sendable {
 
     public init(left: Duration? = nil) {
         self.left = left
-        state = StateHolder(left.map { .active(minutesLeft: Int($0.components.seconds / 60)) } ?? .unlimited)
+        state = StateHolder(
+            left.map { .active(minutesLeft: Int($0.components.seconds / 60)) } ?? .unlimited
+        )
     }
 
     public var session: WatchSession { state.value }
     public func observeSession() -> AsyncStream<WatchSession> { state.values }
-    public func fits(_ length: Duration) -> Bool { left.map { TimeGrace.fits(length, $0) } ?? true }
+    public func fits(_ length: Duration) -> Bool {
+        left.map { TimeGrace.fits(length, $0) } ?? true
+    }
     public func picked() {}
 
     public func nothingFits() {
@@ -179,13 +222,20 @@ public final class FakeLibraryProviders: LibraryProviders, @unchecked Sendable {
     public let clock: FakeWatchClock
     public var others: [ObjectIdentifier: FakeLibraryRepository] = [:]
 
-    public init(repository: FakeLibraryRepository = FakeLibraryRepository(), clock: FakeWatchClock = FakeWatchClock()) {
+    public init(
+        repository: FakeLibraryRepository = FakeLibraryRepository(),
+        clock: FakeWatchClock = FakeWatchClock(),
+    ) {
         self.repository = repository
         self.clock = clock
     }
 
     public func library(for graph: SessionGraph) -> SessionLibrary {
-        SessionLibrary(repository: others[ObjectIdentifier(graph)] ?? repository, watchClock: clock, endingReports: NoEndingReports())
+        SessionLibrary(
+            repository: others[ObjectIdentifier(graph)] ?? repository,
+            watchClock: clock,
+            endingReports: NoEndingReports(),
+        )
     }
 }
 
@@ -207,13 +257,18 @@ public final class PresenterTester<P: Presenter> {
         let owner = SimpleViewModelStoreOwner()
         presenter = presentHeadless { [navigator, lifecycle] in
             var screen: Screen<P.State, P.Event>?
-            CompositionLocalProvider(LocalViewModelStoreOwner.provides(owner), LocalLifecycle.provides(lifecycle)) {
+            CompositionLocalProvider(
+                LocalViewModelStoreOwner.provides(owner),
+                LocalLifecycle.provides(lifecycle),
+            ) {
                 screen = rememberPresenter(make).present(navigator: navigator)
             }
             return screen!
         }
         let values = presenter.values
-        reading = Task { @MainActor [weak self] in for await next in values { self?.states.append(next.state) } }
+        reading = Task { @MainActor [weak self] in
+            for await next in values { self?.states.append(next.state) }
+        }
     }
 
     public func send(_ event: P.Event) { presenter.currentValue.eventSink(event) }
@@ -222,8 +277,12 @@ public final class PresenterTester<P: Presenter> {
 
     /// The next state for which `isIt` holds. If none comes it throws instead of hanging.
     @discardableResult
-    public func state(file: StaticString = #filePath, line: UInt = #line, where isIt: (P.State) -> Bool) async throws -> P.State {
-        for _ in 0 ..< 600 {
+    public func state(
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        where isIt: (P.State) -> Bool,
+    ) async throws -> P.State {
+        for _ in 0..<600 {
             while !states.isEmpty {
                 let next = states.removeFirst()
                 if isIt(next) { return next }
@@ -231,7 +290,9 @@ public final class PresenterTester<P: Presenter> {
             if isIt(current) { return current }
             try await Task.sleep(for: .milliseconds(5))
         }
-        throw StateDidNotCome(description: "\(file):\(line): that state did not come. The last one: \(current)")
+        throw StateDidNotCome(
+            description: "\(file):\(line): that state did not come. The last one: \(current)"
+        )
     }
 
     public var current: P.State { presenter.currentValue.state }
@@ -248,5 +309,5 @@ public final class PresenterTester<P: Presenter> {
 /// always enough. It gives up after some seconds, and the assertion that follows says what is wrong.
 @MainActor
 public func waitUntil(_ condition: () -> Bool) async throws {
-    for _ in 0 ..< 1000 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+    for _ in 0..<1000 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
 }

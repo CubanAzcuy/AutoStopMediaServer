@@ -23,15 +23,15 @@ public struct SearchPlayableTitles: Sendable {
 
     public func callAsFunction(_ query: String) async -> ApiResult<[MediaItem]> {
         switch await library.search(query: query) {
-        case .error(let error): return .error(error)
-        case .content(let found):
-            let opened = Set(found.filter { $0.type == .series }.prefix(showsOpened).map(\.id))
-            let wanted = found.filter { $0.type != .series || opened.contains($0.id) }
-            var seen = Set<String>()
-            let playableOnes = await playable(wanted)
-                .filter { seen.insert($0.id).inserted }
-                .filter { item in item.lengthLeft.map { clock.fits($0) } ?? false }
-            return .content(Array(playableOnes.prefix(most)))
+            case .error(let error): return .error(error)
+            case .content(let found):
+                let opened = Set(found.filter { $0.type == .series }.prefix(showsOpened).map(\.id))
+                let wanted = found.filter { $0.type != .series || opened.contains($0.id) }
+                var seen = Set<String>()
+                let playableOnes = await playable(wanted)
+                    .filter { seen.insert($0.id).inserted }
+                    .filter { item in item.lengthLeft.map { clock.fits($0) } ?? false }
+                return .content(Array(playableOnes.prefix(most)))
         }
     }
 
@@ -46,7 +46,11 @@ public struct SearchPlayableTitles: Sendable {
                 while running < episodeLoadsAtOnce, let index = waiting.popFirst() {
                     let showId = items[index].id
                     group.addTask {
-                        if case .content(let episodes) = await library.episodes(seriesId: showId) { (index, episodes) } else { (index, []) }
+                        if case .content(let episodes) = await library.episodes(seriesId: showId) {
+                            (index, episodes)
+                        } else {
+                            (index, [])
+                        }
                     }
                     running += 1
                 }

@@ -26,7 +26,9 @@ final class ParentalLockStore: AccountLockStore, @unchecked Sendable {
 
     func subAccounts(baseUrl: String, parentUserId: String) async throws -> [StoredSubAccount] {
         try checkRead()
-        return lock.withLock { accounts.filter { $0.baseUrl == baseUrl && $0.parentUserId == parentUserId } }
+        return lock.withLock {
+            accounts.filter { $0.baseUrl == baseUrl && $0.parentUserId == parentUserId }
+        }
     }
 
     func subAccount(id: String) async throws -> StoredSubAccount? {
@@ -42,7 +44,9 @@ final class ParentalLockStore: AccountLockStore, @unchecked Sendable {
     func setMaxAge(id: String, maxAge: Int?) async throws { try change(id) { $0.maxAge = maxAge } }
     func setLook(id: String, look: String) async throws { try change(id) { $0.look = look } }
     func setTimed(id: String, timed: Bool) async throws { try change(id) { $0.timed = timed } }
-    func touchSubAccount(id: String, atMillis: Int64) async throws { try change(id) { $0.lastUsedAtMillis = atMillis } }
+    func touchSubAccount(id: String, atMillis: Int64) async throws {
+        try change(id) { $0.lastUsedAtMillis = atMillis }
+    }
 
     func deleteSubAccount(id: String) async throws {
         try checkWrite()
@@ -73,7 +77,9 @@ final class ParentalTrakt: TraktAccounts, @unchecked Sendable {
     private var links: [String: StateHolder<TraktLink>] = [:]
     var calls: [String] { lock.withLock { made } }
 
-    func set(_ subAccountId: String, _ link: TraktLink) { holder("sub:\(subAccountId)").value = link }
+    func set(_ subAccountId: String, _ link: TraktLink) {
+        holder("sub:\(subAccountId)").value = link
+    }
 
     func link(account: AccountKey) -> AsyncStream<TraktLink> { holder(account.accountId).values }
     func startLinking(account: AccountKey) {

@@ -17,7 +17,10 @@ public struct TraktIds: Hashable, Sendable {
     public var isEmpty: Bool { tmdb == nil && imdb == nil && tvdb == nil }
 
     /// Lookup keys, one per id it has ("tmdb:603").
-    public var keys: [String] { [tmdb.map { "tmdb:\($0)" }, imdb.map { "imdb:\($0)" }, tvdb.map { "tvdb:\($0)" }].compactMap { $0 } }
+    public var keys: [String] {
+        [tmdb.map { "tmdb:\($0)" }, imdb.map { "imdb:\($0)" }, tvdb.map { "tvdb:\($0)" }]
+            .compactMap { $0 }
+    }
 }
 
 /// Something to track: a movie, or one episode of a show (by the show's ids and its numbers).
@@ -45,8 +48,8 @@ public struct TraktWatched: Equatable, Sendable {
 
     public func has(_ media: TraktMedia) -> Bool {
         switch media {
-        case .movie(let ids): ids.keys.contains { movieKeys.contains($0) }
-        case .episode: TraktWatched.keysOf(media).contains { episodeKeys.contains($0) }
+            case .movie(let ids): ids.keys.contains { movieKeys.contains($0) }
+            case .episode: TraktWatched.keysOf(media).contains { episodeKeys.contains($0) }
         }
     }
 
@@ -54,10 +57,19 @@ public struct TraktWatched: Equatable, Sendable {
     public func with(_ media: TraktMedia, watched: Bool) -> TraktWatched {
         var copy = self
         switch media {
-        case .movie(let ids): if watched { copy.movieKeys.formUnion(ids.keys) } else { copy.movieKeys.subtract(ids.keys) }
-        case .episode:
-            let keys = TraktWatched.keysOf(media)
-            if watched { copy.episodeKeys.formUnion(keys) } else { copy.episodeKeys.subtract(keys) }
+            case .movie(let ids):
+                if watched {
+                    copy.movieKeys.formUnion(ids.keys)
+                } else {
+                    copy.movieKeys.subtract(ids.keys)
+                }
+            case .episode:
+                let keys = TraktWatched.keysOf(media)
+                if watched {
+                    copy.episodeKeys.formUnion(keys)
+                } else {
+                    copy.episodeKeys.subtract(keys)
+                }
         }
         return copy
     }
@@ -76,7 +88,12 @@ public protocol TraktSync: Sendable {
     func isLinked(account: AccountKey) async -> Bool
 
     /// Playing `media` started, paused or stopped at `progressPercent` (0–100).
-    func scrobble(account: AccountKey, action: ScrobbleAction, media: TraktMedia, progressPercent: Double) async
+    func scrobble(
+        account: AccountKey,
+        action: ScrobbleAction,
+        media: TraktMedia,
+        progressPercent: Double,
+    ) async
 
     /// Marked watched (or not) by hand.
     func setWatched(account: AccountKey, media: TraktMedia, watched: Bool) async

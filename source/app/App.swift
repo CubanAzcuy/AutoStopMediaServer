@@ -1,6 +1,5 @@
 import CoreNavigation
 import CorePresenter
-import SdkApi
 import CoreUI
 import CoreUILogic
 import FeatureAccountsApi
@@ -18,15 +17,16 @@ import FeatureMainApi
 import FeatureMainImpl
 import FeatureMusicApi
 import FeatureMusicImpl
+import FeaturePlayerImpl
 import FeatureSearchApi
 import FeatureSearchImpl
-import FeaturePlayerImpl
 import FeatureServerAddApi
 import FeatureServerAddImpl
 import FeatureSettingsApi
 import FeatureSettingsImpl
 import FeatureStartApi
 import FeatureStartImpl
+import SdkApi
 import SdkSession
 import SwiftMultiplatform
 import SwiftMultiplatformNavigation
@@ -44,7 +44,9 @@ public func App(_ component: AppComponent, startingAt first: AnyNavKey = AnyNavK
         CarriesOnCommonSenseSync(component: component)
         // No scroll bars anywhere: the rows and pages show by their content that they go on.
         WithoutScrollBars {
-            SavedBoardStyle(component: component) { AppScreens(component: component, first: first) }
+            SavedBoardStyle(component: component) {
+                AppScreens(component: component, first: first)
+            }
         }
     }
 }
@@ -59,7 +61,9 @@ private func SavedBoardStyle(component: AppComponent, content: @escaping () -> V
             code.value = saved
         }
     }
-    CompositionLocalProvider(LocalBoardStyle.provides(BoardStyle.from(code: code.value))) { content() }
+    CompositionLocalProvider(LocalBoardStyle.provides(BoardStyle.from(code: code.value))) {
+        content()
+    }
 }
 
 /// A Common Sense sync the app was closed or left in the middle of carries on when its owner signs in and when the app comes back to the
@@ -75,12 +79,18 @@ private func CarriesOnCommonSenseSync(component: AppComponent) {
 /// A screen that needs someone signed in. Restored after the app was stopped it comes back without a session: the last one is signed in
 /// again; when there is none, or the session ended while it showed, you pick on Accounts.
 @Composable
-private func SignedInScreen(_ signInManager: any SignInManager, navigator: any Navigator, content: @escaping () -> Void) {
+private func SignedInScreen(
+    _ signInManager: any SignInManager,
+    navigator: any Navigator,
+    content: @escaping () -> Void,
+) {
     if rememberSignedIn(signInManager) != nil {
         content()
     } else {
         StartedEffect(0) {
-            if signInManager.signedIn == nil, !(await signInManager.resumeLastSession()) { navigator.goTo(Accounts()) }
+            if signInManager.signedIn == nil, !(await signInManager.resumeLastSession()) {
+                navigator.goTo(Accounts())
+            }
         }
     }
 }
@@ -89,13 +99,19 @@ private func SignedInScreen(_ signInManager: any SignInManager, navigator: any N
 /// session. The last one is signed in again; when there is none you pick on Accounts. A session that ended some other way while the
 /// screen showed is whoever ended it's to deal with, so one that came with a session is drawn as before.
 @Composable
-private func RestoredScreen(_ signInManager: any SignInManager, navigator: any Navigator, content: @escaping () -> Void) {
+private func RestoredScreen(
+    _ signInManager: any SignInManager,
+    navigator: any Navigator,
+    content: @escaping () -> Void,
+) {
     let cameSignedIn = remember { signInManager.signedIn != nil }
     if cameSignedIn || rememberSignedIn(signInManager) != nil {
         content()
     } else {
         StartedEffect(0) {
-            if signInManager.signedIn == nil, !(await signInManager.resumeLastSession()) { navigator.goTo(Accounts()) }
+            if signInManager.signedIn == nil, !(await signInManager.resumeLastSession()) {
+                navigator.goTo(Accounts())
+            }
         }
     }
 }
@@ -111,22 +127,29 @@ private func ResumingSession(_ signInManager: any SignInManager) {
 /// The back stack over the background. Each screen on it has its own saved and retained state, which go when the screen does.
 @Composable
 private func AppScreens(component: AppComponent, first: AnyNavKey) {
-    let keys = remember { savedKeys() }             // to read a saved back stack
+    let keys = remember { savedKeys() }  // to read a saved back stack
     let backStack = rememberNavBackStack(keys: [first], registry: keys)
     let retained = rememberViewModelStoreNavEntryDecorator(viewModelStoreOwner: component.retained)
     let backdrop = remember { Backdrop() }
 
-    PicksAccountWhenRejected(component.signInManager, navigator: navigator(backStack, for: Start()))
+    PicksAccountWhenRejected(
+        component.signInManager,
+        navigator: navigator(backStack, for: Start()),
+    )
 
     CompositionLocalProvider(LocalBackdrop.provides(backdrop)) {
         BackdropBackground { hazeState in
             CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
-                NavDisplay(backStack: backStack, modifier: Modifier.empty.fillMaxSize(),
-                           entryDecorators: [rememberSaveableStateHolderNavEntryDecorator(), retained],
-                           // Short, and only to explain: one screen fades into the next.
-                           transitionSpec: { _ in screenFade }, popTransitionSpec: { _ in screenFade },
-                           predictivePopTransitionSpec: { _, _ in screenFade },
-                           entryProvider: appEntries(component: component, backStack: backStack))
+                NavDisplay(
+                    backStack: backStack,
+                    modifier: Modifier.empty.fillMaxSize(),
+                    entryDecorators: [rememberSaveableStateHolderNavEntryDecorator(), retained],
+                    // Short, and only to explain: one screen fades into the next.
+                    transitionSpec: { _ in screenFade },
+                    popTransitionSpec: { _ in screenFade },
+                    predictivePopTransitionSpec: { _, _ in screenFade },
+                    entryProvider: appEntries(component: component, backStack: backStack),
+                )
             }
         }
     }
@@ -135,7 +158,8 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
 /// A server that rejects the token (401) ends the session under whatever screen shows, which would be left blank: pick a user on
 /// Accounts instead. (Kotlin's `AppNavigation`.)
 @Composable
-private func PicksAccountWhenRejected(_ signInManager: any SignInManager, navigator: any Navigator) {
+private func PicksAccountWhenRejected(_ signInManager: any SignInManager, navigator: any Navigator)
+{
     LaunchedEffect(true) { _ in
         for await _ in signInManager.observeKickedOut() {
             guard !Task.isCancelled else { return }
@@ -165,38 +189,64 @@ private func savedKeys() -> NavKeyRegistry {
 }
 
 /// The screens on the app's own back stack.
-private func appEntries(component: AppComponent, backStack: NavBackStack) -> (AnyNavKey) -> NavEntry {
+private func appEntries(component: AppComponent, backStack: NavBackStack) -> (AnyNavKey) -> NavEntry
+{
     entryProvider {
-        $0.entry(Start.self) { StartRoute(component.startPresenter, navigator: navigator(backStack, for: $0)) }
+        $0.entry(Start.self) {
+            StartRoute(component.startPresenter, navigator: navigator(backStack, for: $0))
+        }
         $0.entry(Accounts.self) {
-            AccountsRoute(component.accountsPresenter, navigator: navigator(backStack, for: $0),
-                          canLeave: backStack.keys.first != AnyNavKey($0))
+            AccountsRoute(
+                component.accountsPresenter,
+                navigator: navigator(backStack, for: $0),
+                canLeave: backStack.keys.first != AnyNavKey($0),
+            )
         }
         $0.entry(ServerAdd.self) {
-            ServerAddRoute(key: $0, navigator: navigator(backStack, for: $0), presenters: component.serverAddPresenter,
-                           canLeave: backStack.keys.first != AnyNavKey($0))
+            ServerAddRoute(
+                key: $0,
+                navigator: navigator(backStack, for: $0),
+                presenters: component.serverAddPresenter,
+                canLeave: backStack.keys.first != AnyNavKey($0),
+            )
         }
         $0.entry(Main.self) { mainKey in
             // A title that's opened goes over the shell, on the app's own stack.
-            MainRoute(component.mainPresenter, key: mainKey, navigator: navigator(backStack, for: mainKey),
-                      onOpenTitle: { navigator(backStack, for: mainKey).push($0) }) { shell in
+            MainRoute(
+                component.mainPresenter,
+                key: mainKey,
+                navigator: navigator(backStack, for: mainKey),
+                onOpenTitle: { navigator(backStack, for: mainKey).push($0) },
+            ) { shell in
                 shellEntries(component: component, shell: shell)
             }
         }
         $0.entry(TitleDetails.self) { key in
             RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                TitleDetailsRoute(component.detailsPresenter, component.overviewPresenter, signInManager: component.signInManager,
-                                  itemId: key.itemId, navigator: navigator(backStack, for: key))
+                TitleDetailsRoute(
+                    component.detailsPresenter,
+                    component.overviewPresenter,
+                    signInManager: component.signInManager,
+                    itemId: key.itemId,
+                    navigator: navigator(backStack, for: key),
+                )
             }
         }
         $0.entry(GridSearch.self) { key in
             RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                GridSearchRoute(component.gridSearchPresenter, navigator: navigator(backStack, for: key))
+                GridSearchRoute(
+                    component.gridSearchPresenter,
+                    navigator: navigator(backStack, for: key),
+                )
             }
         }
         $0.entry(TitlePlayer.self) { key in
             RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                PlayerRoute(component.playerPresenter, key: key, navigator: navigator(backStack, for: key))
+                PlayerRoute(
+                    component.playerPresenter,
+                    key: key,
+                    navigator: navigator(backStack, for: key),
+                )
             }
         }
         $0.entry(Settings.self) {
@@ -204,16 +254,26 @@ private func appEntries(component: AppComponent, backStack: NavBackStack) -> (An
             SettingsRoute(component.settingsPresenter, navigator: navigator(backStack, for: $0))
         }
         $0.entry(Attributions.self) { AttributionsRoute(navigator: navigator(backStack, for: $0)) }
-        $0.entry(ComponentGallery.self) { ComponentGalleryRoute(navigator: navigator(backStack, for: $0)) }
-        $0.entry(ComponentDemo.self) { ComponentDemoRoute(key: $0, navigator: navigator(backStack, for: $0)) }
+        $0.entry(ComponentGallery.self) {
+            ComponentGalleryRoute(navigator: navigator(backStack, for: $0))
+        }
+        $0.entry(ComponentDemo.self) {
+            ComponentDemoRoute(key: $0, navigator: navigator(backStack, for: $0))
+        }
         $0.entry(ParentalControls.self) { key in
             SignedInScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                ParentalRoute(component.parentalPresenter, navigator: navigator(backStack, for: key))
+                ParentalRoute(
+                    component.parentalPresenter,
+                    navigator: navigator(backStack, for: key),
+                )
             }
         }
         $0.entry(CommonSenseLibrary.self) { key in
             SignedInScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                CommonSenseRoute(component.commonSensePresenter, navigator: navigator(backStack, for: key))
+                CommonSenseRoute(
+                    component.commonSensePresenter,
+                    navigator: navigator(backStack, for: key),
+                )
             }
         }
         $0.entry(Music.self) { key in
@@ -225,18 +285,25 @@ private func appEntries(component: AppComponent, backStack: NavBackStack) -> (An
 }
 
 /// The screens under the shell's bar.
-private func shellEntries(component: AppComponent, shell: any Navigator) -> (AnyNavKey) -> NavEntry {
+private func shellEntries(component: AppComponent, shell: any Navigator) -> (AnyNavKey) -> NavEntry
+{
     entryProvider {
         $0.entry(Home.self) { _ in HomeRoute(component.homePresenter, navigator: shell) }
-        $0.entry(Movies.self) { _ in LibraryRoute(component.libraryPresenter, type: .movies, navigator: shell) }
-        $0.entry(Shows.self) { _ in LibraryRoute(component.libraryPresenter, type: .shows, navigator: shell) }
+        $0.entry(Movies.self) { _ in
+            LibraryRoute(component.libraryPresenter, type: .movies, navigator: shell)
+        }
+        $0.entry(Shows.self) { _ in
+            LibraryRoute(component.libraryPresenter, type: .shows, navigator: shell)
+        }
         $0.entry(Search.self) { _ in SearchRoute(component.searchPresenter, navigator: shell) }
     }
 }
 
 private var screenFade: ContentTransform {
-    ContentTransform(targetContentEnter: fadeIn(animationSpec: .tween(durationMillis: 220)),
-                     initialContentExit: fadeOut(animationSpec: .tween(durationMillis: 150)))
+    ContentTransform(
+        targetContentEnter: fadeIn(animationSpec: .tween(durationMillis: 220)),
+        initialContentExit: fadeOut(animationSpec: .tween(durationMillis: 150)),
+    )
 }
 
 /// Each route gets a navigator of its own; its presenter decides where to go.

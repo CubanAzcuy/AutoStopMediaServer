@@ -14,8 +14,10 @@ private let keyCorner: CGFloat = 14
 
 /// The number keys of a keyboard or a remote, the top row and the number pad.
 private let digitKeys: [Key: Character] = [
-    .Zero: "0", .One: "1", .Two: "2", .Three: "3", .Four: "4", .Five: "5", .Six: "6", .Seven: "7", .Eight: "8", .Nine: "9",
-    .NumPad0: "0", .NumPad1: "1", .NumPad2: "2", .NumPad3: "3", .NumPad4: "4", .NumPad5: "5", .NumPad6: "6", .NumPad7: "7", .NumPad8: "8",
+    .Zero: "0", .One: "1", .Two: "2", .Three: "3", .Four: "4", .Five: "5", .Six: "6", .Seven: "7",
+    .Eight: "8", .Nine: "9",
+    .NumPad0: "0", .NumPad1: "1", .NumPad2: "2", .NumPad3: "3", .NumPad4: "4", .NumPad5: "5",
+    .NumPad6: "6", .NumPad7: "7", .NumPad8: "8",
     .NumPad9: "9",
 ]
 
@@ -23,7 +25,12 @@ private let digitKeys: [Key: Character] = [
 /// four dots, and a number pad (taps, clicks, D-pad and OK; number keys and delete work too). Once 4 digits are in it calls `onEntered` and
 /// clears, ready for another try. Back calls `onDismiss`.
 @Composable
-public func PinSheet(_ title: String, message: String?, onEntered: @escaping (String) -> Void, onDismiss: @escaping () -> Void) {
+public func PinSheet(
+    _ title: String,
+    message: String?,
+    onEntered: @escaping (String) -> Void,
+    onDismiss: @escaping () -> Void,
+) {
     HourGlassSheet(onDismiss: onDismiss, size: .medium) {
         PinPad(title, message: message, onEntered: onEntered)
     }
@@ -48,35 +55,58 @@ private func PinPad(_ title: String, message: String?, onEntered: @escaping (Str
     }
     let byKeys = remote || LocalInputModeManager.current.inputMode == .keyboard
     // The keys are heard above the focus target, as they must be.
-    let target = Modifier.empty.focusRequester(pad).focusProperties { $0.canFocus = !byKeys }.focusable()
+    let target = Modifier.empty.focusRequester(pad).focusProperties { $0.canFocus = !byKeys }
+        .focusable()
 
-    Column(Modifier.empty.fillMaxWidth().onPreviewKeyEvent { event in
-        if event.type != .KeyDown { return false }
-        if let digit = digitKeys[event.key] {
-            typeDigit(digit, into: digits, onEntered: onEntered)
-            return true
-        }
-        if event.key == .Backspace || event.key == .Delete {
-            digits.value = String(digits.value.dropLast())
-            return true
-        }
-        return false
-    }.then(target), horizontalAlignment: .center) {
+    Column(
+        Modifier.empty.fillMaxWidth()
+            .onPreviewKeyEvent { event in
+                if event.type != .KeyDown { return false }
+                if let digit = digitKeys[event.key] {
+                    typeDigit(digit, into: digits, onEntered: onEntered)
+                    return true
+                }
+                if event.key == .Backspace || event.key == .Delete {
+                    digits.value = String(digits.value.dropLast())
+                    return true
+                }
+                return false
+            }
+            .then(target),
+        horizontalAlignment: .center,
+    ) {
         BasicText(title, style: typography.headlineSmall.copy(color: ink, textAlign: .center))
         if let message {
-            BasicText(message, style: typography.bodyMedium.copy(color: ink.copy(alpha: 0.85), textAlign: .center))
+            BasicText(
+                message,
+                style: typography.bodyMedium.copy(
+                    color: ink.copy(alpha: 0.85),
+                    textAlign: .center,
+                ),
+            )
         }
         Spacer(Modifier.empty.height(20))
         PinDots(filled: digits.value.count, ink: ink)
         Spacer(Modifier.empty.height(24))
-        PinKeys(width: keyWidth, height: keyHeight, firstKey: firstKey, digits: digits, onEntered: onEntered)
+        PinKeys(
+            width: keyWidth,
+            height: keyHeight,
+            firstKey: firstKey,
+            digits: digits,
+            onEntered: onEntered,
+        )
     }
 }
 
 /// The number pad, row by row.
 @Composable
-private func PinKeys(width keyWidth: CGFloat, height keyHeight: CGFloat, firstKey: FocusRequester, digits: MutableState<String>,
-                     onEntered: @escaping (String) -> Void) {
+private func PinKeys(
+    width keyWidth: CGFloat,
+    height keyHeight: CGFloat,
+    firstKey: FocusRequester,
+    digits: MutableState<String>,
+    onEntered: @escaping (String) -> Void,
+) {
     Column(spacing: 10) {
         for (rowIndex, row) in padRows.enumerated() {
             key(rowIndex) {
@@ -86,12 +116,21 @@ private func PinKeys(width keyWidth: CGFloat, height keyHeight: CGFloat, firstKe
                             if label.isEmpty {
                                 Spacer(Modifier.empty.size(keyWidth, keyHeight))
                             } else {
-                                PinKey(label, width: keyWidth, height: keyHeight,
-                                       modifier: label == "1" ? Modifier.empty.focusRequester(firstKey) : .empty) {
+                                PinKey(
+                                    label,
+                                    width: keyWidth,
+                                    height: keyHeight,
+                                    modifier: label == "1"
+                                        ? Modifier.empty.focusRequester(firstKey) : .empty,
+                                ) {
                                     if label == deleteKey {
                                         digits.value = String(digits.value.dropLast())
                                     } else {
-                                        typeDigit(Character(label), into: digits, onEntered: onEntered)
+                                        typeDigit(
+                                            Character(label),
+                                            into: digits,
+                                            onEntered: onEntered,
+                                        )
                                     }
                                 }
                             }
@@ -109,8 +148,10 @@ private func PinDots(filled: Int, ink: Color) {
     Row(spacing: 16) {
         for index in 0..<pinLength {
             key(index) {
-                Box(Modifier.empty.size(16).border(2, ink, shape: .circle)
-                    .background(index < filled ? ink : Color(0x00000000), in: .circle))
+                Box(
+                    Modifier.empty.size(16).border(2, ink, shape: .circle)
+                        .background(index < filled ? ink : Color(0x0000_0000), in: .circle)
+                )
             }
         }
     }
@@ -118,19 +159,44 @@ private func PinDots(filled: Int, ink: Color) {
 
 /// One key: the platform's own button (`PlatformGlassButton`), else the app's, white with black ink when focused, faint otherwise.
 @Composable
-private func PinKey(_ label: String, width: CGFloat, height: CGFloat, modifier: Modifier, onClick: @escaping () -> Void) {
+private func PinKey(
+    _ label: String,
+    width: CGFloat,
+    height: CGFloat,
+    modifier: Modifier,
+    onClick: @escaping () -> Void,
+) {
     let style = LocalAppTypography.current.titleLarge
-    PlatformGlassButton(label, onClick: onClick, modifier: modifier.width(width), enabled: true, prominent: false, iconSpacing: 0,
-                        icon: nil) {
-        HourGlassRow(onClick: onClick, modifier: modifier.size(width, height), contentAlignment: .center, cornerRadius: keyCorner,
-                     restingAlpha: 0.1, liftedScale: 1.08, horizontalPadding: 0, verticalPadding: 0) { ink in
+    PlatformGlassButton(
+        label,
+        onClick: onClick,
+        modifier: modifier.width(width),
+        enabled: true,
+        prominent: false,
+        iconSpacing: 0,
+        icon: nil,
+    ) {
+        HourGlassRow(
+            onClick: onClick,
+            modifier: modifier.size(width, height),
+            contentAlignment: .center,
+            cornerRadius: keyCorner,
+            restingAlpha: 0.1,
+            liftedScale: 1.08,
+            horizontalPadding: 0,
+            verticalPadding: 0,
+        ) { ink in
             BasicText(label, style: style.copy(color: ink))
         }
     }
 }
 
 /// Adds `digit`. The last one gives the whole PIN to `onEntered` and starts over.
-private func typeDigit(_ digit: Character, into digits: MutableState<String>, onEntered: (String) -> Void) {
+private func typeDigit(
+    _ digit: Character,
+    into digits: MutableState<String>,
+    onEntered: (String) -> Void,
+) {
     let now = digits.value + String(digit)
     if now.count < pinLength {
         digits.value = now

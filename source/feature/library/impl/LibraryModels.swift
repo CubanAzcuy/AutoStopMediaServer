@@ -42,9 +42,9 @@ extension LibraryStage: Hashable {
     /// By hand: a `LetterIndex` has no hash of its own. It follows from the cards.
     public func hash(into hasher: inout Hasher) {
         switch self {
-        case .loading(let message): hasher.combine(message)
-        case .failed(let reason): hasher.combine(reason)
-        case .loaded(let cards, _): hasher.combine(cards)
+            case .loading(let message): hasher.combine(message)
+            case .failed(let reason): hasher.combine(reason)
+            case .loaded(let cards, _): hasher.combine(cards)
         }
     }
 }

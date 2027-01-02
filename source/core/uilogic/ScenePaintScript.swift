@@ -28,13 +28,27 @@ extension GeometricScene {
         script.gradient(angle: angle, base: base)
         for glow in glows { script.glow(glow) }
         for line in lines {
-            script.line(from: line.from, to: line.to, width: line.width, color: argb(line.color.rgb, line.color.alpha), round: true)
+            script.line(
+                from: line.from,
+                to: line.to,
+                width: line.width,
+                color: argb(line.color.rgb, line.color.alpha),
+                round: true,
+            )
         }
         for shape in shapes { script.shape(shape) }
         for link in links {
-            script.line(from: stars[link.from], to: stars[link.to], width: 1, color: argb(starColor, linkAlpha), round: false)
+            script.line(
+                from: stars[link.from],
+                to: stars[link.to],
+                width: 1,
+                color: argb(starColor, linkAlpha),
+                round: false,
+            )
         }
-        for star in stars { script.dot(star, radius: starRadius, color: argb(starColor, starAlpha)) }
+        for star in stars {
+            script.dot(star, radius: starRadius, color: argb(starColor, starAlpha))
+        }
         return script.words.joined(separator: " ")
     }
 }
@@ -63,16 +77,29 @@ private struct ScenePaintScript {
         let reach = hypot(Double(width), Double(height)) / 2
         let across = Float(cos(radians) * reach)
         let down = Float(sin(radians) * reach)
-        add("linear", [width / 2 - across, height / 2 - down, width / 2 + across, height / 2 + down], colors: base.map { argb($0, 1) })
+        add(
+            "linear",
+            [width / 2 - across, height / 2 - down, width / 2 + across, height / 2 + down],
+            colors: base.map { argb($0, 1) },
+        )
     }
 
     mutating func glow(_ glow: SceneGlow) {
-        add("glow", [glow.center.x * width, glow.center.y * height, glow.radius * max(width, height)],
-            colors: [argb(glow.color.rgb, glow.color.alpha), argb(0, 0)])
+        add(
+            "glow",
+            [glow.center.x * width, glow.center.y * height, glow.radius * max(width, height)],
+            colors: [argb(glow.color.rgb, glow.color.alpha), argb(0, 0)],
+        )
     }
 
     /// A line as a box along it, `lineWidth` dp across; a round end reaches half that past its point.
-    mutating func line(from: ScenePoint, to: ScenePoint, width lineWidth: Float, color: Int32, round: Bool) {
+    mutating func line(
+        from: ScenePoint,
+        to: ScenePoint,
+        width lineWidth: Float,
+        color: Int32,
+        round: Bool,
+    ) {
         let startX = from.x * width
         let startY = from.y * height
         let acrossX = to.x * width - startX
@@ -80,7 +107,10 @@ private struct ScenePaintScript {
         let length = (acrossX * acrossX + acrossY * acrossY).squareRoot()
         let thick = lineWidth * dp
         let past = round ? thick / 2 : 0
-        add("turn", [startX, startY, Float(atan2(Double(acrossY), Double(acrossX)) * 180 / .pi), 0, 0])
+        add(
+            "turn",
+            [startX, startY, Float(atan2(Double(acrossY), Double(acrossX)) * 180 / .pi), 0, 0],
+        )
         add("rect", [-past, -thick / 2, length + past, thick / 2, past, 0], colors: [color])
         words.append("back")
     }
@@ -90,7 +120,11 @@ private struct ScenePaintScript {
     }
 
     mutating func circle(_ x: Float, _ y: Float, _ radius: Float, stroke: Float, color: Int32) {
-        add("rect", [x - radius, y - radius, x + radius, y + radius, radius, stroke], colors: [color])
+        add(
+            "rect",
+            [x - radius, y - radius, x + radius, y + radius, radius, stroke],
+            colors: [color],
+        )
     }
 
     mutating func shape(_ shape: SceneShape) {
@@ -101,20 +135,27 @@ private struct ScenePaintScript {
         let stroke: Float = shape.filled ? 0 : ringStroke * dp
         add("turn", [x, y, shape.rotation, -x, -y])
         switch shape.kind {
-        case .ring, .circle:
-            circle(x, y, radius, stroke: stroke, color: color)
-        case .polygon:
-            words.append("path")
-            words.append("\(stroke)")
-            words.append("\(color)")
-            words.append("\(shape.sides)")
-            for corner in 0..<shape.sides {
-                let angle = 2 * Double.pi * Double(corner) / Double(shape.sides) - .pi / 2
-                words.append("\(x + radius * Float(cos(angle)))")
-                words.append("\(y + radius * Float(sin(angle)))")
-            }
-        case .roundedSquare:
-            add("rect", [x - radius, y - radius, x + radius, y + radius, radius * squareCorner, stroke], colors: [color])
+            case .ring, .circle:
+                circle(x, y, radius, stroke: stroke, color: color)
+            case .polygon:
+                words.append("path")
+                words.append("\(stroke)")
+                words.append("\(color)")
+                words.append("\(shape.sides)")
+                for corner in 0..<shape.sides {
+                    let angle = 2 * Double.pi * Double(corner) / Double(shape.sides) - .pi / 2
+                    words.append("\(x + radius * Float(cos(angle)))")
+                    words.append("\(y + radius * Float(sin(angle)))")
+                }
+            case .roundedSquare:
+                add(
+                    "rect",
+                    [
+                        x - radius, y - radius, x + radius, y + radius, radius * squareCorner,
+                        stroke,
+                    ],
+                    colors: [color],
+                )
         }
         words.append("back")
     }

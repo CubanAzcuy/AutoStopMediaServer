@@ -27,14 +27,20 @@ final class SlidingPillPlaces {
 
     /// Nil until every tab has been placed.
     func slots(width: CGFloat) -> TabSlots? {
-        guard let measured else { return TabSlots(width: Double(width), count: count, rightToLeft: rightToLeft) }
+        guard let measured else {
+            return TabSlots(width: Double(width), count: count, rightToLeft: rightToLeft)
+        }
         let inOrder = (0..<count).compactMap { measured[$0] }
-        return count > 0 && inOrder.count == count ? TabSlots(inOrder, rightToLeft: rightToLeft) : nil
+        return count > 0 && inOrder.count == count
+            ? TabSlots(inOrder, rightToLeft: rightToLeft) : nil
     }
 
     /// Tab `index` was laid out at `coordinates`, in the row.
     func place(_ index: Int, _ coordinates: LayoutCoordinates) {
-        let slot = TabSlot(start: Double(coordinates.positionInParent.x), width: Double(coordinates.size.width))
+        let slot = TabSlot(
+            start: Double(coordinates.positionInParent.x),
+            width: Double(coordinates.size.width),
+        )
         if measured?[index] == slot { return }
         measured?[index] = slot
         moves += 1
@@ -72,15 +78,36 @@ struct SlidingPillLook {
 }
 
 // The springs of the Cupertino components: travel, follow the finger, lift and settle.
-private let travelSpring = AnimationSpec.spring(dampingRatio: 0.85, stiffness: 247, visibilityThreshold: 0.002)
-private let followSpring = AnimationSpec.spring(dampingRatio: 1, stiffness: 1300, visibilityThreshold: 0.002)
-private let liftSpring = AnimationSpec.spring(dampingRatio: 0.72, stiffness: 480, visibilityThreshold: 0.001)
-private let settleSpring = AnimationSpec.spring(dampingRatio: 0.88, stiffness: 420, visibilityThreshold: 0.001)
+private let travelSpring = AnimationSpec.spring(
+    dampingRatio: 0.85,
+    stiffness: 247,
+    visibilityThreshold: 0.002,
+)
+private let followSpring = AnimationSpec.spring(
+    dampingRatio: 1,
+    stiffness: 1300,
+    visibilityThreshold: 0.002,
+)
+private let liftSpring = AnimationSpec.spring(
+    dampingRatio: 0.72,
+    stiffness: 480,
+    visibilityThreshold: 0.001,
+)
+private let settleSpring = AnimationSpec.spring(
+    dampingRatio: 0.88,
+    stiffness: 420,
+    visibilityThreshold: 0.001,
+)
 
 /// The pill of a bar of `count` tabs, on `selected`. `measured`: each tab says where it is (`places.place`), else they share the width.
 /// `onSelect` is called with the tab a drag is let go on.
 @Composable
-func rememberSlidingPill(selected: Int, count: Int, measured: Bool, onSelect: @escaping (Int) -> Void) -> SlidingPill {
+func rememberSlidingPill(
+    selected: Int,
+    count: Int,
+    measured: Bool,
+    onSelect: @escaping (Int) -> Void,
+) -> SlidingPill {
     let haptics = LocalHapticFeedback.current
     let scope = rememberCoroutineScope()
     // One for as long as the bar is there: a tab that doesn't move isn't placed again.
@@ -94,8 +121,14 @@ func rememberSlidingPill(selected: Int, count: Int, measured: Bool, onSelect: @e
     places.rightToLeft = LocalLayoutDirection.current == .rtl
     places.onSelect = onSelect
     let motion = remember {
-        SlidingPillMotion(at: Animatable(Float(selected)), slip: Animatable(Float(0)), lift: Animatable(Float(0)),
-                          stretch: Animatable(Float(0)), under: mutableStateOf(-1), released: mutableStateOf(0))
+        SlidingPillMotion(
+            at: Animatable(Float(selected)),
+            slip: Animatable(Float(0)),
+            lift: Animatable(Float(0)),
+            stretch: Animatable(Float(0)),
+            under: mutableStateOf(-1),
+            released: mutableStateOf(0),
+        )
     }
     LaunchedEffect(selected) { _ in
         motion.under.value = -1
@@ -140,10 +173,19 @@ private func drawPill(_ canvas: DrawScope, pill: SlidingPill, look: SlidingPillL
     let centre = CGFloat(slots.pillStart(at: position)) + slotWidth / 2
     let origin = CGPoint(x: centre - width / 2, y: (canvas.size.height - height) / 2)
     let radius = look.cornerRadius ?? height / 2
-    canvas.drawRoundRect(look.colors.tint(look.tint + 0.08 * Float(max(0, lift))), topLeft: origin,
-                         size: CGSize(width: width, height: height), cornerRadius: radius)
-    canvas.drawRoundRect(Color(1, 1, 1, look.borderAlpha), topLeft: CGPoint(x: origin.x + 0.5, y: origin.y + 0.5),
-                         size: CGSize(width: width - 1, height: height - 1), cornerRadius: radius, style: .stroke(width: 1))
+    canvas.drawRoundRect(
+        look.colors.tint(look.tint + 0.08 * Float(max(0, lift))),
+        topLeft: origin,
+        size: CGSize(width: width, height: height),
+        cornerRadius: radius,
+    )
+    canvas.drawRoundRect(
+        Color(1, 1, 1, look.borderAlpha),
+        topLeft: CGPoint(x: origin.x + 0.5, y: origin.y + 0.5),
+        size: CGSize(width: width - 1, height: height - 1),
+        cornerRadius: radius,
+        style: .stroke(width: 1),
+    )
 }
 
 /// Pointer handlers run on the main thread already (see `PointerInputActor`), so what the main actor owns is touched at once, in the same
@@ -155,13 +197,19 @@ func onMainActor<T: Sendable>(_ body: @MainActor () -> T) -> T {
 /// One finger on the bar, from down to up. On the pill it lifts it; moving sideways takes the pill along, with a tick at each tab, and letting
 /// go picks the tab it is on. A tap is left to the tab.
 @PointerInputActor
-private func followPill(input: PointerInputScope, gesture: AwaitPointerEventScope, pill: SlidingPill) async throws {
+private func followPill(
+    input: PointerInputScope,
+    gesture: AwaitPointerEventScope,
+    pill: SlidingPill,
+) async throws {
     let places = pill.places
     let motion = pill.motion
     let scope = pill.scope
     let haptics = pill.haptics
     let first = try await gesture.awaitFirstDown(requireUnconsumed: false)
-    let onPill = places.slots(width: input.size.width)?.contains(Double(first.position.x), tab: places.selected) ?? false
+    let onPill =
+        places.slots(width: input.size.width)?
+        .contains(Double(first.position.x), tab: places.selected) ?? false
     // In a bar that scrolls, a drag beside the pill scrolls it.
     if places.scrolls && !onPill { return }
     if onPill {
@@ -202,7 +250,12 @@ private func followPill(input: PointerInputScope, gesture: AwaitPointerEventScop
         let position = slots.position(of: Double(change.position.x))
         let index = slots.tab(at: position)
         onMainActor {
-            movePill(motion, to: Float(position), stretch: Float(0.15 * tanh(0.0002 * speed / 0.15)), scope: scope)
+            movePill(
+                motion,
+                to: Float(position),
+                stretch: Float(0.15 * tanh(0.0002 * speed / 0.15)),
+                scope: scope,
+            )
             if index != motion.under.value {
                 motion.under.value = index
                 haptics.performHapticFeedback(.segmentTick)
@@ -219,7 +272,12 @@ private func liftPill(_ motion: SlidingPillMotion, scope: TaskScope) {
 }
 
 @MainActor
-private func takePill(_ motion: SlidingPillMotion, from selected: Int, to position: Float, scope: TaskScope) {
+private func takePill(
+    _ motion: SlidingPillMotion,
+    from selected: Int,
+    to position: Float,
+    scope: TaskScope,
+) {
     motion.under.value = selected
     motion.slip.snapTo(motion.at.value - position)
     _ = scope.launch { _ = await motion.slip.animateTo(0, animationSpec: followSpring) }
@@ -227,7 +285,12 @@ private func takePill(_ motion: SlidingPillMotion, from selected: Int, to positi
 }
 
 @MainActor
-private func movePill(_ motion: SlidingPillMotion, to position: Float, stretch: Float, scope: TaskScope) {
+private func movePill(
+    _ motion: SlidingPillMotion,
+    to position: Float,
+    stretch: Float,
+    scope: TaskScope,
+) {
     motion.at.snapTo(position)
     // The next move takes over; a finger at rest lets it spring back.
     _ = scope.launch {
@@ -248,7 +311,12 @@ private func dropPill(_ motion: SlidingPillMotion, scope: TaskScope) -> Int {
 
 /// The gesture is over, however it ended.
 @MainActor
-private func restPill(_ motion: SlidingPillMotion, selected: Float, dragged: Bool, scope: TaskScope) {
+private func restPill(
+    _ motion: SlidingPillMotion,
+    selected: Float,
+    dragged: Bool,
+    scope: TaskScope,
+) {
     if dragged {
         motion.released.value += 1
     }

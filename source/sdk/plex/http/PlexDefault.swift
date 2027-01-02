@@ -34,7 +34,10 @@ struct PlexDefault<Value: PlexDefaultable & Sendable>: Decodable, Equatable, Sen
 }
 
 extension KeyedDecodingContainer {
-    func decode<Value: PlexDefaultable & Sendable>(_ type: PlexDefault<Value>.Type, forKey key: Key) throws -> PlexDefault<Value> {
+    func decode<Value: PlexDefaultable & Sendable>(
+        _ type: PlexDefault<Value>.Type,
+        forKey key: Key,
+    ) throws -> PlexDefault<Value> {
         try decodeIfPresent(type, forKey: key) ?? PlexDefault(wrappedValue: Value.plexDefault)
     }
 }

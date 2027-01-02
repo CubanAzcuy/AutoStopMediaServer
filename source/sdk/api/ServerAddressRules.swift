@@ -7,8 +7,8 @@ public protocol ServerAddressRules: Sendable {
     func explanation(of error: ApiError) -> String
 }
 
-public extension ServerAddressRules {
-    func explanation(of error: ApiError) -> String { error.message }
+extension ServerAddressRules {
+    public func explanation(of error: ApiError) -> String { error.message }
 }
 
 /// An app of its own can try every address.
@@ -31,16 +31,19 @@ public struct PageServerAddresses: ServerAddressRules {
 
     public func refusal(for address: String) -> String? {
         guard isHttpsPage, address.lowercased().hasPrefix("http://") else { return nil }
-        return "This page is https, and a browser won't let it call an http:// server. Type the server's https:// address, or open this app over http."
+        return
+            "This page is https, and a browser won't let it call an http:// server. Type the server's https:// address, or open this app over http."
     }
 
     /// A page follows no redirect with a login, and isn't told of every one: some look like a server that can't be reached.
     public func explanation(of error: ApiError) -> String {
         guard case .unreachable(let address, let cause) = error else { return error.message }
         if cause == redirectCause {
-            return "\(address ?? "That address") redirects to another address. Enter the final address, the one your browser ends up on."
+            return
+                "\(address ?? "That address") redirects to another address. Enter the final address, the one your browser ends up on."
         }
-        return "\(error.message). If that address redirects (from http to https, or to a longer path), enter the final address. "
+        return
+            "\(error.message). If that address redirects (from http to https, or to a longer path), enter the final address. "
             + "The browser or the computer may also be blocking your home network: try the address in a new tab."
     }
 }

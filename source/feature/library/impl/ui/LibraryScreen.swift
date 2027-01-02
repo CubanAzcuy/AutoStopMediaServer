@@ -19,27 +19,42 @@ public func LibraryScreen(screen: Screen<LibraryState, LibraryEvent>, type: Libr
     let phone = LocalLayoutStyle.current == .phone
     Box(Modifier.empty.fillMaxSize()) {
         switch screen.state.stage {
-        case .loading(let message):
-            // Its own insets take care of the navigation bar; this clears the tab bar above that.
-            ScreenLoading(message, hazeState: hazeState,
-                          modifier: phone ? Modifier.empty.padding(bottom: glassTabBarHeight() - navigationBarHeight()) : .empty)
-        case .failed(let reason):
-            LibraryFailure(reason: "Couldn't load \(nameOf(type)): \(reason)", onRetry: { screen.eventSink(.retryClicked) })
-        case .loaded(let cards, let letters):
-            if cards.isEmpty && screen.state.find.isEmpty {
-                ScreenError("No \(nameOf(type).lowercased()) here yet.")
-            } else {
-                LibraryGrid(cards: cards, letters: letters, type: type, find: screen.state.find, jump: screen.state.jump,
-                            onEvent: { screen.eventSink($0) })
-            }
+            case .loading(let message):
+                // Its own insets take care of the navigation bar; this clears the tab bar above that.
+                ScreenLoading(
+                    message,
+                    hazeState: hazeState,
+                    modifier: phone
+                        ? Modifier.empty.padding(
+                            bottom: glassTabBarHeight() - navigationBarHeight()
+                        ) : .empty,
+                )
+            case .failed(let reason):
+                LibraryFailure(
+                    reason: "Couldn't load \(nameOf(type)): \(reason)",
+                    onRetry: { screen.eventSink(.retryClicked) },
+                )
+            case .loaded(let cards, let letters):
+                if cards.isEmpty && screen.state.find.isEmpty {
+                    ScreenError("No \(nameOf(type).lowercased()) here yet.")
+                } else {
+                    LibraryGrid(
+                        cards: cards,
+                        letters: letters,
+                        type: type,
+                        find: screen.state.find,
+                        jump: screen.state.jump,
+                        onEvent: { screen.eventSink($0) },
+                    )
+                }
         }
     }
 }
 
 private func nameOf(_ type: LibraryType) -> String {
     switch type {
-    case .movies: "Movies"
-    case .shows: "Shows"
+        case .movies: "Movies"
+        case .shows: "Shows"
     }
 }
 
@@ -49,9 +64,18 @@ private func LibraryFailure(reason: String, onRetry: @escaping () -> Void) {
     let hazeState = LocalHazeState.current
     let retry = remember { FocusRequester() }
     let remote = LocalInputStyle.current == .remote
-    Column(Modifier.empty.fillMaxSize(), verticalArrangement: .spacedBy(16, alignment: VAlign.center), horizontalAlignment: .center) {
+    Column(
+        Modifier.empty.fillMaxSize(),
+        verticalArrangement: .spacedBy(16, alignment: VAlign.center),
+        horizontalAlignment: .center,
+    ) {
         ScreenError(reason, modifier: Modifier.empty.height(160))
-        HourGlassButton("Retry", hazeState: hazeState, onClick: onRetry, modifier: Modifier.empty.focusRequester(retry))
+        HourGlassButton(
+            "Retry",
+            hazeState: hazeState,
+            onClick: onRetry,
+            modifier: Modifier.empty.focusRequester(retry),
+        )
     }
     LaunchedEffect(remote) { _ in
         if remote { _ = await retry.requestWhenReady() }

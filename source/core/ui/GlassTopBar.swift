@@ -21,16 +21,30 @@ public func glassTopBarHeight() -> CGFloat {
 @Composable
 private func ownTopBarHeight() -> CGFloat {
     // On a Mac the bar is the line of the window's buttons, at the window's top.
-    (windowButtonsLine() ?? topBarHeight + WindowInsets.statusBars.asPaddingValues().top) + topBarAir
+    (windowButtonsLine() ?? topBarHeight + WindowInsets.statusBars.asPaddingValues().top)
+        + topBarAir
 }
 
 /// The phone style's bar at the top: the platform's own (`PlatformTopBar`), else `OwnTopBar`. The screen's outermost part takes
 /// `underPlatformTopBar()`.
 @Composable
-public func GlassTopBar(_ title: String, hazeState: HazeState, modifier: Modifier = .empty, start: (() -> Void)? = nil,
-                        end: (() -> Void)? = nil, titleOnScroll: Bool = false) {
+public func GlassTopBar(
+    _ title: String,
+    hazeState: HazeState,
+    modifier: Modifier = .empty,
+    start: (() -> Void)? = nil,
+    end: (() -> Void)? = nil,
+    titleOnScroll: Bool = false,
+) {
     PlatformTopBar(title, start: start, end: end, titleOnScroll: titleOnScroll) {
-        OwnTopBar(title, hazeState: hazeState, modifier: modifier, start: start, end: end, titleOnScroll: titleOnScroll)
+        OwnTopBar(
+            title,
+            hazeState: hazeState,
+            modifier: modifier,
+            start: start,
+            end: end,
+            titleOnScroll: titleOnScroll,
+        )
     }
 }
 
@@ -45,8 +59,14 @@ private struct BarTitle: Hashable {
 /// `HazeState` as a `GlassTabBar`. Under a `LocalTopBarScroll` it is clear while the list is at its top, and the glass fades in as content
 /// scrolls under it. On a Mac it stands on the line of the window's buttons, right of them.
 @Composable
-private func OwnTopBar(_ title: String, hazeState: HazeState, modifier: Modifier, start: (() -> Void)?, end: (() -> Void)?,
-                       titleOnScroll: Bool) {
+private func OwnTopBar(
+    _ title: String,
+    hazeState: HazeState,
+    modifier: Modifier,
+    start: (() -> Void)?,
+    end: (() -> Void)?,
+    titleOnScroll: Bool,
+) {
     let colors = LocalGlassColors.current
     let side = screenSidePadding()
     let line = windowButtonsLine()
@@ -64,26 +84,50 @@ private func OwnTopBar(_ title: String, hazeState: HazeState, modifier: Modifier
         if !Task.isCancelled { settled.value = true }
     }
     let nameShown = animateFloatState(settled.value ? 1 : 0)
-    Column(modifier
-        .fillMaxWidth()
-        .topBarFoot(scroll)
-        .fadingGlass(hazeState, tint: colors.tint(colors.isDark ? 0.14 : 0.46), blurRadius: 24, amount: amount)
-        // Taps on the bar don't reach what is under it.
-        .focusProperties { $0.canFocus = false }
-        .clickable(interactionSource: absorbing, indication: nil, onClick: {})
-        .then(line == nil ? Modifier.empty.windowInsetsPadding(.statusBars) : .empty)
-        .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))) {
-        Box(Modifier.empty.fillMaxWidth().height(line ?? topBarHeight).padding(start: leading, end: side), contentAlignment: .centerStart) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .topBarFoot(scroll)
+            .fadingGlass(
+                hazeState,
+                tint: colors.tint(colors.isDark ? 0.14 : 0.46),
+                blurRadius: 24,
+                amount: amount,
+            )
+            // Taps on the bar don't reach what is under it.
+            .focusProperties { $0.canFocus = false }
+            .clickable(interactionSource: absorbing, indication: nil, onClick: {})
+            .then(line == nil ? Modifier.empty.windowInsetsPadding(.statusBars) : .empty)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
+    ) {
+        Box(
+            Modifier.empty.fillMaxWidth().height(line ?? topBarHeight)
+                .padding(start: leading, end: side),
+            contentAlignment: .centerStart,
+        ) {
             Row(horizontalArrangement: .spacedBy(10), verticalAlignment: .center) {
                 start?()
                 // `titleOnScroll`: the name comes with the glass, as content goes under the bar. Each name keeps its own rule while
                 // the two cross-fade: one that was hidden must not show as it leaves.
-                Crossfade(BarTitle(text: title, onScroll: titleOnScroll), animationSpec: .tween(durationMillis: 220)) { shown in
+                Crossfade(
+                    BarTitle(text: title, onScroll: titleOnScroll),
+                    animationSpec: .tween(durationMillis: 220),
+                ) { shown in
                     // The background's own ink while the bar is clear.
-                    BasicText(shown.text, modifier: Modifier.empty.graphicsLayer {
-                                  $0.alpha = !shown.onScroll ? 1 : shown.text == title && settled.value ? CGFloat(amount() * nameShown.value) : 0
-                              },
-                              style: style, overflow: .ellipsis, maxLines: 1, color: { amount() < 0.5 ? ink.value : colors.onGlass })
+                    BasicText(
+                        shown.text,
+                        modifier: Modifier.empty.graphicsLayer {
+                            $0.alpha =
+                                !shown.onScroll
+                                ? 1
+                                : shown.text == title && settled.value
+                                    ? CGFloat(amount() * nameShown.value) : 0
+                        },
+                        style: style,
+                        overflow: .ellipsis,
+                        maxLines: 1,
+                        color: { amount() < 0.5 ? ink.value : colors.onGlass },
+                    )
                 }
             }
             // A page's own name (a bar without a section's title), as its big title goes under the bar.
@@ -93,6 +137,9 @@ private func OwnTopBar(_ title: String, hazeState: HazeState, modifier: Modifier
             }
         }
         // A faint edge.
-        Box(Modifier.empty.fillMaxWidth().height(0.5).drawBehind { scope in scope.drawRect(Color(1, 1, 1, 0.14 * amount())) }) {}
+        Box(
+            Modifier.empty.fillMaxWidth().height(0.5)
+                .drawBehind { scope in scope.drawRect(Color(1, 1, 1, 0.14 * amount())) }
+        ) {}
     }
 }

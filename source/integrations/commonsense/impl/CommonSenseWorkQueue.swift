@@ -1,5 +1,5 @@
-import CoreStorageApi
 import CoreBasics
+import CoreStorageApi
 import IntegrationsCommonSenseApi
 import SdkApi
 
@@ -82,7 +82,9 @@ final class CommonSenseWorkQueue: Sendable {
     }
 
     func pageLookup(_ owner: LibraryOwner, itemId: String) -> StateHolder<PageLookup> {
-        state.withLock { $0.pageEntry(CommonSenseWorker.pageWorkName(owner, itemId: itemId)).lookup }
+        state.withLock {
+            $0.pageEntry(CommonSenseWorker.pageWorkName(owner, itemId: itemId)).lookup
+        }
     }
 
     /// Reads `pageUrl` for `itemId`, in place of a read still going for it.
@@ -110,7 +112,9 @@ final class CommonSenseWorkQueue: Sendable {
 
     /// Stops everything, keeping its place.
     func cancelAll() {
-        let tasks = state.withLock { $0.syncs.values.compactMap(\.task) + $0.pages.values.compactMap(\.task) }
+        let tasks = state.withLock {
+            $0.syncs.values.compactMap(\.task) + $0.pages.values.compactMap(\.task)
+        }
         for task in tasks { task.cancel() }
     }
 

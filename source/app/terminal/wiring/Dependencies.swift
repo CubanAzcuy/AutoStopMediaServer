@@ -20,7 +20,9 @@ public struct AppHttp: HttpClient, Instantiable {
 
     public init() {}
 
-    public func exchange(_ request: HttpRequest) async throws -> HttpExchange { try await client.exchange(request) }
+    public func exchange(_ request: HttpRequest) async throws -> HttpExchange {
+        try await client.exchange(request)
+    }
 }
 
 /// The command can try every address, and keeps its saved sign-ins, as the other apps of their own do.
@@ -38,7 +40,11 @@ extension KeepsSavedSignIns: Instantiable {
 extension AppIdentity: Instantiable {
     /// The platform and the device from the platform's folder: android, apple or linux.
     public static func instantiate() -> AppIdentity {
-        AppIdentity(version: appVersion, platform: platformName(), deviceName: platformDeviceName())
+        AppIdentity(
+            version: appVersion,
+            platform: platformName(),
+            deviceName: platformDeviceName(),
+        )
     }
 }
 
@@ -65,7 +71,9 @@ extension TraktKeys: Instantiable {
 
 @Instantiable
 extension CommonSenseKeys: Instantiable {
-    public static func instantiate() -> CommonSenseKeys { CommonSenseKeys(apifyToken: builtApifyToken) }
+    public static func instantiate() -> CommonSenseKeys {
+        CommonSenseKeys(apifyToken: builtApifyToken)
+    }
 }
 
 @Instantiable

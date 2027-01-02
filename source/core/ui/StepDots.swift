@@ -10,7 +10,11 @@ private let changeMillis = 260
 /// are faint. Not focusable; it only shows progress.
 @Composable
 public func StepDots(count: Int, current: Int, modifier: Modifier = .empty) {
-    Row(modifier.semantics { $0.contentDescription = "Step \(current + 1) of \(count)" }, spacing: spacing, verticalAlignment: .center) {
+    Row(
+        modifier.semantics { $0.contentDescription = "Step \(current + 1) of \(count)" },
+        spacing: spacing,
+        verticalAlignment: .center,
+    ) {
         for index in 0..<count {
             key(index) { StepDot(index: index, current: current) }
         }
@@ -21,8 +25,13 @@ public func StepDots(count: Int, current: Int, modifier: Modifier = .empty) {
 @Composable
 private func StepDot(index: Int, current: Int) {
     let ink = LocalGlassColors.current.onGlass
-    let width = animateDpAsState(index == current ? currentWidth : dotSize, animationSpec: .tween(durationMillis: changeMillis))
-    let color = animateColorAsState(index == current ? ink : ink.copy(alpha: index < current ? 0.7 : 0.25),
-                                    animationSpec: .tween(durationMillis: changeMillis))
+    let width = animateDpAsState(
+        index == current ? currentWidth : dotSize,
+        animationSpec: .tween(durationMillis: changeMillis),
+    )
+    let color = animateColorAsState(
+        index == current ? ink : ink.copy(alpha: index < current ? 0.7 : 0.25),
+        animationSpec: .tween(durationMillis: changeMillis),
+    )
     Box(Modifier.empty.width(width).height(dotSize).background(color, in: .circle)) {}
 }

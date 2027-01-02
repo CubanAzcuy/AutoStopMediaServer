@@ -16,13 +16,18 @@ public struct ScenePalette: Equatable, Hashable, Sendable {
     public static let purple = ScenePalette(
         base: [0x1A0B33, 0x250F4A, 0x140A3A],
         shapes: [0x7B3FE4, 0x8E44F0, 0x9D5CFF, 0xB66DFF, 0x6A3BD8, 0x5B4BFF, 0x4A5BFF, 0x3A7BFF],
-        star: 0xC9A8FF, otherStar: 0xA9B8FF)
+        star: 0xC9A8FF,
+        otherStar: 0xA9B8FF,
+    )
 
     /// Grey to black, with Plex's yellows and oranges on top.
     public static let plex = ScenePalette(
         base: [0x3A3A3F, 0x1E1E21, 0x080808],
         shapes: [0xF6BE17, 0xE5A00D, 0xF0A51C, 0xF2C94C, 0xCC7A26, 0xD9822B, 0xE59A2F, 0xB8641E],
-        star: 0xFFD27A, otherStar: 0xF6BE17, shuffleBase: false)
+        star: 0xFFD27A,
+        otherStar: 0xF6BE17,
+        shuffleBase: false,
+    )
 
     public let base: [UInt32]
     public let shapes: [UInt32]
@@ -30,7 +35,13 @@ public struct ScenePalette: Equatable, Hashable, Sendable {
     public let otherStar: UInt32
     public let shuffleBase: Bool
 
-    public init(base: [UInt32], shapes: [UInt32], star: UInt32, otherStar: UInt32, shuffleBase: Bool = true) {
+    public init(
+        base: [UInt32],
+        shapes: [UInt32],
+        star: UInt32,
+        otherStar: UInt32,
+        shuffleBase: Bool = true,
+    ) {
         precondition(base.count == 3, "base needs exactly 3 colours")
         self.base = base
         self.shapes = shapes
@@ -127,7 +138,13 @@ public struct GeometricScene: Equatable, Sendable {
             let center = point(&random)
             let radius = 0.35 + random.nextFloat() * 0.35
             let rgb = pick(&random, palette)
-            glows.append(SceneGlow(center: center, radius: radius, color: SceneColor(rgb, 0.28 + random.nextFloat() * 0.18)))
+            glows.append(
+                SceneGlow(
+                    center: center,
+                    radius: radius,
+                    color: SceneColor(rgb, 0.28 + random.nextFloat() * 0.18),
+                )
+            )
         }
 
         let lines = bandLines(&random, palette) + longLines(&random, palette)
@@ -148,8 +165,16 @@ public struct GeometricScene: Equatable, Sendable {
         // Shuffle even when it isn't used, so every palette uses the same random values (same layout).
         let shuffled = random.shuffled(palette.base)
         let starColor = random.nextInt(4) == 0 ? palette.otherStar : palette.star
-        return GeometricScene(angle: angle, base: palette.shuffleBase ? shuffled : palette.base, glows: glows, lines: lines,
-                              shapes: shapes, stars: stars, links: links, starColor: starColor)
+        return GeometricScene(
+            angle: angle,
+            base: palette.shuffleBase ? shuffled : palette.base,
+            glows: glows,
+            lines: lines,
+            shapes: shapes,
+            stars: stars,
+            links: links,
+            starColor: starColor,
+        )
     }
 
     private static func pick(_ random: inout KotlinRandom, _ palette: ScenePalette) -> UInt32 {
@@ -162,7 +187,9 @@ public struct GeometricScene: Equatable, Sendable {
     }
 
     /// A band of parallel diagonals somewhere on screen.
-    private static func bandLines(_ random: inout KotlinRandom, _ palette: ScenePalette) -> [SceneLine] {
+    private static func bandLines(_ random: inout KotlinRandom, _ palette: ScenePalette)
+        -> [SceneLine]
+    {
         let sign: Float = random.nextBoolean() ? 1 : -1
         let angle = sign * (25 + random.nextFloat() * 30)
         let radians = Double(angle) * .pi / 180
@@ -175,42 +202,65 @@ public struct GeometricScene: Equatable, Sendable {
             let offset = Float(index) * 0.018
             let middle = ScenePoint(start.x + normal.x * offset, start.y + normal.y * offset)
             let half = 0.12 + random.nextFloat() * 0.18
-            lines.append(SceneLine(from: ScenePoint(middle.x - direction.x * half, middle.y - direction.y * half),
-                                   to: ScenePoint(middle.x + direction.x * half, middle.y + direction.y * half),
-                                   color: SceneColor(rgb, 0.18), width: 1.2))
+            lines.append(
+                SceneLine(
+                    from: ScenePoint(middle.x - direction.x * half, middle.y - direction.y * half),
+                    to: ScenePoint(middle.x + direction.x * half, middle.y + direction.y * half),
+                    color: SceneColor(rgb, 0.18),
+                    width: 1.2,
+                )
+            )
         }
         return lines
     }
 
     /// A few long lines across it.
-    private static func longLines(_ random: inout KotlinRandom, _ palette: ScenePalette) -> [SceneLine] {
+    private static func longLines(_ random: inout KotlinRandom, _ palette: ScenePalette)
+        -> [SceneLine]
+    {
         var lines: [SceneLine] = []
         for _ in 0..<random.nextInt(3, 6) {
             let from = ScenePoint(-0.1, random.nextFloat())
             let to = ScenePoint(1.1, random.nextFloat())
             let rgb = pick(&random, palette)
-            lines.append(SceneLine(from: from, to: to, color: SceneColor(rgb, 0.12), width: 1 + random.nextFloat()))
+            lines.append(
+                SceneLine(
+                    from: from,
+                    to: to,
+                    color: SceneColor(rgb, 0.12),
+                    width: 1 + random.nextFloat(),
+                )
+            )
         }
         return lines
     }
 
     private static func shape(_ random: inout KotlinRandom, _ palette: ScenePalette) -> SceneShape {
         let number = random.nextInt(4)
-        let kind: SceneShapeKind = switch number {
-        case 0: .ring
-        case 1: .circle
-        case 2: .polygon
-        default: .roundedSquare
-        }
+        let kind: SceneShapeKind =
+            switch number {
+                case 0: .ring
+                case 1: .circle
+                case 2: .polygon
+                default: .roundedSquare
+            }
         let center = point(&random)
         let first = random.nextFloat()
-        let size = 0.03 + first * random.nextFloat() * 0.16          // mostly small, a few large
+        let size = 0.03 + first * random.nextFloat() * 0.16  // mostly small, a few large
         let sides = random.nextInt(3, 7)
         let rotation = random.nextFloat() * 360
         let rgb = pick(&random, palette)
         let color = SceneColor(rgb, 0.10 + random.nextFloat() * 0.22)
         let filled = kind == .circle || random.nextInt(3) == 0
-        return SceneShape(kind: kind, center: center, size: size, sides: sides, rotation: rotation, color: color, filled: filled)
+        return SceneShape(
+            kind: kind,
+            center: center,
+            size: size,
+            sides: sides,
+            rotation: rotation,
+            color: color,
+            filled: filled,
+        )
     }
 
     private static func links(_ random: inout KotlinRandom, _ stars: [ScenePoint]) -> [SceneLink] {

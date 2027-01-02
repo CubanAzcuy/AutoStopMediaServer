@@ -13,7 +13,14 @@ public func HourGlassTerminal(_ wiring: TerminalWiring, startingAt first: any Na
     let isFirst = backStack.entries.count == 1
     CompositionLocalProvider(LocalNotices.provides(wiring.notices)) {
         key(entry.number) {
-            let navigator = remember { EntryNavigator(backStack, entry: entry, notices: wiring.notices, refusal: wiring.playing.refusal) }
+            let navigator = remember {
+                EntryNavigator(
+                    backStack,
+                    entry: entry,
+                    notices: wiring.notices,
+                    refusal: wiring.playing.refusal,
+                )
+            }
             CompositionLocalProvider(LocalViewModelStoreOwner.provides(entry.retained)) {
                 Box(Modifier.fillMaxSize()) {
                     TerminalEntry(wiring, key: entry.key, navigator: navigator, canLeave: !isFirst)

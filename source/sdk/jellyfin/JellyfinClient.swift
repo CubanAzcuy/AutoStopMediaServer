@@ -14,12 +14,23 @@ public final class JellyfinClient: Sendable {
     /// - `clientVersion`: the app's version as Jellyfin's dashboard shows it.
     /// - `deviceId`: this box's own id (one per install): Jellyfin keeps one sign-in per device id.
     /// - `deviceName`: this box as Jellyfin's dashboard shows it ("Google TV Streamer").
-    public init(http: any HttpClient, clientName: String = "Hour Glass TV", clientVersion: String = "1.0", deviceId: String,
-                deviceName: String = "Android TV", capabilities: @escaping @Sendable () async -> JellyfinCapabilities = { .basic }) {
+    public init(
+        http: any HttpClient,
+        clientName: String = "Hour Glass TV",
+        clientVersion: String = "1.0",
+        deviceId: String,
+        deviceName: String = "Android TV",
+        capabilities: @escaping @Sendable () async -> JellyfinCapabilities = { .basic },
+    ) {
         self.http = http
         self.capabilities = capabilities
         self.deviceId = deviceId
-        authorization = AuthorizationHeader(clientName: clientName, clientVersion: clientVersion, deviceId: deviceId, deviceName: deviceName)
+        authorization = AuthorizationHeader(
+            clientName: clientName,
+            clientVersion: clientVersion,
+            deviceId: deviceId,
+            deviceName: deviceName,
+        )
     }
 
     /// The headers every request to the server carries, the player's included: this app's identity, and the token when signed in.
@@ -33,10 +44,14 @@ public final class JellyfinClient: Sendable {
     }
 
     /// The calls on `session`'s server, as its user.
-    func operations(_ session: Session) -> Operations { operations(baseUrl: session.baseUrl, accessToken: session.accessToken) }
+    func operations(_ session: Session) -> Operations {
+        operations(baseUrl: session.baseUrl, accessToken: session.accessToken)
+    }
 
     /// Runs one call and turns any failure into an `ApiError`. `address` is named in "unreachable" errors.
-    func call<Value: Sendable>(_ address: String?, _ block: () async throws -> Value) async -> ApiResult<Value> {
+    func call<Value: Sendable>(_ address: String?, _ block: () async throws -> Value) async
+        -> ApiResult<Value>
+    {
         do {
             return .content(try await block())
         } catch {
@@ -45,7 +60,10 @@ public final class JellyfinClient: Sendable {
     }
 
     /// `block` as `sessions`' current session, any failure as an `ApiError` (see `call`). The API classes each call it through their own `run`.
-    func run<Value: Sendable>(_ sessions: SessionProvider, _ block: (Session) async throws -> Value) async -> ApiResult<Value> {
+    func run<Value: Sendable>(
+        _ sessions: SessionProvider,
+        _ block: (Session) async throws -> Value,
+    ) async -> ApiResult<Value> {
         let session = sessions()
         return await call(session.baseUrl) { try await block(session) }
     }
@@ -53,11 +71,11 @@ public final class JellyfinClient: Sendable {
     static func apiError(_ error: any Error, address: String?) -> ApiError {
         if let httpError = error as? HttpError {
             return switch httpError {
-            case .timeout: .timeout(cause: String(describing: httpError))
-            case .network(let words): .fromNetworkMessage(words, address: address)
-            case .truncated: .unreachable(address: address, cause: "the reply was cut off")
-            case .tooManyRedirects: .invalidResponse(cause: "too many redirects")
-            case .invalidRequest(let words): .unreachable(address: address, cause: words)
+                case .timeout: .timeout(cause: String(describing: httpError))
+                case .network(let words): .fromNetworkMessage(words, address: address)
+                case .truncated: .unreachable(address: address, cause: "the reply was cut off")
+                case .tooManyRedirects: .invalidResponse(cause: "too many redirects")
+                case .invalidRequest(let words): .unreachable(address: address, cause: words)
             }
         }
         return ApiError.fromNetwork(error) ?? .unknown(cause: String(describing: error))
@@ -71,8 +89,10 @@ public final class JellyfinClient: Sendable {
             name: user.name ?? "",
             requiresPin: user.hasPassword ?? true,
             imageUrl: user.primaryImageTag.map { tag in
-                HttpUrl(baseUrl).addPathSegment("UserImage").addQueryParameter("userId", id).addQueryParameter("tag", tag).description
-            })
+                HttpUrl(baseUrl).addPathSegment("UserImage").addQueryParameter("userId", id)
+                    .addQueryParameter("tag", tag).description
+            },
+        )
     }
 }
 
@@ -81,7 +101,7 @@ func jellyfinId(_ id: String?) -> String? {
     guard let id else { return nil }
     guard id.count == 32, id.allSatisfy(\.isHexDigit) else { return id.lowercased() }
     let digits = Array(id.lowercased())
-    let groups = [digits[0 ..< 8], digits[8 ..< 12], digits[12 ..< 16], digits[16 ..< 20], digits[20 ..< 32]]
+    let groups = [digits[0..<8], digits[8..<12], digits[12..<16], digits[16..<20], digits[20..<32]]
     return groups.map { String($0) }.joined(separator: "-")
 }
 
@@ -107,42 +127,65 @@ extension BaseItemDto {
             genres: genres ?? [],
             officialRating: officialRating.flatMap(nonBlank),
             // Community: 0–10. Critic: 0–100 (Rotten Tomatoes style).
-            ratings: Ratings(community: communityRating, critic: criticRating.map { Int($0.rounded()) }),
+            ratings: Ratings(
+                community: communityRating,
+                critic: criticRating.map { Int($0.rounded()) },
+            ),
             artwork: toArtwork(session.baseUrl),
-            versions: (mediaSources ?? []).map { $0.toMediaVersion(baseUrl: session.baseUrl, itemId: id) },
+            versions: (mediaSources ?? [])
+                .map { $0.toMediaVersion(baseUrl: session.baseUrl, itemId: id) },
             runtime: runTimeTicks.map(ticksToDuration),
             userData: userData.map { data in
-                UserData(played: data.played ?? false, isFavorite: data.isFavorite ?? false,
-                         resumePosition: data.playbackPositionTicks.flatMap { $0 > 0 ? ticksToDuration($0) : nil })
+                UserData(
+                    played: data.played ?? false,
+                    isFavorite: data.isFavorite ?? false,
+                    resumePosition: data.playbackPositionTicks.flatMap {
+                        $0 > 0 ? ticksToDuration($0) : nil
+                    },
+                )
             } ?? .none,
             people: (people ?? []).map { $0.toPerson(session.baseUrl) },
-            chapters: (chapters ?? []).enumerated().map { index, chapter in
-                Chapter(start: ticksToDuration(chapter.startPositionTicks ?? 0),
+            chapters: (chapters ?? []).enumerated()
+                .map { index, chapter in
+                    Chapter(
+                        start: ticksToDuration(chapter.startPositionTicks ?? 0),
                         name: chapter.name.flatMap(nonBlank),
-                        imageUrl: chapter.imageTag.map { "\(session.baseUrl)/Items/\(id)/Images/Chapter/\(index)?tag=\($0)" })
-            },
-            remoteTrailers: (remoteTrailers ?? []).compactMap { trailer in
-                trailer.url.flatMap(nonBlank).map { RemoteTrailer(url: $0, name: trailer.name) }
-            },
-            externalIds: ExternalIds.fromProviders(providerIds ?? [:]))
+                        imageUrl: chapter.imageTag.map {
+                            "\(session.baseUrl)/Items/\(id)/Images/Chapter/\(index)?tag=\($0)"
+                        },
+                    )
+                },
+            remoteTrailers: (remoteTrailers ?? [])
+                .compactMap { trailer in
+                    trailer.url.flatMap(nonBlank)
+                        .map { RemoteTrailer(url: $0, name: trailer.name) }
+                },
+            externalIds: ExternalIds.fromProviders(providerIds ?? [:]),
+        )
     }
 
     /// A bonus video → `Extra`. `fallback` is its kind when the server doesn't say (local trailers).
     func toExtra(_ baseUrl: String, fallback: ExtraKind = .other) -> Extra {
-        let kind: ExtraKind = switch extraType {
-        case "Trailer": .trailer
-        case "BehindTheScenes": .behindTheScenes
-        case "Featurette": .featurette
-        case "DeletedScene": .deletedScene
-        case "Interview": .interview
-        case "Scene", "Sample": .scene
-        case "Short": .short
-        case "Clip": .clip
-        case nil: fallback
-        default: .other
-        }
-        return Extra(id: jellyfinId(id) ?? "", name: name ?? "", kind: kind, runtime: runTimeTicks.map(ticksToDuration),
-                     artwork: asStill(toArtwork(baseUrl)))
+        let kind: ExtraKind =
+            switch extraType {
+                case "Trailer": .trailer
+                case "BehindTheScenes": .behindTheScenes
+                case "Featurette": .featurette
+                case "DeletedScene": .deletedScene
+                case "Interview": .interview
+                case "Scene", "Sample": .scene
+                case "Short": .short
+                case "Clip": .clip
+                case nil: fallback
+                default: .other
+            }
+        return Extra(
+            id: jellyfinId(id) ?? "",
+            name: name ?? "",
+            kind: kind,
+            runtime: runTimeTicks.map(ticksToDuration),
+            artwork: asStill(toArtwork(baseUrl)),
+        )
     }
 
     /// The item's pictures, see `Artwork`. A URL is only made when the server sent that picture's tag, so there are no guessed URLs that 404 (a
@@ -156,17 +199,25 @@ extension BaseItemDto {
         return Artwork(
             poster: episode ? imageUrl(baseUrl, seriesId, "Primary", seriesPrimaryImageTag) : own,
             backdrop: imageUrl(baseUrl, id, "Backdrop", backdropImageTags?.first)
-                ?? imageUrl(baseUrl, parentBackdropItemId, "Backdrop", parentBackdropImageTags?.first),
+                ?? imageUrl(
+                    baseUrl,
+                    parentBackdropItemId,
+                    "Backdrop",
+                    parentBackdropImageTags?.first,
+                ),
             thumb: imageUrl(baseUrl, id, "Thumb", tags["Thumb"])
                 ?? (episode ? own : nil)
-                ?? imageUrl(baseUrl, parentThumbItemId, "Thumb", parentThumbImageTag),
+                    ?? imageUrl(baseUrl, parentThumbItemId, "Thumb", parentThumbImageTag),
             logo: imageUrl(baseUrl, id, "Logo", tags["Logo"])
                 ?? imageUrl(baseUrl, parentLogoItemId, "Logo", parentLogoImageTag),
             banner: imageUrl(baseUrl, id, "Banner", tags["Banner"]),
-            posterColor: posterTag.flatMap { imageBlurHashes?["Primary"]?[$0] }?.blurHashAverage())
+            posterColor: posterTag.flatMap { imageBlurHashes?["Primary"]?[$0] }?.blurHashAverage(),
+        )
     }
 
-    private func imageUrl(_ baseUrl: String, _ itemId: String?, _ type: String, _ tag: String?) -> String? {
+    private func imageUrl(_ baseUrl: String, _ itemId: String?, _ type: String, _ tag: String?)
+        -> String?
+    {
         guard let itemId = jellyfinId(itemId), let tag else { return nil }
         return "\(baseUrl)/Items/\(itemId)/Images/\(type)?tag=\(tag)"
     }
@@ -182,12 +233,12 @@ extension BaseItemDto {
     /// The kinds we show; nil for the rest (music, folders, collections, seasons…).
     private var itemType: ItemType? {
         switch type {
-        case "Movie": .movie
-        case "Series": .series
-        case "Episode": .episode
-        // Extras: local trailers are Trailers, special features plain Videos.
-        case "Trailer", "Video": .video
-        default: nil
+            case "Movie": .movie
+            case "Series": .series
+            case "Episode": .episode
+            // Extras: local trailers are Trailers, special features plain Videos.
+            case "Trailer", "Video": .video
+            default: nil
         }
     }
 }
@@ -195,15 +246,21 @@ extension BaseItemDto {
 extension BaseItemPerson {
     func toPerson(_ baseUrl: String) -> Person {
         let id = jellyfinId(id) ?? ""
-        let kind: PersonKind = switch type {
-        case "Actor", "GuestStar": .actor
-        case "Director": .director
-        case "Writer": .writer
-        case "Producer": .producer
-        default: .other
-        }
-        return Person(id: id, name: name ?? "", kind: kind, role: role.flatMap(nonBlank),
-                      imageUrl: primaryImageTag.map { "\(baseUrl)/Items/\(id)/Images/Primary?tag=\($0)" })
+        let kind: PersonKind =
+            switch type {
+                case "Actor", "GuestStar": .actor
+                case "Director": .director
+                case "Writer": .writer
+                case "Producer": .producer
+                default: .other
+            }
+        return Person(
+            id: id,
+            name: name ?? "",
+            kind: kind,
+            role: role.flatMap(nonBlank),
+            imageUrl: primaryImageTag.map { "\(baseUrl)/Items/\(id)/Images/Primary?tag=\($0)" },
+        )
     }
 }
 

@@ -13,7 +13,13 @@ public struct FormGroup: Codable, Equatable, Sendable {
     /// The module the expression's types are declared in: imported everywhere but there.
     public var module: String?
 
-    public init(forms: [String], fallback: [String: String] = [:], current: String, imports: [String] = [], module: String? = nil) {
+    public init(
+        forms: [String],
+        fallback: [String: String] = [:],
+        current: String,
+        imports: [String] = [],
+        module: String? = nil,
+    ) {
         self.forms = forms
         self.fallback = fallback
         self.current = current

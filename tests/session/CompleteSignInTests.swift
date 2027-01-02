@@ -5,7 +5,11 @@ import XCTest
 
 final class CompleteSignInTests: XCTestCase {
     private let server = ServerInfo(name: "Den", version: "10.9", baseUrl: den)
-    private let session = Session(baseUrl: den, accessToken: "token-new", user: UserProfile(id: "u1", name: "First", requiresPin: false))
+    private let session = Session(
+        baseUrl: den,
+        accessToken: "token-new",
+        user: UserProfile(id: "u1", name: "First", requiresPin: false),
+    )
 
     func testANewSignInSavesTheServerAndUserAndSignsIn() async throws {
         let setup = try SessionSetup()
@@ -24,7 +28,11 @@ final class CompleteSignInTests: XCTestCase {
         let setup = try SessionSetup()
         let complete = CompleteSignIn(serverStore: setup.servers, signInManager: setup.manager)
         try await setup.saveUsers()
-        try await setup.locks.savePin(baseUrl: den, userId: "u1", pin: StoredPin(hash: "aa", salt: "bb"))
+        try await setup.locks.savePin(
+            baseUrl: den,
+            userId: "u1",
+            pin: StoredPin(hash: "aa", salt: "bb"),
+        )
 
         try await complete.newSignIn(kind: .jellyfin, server: server, session: session)
 
@@ -38,7 +46,11 @@ final class CompleteSignInTests: XCTestCase {
         let setup = try SessionSetup()
         let complete = CompleteSignIn(serverStore: setup.servers, signInManager: setup.manager)
 
-        try await complete.newSignIn(kind: .jellyfin, server: server, session: Session(baseUrl: den, accessToken: "token-new", user: nil))
+        try await complete.newSignIn(
+            kind: .jellyfin,
+            server: server,
+            session: Session(baseUrl: den, accessToken: "token-new", user: nil),
+        )
 
         let users = try await setup.servers.users(baseUrl: den)
         XCTAssertTrue(users.isEmpty)
@@ -52,7 +64,10 @@ final class CompleteSignInTests: XCTestCase {
         let saved = try await setup.servers.server(baseUrl: den)
         let users = try await setup.servers.users(baseUrl: den)
 
-        try await complete.savedUser(server: XCTUnwrap(saved), user: XCTUnwrap(users.first { $0.userId == "u2" }))
+        try await complete.savedUser(
+            server: XCTUnwrap(saved),
+            user: XCTUnwrap(users.first { $0.userId == "u2" }),
+        )
 
         let last = try await setup.servers.lastSession()
         XCTAssertEqual(last?.user.userId, "u2")

@@ -9,7 +9,12 @@ public struct StartState: UiState {
     public var typed = 0
     public var destination: StartDestination?
 
-    public init(lines: [String] = [], done: Int = 0, typed: Int = 0, destination: StartDestination? = nil) {
+    public init(
+        lines: [String] = [],
+        done: Int = 0,
+        typed: Int = 0,
+        destination: StartDestination? = nil,
+    ) {
         self.lines = lines
         self.done = done
         self.typed = typed
@@ -28,7 +33,11 @@ public struct BootTiming: Sendable {
     public var linePause: Duration
     public var endPause: Duration
 
-    public init(perCharacter: Duration = .milliseconds(8), linePause: Duration = .milliseconds(90), endPause: Duration = .milliseconds(400)) {
+    public init(
+        perCharacter: Duration = .milliseconds(8),
+        linePause: Duration = .milliseconds(90),
+        endPause: Duration = .milliseconds(400),
+    ) {
         self.perCharacter = perCharacter
         self.linePause = linePause
         self.endPause = endPause
@@ -38,5 +47,7 @@ public struct BootTiming: Sendable {
     public func lineTime(_ line: String) -> Duration { perCharacter * line.count + linePause }
 
     /// The whole log: every line, then the end pause.
-    public func total(_ lines: [String]) -> Duration { lines.reduce(endPause) { sum, line in sum + lineTime(line) } }
+    public func total(_ lines: [String]) -> Duration {
+        lines.reduce(endPause) { sum, line in sum + lineTime(line) }
+    }
 }

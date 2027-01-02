@@ -1,10 +1,25 @@
 import Foundation
+
 @testable import ScreenFallback
 
-let fixtureSettings = Settings(roots: ["source"], platforms: ["android", "apple", "linux", "windows"], groups: [
-    FormGroup(forms: ["phone", "tv", "desktop"], fallback: ["desktop": "tv"], current: "LocalForm.current", imports: ["Forms"], module: "Controls"),
-    FormGroup(forms: ["narrow", "wide"], current: "WindowForm(columns: columns())", module: "TextControls"),
-])
+let fixtureSettings = Settings(
+    roots: ["source"],
+    platforms: ["android", "apple", "linux", "windows"],
+    groups: [
+        FormGroup(
+            forms: ["phone", "tv", "desktop"],
+            fallback: ["desktop": "tv"],
+            current: "LocalForm.current",
+            imports: ["Forms"],
+            module: "Controls",
+        ),
+        FormGroup(
+            forms: ["narrow", "wide"],
+            current: "WindowForm(columns: columns())",
+            module: "TextControls",
+        ),
+    ],
+)
 
 /// A folder of files that is gone when the test is over.
 final class Fixture {
@@ -18,7 +33,10 @@ final class Fixture {
 
     func write(_ path: String, _ text: String) {
         let file = URL(fileURLWithPath: folder + "/" + path)
-        try! FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try! FileManager.default.createDirectory(
+            at: file.deletingLastPathComponent(),
+            withIntermediateDirectories: true,
+        )
         try! text.write(to: file, atomically: true, encoding: .utf8)
     }
 }

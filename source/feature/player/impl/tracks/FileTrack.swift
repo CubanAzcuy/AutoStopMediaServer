@@ -16,8 +16,16 @@ public struct FileTrack: Hashable, Sendable {
     public var index: Int?
     public var isExternal: Bool
 
-    public init(language: String? = nil, title: String? = nil, isForced: Bool = false, isPicture: Bool = false, codec: String? = nil,
-                channels: Int? = nil, index: Int? = nil, isExternal: Bool = false) {
+    public init(
+        language: String? = nil,
+        title: String? = nil,
+        isForced: Bool = false,
+        isPicture: Bool = false,
+        codec: String? = nil,
+        channels: Int? = nil,
+        index: Int? = nil,
+        isExternal: Bool = false,
+    ) {
         self.language = language
         self.title = title
         self.isForced = isForced
@@ -29,12 +37,25 @@ public struct FileTrack: Hashable, Sendable {
     }
 
     init(_ track: AudioTrack) {
-        self.init(language: track.language, title: track.title, codec: track.codec, channels: track.channels, index: Int(track.id))
+        self.init(
+            language: track.language,
+            title: track.title,
+            codec: track.codec,
+            channels: track.channels,
+            index: Int(track.id),
+        )
     }
 
     init(_ track: SubtitleTrack) {
-        self.init(language: track.language, title: track.title, isForced: track.isForced, isPicture: track.isPicture, codec: track.codec,
-                  index: Int(track.id), isExternal: track.isExternal)
+        self.init(
+            language: track.language,
+            title: track.title,
+            isForced: track.isForced,
+            isPicture: track.isPicture,
+            codec: track.codec,
+            index: Int(track.id),
+            isExternal: track.isExternal,
+        )
     }
 }
 

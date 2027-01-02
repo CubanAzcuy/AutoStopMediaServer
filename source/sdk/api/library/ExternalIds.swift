@@ -18,14 +18,20 @@ public struct ExternalIds: Hashable, Sendable {
 
     /// From "tmdb://603", "imdb://tt0133093", "tvdb://81189" style ids (Plex's guids); others are skipped.
     public static func fromGuids(_ guids: [String]) -> ExternalIds {
-        ExternalIds(tmdb: value(of: "tmdb", in: guids).flatMap { Int($0) }, imdb: value(of: "imdb", in: guids),
-                    tvdb: value(of: "tvdb", in: guids).flatMap { Int($0) })
+        ExternalIds(
+            tmdb: value(of: "tmdb", in: guids).flatMap { Int($0) },
+            imdb: value(of: "imdb", in: guids),
+            tvdb: value(of: "tvdb", in: guids).flatMap { Int($0) },
+        )
     }
 
     /// From a "Tmdb" / "Imdb" / "Tvdb" map, any case (Jellyfin's provider ids).
     public static func fromProviders(_ providers: [String: String?]) -> ExternalIds {
-        ExternalIds(tmdb: value(named: "Tmdb", in: providers).flatMap { Int($0) }, imdb: value(named: "Imdb", in: providers),
-                    tvdb: value(named: "Tvdb", in: providers).flatMap { Int($0) })
+        ExternalIds(
+            tmdb: value(named: "Tmdb", in: providers).flatMap { Int($0) },
+            imdb: value(named: "Imdb", in: providers),
+            tvdb: value(named: "Tvdb", in: providers).flatMap { Int($0) },
+        )
     }
 
     private static func value(of scheme: String, in guids: [String]) -> String? {
