@@ -218,7 +218,6 @@ private func followPill(
     let places = pill.places
     let motion = pill.motion
     let scope = pill.scope
-    let haptics = pill.haptics
     let first = try await gesture.awaitFirstDown(requireUnconsumed: false)
     let onPill =
         places.slots(width: input.size.width)?
@@ -236,48 +235,88 @@ private func followPill(
         let event = try await gesture.awaitPointerEvent(moved ? .initial : .main)
         guard let change = event.changes.first(where: { $0.id == first.id }) else { break }
         if !change.pressed {
-            if moved && !change.isConsumed {
-                change.consume()
-                let index = onMainActor { dropPill(motion, scope: scope) }
-                if index != places.selected { places.onSelect(index) }
-            }
+            if moved && !change.isConsumed { letGo(change, pill: pill) }
             break
         }
         if !moved {
-            if change.isConsumed { break }
-            let across = abs(change.position.x - first.position.x)
-            let down = abs(change.position.y - first.position.y)
-            let slop = input.viewConfiguration.touchSlop
-            if down >= slop && down > across { break }
-            guard across >= slop && across >= down else { continue }
-            guard let slots = places.slots(width: input.size.width) else { break }
+            let start = dragStart(of: change, from: first, input: input, places: places)
+            if start == .waits { continue }
+            guard case .takes(let taken) = start else { break }
             moved = true
-            let taken = slots.position(of: Double(change.position.x))
             let selected = places.selected
             onMainActor { takePill(motion, from: selected, to: Float(taken), scope: scope) }
         }
         change.consume()
-        let time = CGFloat(change.uptimeMillis - last.uptimeMillis) / 1000
-        let speed = time > 0 ? abs(change.position.x - last.position.x) / time : 0
+        let previous = last
         last = change
         guard let slots = places.slots(width: input.size.width) else { break }
-        let position = slots.position(of: Double(change.position.x))
-        let index = slots.tab(at: position)
-        onMainActor {
-            movePill(
-                motion,
-                to: Float(position),
-                stretch: Float(0.15 * tanh(0.0002 * speed / 0.15)),
-                scope: scope,
-            )
-            if index != motion.under.value {
-                motion.under.value = index
-                haptics.performHapticFeedback(.segmentTick)
-            }
-        }
+        drag(pill, to: change, after: previous, slots: slots)
     }
     let selected = places.selected
     onMainActor { restPill(motion, selected: Float(selected), dragged: moved, scope: scope) }
+}
+
+/// The pill is dropped where it is, and that tab is picked.
+@PointerInputActor
+private func letGo(_ change: PointerInputChange, pill: SlidingPill) {
+    change.consume()
+    let motion = pill.motion
+    let scope = pill.scope
+    let index = onMainActor { dropPill(motion, scope: scope) }
+    if index != pill.places.selected { pill.places.onSelect(index) }
+}
+
+/// What a finger that hasn't dragged yet is doing.
+private enum DragStart: Equatable {
+    case waits, isNone
+    /// It takes the pill along, from this far along the tabs.
+    case takes(Double)
+}
+
+@PointerInputActor
+private func dragStart(
+    of change: PointerInputChange,
+    from first: PointerInputChange,
+    input: PointerInputScope,
+    places: SlidingPillPlaces,
+) -> DragStart {
+    if change.isConsumed { return .isNone }
+    let across = abs(change.position.x - first.position.x)
+    let down = abs(change.position.y - first.position.y)
+    let slop = input.viewConfiguration.touchSlop
+    if down >= slop && down > across { return .isNone }
+    guard across >= slop && across >= down else { return .waits }
+    guard let slots = places.slots(width: input.size.width) else { return .isNone }
+    return .takes(slots.position(of: Double(change.position.x)))
+}
+
+/// Takes the pill to the finger, stretched by its speed, with a tick at each tab.
+@PointerInputActor
+private func drag(
+    _ pill: SlidingPill,
+    to change: PointerInputChange,
+    after last: PointerInputChange,
+    slots: TabSlots,
+) {
+    let time = CGFloat(change.uptimeMillis - last.uptimeMillis) / 1000
+    let speed = time > 0 ? abs(change.position.x - last.position.x) / time : 0
+    let position = slots.position(of: Double(change.position.x))
+    let index = slots.tab(at: position)
+    let motion = pill.motion
+    let scope = pill.scope
+    let haptics = pill.haptics
+    onMainActor {
+        movePill(
+            motion,
+            to: Float(position),
+            stretch: Float(0.15 * tanh(0.0002 * speed / 0.15)),
+            scope: scope,
+        )
+        if index != motion.under.value {
+            motion.under.value = index
+            haptics.performHapticFeedback(.segmentTick)
+        }
+    }
 }
 
 @MainActor

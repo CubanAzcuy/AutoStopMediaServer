@@ -114,20 +114,15 @@ extension Modifier {
         let areaSize = frame == nil ? windowSize : frame?.size.value
         let scale = cropScale(background?.pixels, areaSize)
         let radius = Int((blurRadius / scale).rounded())
-        let pictureId = background.map { ObjectIdentifier($0).hashValue } ?? 0
         let position = remember(file: file, line: line, column: column) {
             mutableStateOf(CGPoint.zero)
         }
-        let blurred = remember(pictureId, radius, file: file, line: line, column: column) {
-            mutableStateOf(background?.cachedBlur(radius))
-        }
-        LaunchedEffect(pictureId, radius, file: file, line: line, column: column) { _ in
-            guard blurred.value == nil, let background, areaSize != nil else { return }
-            let pixels = background.pixels
-            // A box blur takes tens of milliseconds on the SHIELD: not on the main thread.
-            let result = await Task.detached { pixels.blurred(radius: Double(radius)) }.value
-            blurred.value = background.keep(result, radius: radius)
-        }
+        let blurred = rememberBlurred(
+            background,
+            radius: radius,
+            ready: areaSize != nil,
+            at: SourcePosition(file: file, line: line, column: column),
+        )
         return onGloballyPositioned(file: file, line: line, column: column) { coordinates in
             position.value = coordinates.positionInWindow
         }
@@ -136,24 +131,18 @@ extension Modifier {
             let shown = amount?() ?? 1
             if shown <= 0 { return }
             if let picture = blurred.value, let areaSize, let source = background?.pixels {
-                // Placed as the picture itself (centred and cropped in its area), shifted to show
-                // the patch behind this element.
-                let areaTopLeft = frame?.topLeft.value ?? .zero
-                let drawn = CGSize(
-                    width: CGFloat(source.width) * scale,
-                    height: CGFloat(source.height) * scale,
+                let place = PicturePlace(
+                    areaTopLeft: frame?.topLeft.value ?? .zero,
+                    areaSize: areaSize,
+                    here: position.value,
                 )
-                let topLeft = CGPoint(
-                    x: areaTopLeft.x + (areaSize.width - drawn.width) / 2 - position.value.x,
-                    y: areaTopLeft.y + (areaSize.height - drawn.height) / 2 - position.value.y,
-                )
-                scope.drawImage(
+                drawPicture(
                     picture,
-                    srcOffset: .zero,
-                    srcSize: CGSize(width: picture.width, height: picture.height),
-                    dstOffset: topLeft,
-                    dstSize: drawn,
-                    alpha: CGFloat(shown),
+                    sized: source,
+                    scale: scale,
+                    at: place,
+                    in: scope,
+                    alpha: shown,
                 )
             }
             scope.drawRect(tint.copy(alpha: tint.a * shown))
@@ -165,4 +154,77 @@ extension Modifier {
 private func cropScale(_ picture: PixelImage?, _ areaSize: CGSize?) -> CGFloat {
     guard let picture, let areaSize, areaSize.width > 0, areaSize.height > 0 else { return 1 }
     return max(areaSize.width / CGFloat(picture.width), areaSize.height / CGFloat(picture.height))
+}
+
+/// The picture's area, and where this element is in the window.
+private struct PicturePlace {
+    let areaTopLeft: CGPoint
+    let areaSize: CGSize
+    let here: CGPoint
+}
+
+/// Placed as the picture itself (centred and cropped in its area), shifted to show the patch behind
+/// this element.
+private func drawPicture(
+    _ picture: ImageBitmap,
+    sized source: PixelImage,
+    scale: CGFloat,
+    at place: PicturePlace,
+    in scope: DrawScope,
+    alpha: Float,
+) {
+    let drawn = CGSize(
+        width: CGFloat(source.width) * scale,
+        height: CGFloat(source.height) * scale,
+    )
+    let topLeft = CGPoint(
+        x: place.areaTopLeft.x + (place.areaSize.width - drawn.width) / 2 - place.here.x,
+        y: place.areaTopLeft.y + (place.areaSize.height - drawn.height) / 2 - place.here.y,
+    )
+    scope.drawImage(
+        picture,
+        srcOffset: .zero,
+        srcSize: CGSize(width: picture.width, height: picture.height),
+        dstOffset: topLeft,
+        dstSize: drawn,
+        alpha: CGFloat(alpha),
+    )
+}
+
+/// Where in the source a modifier was asked for, which is what it remembers by.
+private struct SourcePosition {
+    let file: StaticString
+    let line: UInt
+    let column: UInt
+}
+
+/// The background's blurred copy; nil until it's ready.
+private func rememberBlurred(
+    _ background: GlassBackground?,
+    radius: Int,
+    ready: Bool,
+    at source: SourcePosition,
+) -> MutableState<ImageBitmap?> {
+    let pictureId = background.map { ObjectIdentifier($0).hashValue } ?? 0
+    let blurred = remember(
+        pictureId,
+        radius,
+        file: source.file,
+        line: source.line,
+        column: source.column,
+    ) { mutableStateOf(background?.cachedBlur(radius)) }
+    LaunchedEffect(
+        pictureId,
+        radius,
+        file: source.file,
+        line: source.line,
+        column: source.column,
+    ) { _ in
+        guard blurred.value == nil, let background, ready else { return }
+        let pixels = background.pixels
+        // A box blur takes tens of milliseconds on the SHIELD: not on the main thread.
+        let result = await Task.detached { pixels.blurred(radius: Double(radius)) }.value
+        blurred.value = background.keep(result, radius: radius)
+    }
+    return blurred
 }

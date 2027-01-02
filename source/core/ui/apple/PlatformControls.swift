@@ -252,6 +252,27 @@ private func FieldInGlassInk(
         )
     }
     #else
+    PlainFieldInGlassInk(
+        placeholder,
+        text: text,
+        secure: secure,
+        enabled: enabled,
+        keyboardOptions: keyboardOptions,
+        keyboardActions: keyboardActions,
+    )
+    #endif
+}
+
+#if !targetEnvironment(macCatalyst)
+@Composable
+private func PlainFieldInGlassInk(
+    _ placeholder: String,
+    text: Binding<String>,
+    secure: Bool,
+    enabled: Bool,
+    keyboardOptions: KeyboardOptions,
+    keyboardActions: KeyboardActions,
+) {
     let ink = LocalGlassColors.current.onGlass
     var colors = LocalColorScheme.current
     colors.label = ink
@@ -281,8 +302,8 @@ private func FieldInGlassInk(
             )
         }
     }
-    #endif
 }
+#endif
 
 /// The search field: the library's, in the phone style. In the TV style `own` stays, the field that
 /// fills the tray.
@@ -358,87 +379,6 @@ public func PlatformButton(
     )
 }
 
-#else
-
-@Composable
-func PlatformSheet(
-    onDismiss: @escaping () -> Void,
-    spacing: CGFloat,
-    content: @escaping () -> Void,
-    own: () -> Void,
-) {
-    own()
-}
-
-@Composable
-func PlatformAlert(
-    title: String,
-    message: String,
-    cancel: PlatformChoice,
-    confirm: PlatformChoice?,
-    own: () -> Void,
-) {
-    own()
-}
-
-@Composable
-public func PlatformSheetRows(_ choices: [PlatformChoice], own: () -> Void) {
-    own()
-}
-
-@Composable
-func PlatformTextField(
-    value: String,
-    onValueChange: @escaping (String) -> Void,
-    modifier: Modifier = .empty,
-    label: String?,
-    placeholder: String?,
-    supportingText: String?,
-    errorText: String?,
-    enabled: Bool,
-    secure: Bool,
-    keyboardOptions: KeyboardOptions,
-    onImeAction: (() -> Void)?,
-    own: () -> Void,
-) {
-    own()
-}
-
-@Composable
-func PlatformSearchField(
-    query: String,
-    onQueryChange: @escaping (String) -> Void,
-    onSubmit: @escaping (String) -> Void,
-    modifier: Modifier = .empty,
-    own: () -> Void,
-) {
-    own()
-}
-
-@Composable
-public func PlatformSegmented(
-    _ labels: [String],
-    selected: Int,
-    onSelect: @escaping (Int) -> Void,
-    requestInitialFocus: Bool = false,
-    inTray: Bool = false,
-    own: () -> Void,
-) {
-    own()
-}
-
-@Composable
-public func PlatformButton(
-    _ label: String,
-    onClick: @escaping () -> Void,
-    modifier: Modifier = .empty,
-    enabled: Bool = true,
-    busy: Bool = false,
-    prominent: Bool = true,
-    own: () -> Void,
-) {
-    own()
-}
 #endif
 
 /// Here opening search focuses the field; typing starts when it is picked.

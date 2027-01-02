@@ -72,10 +72,8 @@ private func OwnToggleGroup(
     let selectedIndex = max(toggles.firstIndex { $0.selected } ?? 0, 0)
     let groupFocused = remember { mutableStateOf(false) }
     let scale = trayScale(focused: groupFocused.value)
-    let colors = LocalGlassColors.current
     let scroll = rememberScrollState()
     let compact = LocalWindowClass.current == .compact
-    let tray = compact ? modifier.fillMaxWidth() : modifier
     let pill = togglePill(
         toggles,
         selected: selectedIndex,
@@ -86,7 +84,7 @@ private func OwnToggleGroup(
 
     let framed = trayFocus(
         trayFrame(
-            tray,
+            compact ? modifier.fillMaxWidth() : modifier,
             hazeState: hazeState,
             scale: scale,
             compact: compact,
@@ -100,7 +98,7 @@ private func OwnToggleGroup(
     Row(
         (compact ? framed : framed.horizontalScroll(scroll))
             .padding(horizontal: 1, vertical: 4)
-            .slidingPill(pill, look: toggleLook(colors)),
+            .slidingPill(pill, look: toggleLook()),
         horizontalArrangement: .spacedBy(compact ? 2 : 12),
         verticalAlignment: .center,
     ) {
@@ -114,8 +112,14 @@ private func OwnToggleGroup(
     }
 }
 
-private func toggleLook(_ colors: GlassColors) -> SlidingPillLook {
-    SlidingPillLook(colors: colors, tint: 0.22, borderAlpha: 0.5, cornerRadius: toggleCorner)
+@Composable
+private func toggleLook() -> SlidingPillLook {
+    SlidingPillLook(
+        colors: LocalGlassColors.current,
+        tint: 0.22,
+        borderAlpha: 0.5,
+        cornerRadius: toggleCorner,
+    )
 }
 
 /// With a remote the tray sits slightly smaller while focus is elsewhere.
