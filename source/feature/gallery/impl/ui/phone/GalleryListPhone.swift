@@ -79,5 +79,5 @@ private func DemoList(
             }
         }
     }
-    LaunchedEffect(true) { _ in _ = await first.requestWhenReady() }
+    LaunchedEffect(runOnce) { _ in _ = await first.requestWhenReady() }
 }

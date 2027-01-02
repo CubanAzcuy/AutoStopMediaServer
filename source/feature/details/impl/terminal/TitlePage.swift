@@ -12,7 +12,7 @@ func TitlePage(
     otherPictureLabel: String,
     keys: TitlePageKeys?,
     scroll: ScrollState,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     onEvent: EventSink<MovieDetailsEvent>,
 ) {
     let isLoaded = state.itemInfo != nil

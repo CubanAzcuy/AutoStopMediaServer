@@ -29,7 +29,7 @@ public func StartScreen(screen: Screen<StartState, StartEvent>) {
     let source = remember { MutableInteractionSource() }
     let hazeState = LocalHazeState.current
 
-    LaunchedEffect(true) { _ in _ = await focus.requestWhenReady() }
+    LaunchedEffect(runOnce) { _ in _ = await focus.requestWhenReady() }
 
     Box(
         Modifier.empty.fillMaxSize()

@@ -166,7 +166,7 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
 @Composable
 private func PicksAccountWhenRejected(_ signInManager: any SignInManager, navigator: any Navigator)
 {
-    LaunchedEffect(true) { _ in
+    LaunchedEffect(runOnce) { _ in
         for await _ in signInManager.observeKickedOut() {
             guard !Task.isCancelled else { return }
             navigator.goTo(Accounts())

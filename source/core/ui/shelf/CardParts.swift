@@ -25,7 +25,7 @@ func FollowsInBackdrop(id: String, imageUrl: String?, source: MutableInteraction
 @Composable
 func CardSurface(
     source: MutableInteractionSource,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     shape: Shape,
     label: String,
     onClick: @escaping () -> Void,

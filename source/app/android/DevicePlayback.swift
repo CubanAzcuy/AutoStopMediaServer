@@ -4,6 +4,8 @@ import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformVideo
 
+import let CoreUI.runOnce
+
 /// Android's application, which `DeviceMedia` asks; set once the app shows. Main thread only.
 @MainActor private var application: JavaObject?
 
@@ -46,7 +48,7 @@ private func hdrType(_ hdr: DeviceMedia.Hdr) -> JellyfinHdrType {
 @Composable
 func KnowsWhatThisDevicePlays() {
     let context = LocalContext.current
-    LaunchedEffect(true) { _ in
+    LaunchedEffect(runOnce) { _ in
         application = context.call("getApplicationContext").object
     }
 }

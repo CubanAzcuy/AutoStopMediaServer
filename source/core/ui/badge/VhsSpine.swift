@@ -278,7 +278,12 @@ private func CassetteFoot(width: CGFloat) {
 /// The rental case's printed label, down the spine: the title in bold, and under it `category`
 /// small. Plain black sans on white, like a store's printed sticker.
 @Composable
-private func RentalLabel(_ title: String, category: String?, width: CGFloat, modifier: Modifier) {
+private func RentalLabel(
+    _ title: String,
+    category: String?,
+    width: CGFloat,
+    modifier: Modifier = .empty,
+) {
     let density = LocalDensity.current
     let titleSize = density.toSp(width * (title.count > 16 ? 0.34 : 0.42))
     let lineSize = density.toSp(width * 0.22)
@@ -317,7 +322,7 @@ private func RentalLabel(_ title: String, category: String?, width: CGFloat, mod
 /// A barcode across the label: bars of varying thickness, the same for the same `seed` every
 /// time (from the title), drawn with drawWithCache on a Spacer.
 @Composable
-private func Barcode(seed: String, modifier: Modifier) {
+private func Barcode(seed: String, modifier: Modifier = .empty) {
     Spacer(
         modifier.drawWithCache { cache in
             let bars = barcodeBars(seed: seed, height: Double(cache.size.height))

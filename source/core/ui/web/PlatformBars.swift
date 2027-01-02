@@ -20,7 +20,7 @@ public func PlatformAccent(palette: GeometricPalette, content: @escaping () -> V
 func PlatformTabBar(
     _ tabs: [TabItem],
     onClick: @escaping (TabItem) -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     own: () -> Void,
 ) {
     own()

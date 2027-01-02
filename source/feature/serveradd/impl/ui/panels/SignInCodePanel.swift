@@ -60,7 +60,7 @@ private func NewCodeButton(hazeState: HazeState, onClick: @escaping () -> Void) 
 
 /// The code in large letters, one character per box.
 @Composable
-private func CodeBoxes(code: String, modifier: Modifier) {
+private func CodeBoxes(code: String, modifier: Modifier = .empty) {
     let ink = LocalGlassColors.current.onGlass
     let typography = LocalAppTypography.current
     let style =

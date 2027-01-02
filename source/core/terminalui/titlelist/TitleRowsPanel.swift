@@ -4,7 +4,7 @@ import SwiftMultiplatformTerminal
 
 /// The left panel: the titles, one selected, a tick before one that was watched.
 @Composable
-func TitleRowsPanel(_ rows: ListRows, _ list: ListState, modifier: Modifier) {
+func TitleRowsPanel(_ rows: ListRows, _ list: ListState, modifier: Modifier = .empty) {
     Panel(
         rows.cards.isEmpty ? rows.title : "\(rows.title) · \(rows.cards.count)",
         modifier: modifier,

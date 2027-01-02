@@ -57,7 +57,7 @@ private func OwnTabBar(
     _ tabs: [TabItem],
     hazeState: HazeState,
     onClick: @escaping (TabItem) -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
 ) {
     let colors = LocalGlassColors.current
     let absorbing = remember { MutableInteractionSource() }
@@ -117,8 +117,12 @@ private func GlassPillRow(_ tabs: [TabItem], onClick: @escaping (TabItem) -> Voi
 }
 
 @Composable
-private func GlassTab(_ tab: TabItem, lit: Bool, modifier: Modifier, onClick: @escaping () -> Void)
-{
+private func GlassTab(
+    _ tab: TabItem,
+    lit: Bool,
+    modifier: Modifier = .empty,
+    onClick: @escaping () -> Void,
+) {
     let colors = LocalGlassColors.current
     let source = remember { MutableInteractionSource() }
     let focused = isLit(source)

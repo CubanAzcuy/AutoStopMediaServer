@@ -7,7 +7,7 @@ import SwiftMultiplatformTerminal
 public struct TitleSlots {
     /// The page of the selected title, in the right panel.
     public var page:
-        (_ card: ShelfCard, _ keys: TitlePageKeys?, _ scroll: ScrollState, _ modifier: Modifier) ->
+        (_ card: ShelfCard, _ keys: TitlePageKeys?, _ scroll: ScrollState, _ placed: Modifier) ->
             Void
     /// A show opened from the list, in place of the list: its episodes. `onLeave`: back to the
     /// list.

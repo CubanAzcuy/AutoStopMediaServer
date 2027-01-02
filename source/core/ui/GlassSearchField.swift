@@ -78,7 +78,7 @@ private func OwnSearchField(
     hazeState: HazeState,
     query: String,
     onQueryChange: @escaping (String) -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     onVoiceClick: @escaping () -> Void,
     onSubmit: @escaping (String) -> Void,
     startExpanded: Bool,

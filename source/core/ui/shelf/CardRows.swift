@@ -101,7 +101,7 @@ public func ShelfTitle(_ title: String, sideGap: CGFloat? = nil, modifier: Modif
 private func CaptionedRow<Item: Identifiable & Hashable>(
     _ title: String,
     _ items: [Item],
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     spacing: CGFloat,
     opensScreen: Bool,
     card:

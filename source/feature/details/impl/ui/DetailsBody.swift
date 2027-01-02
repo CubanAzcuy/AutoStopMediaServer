@@ -89,7 +89,7 @@ private func Header(
     opener: SheetOpener,
     onEvent: @escaping (MovieDetailsEvent) -> Void,
     onOpenPlayback: @escaping (PlaybackSetting) -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
 ) {
     let facts = remember { FocusRequester() }
     let description = remember { FocusRequester() }

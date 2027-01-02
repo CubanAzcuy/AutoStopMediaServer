@@ -42,5 +42,5 @@ func BoardDemoBody(
                 .fillMaxWidth(boardSizes[state.value.size]),
         )
     }
-    LaunchedEffect(true) { _ in _ = await first.requestWhenReady() }
+    LaunchedEffect(runOnce) { _ in _ = await first.requestWhenReady() }
 }

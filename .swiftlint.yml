@@ -73,12 +73,7 @@ identifier_name:
 # `.` in these also matches a new line, so what must stay on a line is written [^\n].
 custom_rules:
   # No rule for the case of property names: as in Compose, top-level Compose-style constants may be PascalCase.
-  compose_unremembered_state:
-    name: "UnrememberedMutableState"
-    regex: '^(?![^\n]*\b(?:remember\w*|retain\w*)\b)[^\n]*=\s*(?:mutableStateOf|mutableIntStateOf|mutableFloatStateOf|mutableStateListOf|mutableStateMapOf)\('
-    excluded_match_kinds: [comment]
-    message: "State created without remember resets on every recomposition (ignore in classes and view models)"
-    severity: warning
+  # UnrememberedMutableState is ComposeLint's: it knows a composable's body from a class, which a regex does not.
   compose_launched_effect_literal_key:
     name: "LaunchedEffectConstantKey"
     regex: 'LaunchedEffect\(\s*(?:true|false|nil)\s*\)'

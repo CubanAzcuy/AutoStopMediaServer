@@ -82,7 +82,7 @@ private func VectorIcon(
     data: String,
     size: CGFloat,
     color: Color,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     contentDescription: String?,
 ) {
     let path = remember(data) { PathParser().parsePathString(data).toPath() }

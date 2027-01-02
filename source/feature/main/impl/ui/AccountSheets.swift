@@ -64,7 +64,7 @@ private func OwnAccountRows(_ choices: [PlatformChoice]) {
         }
     }
     // Refused in touch mode, so nothing is lit under a finger.
-    LaunchedEffect(true) { _ in _ = await firstRow.requestWhenReady() }
+    LaunchedEffect(runOnce) { _ in _ = await firstRow.requestWhenReady() }
 }
 
 /// A row's second line; nil: it has none.
@@ -93,7 +93,7 @@ func LeaveSheet(_ confirm: LeaveConfirm, onAnswer: @escaping (Bool) -> Void) {
 private func SheetRow(
     _ label: String,
     detail: String? = nil,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     onClick: @escaping () -> Void,
 ) {
     let typography = LocalAppTypography.current

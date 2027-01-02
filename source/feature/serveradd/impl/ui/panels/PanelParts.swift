@@ -25,7 +25,7 @@ func PanelMessage(_ text: String, color: Color? = nil) {
 @Composable
 func InitialFocus(_ requester: FocusRequester) {
     let style = LocalInputStyle.current
-    LaunchedEffect(true) { _ in
+    LaunchedEffect(runOnce) { _ in
         if style != .touch { _ = await requester.requestWhenReady() }
     }
 }

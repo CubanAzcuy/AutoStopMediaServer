@@ -42,6 +42,6 @@ private func OwnNoticeSheet(
             modifier: Modifier.empty.focusRequester(ok),
         )
         // Refused in touch mode, so nothing is lit under a finger.
-        LaunchedEffect(true) { _ in _ = await ok.requestWhenReady() }
+        LaunchedEffect(runOnce) { _ in _ = await ok.requestWhenReady() }
     }
 }

@@ -70,7 +70,7 @@ public func HourGlassTextField(
 private func OwnTextField(
     value: String,
     onValueChange: @escaping (String) -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     label: String?,
     placeholder: String?,
     supportingText: String?,

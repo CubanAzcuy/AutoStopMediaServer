@@ -114,7 +114,7 @@ private func TickedServerRow(
     server: DiscoveredServer,
     ticked: Bool,
     onClick: @escaping () -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
 ) {
     HourGlassRow(onClick: onClick, modifier: modifier.fillMaxWidth()) { ink in
         Row(Modifier.empty.fillMaxWidth(), spacing: 14, verticalAlignment: .center) {
@@ -183,8 +183,11 @@ private func ServerWords(server: DiscoveredServer, ink: Color) {
 
 /// A found server: its name, and its address under it. White with black ink when focused.
 @Composable
-private func ServerRow(server: DiscoveredServer, onClick: @escaping () -> Void, modifier: Modifier)
-{
+private func ServerRow(
+    server: DiscoveredServer,
+    onClick: @escaping () -> Void,
+    modifier: Modifier = .empty,
+) {
     HourGlassRow(onClick: onClick, modifier: modifier.fillMaxWidth()) { ink in
         Column(Modifier.empty.fillMaxWidth(), spacing: 4) {
             ServerWords(server: server, ink: ink)

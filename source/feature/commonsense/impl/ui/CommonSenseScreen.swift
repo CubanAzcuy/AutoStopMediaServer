@@ -68,7 +68,7 @@ private func OwnTitleActions(_ choices: [PlatformChoice]) {
             }
         }
     }
-    LaunchedEffect(true) { _ in _ = await first.requestWhenReady() }
+    LaunchedEffect(runOnce) { _ in _ = await first.requestWhenReady() }
 }
 
 /// The ages to set by hand, the one set now ticked and focused.
@@ -98,6 +98,6 @@ private func OwnAgeSheet(_ picker: OwnAgePicker, onEvent: @escaping (CommonSense
                 }
             }
         }
-        LaunchedEffect(true) { _ in _ = await focus.requestWhenReady() }
+        LaunchedEffect(runOnce) { _ in _ = await focus.requestWhenReady() }
     }
 }

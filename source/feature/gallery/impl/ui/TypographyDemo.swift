@@ -164,7 +164,11 @@ func TypeResult(state: TypographyState, hazeState: HazeState) {
 
 /// The glass panel with the menu.
 @Composable
-func TypePanel(state: MutableState<TypographyState>, hazeState: HazeState, modifier: Modifier) {
+func TypePanel(
+    state: MutableState<TypographyState>,
+    hazeState: HazeState,
+    modifier: Modifier = .empty,
+) {
     let colors = LocalGlassColors.current
     Column(
         modifier
@@ -219,7 +223,7 @@ private func CategoryMenu(state: MutableState<TypographyState>, hazeState: HazeS
         }
     }
     // Coming back from level 2 lands on the category that was open.
-    LaunchedEffect(true) { _ in _ = await focus.requestWhenReady() }
+    LaunchedEffect(runOnce) { _ in _ = await focus.requestWhenReady() }
 }
 
 /// Level 2: one category's adjusters, then its fonts. `category` nil means "All": fonts only.
@@ -331,7 +335,7 @@ private func CategoryEditor(
             )
         }
     }
-    LaunchedEffect(true) { _ in _ = await firstRow.requestWhenReady() }
+    LaunchedEffect(runOnce) { _ in _ = await firstRow.requestWhenReady() }
 }
 
 /// The panel's heading; with `onClick` (touch and pointer) it goes back to the menu.
@@ -367,7 +371,7 @@ private func MenuRow(
     label: String,
     detail: String,
     hazeState: HazeState,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     onClick: @escaping () -> Void,
 ) {
     let source = remember { MutableInteractionSource() }
@@ -404,7 +408,7 @@ private func AdjustRow(
     label: String,
     value: String,
     hazeState: HazeState,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     onFocused: @escaping () -> Void,
     onStep: @escaping (Int) -> Void,
 ) {
@@ -473,7 +477,7 @@ private func FontRow(
     choice: FontChoice,
     selected: Bool,
     hazeState: HazeState,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     onFocused: @escaping () -> Void,
     onClick: @escaping () -> Void,
 ) {

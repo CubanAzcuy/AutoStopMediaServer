@@ -52,7 +52,7 @@ private func PinPad(_ title: String, message: String?, onEntered: @escaping (Str
     // A remote and a keyboard start on the first key. A finger or a mouse gives no key the focus
     // (the request is refused), so the pad itself takes it: typed digits need something focused to
     // arrive.
-    LaunchedEffect(true) { _ in
+    LaunchedEffect(runOnce) { _ in
         if await !firstKey.requestWhenReady() { _ = await pad.requestWhenReady() }
     }
     let byKeys = remote || LocalInputModeManager.current.inputMode == .keyboard
@@ -166,7 +166,7 @@ private func PinKey(
     _ label: String,
     width: CGFloat,
     height: CGFloat,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     onClick: @escaping () -> Void,
 ) {
     let style = LocalAppTypography.current.titleLarge

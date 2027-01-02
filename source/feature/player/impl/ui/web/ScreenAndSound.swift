@@ -21,7 +21,7 @@ func ScreenAndSound(
     _ engine: any VideoEngine,
     hazeState: HazeState,
     onUse: @escaping () -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
 ) {
     if let player = (engine as? LibraryVideoEngine)?.player {
         let snapshot = player.snapshot.value

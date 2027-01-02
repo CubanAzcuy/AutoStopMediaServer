@@ -54,7 +54,7 @@ func PlayerSubtitles(
 
 /// White text with a black outline: the outline drawn first, the text on top.
 @Composable
-private func OutlinedText(text: String, scale: CGFloat, modifier: Modifier) {
+private func OutlinedText(text: String, scale: CGFloat, modifier: Modifier = .empty) {
     let style = LocalAppTypography.current.bodyLarge.copy(
         fontSize: (subtitleSize * scale).sp,
         textAlign: .center,

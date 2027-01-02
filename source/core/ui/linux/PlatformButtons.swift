@@ -7,7 +7,7 @@ import SwiftMultiplatformRuntime
 func PlatformGlassButton(
     _ label: String,
     onClick: @escaping () -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     enabled: Bool,
     prominent: Bool,
     iconSpacing: CGFloat,
@@ -21,7 +21,7 @@ func PlatformGlassButton(
 func PlatformCircleButton(
     _ label: String,
     onClick: @escaping () -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     labelBeforeIcon: Bool,
     prominent: Bool,
     icon: @escaping () -> Void,

@@ -41,11 +41,15 @@ func SettingsRowList(
         }
     }
     // Refused in touch mode, so nothing is lit under a finger.
-    LaunchedEffect(true) { _ in _ = await firstRow.requestWhenReady() }
+    LaunchedEffect(runOnce) { _ in _ = await firstRow.requestWhenReady() }
 }
 
 @Composable
-private func SettingsLine(_ row: SettingsRow, modifier: Modifier, onClick: @escaping () -> Void) {
+private func SettingsLine(
+    _ row: SettingsRow,
+    modifier: Modifier = .empty,
+    onClick: @escaping () -> Void,
+) {
     let typography = LocalAppTypography.current
     HourGlassRow(onClick: onClick, modifier: modifier.fillMaxWidth()) { ink in
         Column(spacing: 2) {

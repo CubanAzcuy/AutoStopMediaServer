@@ -133,7 +133,7 @@ private func Line(
     age: Int? = nil,
     isOwnAge: Bool = false,
     onClick: @escaping () -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
 ) {
     HourGlassRow(onClick: onClick, modifier: modifier) { ink in
         let typography = LocalAppTypography.current

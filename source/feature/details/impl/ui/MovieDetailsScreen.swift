@@ -122,6 +122,6 @@ private func MediaInfoSheet(
             onOpen: onOpen,
             modifier: Modifier.empty.focusRequester(focus).focusGroup(),
         )
-        LaunchedEffect(true) { _ in _ = await focus.requestWhenReady() }
+        LaunchedEffect(runOnce) { _ in _ = await focus.requestWhenReady() }
     }
 }

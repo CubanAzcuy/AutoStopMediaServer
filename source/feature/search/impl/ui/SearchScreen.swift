@@ -31,7 +31,7 @@ public func SearchScreen(screen: Screen<SearchState, SearchEvent>) {
 
 /// The model's progress, small, at the bottom left.
 @Composable
-private func ModelNote(_ note: String, modifier: Modifier) {
+private func ModelNote(_ note: String, modifier: Modifier = .empty) {
     let phone = LocalLayoutStyle.current == .phone
     SecondaryText(
         note,

@@ -137,7 +137,7 @@ func CommonSenseSheet(_ review: CommonSenseReview, onDismiss: @escaping () -> Vo
                 }
             }
         }
-        LaunchedEffect(true) { _ in _ = await focus.requestWhenReady() }
+        LaunchedEffect(runOnce) { _ in _ = await focus.requestWhenReady() }
     }
 }
 

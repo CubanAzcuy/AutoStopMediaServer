@@ -150,7 +150,7 @@ public func TabTray(
             let tabsTakeFocus = remember {
                 (requestInitialFocus && !tabsShownBefore.value) || tray.hasFocus
             }
-            LaunchedEffect(true) { _ in tabsShownBefore.value = true }
+            LaunchedEffect(runOnce) { _ in tabsShownBefore.value = true }
             // The tabs show only on the far side of the wipe edge (it moves away from Search's
             // end).
             Box(

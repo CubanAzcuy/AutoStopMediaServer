@@ -42,6 +42,6 @@ public func LinkCodeSheet(
                 modifier: Modifier.empty.focusRequester(action),
             )
         }
-        LaunchedEffect(true) { _ in _ = await action.requestWhenReady() }
+        LaunchedEffect(runOnce) { _ in _ = await action.requestWhenReady() }
     }
 }

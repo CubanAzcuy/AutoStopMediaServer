@@ -32,7 +32,7 @@ func CreditRow(
     _ credit: Credit,
     hazeState: HazeState,
     selected: Bool,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     onFocused: @escaping () -> Void,
     onClick: @escaping () -> Void,
 ) {

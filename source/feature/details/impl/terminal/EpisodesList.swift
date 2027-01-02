@@ -11,7 +11,7 @@ func EpisodesList(
     rows: [EpisodeRow],
     nothing: String,
     list: ListState,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
 ) {
     Panel(title, modifier: modifier) {
         if state.itemInfo == nil, state.error == nil {

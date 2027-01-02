@@ -203,7 +203,7 @@ private func ControlButtons(
 /// The title, and the version / audio / subtitles under it. Strings only, so it skips while
 /// playing.
 @Composable
-private func TitleBlock(_ title: String, _ picks: String, modifier: Modifier) {
+private func TitleBlock(_ title: String, _ picks: String, modifier: Modifier = .empty) {
     let typography = LocalAppTypography.current
     Column(modifier, verticalArrangement: .spacedBy(6)) {
         BasicText(title, style: typography.headlineMedium.copy(color: Color(0xFFFF_FFFF)))

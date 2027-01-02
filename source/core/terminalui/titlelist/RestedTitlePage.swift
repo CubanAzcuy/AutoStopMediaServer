@@ -12,7 +12,7 @@ private let restMillis = 250
 public func RestedTitlePage(
     _ card: ShelfCard?,
     kept: TitleListKept,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     page: @escaping (ShelfCard) -> Void,
 ) {
     let rested = remember { mutableStateOf(String?.none) }

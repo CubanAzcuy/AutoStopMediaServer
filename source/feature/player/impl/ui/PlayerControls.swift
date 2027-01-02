@@ -299,7 +299,7 @@ private func QualitySheet(
                 )
             }
         }
-        LaunchedEffect(true) { _ in _ = await picked.requestWhenReady() }
+        LaunchedEffect(runOnce) { _ in _ = await picked.requestWhenReady() }
     }
 }
 
@@ -329,6 +329,6 @@ private func StreamPickerSheet(
                 )
             }
         }
-        LaunchedEffect(true) { _ in _ = await picked.requestWhenReady() }
+        LaunchedEffect(runOnce) { _ in _ = await picked.requestWhenReady() }
     }
 }

@@ -40,5 +40,5 @@ func ParentalLines(lines: [ParentalLine], eventSink: EventSink<ParentalEvent>) {
         }
     }
     // Refused in touch mode, so nothing is lit under a finger.
-    LaunchedEffect(true) { _ in _ = await first.requestWhenReady() }
+    LaunchedEffect(runOnce) { _ in _ = await first.requestWhenReady() }
 }

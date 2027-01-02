@@ -126,7 +126,7 @@ extension Modifier {
 /// bar. Put it in the box that holds the bar's Back: it leaves room for it at each side, and on a
 /// Mac stands in the middle of the window.
 @Composable
-func TopBarName(_ scroll: TopBarScroll?, modifier: Modifier) {
+func TopBarName(_ scroll: TopBarScroll?, modifier: Modifier = .empty) {
     let colors = LocalGlassColors.current
     let style = LocalAppTypography.current.titleLarge
     // A Mac's bar starts right of the window's buttons: as much again at the end.

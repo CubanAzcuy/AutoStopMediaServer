@@ -56,6 +56,6 @@ private func OwnConfirmSheet(
             ChoiceLine(name: nil, value: confirmLabel, detail: nil, onClick: onConfirm)
         }
         // Refused in touch mode, so nothing is lit under a finger.
-        LaunchedEffect(true) { _ in _ = await cancel.requestWhenReady() }
+        LaunchedEffect(runOnce) { _ in _ = await cancel.requestWhenReady() }
     }
 }

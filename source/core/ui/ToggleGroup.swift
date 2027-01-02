@@ -62,7 +62,7 @@ private func OwnToggleGroup(
     _ toggles: [Toggle],
     hazeState: HazeState,
     onClick: @escaping (Toggle) -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     requestInitialFocus: Bool,
     solidBlur: Bool,
 ) {
@@ -163,7 +163,7 @@ private func ToggleItem(
     places: SlidingPillPlaces,
     lit: Bool,
     focusRequester: FocusRequester,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     sidePadding: CGFloat,
     onClick: @escaping () -> Void,
 ) {

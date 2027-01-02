@@ -9,5 +9,5 @@ func ScreenAndSound(
     _ engine: any VideoEngine,
     hazeState: HazeState,
     onUse: @escaping () -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
 ) {}

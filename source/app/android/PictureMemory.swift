@@ -71,7 +71,7 @@ private struct AppHttpNetworkClient: NetworkClient {
 @Composable
 func TrimsPicturesWhenShort() {
     let context = LocalContext.current
-    LaunchedEffect(true) { _ in
+    LaunchedEffect(runOnce) { _ in
         guard !listensForTrim, let application = context.call("getApplicationContext").object,
             let listener = JavaObject.listener(
                 "android.content.ComponentCallbacks2",

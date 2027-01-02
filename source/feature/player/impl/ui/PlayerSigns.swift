@@ -96,7 +96,7 @@ func WantsAClick(_ engine: any VideoEngine, hazeState: HazeState) {
 
 /// The tape running fast, VCR style: "▶▶ 3×", big white letters on a dark chip.
 @Composable
-func TapeScanLabel(_ label: String, modifier: Modifier) {
+func TapeScanLabel(_ label: String, modifier: Modifier = .empty) {
     BasicText(
         label,
         modifier: modifier.background(Color(0, 0, 0, 0.55), shape: .rounded(10))
@@ -119,5 +119,5 @@ func PlaybackStopped(_ message: String, hazeState: HazeState, onRetry: @escaping
                 .focusRequester(retry),
         )
     }
-    LaunchedEffect(true) { _ in _ = await retry.requestWhenReady() }
+    LaunchedEffect(runOnce) { _ in _ = await retry.requestWhenReady() }
 }

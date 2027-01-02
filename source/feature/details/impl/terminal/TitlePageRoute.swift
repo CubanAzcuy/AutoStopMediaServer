@@ -19,7 +19,7 @@ public func TitlePageRoute(
     keys: TitlePageKeys?,
     scroll: ScrollState,
     navigator: any Navigator,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
 ) {
     let page = rememberPresenter {
         details.instantiate(DetailsArguments(itemId: card.id, links: links))

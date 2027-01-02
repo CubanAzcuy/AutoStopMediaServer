@@ -67,7 +67,7 @@ private struct BarTitle: Hashable {
 private func OwnTopBar(
     _ title: String,
     hazeState: HazeState,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     start: (() -> Void)?,
     end: (() -> Void)?,
     titleOnScroll: Bool,

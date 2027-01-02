@@ -41,6 +41,6 @@ public func AddressSheet(
             Spacer(Modifier.empty.height(12))
             BasicText(notice, style: typography.bodyMedium.copy(color: ink))
         }
-        LaunchedEffect(true) { _ in _ = await field.requestWhenReady() }
+        LaunchedEffect(runOnce) { _ in _ = await field.requestWhenReady() }
     }
 }

@@ -72,7 +72,7 @@ private func NameSheet(name: String, eventSink: EventSink<ParentalEvent>) {
                 BasicText("Next", style: typography.labelLarge.copy(color: rowInk))
             }
         }
-        LaunchedEffect(true) { _ in _ = await field.requestWhenReady() }
+        LaunchedEffect(runOnce) { _ in _ = await field.requestWhenReady() }
     }
 }
 

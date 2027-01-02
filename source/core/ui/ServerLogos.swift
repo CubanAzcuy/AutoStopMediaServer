@@ -72,7 +72,9 @@ public func PlexLogo(size: CGFloat, modifier: Modifier = .empty, contentDescript
     }
 }
 
-private func logoModifier(_ modifier: Modifier, _ size: CGFloat, _ words: String?) -> Modifier {
+private func logoModifier(_ modifier: Modifier = .empty, _ size: CGFloat, _ words: String?)
+    -> Modifier
+{
     modifier.size(size).semantics { if let words { $0.contentDescription = words } }
 }
 

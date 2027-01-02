@@ -34,7 +34,7 @@ public func SpotlightRow(
 private func SpotlightCards(
     _ items: [ShelfCard],
     onClick: @escaping (ShelfCard) -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     initialFocus: FocusRequester?,
     onInitialFocus: @escaping () -> Void,
 ) {

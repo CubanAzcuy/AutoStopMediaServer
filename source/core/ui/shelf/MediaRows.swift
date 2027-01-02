@@ -112,7 +112,7 @@ private func WrappedCards(
     _ title: String,
     _ items: [ShelfCard],
     onClick: @escaping (ShelfCard) -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     changesBackdrop: Bool,
 ) {
     let size = posterCardSize(device: LocalDeviceKind.current, window: LocalWindowClass.current)
@@ -123,7 +123,7 @@ private func WrappedCards(
     let shown = remember(items) { items.oncePerTitle() }
     // The card to go back to, read once, as the shelf comes on screen.
     let returnId = remember { spot.openedId }
-    LaunchedEffect(true) { _ in
+    LaunchedEffect(runOnce) { _ in
         guard shown.contains(where: { $0.id == returnId }) else { return }
         if await spot.requester.requestWhenReady() {
             _ = spot.requester.requestFocus()  // past focusRestorer, see rememberReturnCard
@@ -167,7 +167,7 @@ private func CardRow(
     _ items: [ShelfCard],
     kind: ShelfKind,
     onClick: @escaping (ShelfCard) -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     changesBackdrop: Bool,
 ) {
     let device = LocalDeviceKind.current

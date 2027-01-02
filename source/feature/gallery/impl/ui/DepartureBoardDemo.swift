@@ -77,7 +77,7 @@ func BoardOptions(state: MutableState<BoardDemoState>, hazeState: HazeState, wit
 }
 
 @Composable
-func BoardShown(settings: BoardDemoState, hazeState: HazeState, modifier: Modifier) {
+func BoardShown(settings: BoardDemoState, hazeState: HazeState, modifier: Modifier = .empty) {
     let phrases = DefaultLoadingPhrases()
     let lines = remember(settings.english) { phrases.phrases(settings.language).shuffled() }
     LoadingBoard(

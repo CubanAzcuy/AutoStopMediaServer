@@ -47,7 +47,7 @@ public func VhsGrid(
         await gridState.showItem(jumpIndex)
         if await spot.requester.requestWhenReady() { _ = spot.requester.requestFocus() }
     }
-    LaunchedEffect(true) { _ in
+    LaunchedEffect(runOnce) { _ in
         guard let index = shown.firstIndex(where: { $0.id == returnId.value }) else { return }
         await gridState.showItem(index)
         if await spot.requester.requestWhenReady() {

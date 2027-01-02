@@ -49,7 +49,7 @@ private func OwnGlassButton(
     _ label: String,
     hazeState: HazeState,
     onClick: @escaping () -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     enabled: Bool,
     contentAlignment: Alignment,
     iconSpacing: CGFloat,

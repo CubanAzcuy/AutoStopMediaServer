@@ -131,7 +131,7 @@ public func SettingsAction(
 /// Where a top bar's contents stand. `CornerBackButton` uses it too, so Back is at one place with a
 /// bar or without.
 @Composable
-func BarFrame(modifier: Modifier, content: @escaping () -> Void) {
+func BarFrame(modifier: Modifier = .empty, content: @escaping () -> Void) {
     let side = screenSidePadding()
     if let line = windowButtonsLine() {
         // On the line of a Mac window's buttons, and right of them.

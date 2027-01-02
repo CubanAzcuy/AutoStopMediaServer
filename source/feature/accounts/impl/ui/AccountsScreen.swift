@@ -133,7 +133,11 @@ private func AccountList(
 
 /// Line one: the server's mark and name. Line two: the user's picture and name (or "Sign in").
 @Composable
-private func AccountRowItem(row: AccountRow, modifier: Modifier, onClick: @escaping () -> Void) {
+private func AccountRowItem(
+    row: AccountRow,
+    modifier: Modifier = .empty,
+    onClick: @escaping () -> Void,
+) {
     let typography = LocalAppTypography.current
     let pictureSize = LocalDeviceKind.current == .tv ? televisionAvatarSize : avatarSize
     HourGlassRow(onClick: onClick, modifier: modifier.fillMaxWidth()) { ink in
@@ -212,7 +216,7 @@ private func AccountRowItem(row: AccountRow, modifier: Modifier, onClick: @escap
 
 /// The last row: Add server (the setup flow).
 @Composable
-private func AddServerRow(modifier: Modifier, onClick: @escaping () -> Void) {
+private func AddServerRow(modifier: Modifier = .empty, onClick: @escaping () -> Void) {
     let typography = LocalAppTypography.current
     HourGlassRow(onClick: onClick, modifier: modifier.fillMaxWidth()) { ink in
         Row(spacing: iconGap, verticalAlignment: .center) {

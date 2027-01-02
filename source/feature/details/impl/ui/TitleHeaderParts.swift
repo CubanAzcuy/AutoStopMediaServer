@@ -147,7 +147,7 @@ func ActionButtons(
             }
         }
     }
-    LaunchedEffect(true) { _ in _ = await first.requestWhenReady() }
+    LaunchedEffect(runOnce) { _ in _ = await first.requestWhenReady() }
 }
 
 /// The whole overview, with the title and tagline.
@@ -171,6 +171,6 @@ func OverviewSheet(_ info: MovieItemInfo, onDismiss: @escaping () -> Void) {
         ) {
             BasicText(info.overview ?? "", style: typography.bodyLarge.copy(color: ink))
         }
-        LaunchedEffect(true) { _ in _ = await focus.requestWhenReady() }
+        LaunchedEffect(runOnce) { _ in _ = await focus.requestWhenReady() }
     }
 }

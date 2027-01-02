@@ -173,7 +173,7 @@ public func PlatformSheetRows(_ choices: [PlatformChoice], own: () -> Void) {
 func PlatformTextField(
     value: String,
     onValueChange: @escaping (String) -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     label: String?,
     placeholder: String?,
     supportingText: String?,
@@ -291,7 +291,7 @@ func PlatformSearchField(
     query: String,
     onQueryChange: @escaping (String) -> Void,
     onSubmit: @escaping (String) -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     own: () -> Void,
 ) {
     if LocalLayoutStyle.current == .phone {
@@ -341,7 +341,7 @@ public func PlatformSegmented(
 public func PlatformButton(
     _ label: String,
     onClick: @escaping () -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     enabled: Bool = true,
     busy: Bool = false,
     prominent: Bool = true,
@@ -390,7 +390,7 @@ public func PlatformSheetRows(_ choices: [PlatformChoice], own: () -> Void) {
 func PlatformTextField(
     value: String,
     onValueChange: @escaping (String) -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     label: String?,
     placeholder: String?,
     supportingText: String?,
@@ -409,7 +409,7 @@ func PlatformSearchField(
     query: String,
     onQueryChange: @escaping (String) -> Void,
     onSubmit: @escaping (String) -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     own: () -> Void,
 ) {
     own()
@@ -431,7 +431,7 @@ public func PlatformSegmented(
 public func PlatformButton(
     _ label: String,
     onClick: @escaping () -> Void,
-    modifier: Modifier,
+    modifier: Modifier = .empty,
     enabled: Bool = true,
     busy: Bool = false,
     prominent: Bool = true,
