@@ -104,56 +104,38 @@ public func TabTray(
     let atEnd = searchPosition == .end
     let search = Toggle(label: "Search", key: searchTabKey, selected: false)
     let allTabs = atEnd ? tabs + [search] : [search] + tabs
-    let setQuery: (String) -> Void = { text in
-        tray.query = text
-        onQueryChange(text)
-    }
     // The tabs take focus the first time the tray is shown, not on coming back to the screen.
     let tabsShownBefore = rememberSaveable { mutableStateOf(false) }
-    // Kept as State and read only while drawing (the clip edges); composition reads just the two
-    // flags below, which change at the start and end of the wipe rather than on every frame.
-    let wipe = animateFloatState(
-        tray.isSearchActive ? 1 : 0,
-        animationSpec: .tween(durationMillis: wipeMillis, easing: FastOutSlowInEasing),
-    )
+    let wipe = searchWipe(tray)
     let showTabs = remember { derivedStateOf { wipe.value < 1 } }
     let showSearch = remember { derivedStateOf { wipe.value > 0 } }
 
-    let framed =
-        modifier
-        // The tray as one focus group: requestFocus() enters it, and ToggleGroup's onEnter puts
-        // focus on the selected tab.
-        .focusRequester(tray.focusRequester)
-        .onFocusChanged { tray.hasFocus = $0.hasFocus }
-        .focusGroup()
-        .then(keepsSize(tray, tabsShown: { showTabs.value }))
+    let searchCalls = TraySearchCalls(
+        onSearchActiveChange: onSearchActiveChange,
+        onQueryChange: onQueryChange,
+        onSearch: onSearch,
+        onMic: onMic,
+    )
+    let framed = trayFrame(modifier, tray: tray, tabsShown: { showTabs.value })
     Box(framed, contentAlignment: .centerStart) {
         if showTabs.value {
-            // As the tabs appear: the first time, or back from search with focus still in the tray
-            // (Back closed it). Not when focus left the field, e.g. to the settings button.
-            let tabsTakeFocus = remember {
-                (requestInitialFocus && !tabsShownBefore.value) || tray.hasFocus
-            }
-            LaunchedEffect(runOnce) { _ in tabsShownBefore.value = true }
-            // The tabs show only on the far side of the wipe edge (it moves away from Search's
-            // end).
-            Box(tabsClip(atEnd: atEnd, wipe: { wipe.value })) {
-                ToggleGroup(
-                    allTabs,
-                    hazeState: hazeState,
-                    onClick: { toggle in
-                        if toggle.key == searchTabKey {
-                            tray.openSearch()
-                            onSearchActiveChange(true)
-                        } else {
-                            onTabSelected(toggle)
-                        }
-                    },
-                    requestInitialFocus: tabsTakeFocus,
-                    solidBlur: solidBlur,
-                    inTray: true,
-                )
-            }
+            let tabsTakeFocus = rememberTabsTakeFocus(
+                requestInitialFocus,
+                shownBefore: tabsShownBefore,
+                hasFocus: tray.hasFocus,
+            )
+            TrayTabs(
+                allTabs,
+                hazeState: hazeState,
+                edge: TabsEdge(atEnd: atEnd, wipe: { wipe.value }),
+                onSearchPicked: {
+                    tray.openSearch()
+                    onSearchActiveChange(true)
+                },
+                onTabSelected: onTabSelected,
+                requestInitialFocus: tabsTakeFocus,
+                solidBlur: solidBlur,
+            )
         }
         if showSearch.value {
             // The search field shows only on Search's side of the wipe edge.
@@ -162,31 +144,130 @@ public func TabTray(
                     .then(searchClip(atEnd: atEnd, wipe: { wipe.value })),
                 contentAlignment: .centerStart,
             ) {
-                HourGlassSearchField(
+                TraySearch(
+                    tray,
                     hazeState: hazeState,
-                    query: tray.query,
-                    onQueryChange: setQuery,
-                    // Same size as the tray's glass bar: the tray's area minus the room ToggleGroup
-                    // keeps around the bar. The field fills it.
-                    modifier: Modifier.empty.padding(
-                        horizontal: LocalWindowClass.current == .compact ? 0 : traySideRoom,
-                        vertical: 4,
-                    ),
-                    onVoiceClick: onMic,
-                    onSubmit: onSearch,
-                    startExpanded: true,
-                    onClose: {
-                        tray.closeSearch()
-                        onSearchActiveChange(false)
-                    },
+                    calls: searchCalls,
                     listening: listening,
-                    expandedWidth: nil,
-                    height: nil,
                     showsMic: showsMic,
                 )
             }
         }
     }
+}
+
+/// As the tabs appear: the first time, or back from search with focus still in the tray (Back
+/// closed it). Not when focus left the field, e.g. to the settings button.
+@Composable
+private func rememberTabsTakeFocus(_ asked: Bool, shownBefore: MutableState<Bool>, hasFocus: Bool)
+    -> Bool
+{
+    let takes = remember { (asked && !shownBefore.value) || hasFocus }
+    LaunchedEffect(runOnce) { _ in shownBefore.value = true }
+    return takes
+}
+
+/// The tray as one focus group: requestFocus() enters it, and ToggleGroup's onEnter puts focus on
+/// the selected tab.
+private func trayFrame(_ base: Modifier, tray: TabTrayState, tabsShown: @escaping () -> Bool)
+    -> Modifier
+{
+    base
+        .focusRequester(tray.focusRequester)
+        .onFocusChanged { tray.hasFocus = $0.hasFocus }
+        .focusGroup()
+        .then(keepsSize(tray, tabsShown: tabsShown))
+}
+
+/// How far the tray has turned into its search field. Kept as State and read only while drawing
+/// (the clip edges); composition reads just the two flags made from it, which change at the start
+/// and end of the wipe rather than on every frame.
+@Composable
+private func searchWipe(_ tray: TabTrayState) -> ReadState<Float> {
+    animateFloatState(
+        tray.isSearchActive ? 1 : 0,
+        animationSpec: .tween(durationMillis: wipeMillis, easing: FastOutSlowInEasing),
+    )
+    .readOnly
+}
+
+/// Where the wipe edge is, and which end Search is at.
+private struct TabsEdge {
+    let atEnd: Bool
+    let wipe: () -> Float
+}
+
+/// The tabs, which show only on the far side of the wipe edge (it moves away from Search's end).
+@Composable
+private func TrayTabs(
+    _ tabs: [Toggle],
+    hazeState: HazeState,
+    edge: TabsEdge,
+    onSearchPicked: @escaping () -> Void,
+    onTabSelected: @escaping (Toggle) -> Void,
+    requestInitialFocus: Bool,
+    solidBlur: Bool,
+) {
+    Box(tabsClip(atEnd: edge.atEnd, wipe: edge.wipe)) {
+        ToggleGroup(
+            tabs,
+            hazeState: hazeState,
+            onClick: { toggle in
+                if toggle.key == searchTabKey {
+                    onSearchPicked()
+                } else {
+                    onTabSelected(toggle)
+                }
+            },
+            requestInitialFocus: requestInitialFocus,
+            solidBlur: solidBlur,
+            inTray: true,
+        )
+    }
+}
+
+/// What the tray's search field reports.
+private struct TraySearchCalls {
+    let onSearchActiveChange: (Bool) -> Void
+    let onQueryChange: (String) -> Void
+    let onSearch: (String) -> Void
+    let onMic: () -> Void
+}
+
+/// The search field in the tray's place.
+@Composable
+private func TraySearch(
+    _ tray: TabTrayState,
+    hazeState: HazeState,
+    calls: TraySearchCalls,
+    listening: Bool,
+    showsMic: Bool,
+) {
+    HourGlassSearchField(
+        hazeState: hazeState,
+        query: tray.query,
+        onQueryChange: { text in
+            tray.query = text
+            calls.onQueryChange(text)
+        },
+        // Same size as the tray's glass bar: the tray's area minus the room ToggleGroup keeps
+        // around the bar. The field fills it.
+        modifier: Modifier.empty.padding(
+            horizontal: LocalWindowClass.current == .compact ? 0 : traySideRoom,
+            vertical: 4,
+        ),
+        onVoiceClick: calls.onMic,
+        onSubmit: calls.onSearch,
+        startExpanded: true,
+        onClose: {
+            tray.closeSearch()
+            calls.onSearchActiveChange(false)
+        },
+        listening: listening,
+        expandedWidth: nil,
+        height: nil,
+        showsMic: showsMic,
+    )
 }
 
 /// The size the tabs measure, kept for the tray once only the search field is in it.

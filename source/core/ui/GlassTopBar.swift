@@ -57,6 +57,51 @@ private struct BarTitle: Hashable {
     let onScroll: Bool
 }
 
+/// A new title: until the new tab's list is the one under the bar, the scroll amount is still the
+/// old tab's, and its name would flash.
+@Composable
+private func rememberSettled(_ title: String) -> MutableState<Bool> {
+    let settled = remember(title) { mutableStateOf(false) }
+    LaunchedEffect(title) { _ in
+        try? await Task.sleep(nanoseconds: tabSettleNanos)
+        if !Task.isCancelled { settled.value = true }
+    }
+    return settled
+}
+
+/// The bar's glass, as strong as `amount` says.
+private struct BarGlassLook {
+    let state: HazeState
+    let tint: Color
+    let amount: () -> Float
+}
+
+private func barBody(
+    _ base: Modifier,
+    scroll: TopBarScroll?,
+    glass: BarGlassLook,
+    absorbing: MutableInteractionSource,
+    line: CGFloat?,
+) -> Modifier {
+    base
+        .fillMaxWidth()
+        .topBarFoot(scroll)
+        .fadingGlass(glass.state, tint: glass.tint, blurRadius: 24, amount: glass.amount)
+        // Taps on the bar don't reach what is under it.
+        .focusProperties { $0.canFocus = false }
+        .clickable(interactionSource: absorbing, indication: nil, onClick: {})
+        .then(line == nil ? Modifier.empty.windowInsetsPadding(.statusBars) : .empty)
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
+}
+
+@Composable
+private func FaintEdge(amount: @escaping () -> Float) {
+    Box(
+        Modifier.empty.fillMaxWidth().height(0.5)
+            .drawBehind { scope in scope.drawRect(Color(1, 1, 1, 0.14 * amount())) }
+    ) {}
+}
+
 /// The app's bar: a strip of glass over the status bar and the content that scrolls under it, the
 /// section's `title` at the start (cross-fading when it changes), after `start` (a back button) if
 /// any, and `end` (an avatar) at the end. Put it at the top of a `Box`, over the content, with the
@@ -75,39 +120,22 @@ private func OwnTopBar(
     let colors = LocalGlassColors.current
     let side = screenSidePadding()
     let line = windowButtonsLine()
-    let leading = max(side, windowButtonsInset().leading)
     let absorbing = remember { MutableInteractionSource() }
     let scroll = LocalTopBarScroll.current
     let ink = rememberOnBackgroundColor()
     // Read only while drawing.
     let amount: () -> Float = { scroll?.amount ?? 1 }
-    // A new title: until the new tab's list is the one under the bar, `amount` is still the old
-    // tab's, and its name would flash.
-    let settled = remember(title) { mutableStateOf(false) }
-    LaunchedEffect(title) { _ in
-        try? await Task.sleep(nanoseconds: tabSettleNanos)
-        if !Task.isCancelled { settled.value = true }
-    }
+    let settled = rememberSettled(title)
     let nameShown = animateFloatState(settled.value ? 1 : 0)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .topBarFoot(scroll)
-            .fadingGlass(
-                hazeState,
-                tint: colors.tint(colors.isDark ? 0.14 : 0.46),
-                blurRadius: 24,
-                amount: amount,
-            )
-            // Taps on the bar don't reach what is under it.
-            .focusProperties { $0.canFocus = false }
-            .clickable(interactionSource: absorbing, indication: nil, onClick: {})
-            .then(line == nil ? Modifier.empty.windowInsetsPadding(.statusBars) : .empty)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
-    ) {
+    let glass = BarGlassLook(
+        state: hazeState,
+        tint: colors.tint(colors.isDark ? 0.14 : 0.46),
+        amount: amount,
+    )
+    Column(barBody(modifier, scroll: scroll, glass: glass, absorbing: absorbing, line: line)) {
         Box(
             Modifier.empty.fillMaxWidth().height(line ?? topBarHeight)
-                .padding(start: leading, end: side),
+                .padding(start: max(side, windowButtonsInset().leading), end: side),
             contentAlignment: .centerStart,
         ) {
             Row(horizontalArrangement: .spacedBy(10), verticalAlignment: .center) {
@@ -131,11 +159,7 @@ private func OwnTopBar(
                 Box(Modifier.empty.align(.centerEnd)) { end() }
             }
         }
-        // A faint edge.
-        Box(
-            Modifier.empty.fillMaxWidth().height(0.5)
-                .drawBehind { scope in scope.drawRect(Color(1, 1, 1, 0.14 * amount())) }
-        ) {}
+        FaintEdge(amount: amount)
     }
 }
 

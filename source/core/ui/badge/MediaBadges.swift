@@ -105,7 +105,6 @@ public func DynamicRangeBadge(
         let caption = showCaption ?? (height >= 32)
         let density = LocalDensity.current
         let labelSize = density.toSp(height * (caption ? 0.48 : 0.6))
-        let captionSize = density.toSp(height * 0.13)
         Column(
             modifier
                 .height(height)
@@ -130,21 +129,32 @@ public func DynamicRangeBadge(
                     .background(rainbow)
             ) {}
             if caption {
-                Box(
-                    Modifier.empty.weight(0.25).fillMaxWidth().background(captionGrey),
-                    contentAlignment: .center,
-                ) {
-                    BasicText(
-                        hdrBadgeCaption(range),
-                        modifier: Modifier.empty.padding(horizontal: height * 0.12),
-                        style: badgeText(captionSize, .Normal, .SansSerif, color: black)
-                            .copy(letterSpacing: .em(0.18)),
-                        softWrap: false,
-                        maxLines: 1,
-                    )
-                }
+                RangeCaption(range, height: height, modifier: Modifier.empty.weight(0.25))
             }
         }
+    }
+}
+
+/// The grey strip under the rainbow, on a badge big enough to read it.
+@Composable
+private func RangeCaption(
+    _ range: DynamicRange,
+    height: CGFloat,
+    modifier: Modifier = .empty,
+) {
+    let captionSize = LocalDensity.current.toSp(height * 0.13)
+    Box(
+        modifier.fillMaxWidth().background(captionGrey),
+        contentAlignment: .center,
+    ) {
+        BasicText(
+            hdrBadgeCaption(range),
+            modifier: Modifier.empty.padding(horizontal: height * 0.12),
+            style: badgeText(captionSize, .Normal, .SansSerif, color: black)
+                .copy(letterSpacing: .em(0.18)),
+            softWrap: false,
+            maxLines: 1,
+        )
     }
 }
 

@@ -11,11 +11,11 @@ private let cassetteBlack = rgb(0x111111)
 private let cassetteSlot = rgb(0x2A2A2A)
 private let cassetteLip = rgb(0x050505)
 /// What a rental case's label is printed in.
-private let rentalInk = rgb(0x141414)
+let rentalInk = rgb(0x141414)
 
 /// A little shading: lighter at the top, scuffed darker at the bottom, like card stock. One for all
 /// spines: they are the same size.
-private let cardStock = Brush.verticalGradient([
+let cardStock = Brush.verticalGradient([
     Color(1, 1, 1, 0.08), Color(0, 0, 0, 0), Color(0, 0, 0, 0.22),
 ])
 
@@ -55,17 +55,7 @@ public func VhsSpine(
         horizontalAlignment: .center,
     ) {
         // The picture window, near the top like a label.
-        if let picture = look.posterUrl {
-            RemoteImage(
-                picture,
-                contentDescription: nil,
-                modifier: Modifier.empty
-                    .padding(start: pad, top: pad, end: pad)
-                    .fillMaxWidth()
-                    .aspectRatio(1)
-                    .border(1, ink.copy(alpha: 0.6)),
-            )
-        }
+        if let picture = look.posterUrl { PictureWindow(picture, ink: ink, pad: pad) }
         // A rental case: the title printed down the label, with its category and a barcode.
         if look.color == nil {
             RentalLabel(
@@ -84,91 +74,44 @@ public func VhsSpine(
                 TitleDownSpine(title, logoUrl: look.logoUrl, ink: ink, width: width)
             }
         }
-        // The foot: the title's badges, stacked (in place of the printed VHS logos).
-        Column(
-            Modifier.empty.fillMaxWidth().padding(pad),
-            verticalArrangement: .spacedBy(width * 0.06),
-            horizontalAlignment: .center,
-        ) {
-            for badge in look.badges {
-                // 40% of the spine's width (16 on a 40 spine), for reading from the couch. A wide
-                // one ("TV-MA", "DV 7") shrinks to fit across the spine rather than being cut off.
-                // A resolution is two letters, which always fit: it isn't measured for that.
-                key(badge) {
-                    MediaBadgeView(
-                        badge,
-                        modifier: badge.isResolution ? .empty : Modifier.empty.shrinkToFitWidth(),
-                        height: width * 0.4,
-                    )
-                }
-            }
-        }
+        SpineBadges(look.badges, width: width, pad: pad)
         CassetteFoot(width: width)
     }
 }
 
-/// A tape before it is filled in: the spine's box and colour, and the title down it where
-/// `VhsSpine` has it. No pictures, badges, barcode or drawing, and nothing in it is measured: every
-/// size comes from `width`.
 @Composable
-public func VhsStub(_ title: String, look: SpineLook, width: CGFloat) {
-    let ink =
-        look.color == nil
-        ? rentalInk : spineTakesBlackInk(color: look.color) ? Color(0, 0, 0) : Color(1, 1, 1)
-    let pad = width * 0.1
-    let shape = Shape.rounded(width * 0.04)
-    let height = width * CGFloat(vhsSpineAspect)
-    // What `VhsSpine` has above the title (the window) and below it (a rental case's barcode, the
-    // badges, the foot).
-    let above = (look.posterUrl == nil ? 0 : width - pad) + pad
-    let badges = CGFloat(look.badges.count)
-    let below =
-        (look.color == nil ? width * 0.9 : 0) + pad * 2 + badges * width * 0.4 + max(badges - 1, 0)
-        * width * 0.06 + width * 0.2 + pad
-    let density = LocalDensity.current
-    // Each case's lettering as the whole tape has it (`RentalLabel`, `WrittenTitle`), so that
-    // nothing moves when it fills in.
-    let size = density.toSp(
-        width
-            * (look.color == nil
-                ? (title.count > 16 ? 0.34 : 0.42) : (title.count > 14 ? 0.42 : 0.56))
+private func PictureWindow(_ picture: String, ink: Color, pad: CGFloat) {
+    RemoteImage(
+        picture,
+        contentDescription: nil,
+        modifier: Modifier.empty
+            .padding(start: pad, top: pad, end: pad)
+            .fillMaxWidth()
+            .aspectRatio(1)
+            .border(1, ink.copy(alpha: 0.6)),
     )
-    let style =
-        look.color == nil
-        ? TextStyle(
-            color: ink,
-            fontSize: size,
-            fontWeight: .Bold,
-            fontFamily: .SansSerif,
-            textAlign: .center,
-            lineHeight: size,
-        )
-        : LocalAppTypography.current.displaySmall.copy(
-            color: ink,
-            fontSize: size,
-            letterSpacing: .em(0.04),
-            textAlign: .center,
-        )
-    // A rental case's category is a second line, beside the title, which so stands off the middle.
-    let aside = look.color == nil && look.category != nil ? width * 0.11 : 0
-    Box(
-        Modifier.empty
-            .width(width)
-            .height(height)
-            .clip(shape)
-            .background(rgb(look.color ?? rentalPaper))
-            .background(cardStock)
-            .border(1, Color(0, 0, 0, 0.25), shape: shape),
-        contentAlignment: .center,
+}
+
+/// The foot: the title's badges, stacked (in place of the printed VHS logos).
+@Composable
+private func SpineBadges(_ badges: [MediaBadge], width: CGFloat, pad: CGFloat) {
+    Column(
+        Modifier.empty.fillMaxWidth().padding(pad),
+        verticalArrangement: .spacedBy(width * 0.06),
+        horizontalAlignment: .center,
     ) {
-        BasicText(
-            look.color == nil ? title : title.uppercased(),
-            modifier: Modifier.empty.offset(x: aside, y: (above - below) / 2)
-                .requiredWidth(max(height - above - below, width)).rotate(90),
-            style: style,
-            overflow: .ellipsis,
-            maxLines: 1,
-        )
+        for badge in badges {
+            // 40% of the spine's width (16 on a 40 spine), for reading from the couch. A wide one
+            // ("TV-MA", "DV 7") shrinks to fit across the spine rather than being cut off. A
+            // resolution is two letters, which always fit: it isn't measured for that.
+            key(badge) {
+                MediaBadgeView(
+                    badge,
+                    modifier: badge.isResolution ? .empty : Modifier.empty.shrinkToFitWidth(),
+                    height: width * 0.4,
+                )
+            }
+        }
     }
 }
 
