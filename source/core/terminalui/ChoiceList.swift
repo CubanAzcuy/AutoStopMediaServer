@@ -6,7 +6,7 @@ import SwiftMultiplatformTerminal
 @Composable
 public func ChoiceList(
     _ choices: [Choice],
-    modifier: Modifier = Modifier(),
+    modifier: Modifier = .empty,
     state: ListState? = nil,
     onMoved: @escaping (Int) -> Void = { _ in },
     onToggled: ((Int) -> Void)? = nil,
