@@ -3,11 +3,11 @@ import XCTest
 @testable import ScreenFallback
 
 final class ChoosersTests: XCTestCase {
-    private let wide =
+    private let wide: String =
         "import Runtime\n\n/// Side by side.\n@Composable\n"
         + "public func PanelsWide(left: @escaping (Modifier) -> Void, "
         + "_ count: inout Int) {\n}\n"
-    private let narrow =
+    private let narrow: String =
         "import Runtime\nimport Text\n\n@Composable\n"
         + "public func PanelsNarrow(left: @escaping (Modifier) -> Void,\n"
         + "                         _ count: inout Int) {\n}\n"
@@ -65,7 +65,7 @@ final class ChoosersTests: XCTestCase {
         XCTAssertFalse(text.contains("import TextControls"), text)
     }
 
-    private let home =
+    private let home: String =
         "import UI\n\nfunc Home(_ title: String) -> Int {\n    helper()\n}\n\n"
         + "private func helper() -> Int { 1 }\n"
 
@@ -84,14 +84,11 @@ final class ChoosersTests: XCTestCase {
         )
         let text = written.choosers
         let copy = written.generals["HomeGeneral.generated.swift"] ?? ""
-        XCTAssertTrue(
-            copy.contains(
-                "#sourceLocation(file: \"\(fixture.folder)/ui/Home.swift\", line: 1)\nimport UI\n\n"
-                    + "func HomeGeneral(_ title: String) -> Int {\n    helper()\n}\n\n"
-                    + "private func helper() -> Int { 1 }\n#sourceLocation()"
-            ),
-            copy,
-        )
+        let start = "#sourceLocation(file: \"\(fixture.folder)/ui/Home.swift\", line: 1)\n"
+        let body: String =
+            "import UI\n\nfunc HomeGeneral(_ title: String) -> Int {\n    helper()\n}\n\n"
+            + "private func helper() -> Int { 1 }\n#sourceLocation()"
+        XCTAssertTrue(copy.contains(start + body), copy)
         XCTAssertTrue(
             text.contains(
                 """

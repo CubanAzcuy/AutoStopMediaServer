@@ -177,6 +177,14 @@ final class MpvLink: @unchecked Sendable {
         open?.send(line)
     }
 
+    /// What there is of mpv, taken out under the lock to be closed outside it.
+    private struct Running {
+        let process: (any PlayerProcess)?
+        let channel: (any PlayerChannel)?
+        let place: ChannelPlace?
+        let reading: Task<Void, Never>?
+    }
+
     /// Takes mpv down: `quitLine` asks it; if it is still there in a moment it is stopped. Returns
     /// when the program is gone and what was made for its channel is removed.
     func close(quitLine: String) async {

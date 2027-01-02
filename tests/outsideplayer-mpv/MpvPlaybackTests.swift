@@ -229,14 +229,15 @@ final class MpvPlaybackTests: XCTestCase {
         var playback = MpvPlayback()
         let opened = playback.open(source())
         _ = load(&playback, opened)
-        let line =
-            #"{"event":"property-change","id":6,"name":"track-list","#
-            + #""data":[{"id":1,"type":"video","codec":"hevc","selected":true},"#
-            + #"{"id":2,"type":"audio","lang":"jpn","title":"Commentary","#
-            + #""codec":"dts","demux-channel-count":6,"selected":false,"#
-            + #""default":true,"ff-index":3},"#
-            + #"{"id":1,"type":"sub","lang":"eng","codec":"subrip","selected":true,"#
-            + #""forced":true,"external":true}]}"#
+        let line = #"""
+            {"event":"property-change","id":6,"name":"track-list",\#
+            "data":[{"id":1,"type":"video","codec":"hevc","selected":true},\#
+            {"id":2,"type":"audio","lang":"jpn","title":"Commentary",\#
+            "codec":"dts","demux-channel-count":6,"selected":false,\#
+            "default":true,"ff-index":3},\#
+            {"id":1,"type":"sub","lang":"eng","codec":"subrip","selected":true,\#
+            "forced":true,"external":true}]}
+            """#
         _ = playback.take(mpvMessage(line)!)
         XCTAssertEqual(
             playback.tracks,

@@ -31,6 +31,15 @@ final class GmailSenderTests: XCTestCase {
         let connector = FakeMailConnector(replies: accepted)
         try await sender(connector).send(subject: "Hello", body: "One\nTwo")
         XCTAssertEqual(connector.connections, ["smtp.gmail.com:465"])
+        let message = """
+            From: Hour Glass TV <owner@mail.example>\r\n\
+            To: <owner@mail.example>\r\n\
+            Subject: =?UTF-8?B?SGVsbG8=?=\r\n\
+            MIME-Version: 1.0\r\n\
+            Content-Type: text/plain; charset=UTF-8\r\n\
+            Content-Transfer-Encoding: 8bit\r\n\
+            \r\nOne\r\nTwo\r\n.
+            """
         XCTAssertEqual(
             connector.connection.written,
             [
@@ -39,10 +48,7 @@ final class GmailSenderTests: XCTestCase {
                 "MAIL FROM:<owner@mail.example>",
                 "RCPT TO:<owner@mail.example>",
                 "DATA",
-                "From: Hour Glass TV <owner@mail.example>\r\nTo: <owner@mail.example>\r\n"
-                    + "Subject: =?UTF-8?B?SGVsbG8=?=\r\nMIME-Version: 1.0\r\n"
-                    + "Content-Type: text/plain; charset=UTF-8\r\n"
-                    + "Content-Transfer-Encoding: 8bit\r\n\r\nOne\r\nTwo\r\n.",
+                message,
                 "QUIT",
             ],
         )
