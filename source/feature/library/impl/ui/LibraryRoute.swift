@@ -2,6 +2,7 @@ import CoreNavigation
 import CorePresenter
 import SafeDI
 import SdkApi
+import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 /// The Movies or the Shows tab.

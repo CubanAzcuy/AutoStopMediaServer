@@ -1,6 +1,7 @@
 import CoreNavigation
 import CorePresenter
 import SafeDI
+import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 /// The start screen, driven by `StartPresenter`, which moves on by itself once it decides where to

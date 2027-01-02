@@ -1,6 +1,7 @@
 import CoreNavigation
 import CorePresenter
 import SafeDI
+import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 /// The Music tab.

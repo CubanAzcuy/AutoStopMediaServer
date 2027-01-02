@@ -2,6 +2,7 @@ import CoreNavigation
 import CorePresenter
 import FeatureMainApi
 import SafeDI
+import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 /// `key` says what to play.

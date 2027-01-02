@@ -1,5 +1,6 @@
 import CoreNavigation
 import FeatureGalleryApi
+import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 /// The gallery (`ComponentGallery`), opening each demo through `navigator`. No presenter: it shows

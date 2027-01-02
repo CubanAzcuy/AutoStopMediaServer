@@ -1,6 +1,7 @@
 import CoreNavigation
 import CorePresenter
 import SafeDI
+import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 /// `canLeave`: there is a screen under this one.

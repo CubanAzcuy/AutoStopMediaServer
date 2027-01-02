@@ -1,6 +1,7 @@
 import CoreNavigation
 import CorePresenter
 import SafeDI
+import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 /// Parental controls (`ParentalControls`). Needs the signed-in owner.
