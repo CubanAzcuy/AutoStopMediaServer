@@ -23,6 +23,13 @@ else
 fi
 
 echo "== ComposeLint"
+# The app's CompositionLocals, allowed: what a screen is drawn with (form, window, input, glass, theme)
+# and what it hands down the tree. A new one is added here only if a parameter would not do.
+locals=""
+locals+="LocalAppTypography,LocalBackdrop,LocalBackgroundSeed,LocalBoardStyle,LocalDeviceKind,"
+locals+="LocalGlassBackground,LocalGlassFrame,LocalHapticFeedback,LocalHazeState,LocalInputStyle,"
+locals+="LocalLayoutStyle,LocalListKeys,LocalNotices,LocalScreenForm,LocalScrollMoving,"
+locals+="LocalShortWindow,LocalSystemTopBar,LocalTopBarScroll,LocalWindowClass,"
 # The tool of the library version in Package.resolved: from a local copy of the libraries, or from where SwiftPM or Xcode checked it out.
 pinned=$(grep -A6 '"identity" : "swift-multiplatform",' Package.resolved | sed -n 's/.*"revision" : "\([0-9a-f]*\)".*/\1/p')
 tool=""
@@ -38,7 +45,7 @@ else
     done
 fi
 if [ -f "$tool" ]; then
-    swift "$tool" --strict "${files[@]}" || findings=1
+    swift "$tool" --strict --allow-locals "$locals" "${files[@]}" || findings=1
 else
     echo "No checkout of swift-multiplatform at the pinned version $pinned: run 'swift package resolve' first" >&2
     missing=1
