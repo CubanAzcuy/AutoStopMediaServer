@@ -276,7 +276,7 @@ private func ToggleItem(
                 role: .tab,
                 onClick: onClick,
             )
-            .background(fill, in: GlassPillShape)
+            .background(fill, shape: GlassPillShape)
             .padding(horizontal: sidePadding, vertical: 8),
         contentAlignment: .center,
     ) {

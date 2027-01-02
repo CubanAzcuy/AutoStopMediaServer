@@ -44,7 +44,7 @@ private func BreathingDots() {
                         .graphicsLayer {
                             $0.alpha = CGFloat(dotAlpha(phase: phase.value, index: index))
                         }
-                        .background(color, in: .circle)
+                        .background(color, shape: .circle)
                 ) {}
             }
         }

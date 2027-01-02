@@ -34,5 +34,5 @@ private func StepDot(index: Int, current: Int) {
         index == current ? ink : ink.copy(alpha: index < current ? 0.7 : 0.25),
         animationSpec: .tween(durationMillis: changeMillis),
     )
-    Box(Modifier.empty.width(width).height(dotSize).background(color, in: .circle)) {}
+    Box(Modifier.empty.width(width).height(dotSize).background(color, shape: .circle)) {}
 }

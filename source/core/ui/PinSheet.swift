@@ -166,7 +166,7 @@ private func PinDots(filled: Int, ink: Color) {
             key(index) {
                 Box(
                     Modifier.empty.size(16).border(2, ink, shape: .circle)
-                        .background(index < filled ? ink : Color(0x0000_0000), in: .circle)
+                        .background(index < filled ? ink : Color(0x0000_0000), shape: .circle)
                 )
             }
         }

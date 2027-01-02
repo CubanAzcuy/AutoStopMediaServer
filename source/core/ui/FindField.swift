@@ -61,7 +61,7 @@ private func ClearFind(onClick: @escaping () -> Void) {
                 role: .button,
                 onClick: onClick,
             )
-            .background(lit ? Color(1, 1, 1, 0.3) : Color(1, 1, 1, 0), in: .circle)
+            .background(lit ? Color(1, 1, 1, 0.3) : Color(1, 1, 1, 0), shape: .circle)
             .semantics { $0.contentDescription = "Clear" },
         contentAlignment: .center,
     ) {

@@ -57,7 +57,7 @@ private func RailSpot(
                 role: .button,
                 onClick: { onJump(start.index) },
             )
-            .background(lit ? Color(1, 1, 1) : Color(1, 1, 1, 0), in: spotShape),
+            .background(lit ? Color(1, 1, 1) : Color(1, 1, 1, 0), shape: spotShape),
         contentAlignment: .center,
     ) {
         // Read while drawing: focus moving over the grid fades it, which would otherwise recompose

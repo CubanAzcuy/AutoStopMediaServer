@@ -136,7 +136,7 @@ private func GlassTab(
             .clip(capsule)
             .background(
                 focused && !tab.selected ? colors.tint(0.14) : Color(1, 1, 1, 0),
-                in: capsule,
+                shape: capsule,
             )
             // No ripple: it would be a second pill beside the one that answers, by lifting or by
             // coming over.

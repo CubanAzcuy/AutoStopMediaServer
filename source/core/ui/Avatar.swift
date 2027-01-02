@@ -32,7 +32,7 @@ public func Avatar(
         .clip(.circle)
     let clickable = avatarButton(resting, source: source, name: name, onClick: onClick)
     Box(
-        clickable.background(avatarColorFor(userId), in: .circle)
+        clickable.background(avatarColorFor(userId), shape: .circle)
             .border(lit ? 3 : 1, Color(1, 1, 1, lit ? 0.9 : 0.25), shape: .circle),
         contentAlignment: .center,
     ) {

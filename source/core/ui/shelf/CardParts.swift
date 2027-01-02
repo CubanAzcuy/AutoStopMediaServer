@@ -77,7 +77,7 @@ func ProgressStrip(_ progress: Double) {
 func WatchedMark() {
     Box(Modifier.empty.fillMaxSize().padding(6), contentAlignment: .topEnd) {
         Canvas(
-            Modifier.empty.size(20).background(Color(0, 0, 0, 0.7), in: .circle),
+            Modifier.empty.size(20).background(Color(0, 0, 0, 0.7), shape: .circle),
             contentDescription: "Watched",
         ) { scope in
             let width = scope.size.width

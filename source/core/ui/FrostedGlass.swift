@@ -34,7 +34,7 @@ extension Modifier {
             // At half size each way: a blur this wide looks the same, and it is a quarter of the
             // pixels to blur in every frame.
             glass = self.hazeGlass(hazeState, style: style, performanceMode: .Performance)
-                .background(tint, in: shape)
+                .background(tint, shape: shape)
         } else {
             glass = self.frostedGlass(
                 shape: shape,

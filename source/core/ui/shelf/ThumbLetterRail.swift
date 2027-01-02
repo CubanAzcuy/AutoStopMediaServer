@@ -42,7 +42,7 @@ public func ThumbLetterRail(
                 .clip(railShape)
                 .background(
                     touched >= 0 ? Color(0, 0, 0, 0.45) : Color(0, 0, 0, 0),
-                    in: railShape,
+                    shape: railShape,
                 )
                 .followsThumb(places: places, held: held)
                 .semantics { $0.contentDescription = "Letters" },
