@@ -27,8 +27,10 @@ struct RouteNamesTests {
             for match in text.matches(of: #/struct (\w+): NavKey/#) { keys.insert(String(match.1)) }
         }
         #expect(keys.count > 10, "the keys were not found: has the source moved?")
+        // Spaces and line breaks taken out: a long call is written over several lines.
+        let calls = names.filter { !$0.isWhitespace }
         let unnamed = keys.subtracting(insideTheShell)
-            .filter { !names.contains("names.add(\($0).self") }.sorted()
+            .filter { !calls.contains("names.add(\($0).self") }.sorted()
         #expect(unnamed.isEmpty, "give these a name in RouteNames.swift: \(unnamed)")
     }
 }
