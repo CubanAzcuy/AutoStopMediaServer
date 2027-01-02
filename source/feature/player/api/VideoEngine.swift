@@ -9,6 +9,8 @@ public protocol VideoEngine: AnyObject {
     var needsTap: Bool { get }
     /// A web page only: what is wrong with how the stream plays; nil: nothing, or it doesn't say.
     var trouble: StreamTrouble? { get }
+    /// A web page only: bits a second the network has carried lately with nothing stalling, room to ask for more; nil: not said.
+    var roomBps: Int? { get }
     /// What the stream is doing, while `setStatsWatched` is on; nil where the player doesn't say.
     var stats: StreamStats? { get }
     /// Whether the stats are read now. Off, nothing is polled for them.
@@ -22,6 +24,9 @@ public protocol VideoEngine: AnyObject {
     var subtitleText: String { get }
     /// Stops what is playing and starts `source`, playing.
     func open(_ source: VideoSource)
+    /// Goes over to `source` where the video is, without a pause where the player can (a web page loads it out of sight first);
+    /// elsewhere it opens it.
+    func switchTo(_ source: VideoSource)
     func play()
     func pause()
     /// `exact` false: to a keyframe nearby, which shows sooner, for winding.
@@ -42,6 +47,8 @@ public extension VideoEngine {
     var bufferedMs: Int64 { 0 }
     var needsTap: Bool { false }
     var trouble: StreamTrouble? { nil }
+    var roomBps: Int? { nil }
+    func switchTo(_ source: VideoSource) { open(source) }
     var stats: StreamStats? { nil }
     func setStatsWatched(_ on: Bool) {}
 }

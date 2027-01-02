@@ -29,6 +29,7 @@ final class LibraryVideoEngine: VideoEngine {
         case .frames: .frames
         }
     }
+    var roomBps: Int? { player.snapshot.value.roomBps }
     var stats: StreamStats? { player.snapshot.value.stats.map { streamStats($0) } }
 
     func setStatsWatched(_ on: Bool) { player.setStatsWatched(on) }
@@ -95,9 +96,15 @@ final class LibraryVideoEngine: VideoEngine {
     func open(_ source: VideoSource) {
         requestedMs = source.startPositionMs
         askedToPlay = true
+        player.open(media(source))
+    }
+
+    func switchTo(_ source: VideoSource) { player.switchTo(media(source)) }
+
+    private func media(_ source: VideoSource) -> MediaSource {
         let files = source.subtitle.map { [SubtitleFile($0.url, mimeType: $0.mimeType, language: $0.language ?? "", label: $0.id)] } ?? []
-        player.open(MediaSource(source.url, headers: source.headers, startPositionMs: source.startPositionMs, title: source.title,
-                                mimeType: source.isHls ? "application/x-mpegURL" : "", subtitles: files))
+        return MediaSource(source.url, headers: source.headers, startPositionMs: source.startPositionMs, title: source.title,
+                           mimeType: source.isHls ? "application/x-mpegURL" : "", subtitles: files)
     }
 
     func play() {

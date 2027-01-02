@@ -24,6 +24,7 @@ extension PlayerPresenter {
         let kept = held.kept.value
         switch event {
         case .streamTrouble(let trouble): stepDown(trouble, held: held)
+        case .streamRoom(let bps): stepUp(bps, held: held)
         case .qualityPicked(let wish): pickQuality(wish, held: held, server: scene.active.baseUrl)
         case .streamSelected(let index): selectStream(index, held: held, player: player)
         case .optionPicked(let setting, let id): pickOption(setting, id, scene)

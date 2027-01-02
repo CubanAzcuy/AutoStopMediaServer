@@ -19,6 +19,7 @@ extension PlayerPresenter {
             held.kept.value.steps.append("After an error\(errorCode(error)): another stream")
         }
         held.failure.value = nil
+        held.kept.value.switchSmoothly = false
         held.kept.value.streams.selected = index
     }
 
@@ -29,7 +30,20 @@ extension PlayerPresenter {
         let fullSize = playing.height == nil && now == .p1080
         guard choose(&next, playing: now, trouble: trouble) else { return }
         if trouble == .server { next.steppedForServer = true }
+        if trouble == .network { next.networkCeiling = min(next.networkCeiling ?? now, now) }
+        next.switchSmoothly = false
         next.steps.append(stepLine(from: fullSize ? nil : now, to: rung(of: next.streams.playing ?? playing), trouble))
+        held.kept.value = next
+    }
+
+    /// The network has room (`bps` carried lately, nothing stalling): on Auto, after a step down for the network, one rung back up,
+    /// gone over to without a pause.
+    func stepUp(_ bps: Int, held: PlayerKept) {
+        var next = held.kept.value
+        guard next.wish == .auto, let playing = next.streams.playing, let now = rung(of: playing) else { return }
+        guard choose(&next, playing: now, trouble: nil, roomBps: bps) else { return }
+        next.switchSmoothly = true
+        next.steps.append("Auto: \(rungName(now)) up to \(rung(of: next.streams.playing ?? playing).map { rungName($0) } ?? "?"), network has room")
         held.kept.value = next
     }
 
@@ -39,18 +53,21 @@ extension PlayerPresenter {
         next.wish = wish
         // Auto is the server's order: its first.
         if wish == .auto { next.streams.selected = 0 }
+        next.switchSmoothly = false
+        next.networkCeiling = nil
         _ = choose(&next, playing: nil, trouble: nil)
         held.kept.value = next
     }
 
     /// Selects the stream `chooseQuality` picks; false: it stays.
-    func choose(_ kept: inout Kept, playing: Rung?, trouble: StreamTrouble?) -> Bool {
+    func choose(_ kept: inout Kept, playing: Rung?, trouble: StreamTrouble?, roomBps: Int? = nil) -> Bool {
         let offered = Set(Rung.allCases.filter { index(of: $0, in: kept.streams.offered) != nil })
         let film = kept.item.flatMap { versionOf($0, kept.streams.picks)?.bitrateBps }.map { Int($0) }
         let current = kept.streams.playing
         let fullSize = current.map { $0.height == nil && $0.method != .directPlay && ($0.converted || !copiesPicture($0.url)) } ?? false
         let situation = Situation(wish: kept.wish, playing: playing, offered: offered, filmBitrate: film, trouble: trouble,
-                                  fullSizeConversion: playing != nil && fullSize, steppedForServer: kept.steppedForServer)
+                                  fullSizeConversion: playing != nil && fullSize, steppedForServer: kept.steppedForServer,
+                                  networkCeiling: kept.networkCeiling, roomBps: roomBps)
         guard let choice = chooseQuality(situation), let at = index(of: choice, in: kept.streams.offered) else { return false }
         kept.streams.selected = at
         return true

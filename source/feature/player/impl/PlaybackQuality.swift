@@ -44,6 +44,10 @@ struct Situation {
     var fullSizeConversion = false
     /// Auto has already stepped down once for the server.
     var steppedForServer = false
+    /// The best rung auto played before it stepped down for the network: as high as it goes back up by itself. Nil: it didn't.
+    var networkCeiling: Rung?
+    /// Bits a second the network has carried lately with nothing stalling (the player says so only then); nil: not said.
+    var roomBps: Int?
 
     /// The first rung from `rung` down that there is.
     func first(from rung: Rung) -> Rung? { Rung.allCases.first { $0 >= rung && offered.contains($0) } }
@@ -54,7 +58,9 @@ struct Situation {
 /// Auto takes the server's order and chooses nothing in front of it: the file as it is, else repackaged, else converted, asked
 /// for at no more than the network carries. It steps down only when the player says it keeps stalling (see `repeatedStalls` in
 /// video.js), one rung: for the network, only to less than the film itself; for the server, only where it converts the picture,
-/// since a smaller one is less work for it, from the film's own size to 1080p first, and once only. It never goes back up by itself.
+/// since a smaller one is less work for it, from the film's own size to 1080p first, and once only. After a step for the network it
+/// goes back up, one rung at a time and no higher than it was, when the player says the network has long carried half as much again
+/// as the rung above needs with nothing stalling.
 func chooseQuality(_ s: Situation) -> Rung? {
     var choice: Rung?
     switch s.wish {
@@ -72,8 +78,14 @@ func chooseQuality(_ s: Situation) -> Rung? {
             guard playing != .original, !s.steppedForServer else { return nil }
             let above = s.fullSizeConversion ? Rung.original : playing
             choice = Rung.allCases.first { $0 > above && s.offered.contains($0) }
-        case .frames?, nil:
+        case .frames?:
             return nil
+        case nil:
+            guard let ceiling = s.networkCeiling, let room = s.roomBps, playing > ceiling,
+                  let up = Rung.allCases.last(where: { $0 < playing && $0 >= ceiling && s.offered.contains($0) }) else { return nil }
+            let needs = up == .original ? s.filmBitrate ?? 0 : up.bitrate
+            guard needs > 0, room >= needs + needs / 2 else { return nil }
+            choice = up
         }
     }
     return choice == s.playing && !s.fullSizeConversion ? nil : choice

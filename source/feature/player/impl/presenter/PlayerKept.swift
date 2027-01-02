@@ -69,6 +69,11 @@ struct Kept {
     /// Auto stepped down once for the server: a slow server is mostly slow at reading the film (a 4K HEVC decode, HDR made SDR,
     /// subtitles drawn in), which a smaller picture hardly changes, so it doesn't step again.
     var steppedForServer = false
+    /// The best rung auto played before stepping down for the network: it steps back up as far as that, no further.
+    var networkCeiling: Rung?
+    /// The stream selected now is to be gone over to without a pause (a step back up): the one playing goes on until the new one
+    /// is ready. Any other selection opens at once.
+    var switchSmoothly = false
 }
 
 /// The values kept while the player is on the back stack.
