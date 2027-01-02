@@ -1,0 +1,5 @@
+# On top of the package's .swiftlint.yml. This folder is screens and controls: composables take as
+# many parameters as they draw with, as detekt's Compose set-ups allow. SwiftLint can't tell them by
+# their annotation, so the folder says it.
+disabled_rules:
+  - function_parameter_count
