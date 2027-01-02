@@ -82,24 +82,16 @@ private func OwnToggleGroup(
         scrolls: !compact && (scroll.canScrollForward || scroll.canScrollBackward),
         onClick: onClick,
     )
-    let look = SlidingPillLook(
-        colors: colors,
-        tint: 0.22,
-        borderAlpha: 0.5,
-        cornerRadius: toggleCorner,
-    )
-
     FocusesSelected(requestInitialFocus, requesters: requesters, selected: selectedIndex)
 
-    let glass = trayFrame(
-        tray,
-        hazeState: hazeState,
-        scale: scale,
-        compact: compact,
-        solidBlur: solidBlur,
-    )
     let framed = trayFocus(
-        glass,
+        trayFrame(
+            tray,
+            hazeState: hazeState,
+            scale: scale,
+            compact: compact,
+            solidBlur: solidBlur,
+        ),
         requesters: requesters,
         selected: selectedIndex,
         focused: groupFocused,
@@ -108,7 +100,7 @@ private func OwnToggleGroup(
     Row(
         (compact ? framed : framed.horizontalScroll(scroll))
             .padding(horizontal: 1, vertical: 4)
-            .slidingPill(pill, look: look),
+            .slidingPill(pill, look: toggleLook(colors)),
         horizontalArrangement: .spacedBy(compact ? 2 : 12),
         verticalAlignment: .center,
     ) {
@@ -120,6 +112,10 @@ private func OwnToggleGroup(
             onClick: onClick,
         )
     }
+}
+
+private func toggleLook(_ colors: GlassColors) -> SlidingPillLook {
+    SlidingPillLook(colors: colors, tint: 0.22, borderAlpha: 0.5, cornerRadius: toggleCorner)
 }
 
 /// With a remote the tray sits slightly smaller while focus is elsewhere.
