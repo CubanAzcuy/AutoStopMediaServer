@@ -88,6 +88,20 @@ final class LibraryPresenterTests: XCTestCase {
         )
     }
 
+    func testASpineAsksForASmallerPictureThanItsCard() {
+        var item = first
+        item.artwork = Artwork(poster: "http://media.example/Items/1/Images/Primary")
+        let card = shelfCardOf(item)
+        XCTAssertEqual(
+            card.posterUrl,
+            "http://media.example/Items/1/Images/Primary?fillWidth=400&fillHeight=600",
+        )
+        XCTAssertEqual(
+            card.spine.posterUrl,
+            "http://media.example/Items/1/Images/Primary?fillWidth=160&fillHeight=240",
+        )
+    }
+
     func testTheShowsTabAsksForShows() async throws {
         repository.all[.shows] = .content([second])
         let screen = open(.shows)

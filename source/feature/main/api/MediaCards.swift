@@ -56,7 +56,7 @@ public func shelfCardOf(_ item: MediaItem) -> ShelfCard {
 private func spineLookOf(_ item: MediaItem) -> SpineLook {
     let category = item.genres.prefix(2).joined(separator: "/")
     return SpineLook(
-        posterUrl: sizedPictureUrl(item.artwork.poster, .poster),
+        posterUrl: sizedPictureUrl(item.artwork.poster, .spine),
         logoUrl: sizedPictureUrl(item.artwork.logo, .logo),
         color: item.artwork.posterColor,
         category: category.isEmpty ? nil : category,

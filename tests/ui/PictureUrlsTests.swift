@@ -33,6 +33,12 @@ final class PictureUrlsTests: XCTestCase {
         )
     }
 
+    func testATapesPictureIsSharpOnItsWidestSpineAndNoPoster() {
+        let window = vhsCouchSpineWidth * vhsDeskScale * 0.8
+        XCTAssertGreaterThanOrEqual(Double(PictureSize.spine.width), window * 3)
+        XCTAssertLessThan(PictureSize.spine.width, PictureSize.poster.width / 2)
+    }
+
     func testAnyOtherAddressStaysAsItIs() {
         XCTAssertEqual(
             sizedPictureUrl("https://pictures.example/people/a.jpg", .poster),

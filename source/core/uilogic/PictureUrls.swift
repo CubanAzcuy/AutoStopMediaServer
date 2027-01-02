@@ -22,6 +22,9 @@ public struct PictureSize: Equatable, Sendable {
     public static let wide = PictureSize(width: 720, height: 405)
     /// A spotlight card.
     public static let backdrop = PictureSize(width: 1440, height: 810)
+    /// The poster in the window of a tape's spine: 48 points wide on the widest, so three pixels to
+    /// a point on any screen.
+    public static let spine = PictureSize(width: 160, height: 240)
     /// Title art down a tape's spine.
     public static let logo = PictureSize(width: 400, height: 200, fitsInside: true)
 }
