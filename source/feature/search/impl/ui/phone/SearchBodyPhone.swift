@@ -40,30 +40,13 @@ func SearchBodyPhone(
                 },
             )
         } else {
-            Column(
-                Modifier.empty.fillMaxSize()
+            PhoneSearchStatus(
+                state,
+                hazeState: hazeState,
+                onEvent: onEvent,
+                modifier: Modifier.empty.fillMaxSize()
                     .padding(start: side, top: top + phoneFieldRoom, end: side),
-                spacing: 10,
-            ) {
-                if let askModel = state.askModel {
-                    HourGlassButton(
-                        askModel,
-                        hazeState: hazeState,
-                        onClick: { onEvent(.askModelClicked) },
-                    )
-                }
-                if let working = state.working {
-                    SearchWorking(working, modifier: Modifier.empty.padding(top: 8))
-                } else if let results = state.results {
-                    if let heard = results.heard { SecondaryText(heard) }
-                    if let guesses = results.guesses { SecondaryText(guesses) }
-                    SecondaryText(results.nothingFound)
-                } else if let error = state.error {
-                    SecondaryText("Couldn't search: \(error)")
-                } else {
-                    SecondaryText(state.askModel == nil ? searchHint : searchHintWithModel)
-                }
-            }
+            )
         }
         FindField(
             value: state.query,
@@ -73,6 +56,32 @@ func SearchBodyPhone(
             onSubmit: { onEvent(.queryChanged(state.query, submitted: true)) },
             modifier: Modifier.empty.align(.topCenter).padding(start: side, top: top, end: side),
         )
+    }
+}
+
+/// Without a grid: the model's button, then what is going on.
+@Composable
+private func PhoneSearchStatus(
+    _ state: SearchState,
+    hazeState: HazeState,
+    onEvent: @escaping (SearchEvent) -> Void,
+    modifier: Modifier = .empty,
+) {
+    Column(modifier, spacing: 10) {
+        if let askModel = state.askModel {
+            HourGlassButton(askModel, hazeState: hazeState, onClick: { onEvent(.askModelClicked) })
+        }
+        if let working = state.working {
+            SearchWorking(working, modifier: Modifier.empty.padding(top: 8))
+        } else if let results = state.results {
+            if let heard = results.heard { SecondaryText(heard) }
+            if let guesses = results.guesses { SecondaryText(guesses) }
+            SecondaryText(results.nothingFound)
+        } else if let error = state.error {
+            SecondaryText("Couldn't search: \(error)")
+        } else {
+            SecondaryText(state.askModel == nil ? searchHint : searchHintWithModel)
+        }
     }
 }
 

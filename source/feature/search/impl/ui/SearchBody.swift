@@ -35,25 +35,7 @@ func SearchBody(
             if let working = state.working {
                 SearchWorking(working, modifier: Modifier.empty.padding(start: side, top: 16))
             } else if let results = state.results {
-                if let heard = results.heard {
-                    SecondaryText(heard, modifier: Modifier.empty.padding(horizontal: side))
-                }
-                if let guesses = results.guesses {
-                    SecondaryText(guesses, modifier: Modifier.empty.padding(horizontal: side))
-                }
-                if results.cards.isEmpty {
-                    SecondaryText(
-                        results.nothingFound,
-                        modifier: Modifier.empty.padding(horizontal: side),
-                    )
-                } else {
-                    // A few results wrap onto lines; a lot make a row.
-                    MediaShelf(
-                        results.heading,
-                        results.cards,
-                        onClick: { onEvent(.itemClicked($0.id)) },
-                    )
-                }
+                FoundShelf(results, onEvent: onEvent)
             } else if let error = state.error {
                 ScreenError(
                     "Couldn't search: \(error)",
@@ -65,5 +47,23 @@ func SearchBody(
                 }
             }
         }
+    }
+}
+
+/// What was heard and guessed, then the titles found.
+@Composable
+private func FoundShelf(_ results: SearchResults, onEvent: @escaping (SearchEvent) -> Void) {
+    let side = screenSidePadding()
+    if let heard = results.heard {
+        SecondaryText(heard, modifier: Modifier.empty.padding(horizontal: side))
+    }
+    if let guesses = results.guesses {
+        SecondaryText(guesses, modifier: Modifier.empty.padding(horizontal: side))
+    }
+    if results.cards.isEmpty {
+        SecondaryText(results.nothingFound, modifier: Modifier.empty.padding(horizontal: side))
+    } else {
+        // A few results wrap onto lines; a lot make a row.
+        MediaShelf(results.heading, results.cards, onClick: { onEvent(.itemClicked($0.id)) })
     }
 }
