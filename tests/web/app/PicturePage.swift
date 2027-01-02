@@ -23,14 +23,16 @@ func PicturePage(_ pictures: Pictures) {
             ),
         )
         for (number, address) in pictures.shown.value.enumerated() {
-            AsyncImage(
-                urlString: address,
-                contentDescription: "picture \(number)",
-                modifier: Modifier.empty.size(40),
-                placeholder: ColorPainter(Color(0.5, 0.5, 0.5)),
-                error: ColorPainter(Color(1, 0, 0)),
-                contentScale: .crop,
-            )
+            key(number) {
+                AsyncImage(
+                    urlString: address,
+                    contentDescription: "picture \(number)",
+                    modifier: Modifier.empty.size(40),
+                    placeholder: ColorPainter(Color(0.5, 0.5, 0.5)),
+                    error: ColorPainter(Color(1, 0, 0)),
+                    contentScale: .crop,
+                )
+            }
         }
         if let made = pictures.made.value {
             Image(bitmap: made, contentDescription: "made", modifier: Modifier.empty.size(40))
