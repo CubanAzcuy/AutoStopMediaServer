@@ -11,6 +11,15 @@ import SdkSession
 import SwiftMultiplatformNavigation
 import SwiftMultiplatformRuntime
 
+/// What the presenter keeps between compositions.
+private struct SettingsStates {
+    let loadingCode: MutableState<String?>
+    let progress: MutableState<CommonSenseProgress>
+    let traktLink: MutableState<TraktLinkState>
+    /// OK on a linked Trakt, and being asked if it's sure.
+    let confirmingUnlink: MutableState<Bool>
+}
+
 /// The settings screen: the signed-in account's settings (the Kotlin shell's settings panel), or,
 /// signed out, only what needs no account.
 @Instantiable
@@ -40,35 +49,11 @@ public struct SettingsPresenter: Presenter, Instantiable {
         let account = active.flatMap {
             isOwner($0) ? AccountKey(baseUrl: $0.baseUrl, accountId: $0.accountId) : nil
         }
-        let loadingCode = remember { mutableStateOf(String?.none) }
-        let progress = remember(session) { mutableStateOf(CommonSenseProgress.idle) }
-        let traktLink = remember(session) { mutableStateOf(TraktLinkState.notLinked) }
-        // OK on a linked Trakt, and being asked if it's sure.
-        let confirmingUnlink = rememberRetained(key: session) { mutableStateOf(false) }
+        let states = self.rememberStates(session: session)
 
-        StartedEffect(0) {
-            for await code in displaySettings.loadingStyle {
-                guard !Task.isCancelled else { return }
-                loadingCode.value = code
-            }
-        }
-        // The sync runs in the background; this only shows it. Each sign-in has its own.
-        StartedEffect(session) {
-            guard session != nil, let commonSense = settingsConnections.commonSense else { return }
-            for await now in commonSense.observeProgress() {
-                guard !Task.isCancelled else { return }
-                progress.value = now
-            }
-        }
-        StartedEffect(account) {
-            guard let account, let trakt = settingsConnections.trakt else { return }
-            for await link in trakt.observeLink(account) {
-                guard !Task.isCancelled else { return }
-                traktLink.value = link
-            }
-        }
+        self.FollowsSettings(session: session, account: account, states: states)
 
-        let loadingStyle = BoardStyle.from(code: loadingCode.value)
+        let loadingStyle = BoardStyle.from(code: states.loadingCode.value)
 
         let eventSink = rememberEventSink { (event: SettingsEvent) in
             self.handle(
@@ -76,26 +61,70 @@ public struct SettingsPresenter: Presenter, Instantiable {
                 navigator: navigator,
                 account: account,
                 loadingStyle: loadingStyle,
-                traktLink: traktLink,
-                confirmingUnlink: confirmingUnlink,
+                states: states,
             )
         }
 
+        let traktLink = states.traktLink.value
         let rows = settingsRows(
             active: active,
             connections: settingsConnections,
-            progress: progress.value,
+            progress: states.progress.value,
             loadingStyle: loadingStyle,
-            traktLink: traktLink.value,
+            traktLink: traktLink,
         )
         return Screen(
             SettingsState(
                 rows: rows,
-                traktPanel: account == nil ? nil : TraktText.panel(traktLink.value),
-                unlinkConfirm: confirmingUnlink.value ? unlinkConfirmOf(traktLink.value) : nil,
+                traktPanel: account == nil ? nil : TraktText.panel(traktLink),
+                unlinkConfirm: states.confirmingUnlink.value ? unlinkConfirmOf(traktLink) : nil,
             ),
             eventSink,
         )
+    }
+
+    @Composable
+    private func rememberStates(session: ObjectIdentifier?) -> SettingsStates {
+        let loadingCode = remember { mutableStateOf(String?.none) }
+        let progress = remember(session) { mutableStateOf(CommonSenseProgress.idle) }
+        let traktLink = remember(session) { mutableStateOf(TraktLinkState.notLinked) }
+        let confirmingUnlink = rememberRetained(key: session) { mutableStateOf(false) }
+        return SettingsStates(
+            loadingCode: loadingCode,
+            progress: progress,
+            traktLink: traktLink,
+            confirmingUnlink: confirmingUnlink,
+        )
+    }
+
+    /// The loading board's look, the Common Sense sync and the Trakt link, as they change.
+    @Composable
+    private func FollowsSettings(
+        session: ObjectIdentifier?,
+        account: AccountKey?,
+        states: SettingsStates,
+    ) {
+        StartedEffect(0) {
+            for await code in displaySettings.loadingStyle {
+                guard !Task.isCancelled else { return }
+                states.loadingCode.value = code
+            }
+        }
+        // The sync runs in the background; this only shows it. Each sign-in has its own.
+        StartedEffect(session) {
+            guard session != nil, let commonSense = settingsConnections.commonSense else { return }
+            for await now in commonSense.observeProgress() {
+                guard !Task.isCancelled else { return }
+                states.progress.value = now
+            }
+        }
+        StartedEffect(account) {
+            guard let account, let trakt = settingsConnections.trakt else { return }
+            for await link in trakt.observeLink(account) {
+                guard !Task.isCancelled else { return }
+                states.traktLink.value = link
+            }
+        }
     }
 
     private func handle(
@@ -103,39 +132,46 @@ public struct SettingsPresenter: Presenter, Instantiable {
         navigator: any Navigator,
         account: AccountKey?,
         loadingStyle: BoardStyle,
-        traktLink: MutableState<TraktLinkState>,
-        confirmingUnlink: MutableState<Bool>,
+        states: SettingsStates,
     ) {
         switch event {
-            case .settingPicked(let action):
-                switch action {
-                    case .loadingBoard:
-                        let next: BoardStyle = loadingStyle == .flap ? .led : .flap
-                        Task { try? await displaySettings.setLoadingStyle(next.code) }
-                    case .trakt:
-                        guard let account, let trakt = settingsConnections.trakt else { return }
-                        switch traktLink.value {
-                            case .notLinked, .failed: trakt.startLinking(account)
-                            case .linked: confirmingUnlink.value = true
-                            case .unavailable, .starting, .waiting: break
-                        }
-                    case .accounts: navigator.push(Accounts())
-                    case .parental:
-                        if let key = settingsConnections.parentalControls { navigator.push(key) }
-                    case .commonSense:
-                        if let key = settingsConnections.commonSenseLibrary { navigator.push(key) }
-                    case .components:
-                        if let key = settingsConnections.componentGallery { navigator.push(key) }
-                    case .attributions: navigator.push(Attributions())
-                }
+            case .settingPicked(.loadingBoard):
+                let next: BoardStyle = loadingStyle == .flap ? .led : .flap
+                Task { try? await displaySettings.setLoadingStyle(next.code) }
+            case .settingPicked(.trakt): pickTrakt(account, states: states)
+            case .settingPicked(let action): open(action, navigator: navigator)
             case .traktPanelAnswered(let retry):
                 guard let account, let trakt = settingsConnections.trakt else { return }
                 if retry { trakt.startLinking(account) } else { trakt.cancelLinking(account) }
             case .unlinkAnswered(let unlink):
-                confirmingUnlink.value = false
+                states.confirmingUnlink.value = false
                 guard unlink, let account, let trakt = settingsConnections.trakt else { return }
                 Task { await trakt.unlink(account) }
             case .backPressed: navigator.back()
+        }
+    }
+
+    private func pickTrakt(_ account: AccountKey?, states: SettingsStates) {
+        guard let account, let trakt = settingsConnections.trakt else { return }
+        switch states.traktLink.value {
+            case .notLinked, .failed: trakt.startLinking(account)
+            case .linked: states.confirmingUnlink.value = true
+            case .unavailable, .starting, .waiting: break
+        }
+    }
+
+    /// The settings that open a screen of their own.
+    private func open(_ action: SettingsAction, navigator: any Navigator) {
+        switch action {
+            case .accounts: navigator.push(Accounts())
+            case .parental:
+                if let key = settingsConnections.parentalControls { navigator.push(key) }
+            case .commonSense:
+                if let key = settingsConnections.commonSenseLibrary { navigator.push(key) }
+            case .components:
+                if let key = settingsConnections.componentGallery { navigator.push(key) }
+            case .attributions: navigator.push(Attributions())
+            case .loadingBoard, .trakt: break  // not screens
         }
     }
 

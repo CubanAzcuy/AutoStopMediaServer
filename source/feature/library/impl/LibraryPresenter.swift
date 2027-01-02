@@ -65,17 +65,7 @@ public struct LibraryPresenter: Presenter, Instantiable {
                 case .retryClicked: if case .failed = collection.value { attempt.value += 1 }
                 case .findChanged(let text): find.value = text
                 case .typed(let character):
-                    typing.value = typing.value.adding(character, at: uptime())
-                    if let index = typeAheadIndex(
-                        typing.value.typed,
-                        titles: shown.cards.map(\.title),
-                        sortNames: shown.sortNames,
-                    ) {
-                        jump.value = LibraryJump(
-                            index: index,
-                            number: (jump.value?.number ?? 0) + 1,
-                        )
-                    }
+                    self.type(character, shown: shown, typing: typing, jump: jump)
             }
         }
 
@@ -92,6 +82,24 @@ public struct LibraryPresenter: Presenter, Instantiable {
                     )
             }
         return Screen(LibraryState(stage: stage, find: find.value, jump: jump.value), eventSink)
+    }
+
+    /// Type-ahead: jumps to the title that starts with what has been typed.
+    private func type(
+        _ character: Character,
+        shown: LibraryShown,
+        typing: MutableState<TypeAhead>,
+        jump: MutableState<LibraryJump?>,
+    ) {
+        typing.value = typing.value.adding(character, at: uptime())
+        guard
+            let index = typeAheadIndex(
+                typing.value.typed,
+                titles: shown.cards.map(\.title),
+                sortNames: shown.sortNames,
+            )
+        else { return }
+        jump.value = LibraryJump(index: index, number: (jump.value?.number ?? 0) + 1)
     }
 
     @MainActor
