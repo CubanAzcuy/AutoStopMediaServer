@@ -45,7 +45,8 @@ public func sizedPictureUrl(_ url: String?, _ size: PictureSize) -> String? {
     let minimum = size.fitsInside ? 0 : 1
     return
         """
-        \(base)/photo/:/transcode?width=\(size.width)&height=\(size.height)&minSize=\(minimum)&upscale=0\(format)&url=\(percentEncoded(path))
+        \(base)/photo/:/transcode?width=\(size.width)&height=\(size.height)\
+        &minSize=\(minimum)&upscale=0\(format)&url=\(percentEncoded(path))
         """
 }
 
