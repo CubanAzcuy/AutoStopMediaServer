@@ -6,7 +6,7 @@ import TileUI
 
 /// A tape before it is filled in: the spine's box and colour, and the title down it where
 /// `VhsSpine` has it. No pictures, badges, barcode or drawing, and nothing in it is measured: every
-/// size comes from `width`.
+/// size comes from `width`. What is around it cuts its corners off.
 @Composable
 public func VhsStub(
     _ title: String,
@@ -17,33 +17,22 @@ public func VhsStub(
     let ink =
         look.color == nil
         ? rentalInk : spineTakesBlackInk(color: look.color) ? Color(0, 0, 0) : Color(1, 1, 1)
-    let pad = width * 0.1
-    let shape = Shape.rounded(width * 0.04)
-    let height = width * CGFloat(vhsSpineAspect)
-    // What `VhsSpine` has above the title (the window) and below it (a rental case's barcode, the
-    // badges, the foot).
-    let above = (look.posterUrl == nil ? 0 : width - pad) + pad
-    let badges = CGFloat(look.badges.count)
-    let below =
-        (look.color == nil ? width * 0.9 : 0) + pad * 2 + badges * width * 0.4 + max(badges - 1, 0)
-        * width * 0.06 + width * 0.2 + pad
+    let room = TitleRoom(look: look, width: width)
     let style = stubStyle(title, look: look, ink: ink, width: width)
     // A rental case's category is a second line, beside the title, which so stands off the middle.
     let aside = look.color == nil && look.category != nil ? width * 0.11 : 0
     Box(
         modifier
-            .width(width)
-            .height(height)
-            .clip(shape)
+            .size(width, width * CGFloat(vhsSpineAspect))
             .background(rgb(look.color ?? rentalPaper))
             .background(cardStock)
-            .border(1, Color(0, 0, 0, 0.25), shape: shape),
+            .border(1, Color(0, 0, 0, 0.25), shape: .rounded(width * 0.04)),
         contentAlignment: .center,
     ) {
         BasicText(
             look.color == nil ? title : title.uppercased(),
-            modifier: Modifier.empty.offset(x: aside, y: (above - below) / 2)
-                .requiredWidth(max(height - above - below, width)).rotate(90),
+            modifier: Modifier.empty.offset(x: aside, y: (room.above - room.below) / 2)
+                .requiredWidth(max(room.length, width)).rotate(90),
             style: style,
             overflow: .ellipsis,
             maxLines: 1,

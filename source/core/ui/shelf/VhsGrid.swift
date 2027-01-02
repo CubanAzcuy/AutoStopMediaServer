@@ -142,7 +142,7 @@ private func VhsCard(
                 index: index,
                 requester: isReturn ? spot.requester : spare,
             )
-            .tapeFrame(lift: { lift.value }, shape: spineShape, lit: lit)
+            .tapeFrame(width: width, lift: { lift.value }, shape: spineShape, lit: lit)
             .clickable(
                 interactionSource: source,
                 indication: pressIndication(),
@@ -152,7 +152,7 @@ private func VhsCard(
             )
     ) {
         if filled.value {
-            VhsSpine(item.title, look: item.spine, width: width)
+            VhsSpine(item.title, look: item.spine, width: width, clips: false)
         } else {
             VhsStub(item.title, look: item.spine, width: width)
         }
@@ -160,12 +160,19 @@ private func VhsCard(
 }
 
 extension Modifier {
-    /// A tape's lift and outline under the focus.
-    fileprivate func tapeFrame(lift: @escaping () -> Float, shape: Shape, lit: Bool) -> Modifier {
+    /// A tape's lift and outline under the focus. Its size is in numbers, where it is cut off and
+    /// only there: a page then lays a change in it out by itself.
+    fileprivate func tapeFrame(
+        width: CGFloat,
+        lift: @escaping () -> Float,
+        shape: Shape,
+        lit: Bool,
+    ) -> Modifier {
         graphicsLayer {
             $0.scaleX = CGFloat(lift())
             $0.scaleY = CGFloat(lift())
         }
+        .size(width, width * CGFloat(vhsSpineAspect))
         .clip(shape)
         .border(lit ? 3 : 1, Color(1, 1, 1, lit ? 1 : 0), shape: shape)
     }

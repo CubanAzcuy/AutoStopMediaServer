@@ -23,6 +23,25 @@ let cardStock = Brush.verticalGradient([
 private let logoMaxWidth = 320
 private let logoMaxHeight = 120
 
+/// Where the title lies on a spine of this `width`: what is above it (the window) and below it (a
+/// rental case's barcode, the badges, the foot), and how long it can be between them. All of it
+/// comes of the width, so nothing waits to be measured, which on the web takes the page a round for
+/// every tape.
+struct TitleRoom {
+    let above: CGFloat
+    let below: CGFloat
+    let length: CGFloat
+
+    init(look: SpineLook, width: CGFloat) {
+        let pad = width * 0.1
+        let badges = CGFloat(look.badges.count)
+        let stack = badges * width * 0.4 + max(badges - 1, 0) * width * 0.06
+        above = (look.posterUrl == nil ? 0 : width - pad) + pad
+        below = (look.color == nil ? width * 0.9 : 0) + pad * 2 + stack + width * 0.2 + pad
+        length = width * CGFloat(vhsSpineAspect) - above - below
+    }
+}
+
 /// A spine in the movie's colours with its title art running down it, a picture window, its badges
 /// (rating, resolution, HDR) at the foot, and the black plastic of the cassette below. Every spine
 /// at the same `width` is the same size (about 5.6× as tall), so a shelf of them lines up.
@@ -34,21 +53,23 @@ private let logoMaxHeight = 120
 ///   picture: a white label with the title and `look.category` printed down it and a barcode. Text
 ///   turns black on light colours.
 /// - `look.badges`: stacked at the foot.
+/// - `clips`: false where what is around it cuts it off rounder than it is itself, so that it isn't
+///   cut twice.
 @Composable
 public func VhsSpine(
     _ title: String,
     look: SpineLook,
     modifier: Modifier = .empty,
     width: CGFloat = CGFloat(vhsCouchSpineWidth),
+    clips: Bool = true,
 ) {
     let ink = spineTakesBlackInk(color: look.color) ? Color(0, 0, 0) : Color(1, 1, 1)
     let pad = width * 0.1
     let shape = Shape.rounded(width * 0.04)
+    let length = TitleRoom(look: look, width: width).length
+    let sized = modifier.size(width, width * CGFloat(vhsSpineAspect))
     Column(
-        modifier
-            .width(width)
-            .aspectRatio(1 / CGFloat(vhsSpineAspect))
-            .clip(shape)
+        (clips ? sized.clip(shape) : sized)
             .background(rgb(look.color ?? rentalPaper))
             .background(cardStock)
             .border(1, Color(0, 0, 0, 0.25), shape: shape),
@@ -62,16 +83,22 @@ public func VhsSpine(
                 title,
                 category: look.category,
                 width: width,
+                length: length,
                 modifier: Modifier.empty.weight(1).fillMaxWidth().padding(vertical: pad),
             )
             Barcode(seed: title, modifier: Modifier.empty.width(width * 0.64).height(width * 0.9))
         } else {
             Box(
-                Modifier.empty.weight(1).fillMaxWidth()
-                    .padding(horizontal: width * 0.08, vertical: pad),
+                Modifier.empty.weight(1).fillMaxWidth().padding(vertical: pad),
                 contentAlignment: .center,
             ) {
-                TitleDownSpine(title, logoUrl: look.logoUrl, ink: ink, width: width)
+                TitleDownSpine(
+                    title,
+                    logoUrl: look.logoUrl,
+                    ink: ink,
+                    width: width,
+                    length: length,
+                )
             }
         }
         SpineBadges(look.badges, width: width, pad: pad)
@@ -102,13 +129,13 @@ private func SpineBadges(_ badges: [MediaBadge], width: CGFloat, pad: CGFloat) {
     ) {
         for badge in badges {
             // 40% of the spine's width (16 on a 40 spine), for reading from the couch. A wide one
-            // ("TV-MA", "DV 7") shrinks to fit across the spine rather than being cut off. A
-            // resolution is two letters, which always fit: it isn't measured for that.
+            // ("TV-MA", "DV 7") shrinks to fit across the spine rather than being cut off. Two
+            // letters always fit, as of a resolution: those aren't measured for that.
             key(badge) {
                 MediaBadgeView(
                     badge,
                     height: width * 0.4,
-                    modifier: badge.isResolution ? .empty : Modifier.empty.shrinkToFitWidth(),
+                    modifier: badge.hasTwoLetters ? .empty : Modifier.empty.shrinkToFitWidth(),
                 )
             }
         }
@@ -118,7 +145,13 @@ private func SpineBadges(_ badges: [MediaBadge], width: CGFloat, pad: CGFloat) {
 /// The title art turned on its side; the name in capitals while it loads, or if there is none, or
 /// it failed.
 @Composable
-private func TitleDownSpine(_ title: String, logoUrl: String?, ink: Color, width: CGFloat) {
+private func TitleDownSpine(
+    _ title: String,
+    logoUrl: String?,
+    ink: Color,
+    width: CGFloat,
+    length: CGFloat,
+) {
     if let logoUrl {
         let scale = Double(width) / vhsCouchSpineWidth
         let logo = rememberAsyncImagePainter(
@@ -135,28 +168,29 @@ private func TitleDownSpine(_ title: String, logoUrl: String?, ink: Color, width
             Image(
                 painter: logo,
                 contentDescription: title,
-                modifier: Modifier.empty.sideways().fillMaxSize(),
+                modifier: Modifier.empty.sideways(length, across: width * 0.84),
                 contentScale: .fit,
             )
         } else {
-            WrittenTitle(title, ink: ink, width: width)
+            WrittenTitle(title, ink: ink, width: width, length: length)
         }
     } else {
-        WrittenTitle(title, ink: ink, width: width)
+        WrittenTitle(title, ink: ink, width: width, length: length)
     }
 }
 
 /// `title` in capitals down the spine, in the display font.
 @Composable
-private func WrittenTitle(_ title: String, ink: Color, width: CGFloat) {
+private func WrittenTitle(_ title: String, ink: Color, width: CGFloat, length: CGFloat) {
     let size = LocalDensity.current.toSp(width * (title.count > 14 ? 0.42 : 0.56))
     BasicText(
         title.uppercased(),
-        modifier: Modifier.empty.sideways(),
+        modifier: Modifier.empty.requiredWidth(length).rotate(90),
         style: LocalAppTypography.current.displaySmall.copy(
             color: ink,
             fontSize: size,
             letterSpacing: .em(0.04),
+            textAlign: .center,
         ),
         overflow: .ellipsis,
         maxLines: 1,
@@ -224,7 +258,13 @@ private func CassetteFoot(width: CGFloat) {
 }
 
 extension MediaBadge {
-    fileprivate var isResolution: Bool { if case .quality = self { true } else { false } }
+    fileprivate var hasTwoLetters: Bool {
+        switch self {
+            case .quality: true
+            case .ageRating(let rating): rating.count <= 2
+            case .hdr: false
+        }
+    }
 }
 
 extension Modifier {
@@ -257,25 +297,10 @@ extension Modifier {
         }
     }
 
-    /// Lays its content out on its side: measured as if the box were turned 90°, then drawn turned,
-    /// so text and pictures run down the spine (reading top to bottom).
-    __consuming func sideways() -> Modifier {
-        layout { measurable, constraints in
-            let placeable = measurable.measure(
-                Constraints(
-                    minW: constraints.minH,
-                    maxW: constraints.maxH,
-                    minH: constraints.minW,
-                    maxH: constraints.maxW,
-                )
-            )
-            return SwiftMultiplatform.layout(placeable.height, placeable.width) { _ in
-                placeable.place(
-                    x: (placeable.height - placeable.width) / 2,
-                    y: (placeable.width - placeable.height) / 2,
-                )
-            }
-        }
-        .rotate(90)
+    /// Lays its content out on its side: a box `length` long and `across` high, turned 90° about
+    /// its middle, so text and pictures run down the spine (reading top to bottom). It takes no
+    /// notice of the room around it, which is that box as it stands turned.
+    __consuming func sideways(_ length: CGFloat, across: CGFloat) -> Modifier {
+        requiredSize(length, across).rotate(90)
     }
 }

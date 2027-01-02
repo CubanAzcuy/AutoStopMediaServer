@@ -13,38 +13,41 @@ func RentalLabel(
     _ title: String,
     category: String?,
     width: CGFloat,
+    length: CGFloat,
     modifier: Modifier = .empty,
 ) {
     let density = LocalDensity.current
     let titleSize = density.toSp(width * (title.count > 16 ? 0.34 : 0.42))
     let lineSize = density.toSp(width * 0.22)
     Box(modifier, contentAlignment: .center) {
-        Column(Modifier.empty.sideways(), horizontalAlignment: .start) {
-            BasicText(
-                title,
-                style: TextStyle(
-                    color: rentalInk,
-                    fontSize: titleSize,
-                    fontWeight: .Bold,
-                    fontFamily: .SansSerif,
-                    lineHeight: titleSize,
-                ),
-                overflow: .ellipsis,
-                maxLines: 1,
-            )
-            if let category {
+        Box(Modifier.empty.sideways(length, across: width), contentAlignment: .center) {
+            Column(horizontalAlignment: .start) {
                 BasicText(
-                    category.uppercased(),
+                    title,
                     style: TextStyle(
-                        color: rentalInk.copy(alpha: 0.75),
-                        fontSize: lineSize,
+                        color: rentalInk,
+                        fontSize: titleSize,
+                        fontWeight: .Bold,
                         fontFamily: .SansSerif,
-                        letterSpacing: .em(0.04),
-                        lineHeight: lineSize,
+                        lineHeight: titleSize,
                     ),
                     overflow: .ellipsis,
                     maxLines: 1,
                 )
+                if let category {
+                    BasicText(
+                        category.uppercased(),
+                        style: TextStyle(
+                            color: rentalInk.copy(alpha: 0.75),
+                            fontSize: lineSize,
+                            fontFamily: .SansSerif,
+                            letterSpacing: .em(0.04),
+                            lineHeight: lineSize,
+                        ),
+                        overflow: .ellipsis,
+                        maxLines: 1,
+                    )
+                }
             }
         }
     }
