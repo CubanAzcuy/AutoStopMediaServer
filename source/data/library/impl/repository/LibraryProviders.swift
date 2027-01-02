@@ -65,17 +65,7 @@ public final class DefaultLibraryProviders: LibraryProviders, Instantiable {
             signInManager: signInManager,
             libraryClock: libraryClock,
         )
-        // A sub account signs in as its parent: its watching is its own, on this device.
-        let watching: any Watching
-        let isOwner: Bool
-        switch active {
-            case .owner:
-                watching = ServerWatching(server: server)
-                isOwner = true
-            case .subAccount:
-                watching = LocalWatching(items: accountItemStore, account: account)
-                isOwner = false
-        }
+        let (watching, isOwner) = watching(for: active, server: server, account: account)
         let repository = DefaultLibraryRepository(
             server: server,
             age: AgeRule(saved: saved, maxAge: ageLimit),
@@ -101,5 +91,15 @@ public final class DefaultLibraryProviders: LibraryProviders, Instantiable {
             watchClock: clock,
             endingReports: endingReports,
         )
+    }
+
+    /// A sub account signs in as its parent: its watching is its own, on this device.
+    private func watching(for active: AccountSession, server: any LibraryApi, account: AccountKey)
+        -> (any Watching, isOwner: Bool)
+    {
+        switch active {
+            case .owner: (ServerWatching(server: server), true)
+            case .subAccount: (LocalWatching(items: accountItemStore, account: account), false)
+        }
     }
 }

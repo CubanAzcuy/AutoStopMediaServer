@@ -90,18 +90,7 @@ public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
         var attributes = posix_spawnattr_t()
         posix_spawnattr_init(&attributes)
         defer { posix_spawnattr_destroy(&attributes) }
-        var everySignal = sigset_t()
-        var noSignal = sigset_t()
-        sigfillset(&everySignal)
-        sigemptyset(&noSignal)
-        posix_spawnattr_setsigdefault(&attributes, &everySignal)
-        posix_spawnattr_setsigmask(&attributes, &noSignal)
-        posix_spawnattr_setpgroup(&attributes, 0)
-        let ownGroup = picture == .ownWindow ? POSIX_SPAWN_SETPGROUP : 0
-        posix_spawnattr_setflags(
-            &attributes,
-            Int16(ownGroup | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK),
-        )
+        prepare(&attributes, for: picture)
 
         var files = posix_spawn_file_actions_t()
         posix_spawn_file_actions_init(&files)
@@ -132,6 +121,22 @@ public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
             throw PlayerNotStarted(program: program)
         }
         return SpawnedPlayer(processId: processId)
+    }
+
+    /// Every signal as a new program has it, and for a window of its own a process group of its own.
+    private func prepare(_ attributes: inout posix_spawnattr_t, for picture: PlayerPicture) {
+        var everySignal = sigset_t()
+        var noSignal = sigset_t()
+        sigfillset(&everySignal)
+        sigemptyset(&noSignal)
+        posix_spawnattr_setsigdefault(&attributes, &everySignal)
+        posix_spawnattr_setsigmask(&attributes, &noSignal)
+        posix_spawnattr_setpgroup(&attributes, 0)
+        let ownGroup = picture == .ownWindow ? POSIX_SPAWN_SETPGROUP : 0
+        posix_spawnattr_setflags(
+            &attributes,
+            Int16(ownGroup | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK),
+        )
     }
 }
 

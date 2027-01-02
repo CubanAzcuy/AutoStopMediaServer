@@ -107,19 +107,27 @@ final class MpvLink: @unchecked Sendable {
                 }
                 return
             }
-            let kept: [String] = lock.withLock {
-                self.channel = channel
-                defer { waiting = [] }
-                return waiting
-            }
-            for line in kept { channel.send(line) }
-            for await line in channel.lines {
-                await MainActor.run { onLine(line) }
-            }
+            await follow(channel, onLine: onLine)
             let asked = lock.withLock { closing }
             await MainActor.run { onEnd(asked, nil) }
         }
         lock.withLock { reading = task }
+    }
+
+    /// Sends what waited for the channel, then hands on what mpv writes until it closes it.
+    private func follow(
+        _ channel: any PlayerChannel,
+        onLine: @escaping @MainActor (String) -> Void,
+    ) async {
+        let kept: [String] = lock.withLock {
+            self.channel = channel
+            defer { waiting = [] }
+            return waiting
+        }
+        for line in kept { channel.send(line) }
+        for await line in channel.lines {
+            await MainActor.run { onLine(line) }
+        }
     }
 
     /// A place for the channel and the program told to listen there; nil when it can't be started.

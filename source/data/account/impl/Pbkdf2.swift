@@ -31,8 +31,8 @@ private func rotatedRight(_ word: UInt32, _ bits: UInt32) -> UInt32 {
     (word >> bits) | (word << (32 - bits))
 }
 
-/// Takes one 64-byte block, starting at `start` of `bytes`, into `state`.
-private func sha256Compress(_ state: inout [UInt32], _ bytes: [UInt8], from start: Int) {
+/// The 64 words a block is worked through as.
+private func sha256Schedule(_ bytes: [UInt8], from start: Int) -> [UInt32] {
     var schedule = [UInt32](repeating: 0, count: 64)
     for index in 0..<16 {
         let place = start + index * 4
@@ -47,6 +47,12 @@ private func sha256Compress(_ state: inout [UInt32], _ bytes: [UInt8], from star
         let second = rotatedRight(late, 17) ^ rotatedRight(late, 19) ^ (late >> 10)
         schedule[index] = schedule[index - 16] &+ first &+ schedule[index - 7] &+ second
     }
+    return schedule
+}
+
+/// Takes one 64-byte block, starting at `start` of `bytes`, into `state`.
+private func sha256Compress(_ state: inout [UInt32], _ bytes: [UInt8], from start: Int) {
+    let schedule = sha256Schedule(bytes, from: start)
     var a = state[0]
     var b = state[1]
     var c = state[2]

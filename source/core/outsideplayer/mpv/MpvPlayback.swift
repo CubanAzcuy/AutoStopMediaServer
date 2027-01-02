@@ -212,16 +212,7 @@ struct MpvPlayback {
     mutating func take(_ message: MpvMessage) -> [MpvCommand] {
         switch message {
             case .reply(let id, let error, let entry):
-                // A seek mpv refuses is never followed by `playback-restart`: it is still where it
-                // was.
-                if id == seekId && error != nil { seekingTo = nil }
-                guard id == loadId else { return [] }
-                if let error {
-                    failure = error
-                    return []
-                }
-                wanted = entry ?? Self.anyEntry
-                return handOver()
+                return takeReply(id, error: error, entry: entry)
             case .event("start-file", let entry, _, _):
                 started = entry ?? Self.anyEntry
                 return []
@@ -229,20 +220,34 @@ struct MpvPlayback {
                 fileRead = started ?? Self.anyEntry
                 return handOver()
             case .event("end-file", let entry, let reason, let error):
-                guard let wanted, entry == nil || entry == wanted || wanted == Self.anyEntry else {
-                    return []
-                }
-                if reason == "error" {
-                    failure = error ?? "error"
-                } else if reason == "eof" {
-                    ended = true
-                }
+                fileEnded(entry, reason: reason, error: error)
                 return []
             case .event("playback-restart", _, _, _):
                 seekingTo = nil
                 return []
             case .event: return []
             case .property(let name, let value): return take(name, value)
+        }
+    }
+
+    private mutating func takeReply(_ id: Int?, error: String?, entry: Int?) -> [MpvCommand] {
+        // A seek mpv refuses is never followed by `playback-restart`: it is still where it was.
+        if id == seekId && error != nil { seekingTo = nil }
+        guard id == loadId else { return [] }
+        if let error {
+            failure = error
+            return []
+        }
+        wanted = entry ?? Self.anyEntry
+        return handOver()
+    }
+
+    private mutating func fileEnded(_ entry: Int?, reason: String?, error: String?) {
+        guard let wanted, entry == nil || entry == wanted || wanted == Self.anyEntry else { return }
+        if reason == "error" {
+            failure = error ?? "error"
+        } else if reason == "eof" {
+            ended = true
         }
     }
 

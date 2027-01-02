@@ -192,21 +192,25 @@ public struct QrMatrix: Equatable, Sendable {
     private mutating func apply(mask: Int) {
         for row in 0..<size {
             for column in 0..<size where !fixed[row * size + column] {
-                let invert =
-                    switch mask {
-                        case 0: (column + row) % 2 == 0
-                        case 1: row % 2 == 0
-                        case 2: column % 3 == 0
-                        case 3: (column + row) % 3 == 0
-                        case 4: (column / 3 + row / 2) % 2 == 0
-                        case 5: column * row % 2 + column * row % 3 == 0
-                        case 6: (column * row % 2 + column * row % 3) % 2 == 0
-                        default: ((column + row) % 2 + column * row % 3) % 2 == 0
-                    }
+                let invert = Self.inverts(mask: mask, column: column, row: row)
                 if invert { modules[row * size + column].toggle() }
             }
         }
         drawFormat(mask: mask)
+    }
+
+    /// Whether `mask` turns the module there over.
+    private static func inverts(mask: Int, column: Int, row: Int) -> Bool {
+        switch mask {
+            case 0: (column + row) % 2 == 0
+            case 1: row % 2 == 0
+            case 2: column % 3 == 0
+            case 3: (column + row) % 3 == 0
+            case 4: (column / 3 + row / 2) % 2 == 0
+            case 5: column * row % 2 + column * row % 3 == 0
+            case 6: (column * row % 2 + column * row % 3) % 2 == 0
+            default: ((column + row) % 2 + column * row % 3) % 2 == 0
+        }
     }
 
     /// How hard the code is to read: long runs, blocks, shapes like a finder, and too much of one

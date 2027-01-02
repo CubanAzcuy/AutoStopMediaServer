@@ -140,6 +140,7 @@ private func videoCodecName(_ codec: String) -> String {
     }
 }
 
+// swiftlint:disable:next cyclomatic_complexity - a table: one row a case
 private func audioCodecName(_ codec: String) -> String {
     switch codec.lowercased() {
         case "truehd": "Dolby TrueHD"

@@ -77,6 +77,7 @@ public struct DefaultLoadingPhrases: LoadingPhrases {
         Self.lines.map { language == .english ? $0.english : $0.japanese }
     }
 
+    // swiftlint:disable:next cyclomatic_complexity - a table: one row a case
     public func destination(_ destination: Destination, _ language: Language) -> String {
         let words: (english: String, japanese: String) =
             switch destination {

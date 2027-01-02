@@ -63,57 +63,86 @@ public final class DefaultAccountRepository: AccountRepository, Instantiable {
         pin: String?,
         allowance: Duration?,
     ) async throws -> SignInResult {
+        if let refused = try await refusal(
+            pin: pin,
+            server: server,
+            user: user,
+            subAccount: subAccount,
+        ) {
+            return refused
+        }
+        if subAccount?.timed == true && allowance == nil { return .timeNeeded }
+        try await serverStore.touchUser(baseUrl: server.baseUrl, userId: user.userId)
+        let owner = PrimaryAccountOwner(server: server, user: user)
+        if let subAccount {
+            try await signIn(owner, as: subAccount, allowance: allowance)
+        } else {
+            await signInManager.signIn(.owner(owner))
+        }
+        return .signedIn
+    }
+
+    /// Why the PIN doesn't let this sign-in through: the account's own, or a parent's where it has
+    /// none. Nil when it does.
+    private func refusal(
+        pin: String?,
+        server: SavedServer,
+        user: SavedUser,
+        subAccount: SubAccount?,
+    ) async throws -> SignInResult? {
         let saved =
             if let subAccount {
                 try await accountLockStore.subAccount(id: subAccount.id)?.pin
             } else {
                 try await accountLockStore.pin(baseUrl: server.baseUrl, userId: user.userId)
             }
-        if saved != nil || subAccount != nil {
-            guard let pin else { return .pinNeeded }
-            guard let saved else { return .wrongPin }
-            let accountId = subAccount.map { SubAccountSession.accountIdOf($0.id) } ?? user.userId
-            let attempt = pinAttempts.attempt(
-                AccountKey(baseUrl: server.baseUrl, accountId: accountId)
-            ) {
-                PinHasher.matches(pin, salt: saved.salt, expectedHash: saved.hash)
-            }
-            switch attempt {
-                case .right: break
-                case .wrong: return .wrongPin
-                case .locked(let wait): return .lockedOut(wait: wait)
-            }
-        } else {
-            switch try await checkParentPin(pin, signingInAs: user) {
-                case .passed: break
-                case .needed: return .parentPinNeeded
-                case .wrong: return .wrongPin
-                case .lockedOut(let wait): return .lockedOut(wait: wait)
-            }
+        guard saved != nil || subAccount != nil else {
+            return try await parentRefusal(pin: pin, user: user)
         }
-        if subAccount?.timed == true && allowance == nil { return .timeNeeded }
-        try await serverStore.touchUser(baseUrl: server.baseUrl, userId: user.userId)
-        let owner = PrimaryAccountOwner(server: server, user: user)
-        if let subAccount {
-            try await accountLockStore.touchSubAccount(
-                id: subAccount.id,
-                atMillis: accountClock.nowMillis(),
-            )
-            let profile = SubProfile(
-                id: subAccount.id,
-                name: subAccount.name,
-                maxAge: subAccount.maxAge,
-                look: subAccount.look,
-                timed: subAccount.timed,
-                allowance: subAccount.timed ? allowance : nil,
-            )
-            await signInManager.signIn(
-                .subAccount(SubAccountSession(owner: owner, subAccount: profile))
-            )
-        } else {
-            await signInManager.signIn(.owner(owner))
+        guard let pin else { return .pinNeeded }
+        guard let saved else { return .wrongPin }
+        let accountId = subAccount.map { SubAccountSession.accountIdOf($0.id) } ?? user.userId
+        let attempt = pinAttempts.attempt(
+            AccountKey(baseUrl: server.baseUrl, accountId: accountId)
+        ) {
+            PinHasher.matches(pin, salt: saved.salt, expectedHash: saved.hash)
         }
-        return .signedIn
+        return switch attempt {
+            case .right: nil
+            case .wrong: .wrongPin
+            case .locked(let wait): .lockedOut(wait: wait)
+        }
+    }
+
+    private func parentRefusal(pin: String?, user: SavedUser) async throws -> SignInResult? {
+        switch try await checkParentPin(pin, signingInAs: user) {
+            case .passed: nil
+            case .needed: .parentPinNeeded
+            case .wrong: .wrongPin
+            case .lockedOut(let wait): .lockedOut(wait: wait)
+        }
+    }
+
+    private func signIn(
+        _ owner: PrimaryAccountOwner,
+        as subAccount: SubAccount,
+        allowance: Duration?,
+    ) async throws {
+        try await accountLockStore.touchSubAccount(
+            id: subAccount.id,
+            atMillis: accountClock.nowMillis(),
+        )
+        let profile = SubProfile(
+            id: subAccount.id,
+            name: subAccount.name,
+            maxAge: subAccount.maxAge,
+            look: subAccount.look,
+            timed: subAccount.timed,
+            allowance: subAccount.timed ? allowance : nil,
+        )
+        await signInManager.signIn(
+            .subAccount(SubAccountSession(owner: owner, subAccount: profile))
+        )
     }
 
     public func checkParentPin(_ pin: String?, signingInAs: SavedUser?) async throws
