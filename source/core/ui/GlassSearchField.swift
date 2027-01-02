@@ -90,6 +90,14 @@ final class SearchFieldState {
             TextFieldValue(text: query, selection: TextRange(query.utf16.count))
         )
     }
+
+    /// What the field shows: what was typed, or `query` with the cursor at its end when it changed
+    /// from outside.
+    func shown(_ query: String) -> TextFieldValue {
+        edited.value.text == query
+            ? edited.value
+            : TextFieldValue(text: query, selection: TextRange(query.utf16.count))
+    }
 }
 
 /// The listening glow: its strength, whether it shows at all, and its breathing.
@@ -130,16 +138,7 @@ private func OwnSearchField(
 ) {
     let state = remember { SearchFieldState(startExpanded: startExpanded, query: query) }
     let (typed, atOnce) = howTypingStarts()
-    // 0 = closed (a circle), 1 = open. Read only while measuring, so opening and closing doesn't
-    // recompose.
-    let open = animateFloatState(
-        state.expanded.value ? 1 : 0,
-        animationSpec: .tween(durationMillis: openMillis),
-    )
-    let field =
-        state.edited.value.text == query
-        ? state.edited.value
-        : TextFieldValue(text: query, selection: TextRange(query.utf16.count))
+    let field = state.shown(query)
     let isExpanded = state.expanded.value
     SearchTypingEffects(
         state,
@@ -150,7 +149,7 @@ private func OwnSearchField(
         startExpanded: startExpanded,
     )
     let glow = rememberListeningGlow(listening)
-    let size = searchSized(open: open, expandedWidth: expandedWidth, height: height)
+    let size = searchSize(state, expandedWidth: expandedWidth, height: height)
     let shell = searchShell(
         size,
         state,
@@ -245,6 +244,19 @@ private func SearchTypingEffects(
         _ = try? await withFrameNanos { _ in }
         keyboard?.show()
     }
+}
+
+/// The field's size, from a circle (closed) to open. Read only while measuring, so opening and
+/// closing doesn't recompose.
+@Composable
+private func searchSize(_ state: SearchFieldState, expandedWidth: CGFloat?, height: CGFloat?)
+    -> Modifier
+{
+    let open = animateFloatState(
+        state.expanded.value ? 1 : 0,
+        animationSpec: .tween(durationMillis: openMillis),
+    )
+    return searchSized(open: open, expandedWidth: expandedWidth, height: height)
 }
 
 /// Size worked out while measuring: closed is a circle as wide as it is tall, open is
