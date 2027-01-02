@@ -13,6 +13,19 @@ import SwiftMultiplatformRuntime
 /// After signing in, the panel stays up for a beat before Home opens.
 private let beforeLeaving = Duration.milliseconds(333)
 
+/// What the presenter keeps between compositions.
+private struct ServerAddStates {
+    let step: MutableState<Step>
+    let background: MutableState<ServerKind>
+    /// Deep link: the saved server a user is being added to. Back then leaves the screen.
+    let addingTo: MutableState<String?>
+    /// Servers found so far, while they're being looked for.
+    let found: MutableState<[DiscoveredServer]>
+    let device: MutableState<ServerAddDevice>
+    /// Back out of the screen: its work stops now, not once it has animated away.
+    let leaving: MutableState<Bool>
+}
+
 /// Adding a server, all on one screen: pick the type, find it on the network (Jellyfin) or type its
 /// address, connect, then sign in (a name and password, or a code to approve). Saves the server and
 /// the signed-in user, starts their session and opens Home.
@@ -66,130 +79,160 @@ public struct ServerAddPresenter: Presenter, Instantiable {
             phrases: self.phrases,
             pollInterval: self.pollInterval,
         )
-        let step = rememberRetained {
-            mutableStateOf(self.key.baseUrl.map { Step.openingSaved(baseUrl: $0) } ?? .chooseType)
-        }
-        let background = rememberRetained { mutableStateOf(ServerKind.jellyfin) }
-        // Deep link: the saved server a user is being added to. Back then leaves the screen.
-        let addingTo = rememberRetained { mutableStateOf(self.key.baseUrl) }
-        // Servers found so far, while they're being looked for.
-        let found = rememberRetained { mutableStateOf([DiscoveredServer]()) }
-        let device = rememberRetained { mutableStateOf(ServerAddDevice.phone) }
-        // Back out of the screen: its work stops now, not once it has animated away.
-        let leaving = remember { mutableStateOf(false) }
-
-        // The current step's work. It stops when the step changes, and starts again when the screen
-        // is back. (Read before the effect: it starts a moment later, when the step may already be
-        // the next one.)
-        let now = step.value
-        let isLeaving = leaving.value
-        StartedEffect([AnyHashable(now), AnyHashable(isLeaving)]) {
-            if isLeaving { return }
-            if case .signedIn(_, let shown) = now {
-                if case .connectedPartly = shown {
-                    try? await Task.sleep(for: self.noticeTime)
-                } else {
-                    try? await Task.sleep(for: beforeLeaving)
-                }
-                if !Task.isCancelled { navigator.goTo(Main()) }
-                return
-            }
-            let next = await steps.next(now, addingTo: addingTo.value, device: device.value) {
-                server in
-                found.value = found.value.filter { $0.id != server.id } + [server]
-            }
-            // A late answer for a step that has been left is dropped.
-            guard let next, !Task.isCancelled, step.value == now else { return }
-            if case .openingSaved = now, next == .chooseType { addingTo.value = nil }
-            if let kind = next.kind { background.value = kind }
-            step.value = next
-        }
+        let states = self.rememberStates()
+        // Read before the effect in it: that starts a moment later, when the step may already be
+        // the next one.
+        let now = states.step.value
+        self.RunsStep(now, steps: steps, states: states, navigator: navigator)
 
         let eventSink = rememberEventSink { (event: ServerAddEvent) in
-            switch event {
-                case .shownOn(let kindOfDevice): device.value = kindOfDevice
-                case .typeHovered(let kind): background.value = kind
-                case .typePicked(let kind):
-                    guard step.value == .chooseType else { return }
-                    background.value = kind
-                    found.value = []
-                    step.value = steps.first(kind)
-                case .serverPicked(let server):
-                    step.value = steps.picked(step.value, server: server)
-                case .serverToggled(let server):
-                    step.value = steps.toggled(step.value, server: server)
-                case .connectSelectedClicked: step.value = steps.connectTicked(step.value)
-                case .enterAddressClicked: step.value = steps.enterAddress(step.value)
-                case .addressChanged(let address):
-                    if case .enterAddress(let kind, _, _, let account) = step.value {
-                        step.value = .enterAddress(
-                            kind,
-                            address: address,
-                            error: nil,
-                            account: account,
-                        )
-                    }
-                case .connectClicked:
-                    if case .enterAddress(let kind, let address, _, let account) = step.value,
-                        !isBlank(address)
-                    {
-                        step.value = .connecting(
-                            kind,
-                            address: normalizeServerAddress(address),
-                            account: account,
-                        )
-                    }
-                case .methodPicked(let method): step.value = steps.switched(step.value, to: method)
-                case .nameChanged(let name):
-                    if case .password(let kind, let server, _, let password, _) = step.value {
-                        step.value = .password(
-                            kind,
-                            server: server,
-                            name: name,
-                            password: password,
-                            error: nil,
-                        )
-                    }
-                case .passwordChanged(let password):
-                    if case .password(let kind, let server, let name, _, _) = step.value {
-                        step.value = .password(
-                            kind,
-                            server: server,
-                            name: name,
-                            password: password,
-                            error: nil,
-                        )
-                    }
-                case .signInClicked:
-                    if case .password(let kind, let server, let name, let password, _) = step.value,
-                        !isBlank(name)
-                    {
-                        step.value = .signingIn(
-                            kind,
-                            server: server,
-                            name: trimmedName(name),
-                            password: password,
-                        )
-                    }
-                case .newCodeClicked: step.value = steps.newCode(step.value)
-                case .settingsClicked: navigator.push(Settings())
-                case .backPressed:
-                    if addingTo.value == nil, let back = steps.back(step.value) {
-                        step.value = back
-                    } else {
-                        leaving.value = true
-                        navigator.back()
-                    }
-            }
+            self.handle(event, navigator: navigator, steps: steps, states: states)
         }
 
         return Screen(
             ServerAddState(
-                background: background.value,
-                panel: steps.panel(now, found: found.value),
+                background: states.background.value,
+                panel: steps.panel(now, found: states.found.value),
             ),
             eventSink,
         )
+    }
+
+    @Composable
+    private func rememberStates() -> ServerAddStates {
+        let step = rememberRetained {
+            mutableStateOf(self.key.baseUrl.map { Step.openingSaved(baseUrl: $0) } ?? .chooseType)
+        }
+        let background = rememberRetained { mutableStateOf(ServerKind.jellyfin) }
+        let addingTo = rememberRetained { mutableStateOf(self.key.baseUrl) }
+        let found = rememberRetained { mutableStateOf([DiscoveredServer]()) }
+        let device = rememberRetained { mutableStateOf(ServerAddDevice.phone) }
+        let leaving = remember { mutableStateOf(false) }
+        return ServerAddStates(
+            step: step,
+            background: background,
+            addingTo: addingTo,
+            found: found,
+            device: device,
+            leaving: leaving,
+        )
+    }
+
+    /// The current step's work. It stops when the step changes, and starts again when the screen is
+    /// back.
+    @Composable
+    private func RunsStep(
+        _ now: Step,
+        steps: SignInSteps,
+        states: ServerAddStates,
+        navigator: any Navigator,
+    ) {
+        let isLeaving = states.leaving.value
+        StartedEffect([AnyHashable(now), AnyHashable(isLeaving)]) {
+            if isLeaving { return }
+            if case .signedIn(_, let shown) = now {
+                await self.leave(after: shown, navigator: navigator)
+                return
+            }
+            await self.work(now, steps: steps, states: states)
+        }
+    }
+
+    /// Home opens once the panel has been read.
+    @MainActor
+    private func leave(after shown: ServerAddPanel, navigator: any Navigator) async {
+        if case .connectedPartly = shown {
+            try? await Task.sleep(for: noticeTime)
+        } else {
+            try? await Task.sleep(for: beforeLeaving)
+        }
+        if !Task.isCancelled { navigator.goTo(Main()) }
+    }
+
+    @MainActor
+    private func work(_ now: Step, steps: SignInSteps, states: ServerAddStates) async {
+        let next = await steps.next(
+            now,
+            addingTo: states.addingTo.value,
+            device: states.device.value,
+        ) { server in
+            states.found.value = states.found.value.filter { $0.id != server.id } + [server]
+        }
+        // A late answer for a step that has been left is dropped.
+        guard let next, !Task.isCancelled, states.step.value == now else { return }
+        if case .openingSaved = now, next == .chooseType { states.addingTo.value = nil }
+        if let kind = next.kind { states.background.value = kind }
+        states.step.value = next
+    }
+
+    private func handle(
+        _ event: ServerAddEvent,
+        navigator: any Navigator,
+        steps: SignInSteps,
+        states: ServerAddStates,
+    ) {
+        switch event {
+            case .shownOn(let kindOfDevice): states.device.value = kindOfDevice
+            case .typeHovered(let kind): states.background.value = kind
+            case .typePicked(let kind):
+                guard states.step.value == .chooseType else { return }
+                states.background.value = kind
+                states.found.value = []
+                states.step.value = steps.first(kind)
+            case .settingsClicked: navigator.push(Settings())
+            case .backPressed: back(navigator: navigator, steps: steps, states: states)
+            default: states.step.value = stepAfter(event, from: states.step.value, steps: steps)
+        }
+    }
+
+    private func back(navigator: any Navigator, steps: SignInSteps, states: ServerAddStates) {
+        if states.addingTo.value == nil, let back = steps.back(states.step.value) {
+            states.step.value = back
+        } else {
+            states.leaving.value = true
+            navigator.back()
+        }
+    }
+
+    /// The step an event on the panel leads to.
+    private func stepAfter(_ event: ServerAddEvent, from step: Step, steps: SignInSteps) -> Step {
+        switch event {
+            case .serverPicked(let server): steps.picked(step, server: server)
+            case .serverToggled(let server): steps.toggled(step, server: server)
+            case .connectSelectedClicked: steps.connectTicked(step)
+            case .enterAddressClicked: steps.enterAddress(step)
+            case .methodPicked(let method): steps.switched(step, to: method)
+            case .newCodeClicked: steps.newCode(step)
+            case .addressChanged, .connectClicked: addressStep(event, from: step)
+            default: passwordStep(event, from: step)
+        }
+    }
+}
+
+/// Typing the address, and connecting to it.
+private func addressStep(_ event: ServerAddEvent, from step: Step) -> Step {
+    guard case .enterAddress(let kind, let address, _, let account) = step else { return step }
+    if case .addressChanged(let typed) = event {
+        return .enterAddress(kind, address: typed, error: nil, account: account)
+    }
+    if isBlank(address) { return step }
+    return .connecting(kind, address: normalizeServerAddress(address), account: account)
+}
+
+/// Typing a name and a password, and signing in with them.
+private func passwordStep(_ event: ServerAddEvent, from step: Step) -> Step {
+    guard case .password(let kind, let server, let name, let password, _) = step else {
+        return step
+    }
+    switch event {
+        case .nameChanged(let typed):
+            return .password(kind, server: server, name: typed, password: password, error: nil)
+        case .passwordChanged(let typed):
+            return .password(kind, server: server, name: name, password: typed, error: nil)
+        case .signInClicked where !isBlank(name):
+            return .signingIn(kind, server: server, name: trimmedName(name), password: password)
+        default:
+            return step
     }
 }
 
