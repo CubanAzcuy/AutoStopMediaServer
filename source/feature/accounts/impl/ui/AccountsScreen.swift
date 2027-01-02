@@ -85,7 +85,6 @@ private func AccountList(
     let television = LocalDeviceKind.current == .tv
     let side = screenSidePadding()
     let focused = remember { FocusRequester() }
-    let focusIndex = state.rows.firstIndex { $0.signedIn } ?? 0
 
     LaunchedEffect(state.rows.count) { _ in _ = await focused.requestWhenReady() }
 
@@ -107,26 +106,36 @@ private func AccountList(
             spacing: 10,
             contentPadding: television ? 28 : 12,
         ) {
-            for (index, row) in state.rows.enumerated() {
-                key("\(row.baseUrl) \(row.user?.userId ?? "") \(row.subAccount?.id ?? "")") {
-                    AccountRowItem(
-                        row: row,
-                        modifier: index == focusIndex
-                            ? Modifier.empty.focusRequester(focused) : .empty,
-                    ) {
-                        eventSink(
-                            .accountClicked(
-                                baseUrl: row.baseUrl,
-                                userId: row.user?.userId,
-                                subAccountId: row.subAccount?.id,
-                            )
-                        )
-                    }
-                }
-            }
+            AccountRows(state.rows, focused: focused, eventSink: eventSink)
             AddServerRow(
                 modifier: state.rows.isEmpty ? Modifier.empty.focusRequester(focused) : .empty
             ) { eventSink(.addServerClicked) }
+        }
+    }
+}
+
+/// A row for each account; the one in use takes `focused`, else the first.
+@Composable
+private func AccountRows(
+    _ rows: [AccountRow],
+    focused: FocusRequester,
+    eventSink: EventSink<AccountsEvent>,
+) {
+    let focusIndex = rows.firstIndex { $0.signedIn } ?? 0
+    for (index, row) in rows.enumerated() {
+        key("\(row.baseUrl) \(row.user?.userId ?? "") \(row.subAccount?.id ?? "")") {
+            AccountRowItem(
+                row: row,
+                modifier: index == focusIndex ? Modifier.empty.focusRequester(focused) : .empty,
+            ) {
+                eventSink(
+                    .accountClicked(
+                        baseUrl: row.baseUrl,
+                        userId: row.user?.userId,
+                        subAccountId: row.subAccount?.id,
+                    )
+                )
+            }
         }
     }
 }
@@ -138,79 +147,79 @@ private func AccountRowItem(
     modifier: Modifier = .empty,
     onClick: @escaping () -> Void,
 ) {
-    let typography = LocalAppTypography.current
-    let pictureSize = LocalDeviceKind.current == .tv ? televisionAvatarSize : avatarSize
     HourGlassRow(onClick: onClick, modifier: modifier.fillMaxWidth()) { ink in
         Column(Modifier.empty.fillMaxWidth(), spacing: 8) {
-            Row(Modifier.empty.fillMaxWidth(), spacing: iconGap, verticalAlignment: .center) {
-                ServerMark(kind: row.kind)
-                BasicText(
-                    row.serverName,
-                    modifier: Modifier.empty.weight(1),
-                    style: typography.titleMedium.copy(color: ink),
-                    overflow: .ellipsis,
-                    maxLines: 1,
-                )
-                if row.signedIn {
-                    BasicText(
-                        "Signed in",
-                        style: typography.labelMedium.copy(color: ink.copy(alpha: 0.7)),
-                        maxLines: 1,
-                    )
-                }
-                if row.locked {
-                    LockIcon(
-                        size: lockSize,
-                        color: ink.copy(alpha: 0.7),
-                        contentDescription: "PIN",
-                    )
-                }
-            }
+            ServerLine(row, ink: ink)
             // Under the server's name: the picture starts where the name does.
             Row(
                 Modifier.empty.fillMaxWidth().padding(start: serverIconSize + iconGap),
                 spacing: iconGap,
                 verticalAlignment: .center,
             ) {
-                if let user = row.user, let subAccount = row.subAccount {
-                    UserPicture(
-                        userId: user.userId,
-                        name: subAccount.name,
-                        imageUrl: nil,
-                        size: pictureSize,
-                    )
-                    BasicText(
-                        subAccount.name,
-                        style: typography.bodyLarge.copy(color: ink),
-                        maxLines: 1,
-                    )
-                    BasicText(
-                        subAccount.ageLabel,
-                        modifier: Modifier.empty.weight(1),
-                        style: typography.labelMedium.copy(color: ink.copy(alpha: 0.7)),
-                        overflow: .ellipsis,
-                        maxLines: 1,
-                    )
-                } else if let user = row.user {
-                    UserPicture(
-                        userId: user.userId,
-                        name: user.name,
-                        imageUrl: user.imageUrl,
-                        size: pictureSize,
-                    )
-                    BasicText(
-                        user.name,
-                        style: typography.bodyLarge.copy(color: ink),
-                        overflow: .ellipsis,
-                        maxLines: 1,
-                    )
-                } else {
-                    // As large as a picture, so "Sign in" lines up with the names.
-                    PlusIcon(size: pictureSize, color: ink)
-                    BasicText("Sign in", style: typography.bodyLarge.copy(color: ink))
-                }
+                UserLine(row, ink: ink)
             }
         }
+    }
+}
+
+@Composable
+private func ServerLine(_ row: AccountRow, ink: Color) {
+    let typography = LocalAppTypography.current
+    Row(Modifier.empty.fillMaxWidth(), spacing: iconGap, verticalAlignment: .center) {
+        ServerMark(kind: row.kind)
+        BasicText(
+            row.serverName,
+            modifier: Modifier.empty.weight(1),
+            style: typography.titleMedium.copy(color: ink),
+            overflow: .ellipsis,
+            maxLines: 1,
+        )
+        if row.signedIn {
+            BasicText(
+                "Signed in",
+                style: typography.labelMedium.copy(color: ink.copy(alpha: 0.7)),
+                maxLines: 1,
+            )
+        }
+        if row.locked {
+            LockIcon(size: lockSize, color: ink.copy(alpha: 0.7), contentDescription: "PIN")
+        }
+    }
+}
+
+/// The user's picture and name, a timed account's age limit beside it, or "Sign in". Composed in
+/// the line's `Row`.
+@Composable
+private func UserLine(_ row: AccountRow, ink: Color) {
+    let typography = LocalAppTypography.current
+    let pictureSize = LocalDeviceKind.current == .tv ? televisionAvatarSize : avatarSize
+    if let user = row.user, let subAccount = row.subAccount {
+        UserPicture(userId: user.userId, name: subAccount.name, imageUrl: nil, size: pictureSize)
+        BasicText(subAccount.name, style: typography.bodyLarge.copy(color: ink), maxLines: 1)
+        BasicText(
+            subAccount.ageLabel,
+            modifier: Modifier.empty.weight(1),
+            style: typography.labelMedium.copy(color: ink.copy(alpha: 0.7)),
+            overflow: .ellipsis,
+            maxLines: 1,
+        )
+    } else if let user = row.user {
+        UserPicture(
+            userId: user.userId,
+            name: user.name,
+            imageUrl: user.imageUrl,
+            size: pictureSize,
+        )
+        BasicText(
+            user.name,
+            style: typography.bodyLarge.copy(color: ink),
+            overflow: .ellipsis,
+            maxLines: 1,
+        )
+    } else {
+        // As large as a picture, so "Sign in" lines up with the names.
+        PlusIcon(size: pictureSize, color: ink)
+        BasicText("Sign in", style: typography.bodyLarge.copy(color: ink))
     }
 }
 

@@ -20,9 +20,8 @@ func EpisodesPanels(
     let keptRows = kept.episodes
     let found = keptRows.find
     let list = keptRows.list
-    let all = episodesOf(state)
     let words = found.value.lowercased()
-    let rows = episodes(all, matching: words)
+    let rows = episodes(episodesOf(state), matching: words)
     let selected = rows.isEmpty ? nil : rows[min(list.selected, rows.count - 1)]
     let scroll = remember(selected?.still.id) { ScrollState() }
     ResetsSelection(keptRows, words: words)
@@ -35,34 +34,67 @@ func EpisodesPanels(
         found: found,
         onEvent: onEvent,
     )
-    let episodeCard = selected.map(cardOf)
+    ShowPanels(
+        state,
+        show: show,
+        kept: kept,
+        rows: rows,
+        selected: selected,
+        words: found.value,
+        onWordsChange: { found.value = $0 },
+        onKey: keys,
+        scroll: scroll,
+        onEvent: onEvent,
+        episodePage: episodePage,
+    )
+    StatusLine(keys: episodesKeyLine)
+}
+
+/// The episodes, the selected one's page and the box that finds among them.
+@Composable
+private func ShowPanels(
+    _ state: MovieDetailsState,
+    show: ShelfCard,
+    kept: TitleListKept,
+    rows: [EpisodeRow],
+    selected: EpisodeRow?,
+    words: String,
+    onWordsChange: @escaping (String) -> Void,
+    onKey: @escaping (KeyEvent) -> Bool,
+    scroll: ScrollState,
+    onEvent: @escaping (EpisodesEvent) -> Void,
+    episodePage: @escaping (ShelfCard, ScrollState, Modifier) -> Void,
+) {
     ThreePanels(
         left: { modifier in
             ShowList(
                 state,
                 show: show.title,
                 rows: rows,
-                words: found.value,
-                list: list,
+                words: words,
+                list: kept.episodes.list,
                 modifier: modifier,
             )
         },
         right: { modifier in
-            RestedTitlePage(episodeCard, kept: kept, modifier: modifier) { card in
-                episodePage(card, scroll, modifier)
-            }
+            EpisodeSide(
+                selected,
+                kept: kept,
+                scroll: scroll,
+                modifier: modifier,
+                page: episodePage,
+            )
         },
         bottom: {
             FindEpisode(
                 show.title,
-                words: found.value,
-                onWordsChange: { found.value = $0 },
-                onKey: keys,
+                words: words,
+                onWordsChange: onWordsChange,
+                onKey: onKey,
                 onPlay: { if let selected { onEvent(.play(selected)) } },
             )
         },
     )
-    StatusLine(keys: episodesKeyLine)
 }
 
 private func cardOf(_ row: EpisodeRow) -> ShelfCard {
@@ -90,6 +122,20 @@ private func episodeKeys(
     }
 }
 
+/// The selected episode's page.
+@Composable
+private func EpisodeSide(
+    _ selected: EpisodeRow?,
+    kept: TitleListKept,
+    scroll: ScrollState,
+    modifier: Modifier = .empty,
+    page: @escaping (ShelfCard, ScrollState, Modifier) -> Void,
+) {
+    RestedTitlePage(selected.map(cardOf), kept: kept, modifier: modifier) { card in
+        page(card, scroll, modifier)
+    }
+}
+
 /// Other words: the first match. The same words again (back from the player) keep the row.
 @Composable
 private func ResetsSelection(_ kept: RowsKept, words: String) {
@@ -109,7 +155,6 @@ private func ShowList(
     list: ListState,
     modifier: Modifier = .empty,
 ) {
-    let all = episodesOf(state)
     EpisodesList(
         state: state,
         title: all.isEmpty ? show : "\(show) · \(rows.count)",

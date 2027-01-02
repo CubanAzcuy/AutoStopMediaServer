@@ -11,7 +11,6 @@ import SwiftMultiplatformRuntime
 public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
     let hazeState = LocalHazeState.current
     let state = screen.state
-    let phone = LocalLayoutStyle.current == .phone
     // The centre spotlight card takes focus when it first appears, the first time only: coming back
     // to Home keeps wherever focus was. Only for a remote; a finger or a mouse gives nothing the
     // focus.
@@ -23,16 +22,7 @@ public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
     Box(Modifier.empty.fillMaxSize()) {
         switch state.stage {
             case .loading(let message):
-                // Its own insets take care of the navigation bar; this clears the tab bar above
-                // that.
-                ScreenLoading(
-                    message,
-                    hazeState: hazeState,
-                    modifier: phone
-                        ? Modifier.empty.padding(
-                            bottom: glassTabBarHeight() - navigationBarHeight()
-                        ) : .empty,
-                )
+                HomeLoading(message, hazeState: hazeState)
             case .failed(let reason):
                 HomeFailure(
                     reason: "Couldn't load Home: \(reason)",
@@ -51,22 +41,7 @@ public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
                     )
                 }
             case .grid(let cards):
-                if cards.isEmpty {
-                    ScreenError("Nothing to watch right now.")
-                } else {
-                    PosterGrid(
-                        cards,
-                        onClick: { screen.eventSink(.itemClicked($0.id)) },
-                        contentPadding: gridPadding(),
-                        header: {
-                            HourGlassButton(
-                                "Search",
-                                hazeState: hazeState,
-                                onClick: { screen.eventSink(.searchClicked) },
-                            )
-                        },
-                    )
-                }
+                HomeGrid(cards, hazeState: hazeState, eventSink: screen.eventSink)
         }
     }
     if let notice = state.notice {
@@ -117,19 +92,65 @@ private func HomeRows(
                         )
                     }
                 }
-                list.itemsIndexed(
-                    shelves,
-                    key: { _, shelf in shelf.title },
-                    contentType: { _, _ in "shelf" },
-                ) { _, shelf in
-                    if shelf.key == .continueWatching && wideResume {
-                        WideShelf(shelf.title, shelf.cards, onClick: onClick)
-                    } else {
-                        PosterShelf(shelf.title, shelf.cards, onClick: onClick)
-                    }
-                }
+                shelfItems(list, shelves, wideResume: wideResume, onClick: onClick)
             }
         }
+    }
+}
+
+@MainActor
+private func shelfItems(
+    _ list: LazyListScope,
+    _ shelves: [HomeShelf],
+    wideResume: Bool,
+    onClick: @escaping (ShelfCard) -> Void,
+) {
+    list.itemsIndexed(
+        shelves,
+        key: { _, shelf in shelf.title },
+        contentType: { _, _ in "shelf" },
+    ) { _, shelf in
+        if shelf.key == .continueWatching && wideResume {
+            WideShelf(shelf.title, shelf.cards, onClick: onClick)
+        } else {
+            PosterShelf(shelf.title, shelf.cards, onClick: onClick)
+        }
+    }
+}
+
+@Composable
+private func HomeLoading(_ message: LoadingMessage, hazeState: HazeState) {
+    // Its own insets take care of the navigation bar; this clears the tab bar above that.
+    ScreenLoading(
+        message,
+        hazeState: hazeState,
+        modifier: LocalLayoutStyle.current == .phone
+            ? Modifier.empty.padding(bottom: glassTabBarHeight() - navigationBarHeight()) : .empty,
+    )
+}
+
+/// The grid look: one grid of posters, under a Search button.
+@Composable
+private func HomeGrid(
+    _ cards: [ShelfCard],
+    hazeState: HazeState,
+    eventSink: EventSink<HomeEvent>,
+) {
+    if cards.isEmpty {
+        ScreenError("Nothing to watch right now.")
+    } else {
+        PosterGrid(
+            cards,
+            onClick: { eventSink(.itemClicked($0.id)) },
+            contentPadding: gridPadding(),
+            header: {
+                HourGlassButton(
+                    "Search",
+                    hazeState: hazeState,
+                    onClick: { eventSink(.searchClicked) },
+                )
+            },
+        )
     }
 }
 

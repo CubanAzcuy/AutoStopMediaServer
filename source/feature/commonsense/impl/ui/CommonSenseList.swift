@@ -23,13 +23,7 @@ func CommonSenseList(
     let jump = remember { mutableStateOf(ListJump()) }
     let first = remember { FocusRequester() }
     let remote = LocalInputStyle.current == .remote
-    let asked = jump.value
-    LaunchedEffect(asked) { _ in
-        if asked.number > 0 { listState.scrollToItem(asked.index) }
-    }
-    LaunchedEffect(state.loading) { _ in
-        if remote && !state.loading { _ = await first.requestWhenReady() }
-    }
+    FollowsJumps(jump.value, list: listState, first: first, focusesFirst: remote && !state.loading)
     BackBar(
         hazeState: hazeState,
         onBack: { onEvent(.backPressed) },
@@ -43,49 +37,90 @@ func CommonSenseList(
                 top: headerTop,
                 back: { BackButtonRoom() },
             )
-            Row(
-                Modifier.empty.padding(start: start, top: 8, end: 24),
-                horizontalArrangement: .spacedBy(12),
-                verticalAlignment: .center,
-            ) {
-                FindField(
-                    value: state.query,
-                    onValueChange: { onEvent(.queryChanged($0)) },
-                    placeholder: "Search titles",
-                    hazeState: hazeState,
-                    modifier: Modifier.empty.width(searchWidth),
-                )
-                KindFilter(state.kind, hazeState: hazeState, onEvent: onEvent)
-            }
+            FindRow(
+                state,
+                hazeState: hazeState,
+                onEvent: onEvent,
+                modifier: Modifier.empty.padding(start: start, top: 8, end: 24),
+            )
             if !state.loading {
-                LazyColumn(
-                    Modifier.empty.fillMaxSize(),
-                    state: listState,
-                    contentPadding: EdgeInsets(left: start, top: 8, right: 24, bottom: 48),
-                    verticalArrangement: .spacedBy(8),
-                ) { list in
-                    titleItems(
-                        list,
-                        state: state,
-                        lineModifier: Modifier.empty.width(lineWidth),
-                        first: first,
-                        onEvent: onEvent,
-                    )
-                }
+                TitleColumn(state, start: start, list: listState, first: first, onEvent: onEvent)
             }
         }
         // The whole height of the screen, beside everything.
         if !state.allTitles.isEmpty {
             LetterRail(
                 state.letters,
-                onJump: { index in
-                    jump.value = ListJump(
-                        index: allTitlesStart(state, leading: 0) + index,
-                        number: jump.value.number + 1,
-                    )
-                },
+                onJump: { jump.value = nextJump($0, in: state, leading: 0, after: jump.value) },
                 modifier: Modifier.empty.padding(top: 24, end: 24, bottom: 24),
             )
         }
+    }
+}
+
+/// Goes where the A–Z rail says, and with a remote starts on the first title once they are loaded.
+@Composable
+func FollowsJumps(
+    _ asked: ListJump,
+    list: LazyListState,
+    first: FocusRequester,
+    focusesFirst: Bool,
+) {
+    LaunchedEffect(asked) { _ in
+        if asked.number > 0 { list.scrollToItem(asked.index) }
+    }
+    LaunchedEffect(focusesFirst) { _ in
+        if focusesFirst { _ = await first.requestWhenReady() }
+    }
+}
+
+/// The jump to the rail's letter; `leading`: the list's items before the titles' own.
+func nextJump(_ index: Int, in state: CommonSenseState, leading: Int, after: ListJump)
+    -> ListJump
+{
+    ListJump(index: allTitlesStart(state, leading: leading) + index, number: after.number + 1)
+}
+
+/// The search field and the kind filter.
+@Composable
+private func FindRow(
+    _ state: CommonSenseState,
+    hazeState: HazeState,
+    onEvent: @escaping (CommonSenseEvent) -> Void,
+    modifier: Modifier = .empty,
+) {
+    Row(modifier, horizontalArrangement: .spacedBy(12), verticalAlignment: .center) {
+        FindField(
+            value: state.query,
+            onValueChange: { onEvent(.queryChanged($0)) },
+            placeholder: "Search titles",
+            hazeState: hazeState,
+            modifier: Modifier.empty.width(searchWidth),
+        )
+        KindFilter(state.kind, hazeState: hazeState, onEvent: onEvent)
+    }
+}
+
+@Composable
+private func TitleColumn(
+    _ state: CommonSenseState,
+    start: CGFloat,
+    list listState: LazyListState,
+    first: FocusRequester,
+    onEvent: @escaping (CommonSenseEvent) -> Void,
+) {
+    LazyColumn(
+        Modifier.empty.fillMaxSize(),
+        state: listState,
+        contentPadding: EdgeInsets(left: start, top: 8, right: 24, bottom: 48),
+        verticalArrangement: .spacedBy(8),
+    ) { list in
+        titleItems(
+            list,
+            state: state,
+            lineModifier: Modifier.empty.width(lineWidth),
+            first: first,
+            onEvent: onEvent,
+        )
     }
 }

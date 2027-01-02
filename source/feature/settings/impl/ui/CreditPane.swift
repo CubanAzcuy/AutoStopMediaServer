@@ -73,13 +73,7 @@ private func CreditText(_ credit: Credit, hazeState: HazeState, requester: Focus
             .focusRequester(requester)
             .onFocusChanged { focused.value = $0.isFocused }
             .onPreviewKeyEvent { event in
-                if event.type != .KeyDown { return false }
-                let down = event.key == Key.DirectionDown && listState.canScrollForward
-                let up = event.key == Key.DirectionUp && listState.canScrollBackward
-                if !down && !up { return false }
-                let step = down ? scrollStep : -scrollStep
-                scope.launch { await listState.animateScrollBy(step) }
-                return true
+                scrolls(event, list: listState, scope: scope)
             }
             .focusable(),
         state: listState,
@@ -95,4 +89,15 @@ private func CreditText(_ credit: Credit, hazeState: HazeState, requester: Focus
             NoticeParagraph(paragraph)
         }
     }
+}
+
+/// Up and Down scroll the text while there is more of it that way.
+private func scrolls(_ event: KeyEvent, list: LazyListState, scope: TaskScope) -> Bool {
+    if event.type != .KeyDown { return false }
+    let down = event.key == Key.DirectionDown && list.canScrollForward
+    let up = event.key == Key.DirectionUp && list.canScrollBackward
+    if !down && !up { return false }
+    let step = down ? scrollStep : -scrollStep
+    scope.launch { await list.animateScrollBy(step) }
+    return true
 }

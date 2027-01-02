@@ -33,14 +33,7 @@ public func MainRoute(
     onOpenTitle: ((any NavKey) -> Void)? = nil,
     entries: @escaping (any Navigator) -> (AnyNavKey) -> NavEntry,
 ) {
-    let keys = remember {
-        let keys = NavKeyRegistry()  // to read a saved back stack
-        keys.register(Home.self)
-        keys.register(Movies.self)
-        keys.register(Shows.self)
-        keys.register(Search.self)
-        return keys
-    }
+    let keys = remember { tabKeys() }
     let stack = rememberNavBackStack(keys: [AnyNavKey(mainKey.tab.key)], registry: keys)
     // Set by an OK on a title while there is no screen for it.
     let unbuilt = remember { mutableStateOf(false) }
@@ -66,23 +59,7 @@ public func MainRoute(
         if let session = screen.state.session {
             // What is under the bar belongs to this sign-in: another one starts empty.
             RetainedFor(session) {
-                // The stack holds one tab at a time, so a tab that is left is popped. Its state
-                // (scroll, loaded list) is kept all the same, until the sign-in changes.
-                let saved = rememberSaveableStateHolderNavEntryDecorator()
-                let retained = rememberViewModelStoreNavEntryDecorator()
-                let decorators = remember(ObjectIdentifier(saved), ObjectIdentifier(retained)) {
-                    [KeptOnPopNavEntryDecorator(saved), KeptOnPopNavEntryDecorator(retained)]
-                }
-                NavDisplay(
-                    backStack: stack,
-                    modifier: Modifier.empty.fillMaxSize(),
-                    onBack: { shell.back() },
-                    entryDecorators: decorators,
-                    transitionSpec: { _ in tabFade },
-                    popTransitionSpec: { _ in tabFade },
-                    predictivePopTransitionSpec: { _, _ in tabFade },
-                    entryProvider: entries(shell),
-                )
+                TabStack(stack, shell: shell, entries: entries)
             }
         }
     }
@@ -93,4 +70,39 @@ public func MainRoute(
             onOk: { unbuilt.value = false },
         )
     }
+}
+
+/// To read a saved back stack.
+private func tabKeys() -> NavKeyRegistry {
+    let keys = NavKeyRegistry()
+    keys.register(Home.self)
+    keys.register(Movies.self)
+    keys.register(Shows.self)
+    keys.register(Search.self)
+    return keys
+}
+
+/// The shell's own stack. It holds one tab at a time, so a tab that is left is popped; its state
+/// (scroll, loaded list) is kept all the same, until the sign-in changes.
+@Composable
+private func TabStack(
+    _ stack: NavBackStack,
+    shell: ShellNavigator,
+    entries: @escaping (any Navigator) -> (AnyNavKey) -> NavEntry,
+) {
+    let saved = rememberSaveableStateHolderNavEntryDecorator()
+    let retained = rememberViewModelStoreNavEntryDecorator()
+    let decorators = remember(ObjectIdentifier(saved), ObjectIdentifier(retained)) {
+        [KeptOnPopNavEntryDecorator(saved), KeptOnPopNavEntryDecorator(retained)]
+    }
+    NavDisplay(
+        backStack: stack,
+        modifier: Modifier.empty.fillMaxSize(),
+        onBack: { shell.back() },
+        entryDecorators: decorators,
+        transitionSpec: { _ in tabFade },
+        popTransitionSpec: { _ in tabFade },
+        predictivePopTransitionSpec: { _, _ in tabFade },
+        entryProvider: entries(shell),
+    )
 }

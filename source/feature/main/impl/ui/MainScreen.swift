@@ -83,32 +83,63 @@ private func MainFrame(
         Modifier.empty.fillMaxSize()
             .mainKeys(keysUsed: keysUsed, listKeys: listKeys, onTop: onTop, onEscape: onBack)
     ) {
-        Box(
-            Modifier.empty.fillMaxSize()
-                .glassSource(hazeState, zIndex: 1)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
-                .focusRequester(contentFocus)
-                .focusGroup()
-        ) {
-            CompositionLocalProvider(LocalListKeys.provides(listKeys)) { content() }
-        }
-        if phone {
-            PhoneBars(state, hazeState: hazeState, events: screen.eventSink)
-        } else {
-            WideBars(
-                state,
-                hazeState: hazeState,
-                tray: tray,
-                contentFocus: contentFocus,
-                events: screen.eventSink,
-                onBack: onBack,
-            )
-        }
-        if state.signingOut {
-            SigningOut(hazeState: hazeState)
-        }
+        UnderBars(hazeState: hazeState, focus: contentFocus, listKeys: listKeys, content: content)
+        Bars(
+            state,
+            hazeState: hazeState,
+            tray: tray,
+            contentFocus: contentFocus,
+            events: screen.eventSink,
+            onBack: onBack,
+        )
     }
     MainSheets(state, phone: phone, events: screen.eventSink)
+}
+
+/// The bars of the layout's style over the screens, and what says a sign-out is going on.
+@Composable
+private func Bars(
+    _ state: MainState,
+    hazeState: HazeState,
+    tray: TabTrayState,
+    contentFocus: FocusRequester,
+    events: EventSink<MainEvent>,
+    onBack: @escaping () -> Void,
+) {
+    if LocalLayoutStyle.current == .phone {
+        PhoneBars(state, hazeState: hazeState, events: events)
+    } else {
+        WideBars(
+            state,
+            hazeState: hazeState,
+            tray: tray,
+            contentFocus: contentFocus,
+            events: events,
+            onBack: onBack,
+        )
+    }
+    if state.signingOut {
+        SigningOut(hazeState: hazeState)
+    }
+}
+
+/// The screens themselves, which the bars' glass blurs.
+@Composable
+private func UnderBars(
+    hazeState: HazeState,
+    focus: FocusRequester,
+    listKeys: ListKeys,
+    content: @escaping () -> Void,
+) {
+    Box(
+        Modifier.empty.fillMaxSize()
+            .glassSource(hazeState, zIndex: 1)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
+            .focusRequester(focus)
+            .focusGroup()
+    ) {
+        CompositionLocalProvider(LocalListKeys.provides(listKeys)) { content() }
+    }
 }
 
 /// Back from the content goes up to the tray first (with a remote or a keyboard); from the tray, or
