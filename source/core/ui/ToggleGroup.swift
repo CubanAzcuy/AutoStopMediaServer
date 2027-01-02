@@ -71,20 +71,17 @@ private func OwnToggleGroup(
     let requesters = remember(toggles.count) { FocusRequester.createRefs(toggles.count) }
     let selectedIndex = max(toggles.firstIndex { $0.selected } ?? 0, 0)
     let groupFocused = remember { mutableStateOf(false) }
-    // With a remote the tray sits slightly smaller while focus is elsewhere.
-    let resting = LocalInputStyle.current == .remote && !groupFocused.value
-    let scale = animateFloatState(resting ? 0.94 : 1, animationSpec: .tween(durationMillis: 220))
+    let scale = trayScale(focused: groupFocused.value)
     let colors = LocalGlassColors.current
     let scroll = rememberScrollState()
     let compact = LocalWindowClass.current == .compact
     let tray = compact ? modifier.fillMaxWidth() : modifier
-    let pill = rememberSlidingPill(
+    let pill = togglePill(
+        toggles,
         selected: selectedIndex,
-        count: toggles.count,
-        measured: true,
-        onSelect: { index in if index < toggles.count { onClick(toggles[index]) } },
+        scrolls: !compact && (scroll.canScrollForward || scroll.canScrollBackward),
+        onClick: onClick,
     )
-    pill.places.scrolls = !compact && (scroll.canScrollForward || scroll.canScrollBackward)
     let look = SlidingPillLook(
         colors: colors,
         tint: 0.22,
@@ -92,17 +89,105 @@ private func OwnToggleGroup(
         cornerRadius: toggleCorner,
     )
 
-    LaunchedEffect(requestInitialFocus) { _ in
-        if requestInitialFocus && !requesters.isEmpty {
-            _ = await requesters[selectedIndex].requestWhenReady()
+    FocusesSelected(requestInitialFocus, requesters: requesters, selected: selectedIndex)
+
+    let glass = trayFrame(
+        tray,
+        hazeState: hazeState,
+        scale: scale,
+        compact: compact,
+        solidBlur: solidBlur,
+    )
+    let framed = trayFocus(
+        glass,
+        requesters: requesters,
+        selected: selectedIndex,
+        focused: groupFocused,
+    )
+    // Tabs that share the width need a width to share, which a scrolling row doesn't give.
+    Row(
+        (compact ? framed : framed.horizontalScroll(scroll))
+            .padding(horizontal: 1, vertical: 4)
+            .slidingPill(pill, look: look),
+        horizontalArrangement: .spacedBy(compact ? 2 : 12),
+        verticalAlignment: .center,
+    ) {
+        ToggleItems(
+            toggles,
+            requesters: requesters,
+            pill: pill,
+            compact: compact,
+            onClick: onClick,
+        )
+    }
+}
+
+/// With a remote the tray sits slightly smaller while focus is elsewhere.
+@Composable
+private func trayScale(focused: Bool) -> () -> Float {
+    let resting = LocalInputStyle.current == .remote && !focused
+    let scale = animateFloatState(resting ? 0.94 : 1, animationSpec: .tween(durationMillis: 220))
+    return { scale.value }
+}
+
+@Composable
+private func togglePill(
+    _ toggles: [Toggle],
+    selected: Int,
+    scrolls: Bool,
+    onClick: @escaping (Toggle) -> Void,
+) -> SlidingPill {
+    let pill = rememberSlidingPill(
+        selected: selected,
+        count: toggles.count,
+        measured: true,
+        onSelect: { index in if index < toggles.count { onClick(toggles[index]) } },
+    )
+    pill.places.scrolls = scrolls
+    return pill
+}
+
+@Composable
+private func FocusesSelected(_ asked: Bool, requesters: [FocusRequester], selected: Int) {
+    LaunchedEffect(asked) { _ in
+        if asked && !requesters.isEmpty {
+            _ = await requesters[selected].requestWhenReady()
         }
     }
+}
 
-    let framed =
+/// Entering the tray from outside always lands on the selected tab.
+private func trayFocus(
+    _ tray: Modifier,
+    requesters: [FocusRequester],
+    selected: Int,
+    focused: MutableState<Bool>,
+) -> Modifier {
+    tray
+        .focusProperties { properties in
+            properties.onEnter = { _ in
+                if selected < requesters.count { requesters[selected].requestFocus() }
+            }
+        }
+        .focusGroup()
+        .onFocusChanged { focused.value = $0.hasFocus }
+}
+
+/// The tray's glass, a little smaller while `scale` says so.
+@Composable
+private func trayFrame(
+    _ tray: Modifier,
+    hazeState: HazeState,
+    scale: @escaping () -> Float,
+    compact: Bool,
+    solidBlur: Bool,
+) -> Modifier {
+    let colors = LocalGlassColors.current
+    return
         tray
         .graphicsLayer {
-            $0.scaleX = CGFloat(scale.value)
-            $0.scaleY = CGFloat(scale.value)
+            $0.scaleX = CGFloat(scale())
+            $0.scaleY = CGFloat(scale())
         }
         // Clear at each side in the TV style, so a lifted end tab and the tray's shadow have room;
         // a phone's tray fills its column.
@@ -117,39 +202,33 @@ private func OwnToggleGroup(
             borderAlpha: 0.15,
             solidBlur: solidBlur,
         )
-        // Entering the tray from outside always lands on the selected tab.
-        .focusProperties { properties in
-            properties.onEnter = { _ in
-                if selectedIndex < requesters.count { requesters[selectedIndex].requestFocus() }
-            }
-        }
-        .focusGroup()
-        .onFocusChanged { groupFocused.value = $0.hasFocus }
-    // Tabs that share the width need a width to share, which a scrolling row doesn't give.
-    Row(
-        (compact ? framed : framed.horizontalScroll(scroll))
-            .padding(horizontal: 1, vertical: 4)
-            .slidingPill(pill, look: look),
-        horizontalArrangement: .spacedBy(compact ? 2 : 12),
-        verticalAlignment: .center,
-    ) {
-        for (index, toggle) in toggles.enumerated() {
-            key(toggle.key) {
-                if index < requesters.count {
-                    let lit =
-                        pill.motion.under.value < 0
-                        ? toggle.selected : index == pill.motion.under.value
-                    ToggleItem(
-                        toggle,
-                        index: index,
-                        places: pill.places,
-                        lit: lit,
-                        focusRequester: requesters[index],
-                        modifier: compact ? Modifier.empty.weight(1) : .empty,
-                        sidePadding: compact ? 8 : 22,
-                        onClick: { onClick(toggle) },
-                    )
-                }
+}
+
+/// The tabs in the row, the one under the dragged pill lit.
+@Composable
+private func ToggleItems(
+    _ toggles: [Toggle],
+    requesters: [FocusRequester],
+    pill: SlidingPill,
+    compact: Bool,
+    onClick: @escaping (Toggle) -> Void,
+) {
+    for (index, toggle) in toggles.enumerated() {
+        key(toggle.key) {
+            if index < requesters.count {
+                let lit =
+                    pill.motion.under.value < 0
+                    ? toggle.selected : index == pill.motion.under.value
+                ToggleItem(
+                    toggle,
+                    index: index,
+                    places: pill.places,
+                    lit: lit,
+                    focusRequester: requesters[index],
+                    modifier: compact ? Modifier.empty.weight(1) : .empty,
+                    sidePadding: compact ? 8 : 22,
+                    onClick: { onClick(toggle) },
+                )
             }
         }
     }
