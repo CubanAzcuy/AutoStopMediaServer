@@ -103,7 +103,7 @@ func WatchedMark() {
 /// The title in the buttons font, the subtitle in the metadata font.
 /// `shown` false: it keeps its room and is not seen.
 @Composable
-func Caption(_ title: String, _ subtitle: String?, ink: MutableState<Color>, shown: Bool = true) {
+func Caption(_ title: String, _ subtitle: String?, ink: ReadState<Color>, shown: Bool = true) {
     let typography = LocalAppTypography.current
     OnBackgroundText(
         title,

@@ -101,12 +101,12 @@ private func ControlsLaidOut(
             horizontalAlignment: .center,
         ) {
             // The time so far and the length: one view (see `PlaybackTime`).
-            PlaybackTime(position: position, durationMs: nowPlaying.durationMs)
+            PlaybackTime(position: position.readOnly, durationMs: nowPlaying.durationMs)
             let loaded = rememberLoaded(nowPlaying.player.controller.engine)
             if !remote, let durationMs = nowPlaying.durationMs {
                 PlaybackTimeline(
-                    position: position,
-                    loaded: loaded,
+                    position: position.readOnly,
+                    loaded: loaded.readOnly,
                     durationMs: durationMs,
                     onTouch: { eventSink(.showControls(controls)) },
                     onSeek: {

@@ -25,7 +25,7 @@ private let liftMillis = 200
 func PlayerSubtitles(
     engine: any VideoEngine,
     controlsShown: Bool,
-    controlsHeight: MutableState<CGFloat>,
+    controlsHeight: ReadState<CGFloat>,
     modifier: Modifier = .empty,
 ) {
     let text = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.subtitleText } }.value

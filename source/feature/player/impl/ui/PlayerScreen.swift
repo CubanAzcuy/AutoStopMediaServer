@@ -104,7 +104,7 @@ private func PlayerContent(
         PlayerSubtitles(
             engine: engine,
             controlsShown: controls != .hidden,
-            controlsHeight: controlsHeight,
+            controlsHeight: controlsHeight.readOnly,
             modifier: Modifier.empty.fillMaxSize(),
         )
         BufferingSign(nowPlaying, hazeState: hazeState)

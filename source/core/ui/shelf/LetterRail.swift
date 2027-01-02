@@ -37,7 +37,7 @@ public func LetterRail(
 private func RailSpot(
     _ letter: Character,
     _ start: LetterStart,
-    ink: MutableState<Color>,
+    ink: ReadState<Color>,
     onJump: @escaping (Int) -> Void,
 ) {
     let source = remember { MutableInteractionSource() }

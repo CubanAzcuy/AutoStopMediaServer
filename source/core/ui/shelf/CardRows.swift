@@ -106,7 +106,7 @@ private func CaptionedRow<Item: Identifiable & Hashable>(
     opensScreen: Bool,
     card:
         @escaping (
-            _ item: Item, _ ink: MutableState<Color>, _ spot: ShelfSpot, _ index: Int,
+            _ item: Item, _ ink: ReadState<Color>, _ spot: ShelfSpot, _ index: Int,
             _ isReturn: Bool,
             _ opened: @escaping () -> Void
         ) -> Void,
@@ -159,7 +159,7 @@ private func CaptionedCard(
     _ title: String,
     _ subtitle: String?,
     _ imageUrl: String?,
-    ink: MutableState<Color>,
+    ink: ReadState<Color>,
     width: CGFloat,
     height: CGFloat,
     shape: Shape,

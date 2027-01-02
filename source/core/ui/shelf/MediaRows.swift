@@ -265,7 +265,7 @@ private func ShelfItem(
     _ item: ShelfCard,
     kind: ShelfKind,
     size: CardSize,
-    ink: MutableState<Color>,
+    ink: ReadState<Color>,
     spot: ShelfSpot,
     index: Int,
     isReturn: Bool,

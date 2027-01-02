@@ -9,19 +9,20 @@ public func onBackgroundColor() -> Color { rememberOnBackgroundColor().value }
 /// The same as a state, for a list's cards: call it once and draw their text with
 /// `OnBackgroundText`, so the fade only redraws.
 @Composable
-public func rememberOnBackgroundColor() -> MutableState<Color> {
+public func rememberOnBackgroundColor() -> ReadState<Color> {
     animateValueAsState(
         LocalGlassColors.current.onBackground,
         converter: .color,
         animationSpec: .tween(durationMillis: 450),
     )
+    .readOnly
 }
 
 /// Text straight on the background in `ink`, which is read only while drawing.
 @Composable
 public func OnBackgroundText(
     _ text: String,
-    ink: MutableState<Color>,
+    ink: ReadState<Color>,
     style: TextStyle,
     modifier: Modifier = .empty,
     alpha: Float = 1,

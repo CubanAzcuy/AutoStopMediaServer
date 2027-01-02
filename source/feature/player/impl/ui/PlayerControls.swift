@@ -45,7 +45,7 @@ func rememberLoaded(_ engine: any VideoEngine) -> MutableState<Int64> {
 /// The time, one view: "0:42:10 / 2:10:39", the time so far and the length. `position` is read only
 /// here.
 @Composable
-func PlaybackTime(position: MutableState<Int64>, durationMs: Int64?, modifier: Modifier = .empty) {
+func PlaybackTime(position: ReadState<Int64>, durationMs: Int64?, modifier: Modifier = .empty) {
     let now = clock(.milliseconds(position.value))
     BasicText(
         durationMs.map { "\(now) / \(clock(.milliseconds($0)))" } ?? now,
@@ -58,8 +58,8 @@ func PlaybackTime(position: MutableState<Int64>, durationMs: Int64?, modifier: M
 /// let go or tapped.
 @Composable
 func PlaybackTimeline(
-    position: MutableState<Int64>,
-    loaded: MutableState<Int64>,
+    position: ReadState<Int64>,
+    loaded: ReadState<Int64>,
     durationMs: Int64,
     onTouch: @escaping () -> Void,
     onSeek: @escaping (Int64) -> Void,

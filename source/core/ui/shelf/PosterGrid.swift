@@ -127,7 +127,7 @@ private func rememberReturnTile(
 @Composable
 private func PosterCard(
     _ item: ShelfCard,
-    ink: MutableState<Color>,
+    ink: ReadState<Color>,
     spot: ShelfSpot,
     index: Int,
     isReturn: Bool,
