@@ -11,10 +11,10 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-private let parentPinTitle = "A parent's PIN"
-private let parentPinToSignIn = "This profile has no PIN, and this TV has child profiles."
-private let parentPinToAdd = "Adding a server needs a parent's PIN on this TV."
-private let wrongPinMessage = "That PIN isn't right. Try again."
+let parentPinTitle = "A parent's PIN"
+let parentPinToSignIn = "This profile has no PIN, and this TV has child profiles."
+let parentPinToAdd = "Adding a server needs a parent's PIN on this TV."
+let wrongPinMessage = "That PIN isn't right. Try again."
 private let readFailed = "Couldn't read the saved accounts."
 private let signInFailed = "That didn't work. Try again."
 
@@ -225,7 +225,7 @@ public struct AccountsPresenter: Presenter, Instantiable {
     }
 
     /// A parent's PIN first when the TV has child profiles.
-    private func addServer(_ baseUrl: String?, pin: String?) async throws -> AccountsOutcome {
+    func addServer(_ baseUrl: String?, pin: String?) async throws -> AccountsOutcome {
         switch try await accountRepository.checkParentPin(pin) {
             case .passed: .openAddServer(baseUrl: baseUrl)
             case .needed: .ask(.addServer(baseUrl: baseUrl, wrong: false))
@@ -233,98 +233,5 @@ public struct AccountsPresenter: Presenter, Instantiable {
             case .lockedOut(let wait):
                 .ask(.addServer(baseUrl: baseUrl, wrong: true, lockedFor: wait))
         }
-    }
-
-    /// The PIN sheet for `asking`; nil when it isn't a PIN that's asked for.
-    private func pinPrompt(for asking: AccountsAsking?) -> PinPrompt? {
-        switch asking {
-            case .pin(let account, let wrong, let lockedFor, let forParent):
-                forParent
-                    // swiftlint:disable:next void_function_in_ternary - the branches are values
-                    ? PinPrompt(
-                        title: parentPinTitle,
-                        message: message(wrong: wrong, lockedFor: lockedFor) ?? parentPinToSignIn,
-                    )
-                    : PinPrompt(
-                        title: "Enter \(account.name)'s PIN",
-                        message: message(wrong: wrong, lockedFor: lockedFor),
-                    )
-            case .addServer(_, let wrong, let lockedFor):
-                PinPrompt(
-                    title: parentPinTitle,
-                    message: message(wrong: wrong, lockedFor: lockedFor) ?? parentPinToAdd,
-                )
-            case .time, nil: nil
-        }
-    }
-
-    /// Why the last try at a PIN failed, if it did.
-    private func message(wrong: Bool, lockedFor: Duration?) -> String? {
-        if let lockedFor { return AccountsText.lockedMessage(lockedFor) }
-        return wrong ? wrongPinMessage : nil
-    }
-
-    /// One row per user, then their sub accounts; `current` (the account in use) is marked.
-    private func rows(of saved: [ServerAccounts], current: AccountSession?) -> [AccountRow] {
-        saved.flatMap { server -> [AccountRow] in
-            if server.users.isEmpty {
-                return [
-                    row(server.server, user: nil, subAccount: nil, signedIn: false, locked: false)
-                ]
-            }
-            return server.users.flatMap { account -> [AccountRow] in
-                let user = account.user
-                let inUse =
-                    current?.baseUrl == server.server.baseUrl && current?.user?.id == user.userId
-                let isOwner: Bool = if case .owner = current { true } else { false }
-                let currentSub: String? =
-                    if case .subAccount(let sub) = current { sub.subAccount.id } else { nil }
-                return [
-                    row(
-                        server.server,
-                        user: user,
-                        subAccount: nil,
-                        signedIn: inUse && isOwner,
-                        locked: account.hasPin,
-                    )
-                ]
-                    + account.subAccounts.map { sub in
-                        row(
-                            server.server,
-                            user: user,
-                            subAccount: sub,
-                            signedIn: inUse && currentSub == sub.id,
-                            locked: true,
-                        )
-                    }
-            }
-        }
-    }
-
-    private func row(
-        _ server: SavedServer,
-        user: SavedUser?,
-        subAccount: SubAccount?,
-        signedIn: Bool,
-        locked: Bool,
-    ) -> AccountRow {
-        AccountRow(
-            baseUrl: server.baseUrl,
-            kind: server.kind,
-            serverName: server.name,
-            user: user.map {
-                AccountUser(userId: $0.userId, name: $0.userName, imageUrl: $0.imageUrl)
-            },
-            subAccount: subAccount.map {
-                SubAccountRow(
-                    id: $0.id,
-                    name: $0.name,
-                    ageLabel: AccountsText.summary($0),
-                    timed: $0.timed,
-                )
-            },
-            signedIn: signedIn,
-            locked: locked,
-        )
     }
 }

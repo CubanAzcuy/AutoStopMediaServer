@@ -15,33 +15,33 @@ import SdkApi
 /// lists are saved for Common Sense (`catalogSaver`; nil for a sub account).
 final class DefaultLibraryRepository: LibraryRepository {
     /// Random picks ask for this many times as many while a rule drops titles.
-    private static let oversampleTimes = 3
+    static let oversampleTimes = 3
 
     /// Most favourites read back for a list (each is its own request).
     private static let maxFavorites = 60
 
     /// Lookups of titles allowed by hand running at once.
-    private static let lookupsAtOnce = 4
+    static let lookupsAtOnce = 4
 
     let server: any LibraryApi
-    private let age: AgeRule
-    private let time: TimeRule
-    private let watching: any Watching
-    private let trakt: TraktStep
-    private let clock: DefaultWatchClock
+    let age: AgeRule
+    let time: TimeRule
+    let watching: any Watching
+    let trakt: TraktStep
+    let clock: DefaultWatchClock
     /// Whether titles keep their links to other apps (YouTube trailers): the owner's only.
-    private let outsideLinks: Bool
-    private let items: any AccountItemStore
-    private let account: AccountKey
+    let outsideLinks: Bool
+    let items: any AccountItemStore
+    let account: AccountKey
     private let catalogSaver: CatalogSaver?
 
     /// Playback reports go one at a time, in order.
     let reporting = SerialWork()
 
     /// Marks and picks, saved in order.
-    private let saves = SerialWork()
+    let saves = SerialWork()
 
-    private let playedIds = Locked<Set<String>>([])
+    let playedIds = Locked<Set<String>>([])
 
     init(
         server: any LibraryApi,
@@ -234,151 +234,5 @@ final class DefaultLibraryRepository: LibraryRepository {
             audioId: audioId,
             subtitleId: subtitleId,
         )
-    }
-
-    // MARK: - Changes
-
-    func setPlayed(itemId: String, played: Bool) async -> ApiResult<Void> {
-        await saves.run { [watching, trakt] in
-            let result = await watching.setPlayed(itemId: itemId, played: played)
-            if case .content = result { await trakt.setPlayed(itemId: itemId, played: played) }
-            return result
-        }
-        .value
-    }
-
-    func setFavorite(itemId: String, favorite: Bool) async -> ApiResult<Void> {
-        await saves.run { [items, account] () -> ApiResult<Void> in
-            do {
-                try await items.setFavorite(account: account, itemId: itemId, favorite: favorite)
-                return .content(())
-            } catch {
-                return .error(.unknown(cause: String(describing: error)))
-            }
-        }
-        .value
-    }
-
-    func reportPlayback(report: PlaybackReport) {
-        if report.event == .started { playedIds.withLock { _ = $0.insert(report.itemId) } }
-        clock.played(report)
-        reporting.run { [watching, trakt] in
-            // A report that fails is left: the next one carries the newer position.
-            _ = await watching.report(report)
-            await trakt.report(report)
-        }
-    }
-
-    func choice(itemId: String) async throws -> ItemChoice? {
-        try await items.choice(account: account, itemId: itemId)
-            .map { stored in
-                ItemChoice(
-                    versionId: stored.versionId,
-                    audioId: stored.audioId,
-                    audioLanguage: stored.audioLanguage,
-                    subtitleId: stored.subtitleId,
-                    subtitleLanguage: stored.subtitleLanguage,
-                )
-            }
-    }
-
-    func saveChoice(itemId: String, choice: ItemChoice) async throws {
-        let stored = StoredChoice(
-            versionId: choice.versionId,
-            audioId: choice.audioId,
-            audioLanguage: choice.audioLanguage,
-            subtitleId: choice.subtitleId,
-            subtitleLanguage: choice.subtitleLanguage,
-        )
-        try await saves.run { [items, account] () -> Result<Void, any Error> in
-            do {
-                try await items.saveChoice(account: account, itemId: itemId, choice: stored)
-                return .success(())
-            } catch {
-                return .failure(error)
-            }
-        }
-        .value.get()
-    }
-
-    // MARK: - The steps
-
-    /// `titles` as this account sees them: allowed for its age, with its own watching (and
-    /// Trakt's), fitting its time.
-    private func shown(_ titles: [MediaItem]) async throws -> [MediaItem] {
-        try await time.keep(try await seen(titles))
-    }
-
-    /// Every step but the time one: what may be opened, whether or not it fits now.
-    private func seen(_ titles: [MediaItem]) async throws -> [MediaItem] {
-        let adjusted = await trakt.adjust(try await watching.adjust(try await age.keep(titles)))
-        if outsideLinks { return adjusted }
-        return adjusted.map { title in
-            var copy = title
-            copy.remoteTrailers = []
-            return copy
-        }
-    }
-
-    private func shownResult(_ result: ApiResult<[MediaItem]>, count: Int = .max) async
-        -> ApiResult<[MediaItem]>
-    {
-        switch result {
-            case .error(let error): return .error(error)
-            case .content(let titles):
-                do { return .content(Array(try await shown(titles).prefix(count))) } catch {
-                    return failed(error)
-                }
-        }
-    }
-
-    /// Titles by id (saved on this device), through the same steps; any the server no longer has
-    /// are left out. Not a pick.
-    private func loadAll(_ ids: [String]) async throws -> [MediaItem] {
-        try await shown(await lookUp(ids, atOnce: ids.count))
-    }
-
-    /// The titles allowed by hand above the server's ceiling that `matches` and aren't in `listed`
-    /// (the server leaves them out of its lists), each asked for by id, which the ceiling doesn't
-    /// limit. Nothing is asked when there are none.
-    private func allowedByHand(listed: [MediaItem], matches: (CatalogItem) -> Bool) async throws
-        -> [MediaItem]
-    {
-        let allowed = try await age.allowedAboveCeiling().filter(matches)
-        if allowed.isEmpty { return [] }
-        let listedIds = Set(listed.map(\.id))
-        return await lookUp(
-            allowed.map(\.itemId).filter { !listedIds.contains($0) },
-            atOnce: Self.lookupsAtOnce,
-        )
-    }
-
-    /// The server's details for `ids`, in their order, no more than `atOnce` asked for at a time.
-    private func lookUp(_ ids: [String], atOnce: Int) async -> [MediaItem] {
-        await withTaskGroup(of: (Int, MediaItem?).self) { [server] group in
-            var found = [MediaItem?](repeating: nil, count: ids.count)
-            for (place, id) in ids.enumerated() {
-                if place >= atOnce, let done = await group.next() { found[done.0] = done.1 }
-                group.addTask { (place, await server.details(itemId: id).contentOrNil) }
-            }
-            for await done in group { found[done.0] = done.1 }
-            return found.compactMap { $0 }
-        }
-    }
-
-    private func oversample() -> Int { age.limits || time.limits ? Self.oversampleTimes : 1 }
-
-    private var overTheLimit: ApiError {
-        .notSupported(what: "this title at this account's age limit")
-    }
-
-    private func failed<Value>(_ error: any Error) -> ApiResult<Value> {
-        .error(.unknown(cause: String(describing: error)))
-    }
-
-    private func favorite(_ title: MediaItem, _ isFavorite: Bool) -> MediaItem {
-        var copy = title
-        copy.userData.isFavorite = isFavorite
-        return copy
     }
 }

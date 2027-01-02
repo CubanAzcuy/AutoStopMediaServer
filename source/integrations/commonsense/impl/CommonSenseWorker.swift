@@ -6,7 +6,7 @@ import SwiftMultiplatformHttp
 /// A start or check that fails (no network, Apify down) is tried this many times.
 private let maxAttempts = 5
 /// The backup asks about at most this many titles per sync (a question each).
-private let maxBackupTitles = 80
+let maxBackupTitles = 80
 
 /// Why a sync or a page read stopped, in words for the screen.
 public struct CommonSenseSyncError: Error, Equatable, CustomStringConvertible {
@@ -20,13 +20,13 @@ public struct SyncResult: Equatable, Sendable {
 }
 
 /// What a step of a sync leads to.
-private enum SyncStep {
+enum SyncStep {
     case next(SavedSync)
     case done(SyncResult)
 }
 
 /// What a check says about its run.
-private enum Settling {
+enum Settling {
     case checkAgain(LookupRun)
     case settled
     case endedEarly
@@ -47,11 +47,11 @@ private enum Settling {
 /// A lookup that has finished gets one more check `checkEvery` later before anything is marked (the
 /// results list lags the run's status). One that ends early marks nothing: the next sync retries.
 public struct CommonSenseWorker: Sendable {
-    private let catalog: any CatalogStore
-    private let commonSense: any CommonSenseApi
-    private let model: any LanguageModel
+    let catalog: any CatalogStore
+    let commonSense: any CommonSenseApi
+    let model: any LanguageModel
     private let runs: StartedRuns
-    private let checkEvery: Duration
+    let checkEvery: Duration
     /// The wait before the second try of a failed step; it doubles each time.
     private let retryAfter: Duration
 
@@ -205,134 +205,5 @@ public struct CommonSenseWorker: Sendable {
                 total: toLookUp.count,
             )
         )
-    }
-
-    private func checkTitles(_ owner: LibraryOwner, run: LookupRun, saved: SavedSync) async throws
-        -> SyncStep
-    {
-        try await Task.sleep(for: checkEvery)
-        let progress = try await commonSense.check(lookup: run.lookup)
-        // Titles already linked drop out of this list, so each check only saves new finds.
-        let waiting = try await catalog.notLookedUp(owner: owner)
-        let found = matched(waiting) { item in progress.matches.first { $0.isFor(item) } }
-        try await catalog.saveCommonSense(baseUrl: owner.baseUrl, found: found, notFound: [])
-        let rated = saved.rated + found.count
-        switch await settling(run, progress: progress) {
-            case .checkAgain(let next):
-                return .next(SavedSync(stage: .titles(next), rated: rated, total: saved.total))
-            case .settled:
-                // What the search missed goes to the backup, which starts from nothing saved.
-                try await catalog.clearCandidates(baseUrl: owner.baseUrl)
-                if waiting.contains(where: { found[$0.itemId] == nil }) {
-                    return .next(SavedSync(stage: .candidates, rated: rated, total: saved.total))
-                }
-                return .done(SyncResult(rated: rated, total: saved.total))
-            case .endedEarly:
-                throw CommonSenseSyncError(
-                    description: "the lookup ended early; sync again for the rest"
-                )
-        }
-    }
-
-    // MARK: - 2. Pages: the backup
-
-    /// Gathers candidate pages for the missed titles, saving after each one, then starts the run
-    /// that reads them all.
-    private func findCandidates(_ owner: LibraryOwner, saved: SavedSync) async throws -> SyncStep {
-        // Beyond the cap: not tried this time; left unmarked, so the next sync tries them.
-        let trying = Array(try await catalog.notLookedUp(owner: owner).prefix(maxBackupTitles))
-        var candidates = try await catalog.candidates(baseUrl: owner.baseUrl)
-        let pages = CandidatePages(model: model)
-        for item in trying where candidates[item.itemId] == nil {
-            try Task.checkCancellation()
-            candidates[item.itemId] = await pages.forItem(item)
-            try Task.checkCancellation()
-            try await catalog.saveCandidates(baseUrl: owner.baseUrl, candidates: candidates)
-        }
-        let tryingIds = Set(trying.map(\.itemId))
-        let wanted = candidates.filter { tryingIds.contains($0.key) }
-        let result = SyncResult(rated: saved.rated, total: saved.total)
-        if wanted.isEmpty { return .done(result) }
-        try await catalog.saveCandidates(baseUrl: owner.baseUrl, candidates: wanted)
-        var seen = Set<String>()
-        let urls = trying.flatMap { wanted[$0.itemId] ?? [] }.filter { seen.insert($0).inserted }
-        let lookup = try await commonSense.startPages(pages: urls)
-        return .next(
-            SavedSync(
-                stage: .pages(LookupRun(lookup: lookup, asked: urls.count)),
-                rated: saved.rated,
-                total: saved.total,
-            )
-        )
-    }
-
-    private func checkPages(_ owner: LibraryOwner, run: LookupRun, saved: SavedSync) async throws
-        -> SyncStep
-    {
-        try await Task.sleep(for: checkEvery)
-        let progress = try await commonSense.check(lookup: run.lookup)
-        let candidates = try await catalog.candidates(baseUrl: owner.baseUrl)
-        let waiting = try await catalog.notLookedUp(owner: owner)
-            .filter { candidates[$0.itemId] != nil }
-        let byPage = Dictionary(
-            progress.matches.map { (withoutSlash($0.review.url), $0) },
-            uniquingKeysWith: { _, later in later },
-        )
-        // An item's candidates in order; the first page that's read and fits it.
-        let found = matched(waiting) { item in
-            (candidates[item.itemId] ?? []).lazy.compactMap { page in byPage[withoutSlash(page)] }
-                .first { $0.review.fits(item) }
-        }
-        try await catalog.saveCommonSense(baseUrl: owner.baseUrl, found: found, notFound: [])
-        let rated = saved.rated + found.count
-        switch await settling(run, progress: progress) {
-            case .checkAgain(let next):
-                return .next(SavedSync(stage: .pages(next), rated: rated, total: saved.total))
-            case .settled:
-                try await catalog.saveCommonSense(
-                    baseUrl: owner.baseUrl,
-                    found: [:],
-                    notFound: waiting.map(\.itemId).filter { found[$0] == nil },
-                )
-                try await catalog.clearCandidates(baseUrl: owner.baseUrl)
-                return .done(SyncResult(rated: rated, total: saved.total))
-            case .endedEarly:
-                throw CommonSenseSyncError(
-                    description: "the lookup ended early; sync again for the rest"
-                )
-        }
-    }
-
-    // MARK: - Shared
-
-    /// Each item paired with its review, for those `findFor` finds one for.
-    private func matched(_ items: [CatalogItem], findFor: (CatalogItem) -> CommonSenseMatch?)
-        -> [String: CommonSenseReview]
-    {
-        Dictionary(
-            items.compactMap { item in findFor(item).map { (item.itemId, $0.review) } },
-            uniquingKeysWith: { first, _ in first },
-        )
-    }
-
-    private func withoutSlash(_ url: String) -> String {
-        var trimmed = Substring(url)
-        while trimmed.hasSuffix("/") { trimmed = trimmed.dropLast() }
-        return String(trimmed)
-    }
-
-    /// After a check: check again while the lookup runs; once it has finished (or has everything),
-    /// stop it and check once more; on that one, settled.
-    private func settling(_ run: LookupRun, progress: LookupProgress) async -> Settling {
-        let allIn = progress.matches.count >= run.asked
-        let finished = progress.state == .finished || allIn
-        if progress.state == .running && !allIn { return .checkAgain(run) }
-        if finished && !run.sawFinished {
-            if progress.state == .running { try? await commonSense.stop(lookup: run.lookup) }
-            var seen = run
-            seen.sawFinished = true
-            return .checkAgain(seen)
-        }
-        return finished ? .settled : .endedEarly
     }
 }

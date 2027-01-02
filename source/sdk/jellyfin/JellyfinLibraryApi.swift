@@ -1,7 +1,7 @@
 import SdkApi
 
 /// Jellyfin positions are in ticks: 10,000 to a millisecond.
-private let ticksPerMillisecond: Int64 = 10_000
+let ticksPerMillisecond: Int64 = 10_000
 
 /// Items per Home row: more than a row loops from (MediaRowDefaults.LoopFrom), so none repeat on
 /// screen.
@@ -12,7 +12,7 @@ private let homeRowSize = 20
 private let latestRequestSize = 100
 
 /// Titles asked for at a time by `fetchAll`.
-private let pageSize = 200
+let pageSize = 200
 
 /// Titles a search gives at most.
 private let searchSize = 50
@@ -186,107 +186,6 @@ public struct JellyfinLibraryApi: LibraryApi {
         }
     }
 
-    /// Every item of the kind, recursively from the user's root, sorted by the server. `pageSize`
-    /// at a time: one reply with everything (each file's tracks included) can be more than the
-    /// app's memory. Of the tracks only the video is kept, for the badges; `details` has them all.
-    public func fetchAll(type: LibraryType) async -> ApiResult<[MediaItem]> {
-        await run { session in
-            var titles: [MediaItem] = []
-            var query = try listQuery(session)
-            query.startIndex = 0
-            query.limit = pageSize
-            query.recursive = true
-            query.includeItemTypes = [itemKind(type)]
-            query.sortBy = ["SortName"]
-            query.sortOrder = ["Ascending"]
-            var pageCount = 0
-            repeat {
-                let page = try await client.operations(session).getItems(query).items ?? []
-                titles += page.compactMap {
-                    $0.toMediaItem(session, libraryId: nil).map(withVideoOnly)
-                }
-                pageCount = page.count
-                query.startIndex = (query.startIndex ?? 0) + page.count
-            } while pageCount == pageSize
-            // Titles added while it was reading can move one onto the next page as well.
-            var seen = Set<String>()
-            return titles.filter { seen.insert($0.id).inserted }
-        }
-    }
-
-    private func withVideoOnly(_ item: MediaItem) -> MediaItem {
-        var trimmed = item
-        trimmed.versions = item.versions.map { version in
-            var videoOnly = version
-            videoOnly.audio = []
-            videoOnly.subtitles = []
-            return videoOnly
-        }
-        return trimmed
-    }
-
-    public func favorites() async -> ApiResult<[MediaItem]> {
-        await run { session in
-            var query = try listQuery(session)
-            query.recursive = true
-            query.isFavorite = true
-            query.includeItemTypes = ["Movie", "Series"]
-            return try await items(query, session: session, libraryId: nil)
-        }
-    }
-
-    public func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> {
-        await random(itemKind(type), count: count)
-    }
-
-    public func randomEpisodes(count: Int) async -> ApiResult<[MediaItem]> {
-        await random("Episode", count: count)
-    }
-
-    private func random(_ kind: String, count: Int) async -> ApiResult<[MediaItem]> {
-        await run { session in
-            var query = try listQuery(session)
-            query.recursive = true
-            query.includeItemTypes = [kind]
-            query.sortBy = ["Random"]
-            query.limit = count
-            return try await items(query, session: session, libraryId: nil)
-        }
-    }
-
-    /// Jellyfin's playback reports: start, progress (also pause / play), stopped. Positions in
-    /// ticks.
-    public func reportPlayback(report: PlaybackReport) async -> ApiResult<Void> {
-        await run { session in
-            let operations = client.operations(session)
-            let itemId = try report.itemId.toUUIDString()
-            let ticks = milliseconds(report.position) * ticksPerMillisecond
-            let state = PlaybackStateInfo(
-                itemId: itemId,
-                mediaSourceId: report.versionId,
-                audioStreamIndex: report.audioId.flatMap { Int($0) },
-                subtitleStreamIndex: report.subtitleId.flatMap { Int($0) } ?? -1,
-                isPaused: report.paused,
-                positionTicks: ticks,
-                playMethod: playMethodName(report.stream.method),
-                playSessionId: report.stream.playSessionId,
-            )
-            switch report.event {
-                case .started: try await operations.reportPlaybackStart(state)
-                case .progress: try await operations.reportPlaybackProgress(state)
-                case .stopped:
-                    try await operations.reportPlaybackStopped(
-                        PlaybackStopInfo(
-                            itemId: itemId,
-                            mediaSourceId: report.versionId,
-                            positionTicks: ticks,
-                            playSessionId: report.stream.playSessionId,
-                        )
-                    )
-            }
-        }
-    }
-
     public func fetchHome() async -> ApiResult<Shelves> {
         // Both requests run at once, it waits for both, and a failure cancels the other and comes
         // back as an error.
@@ -312,7 +211,7 @@ public struct JellyfinLibraryApi: LibraryApi {
     func userUuid(_ session: Session) throws -> String? { try session.userId?.toUUIDString() }
 
     /// What most lists ask for.
-    private func listQuery(_ session: Session) throws -> ItemsQuery {
+    func listQuery(_ session: Session) throws -> ItemsQuery {
         ItemsQuery(
             userId: try userUuid(session),
             maxOfficialRating: ceiling?.highest,
@@ -326,7 +225,7 @@ public struct JellyfinLibraryApi: LibraryApi {
         ItemsQuery(userId: try userUuid(session), fields: listFields, enableImageTypes: imageTypes)
     }
 
-    private func items(_ query: ItemsQuery, session: Session, libraryId: String?) async throws
+    func items(_ query: ItemsQuery, session: Session, libraryId: String?) async throws
         -> [MediaItem]
     {
         let found = try await client.operations(session).getItems(query)
@@ -341,7 +240,7 @@ public struct JellyfinLibraryApi: LibraryApi {
 }
 
 /// The Jellyfin kind a library type holds: movies, or shows (series).
-private func itemKind(_ type: LibraryType) -> String {
+func itemKind(_ type: LibraryType) -> String {
     switch type {
         case .movies: "Movie"
         case .shows: "Series"
@@ -349,7 +248,7 @@ private func itemKind(_ type: LibraryType) -> String {
 }
 
 /// Our `PlayMethod` as Jellyfin's, for playback reports.
-private func playMethodName(_ method: PlayMethod) -> String {
+func playMethodName(_ method: PlayMethod) -> String {
     switch method {
         case .directPlay: "DirectPlay"
         case .directStream: "DirectStream"
@@ -357,6 +256,6 @@ private func playMethodName(_ method: PlayMethod) -> String {
     }
 }
 
-private func milliseconds(_ duration: Duration) -> Int64 {
+func milliseconds(_ duration: Duration) -> Int64 {
     duration.components.seconds * 1000 + duration.components.attoseconds / 1_000_000_000_000_000
 }

@@ -218,71 +218,6 @@ private func CassetteFoot(width: CGFloat) {
     )
 }
 
-/// The rental case's printed label, down the spine: the title in bold, and under it `category`
-/// small. Plain black sans on white, like a store's printed sticker.
-@Composable
-private func RentalLabel(
-    _ title: String,
-    category: String?,
-    width: CGFloat,
-    modifier: Modifier = .empty,
-) {
-    let density = LocalDensity.current
-    let titleSize = density.toSp(width * (title.count > 16 ? 0.34 : 0.42))
-    let lineSize = density.toSp(width * 0.22)
-    Box(modifier, contentAlignment: .center) {
-        Column(Modifier.empty.sideways(), horizontalAlignment: .start) {
-            BasicText(
-                title,
-                style: TextStyle(
-                    color: rentalInk,
-                    fontSize: titleSize,
-                    fontWeight: .Bold,
-                    fontFamily: .SansSerif,
-                    lineHeight: titleSize,
-                ),
-                overflow: .ellipsis,
-                maxLines: 1,
-            )
-            if let category {
-                BasicText(
-                    category.uppercased(),
-                    style: TextStyle(
-                        color: rentalInk.copy(alpha: 0.75),
-                        fontSize: lineSize,
-                        fontFamily: .SansSerif,
-                        letterSpacing: .em(0.04),
-                        lineHeight: lineSize,
-                    ),
-                    overflow: .ellipsis,
-                    maxLines: 1,
-                )
-            }
-        }
-    }
-}
-
-/// A barcode across the label: bars of varying thickness, the same for the same `seed` every
-/// time (from the title), drawn with drawWithCache on a Spacer.
-@Composable
-private func Barcode(seed: String, modifier: Modifier = .empty) {
-    Spacer(
-        modifier.drawWithCache { cache in
-            let bars = barcodeBars(seed: seed, height: Double(cache.size.height))
-            let width = cache.size.width
-            return cache.onDrawBehind { scope in
-                for bar in bars {
-                    scope.drawRect(
-                        rentalInk,
-                        topLeft: CGPoint(x: 0, y: CGFloat(bar.top)),
-                        size: CGSize(width: width, height: CGFloat(bar.height)),
-                    )
-                }
-            }
-        }
-    )
-}
-
 extension MediaBadge {
     fileprivate var isResolution: Bool { if case .quality = self { true } else { false } }
 }
@@ -319,7 +254,7 @@ extension Modifier {
 
     /// Lays its content out on its side: measured as if the box were turned 90°, then drawn turned,
     /// so text and pictures run down the spine (reading top to bottom).
-    fileprivate __consuming func sideways() -> Modifier {
+    __consuming func sideways() -> Modifier {
         layout { measurable, constraints in
             let placeable = measurable.measure(
                 Constraints(

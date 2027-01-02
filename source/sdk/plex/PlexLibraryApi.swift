@@ -5,20 +5,20 @@ import SdkApi
 public struct PlexLibraryApi: LibraryApi {
     /// Items per Home row: more than a row loops from (MediaRowDefaults.LoopFrom), so none repeat
     /// on screen.
-    private static let homeRowSize = 20
+    static let homeRowSize = 20
 
     /// Plex's type number for episodes (in a show section's /all).
-    private static let plexEpisodeType = 4
+    static let plexEpisodeType = 4
 
     /// What Recently Added asks for: it lists new episodes as their season, which the app skips.
-    private static let recentRequestSize = 60
+    static let recentRequestSize = 60
 
-    private let client: PlexClient
+    let client: PlexClient
     private let sessionProvider: SessionProvider
     /// Called when the server rejects this session's token (401): the session graph ends it.
     private let onUnauthorized: @Sendable () async -> Void
     /// The ratings Plex is asked to leave out (none without a ceiling).
-    private let excluded: [String]
+    let excluded: [String]
     /// The browser this runs in, as Plex names it ("Chrome"): Plex picks what to convert to by
     /// that. Nil anywhere else.
     private let browserName: @Sendable () async -> String?
@@ -41,7 +41,7 @@ public struct PlexLibraryApi: LibraryApi {
 
     /// `block` as the signed-in session, failures as errors (see PlexClient.run); a 401 calls
     /// `onUnauthorized`.
-    private func run<Value: Sendable>(_ block: (Session) async throws -> Value) async -> ApiResult<
+    func run<Value: Sendable>(_ block: (Session) async throws -> Value) async -> ApiResult<
         Value
     > {
         await client.run(sessionProvider, block).onUnauthorized(onUnauthorized)
@@ -231,95 +231,7 @@ public struct PlexLibraryApi: LibraryApi {
         .error(.notSupported(what: "keep favourites"))
     }
 
-    public func favorites() async -> ApiResult<[MediaItem]> {
-        .error(.notSupported(what: "keep favourites"))
-    }
-
-    /// `count` at random from each section of the kind, then `count` of those at random.
-    public func randomItems(type: LibraryType, count: Int) async -> ApiResult<[MediaItem]> {
-        await run { session in
-            let items = try await fromEverySection(of: type, session: session) {
-                library,
-                sectionKey in
-                try await library.getRandomSectionItems(
-                    sectionKey: sectionKey,
-                    count: count,
-                    excludedRatings: excluded,
-                )
-                .content
-            }
-            return Array(items.shuffled().prefix(count))
-        }
-    }
-
-    public func randomEpisodes(count: Int) async -> ApiResult<[MediaItem]> {
-        await run { session in
-            let items = try await fromEverySection(of: .shows, session: session) {
-                library,
-                sectionKey in
-                try await library.getRandomSectionItems(
-                    sectionKey: sectionKey,
-                    count: count,
-                    type: Self.plexEpisodeType,
-                    excludedRatings: excluded,
-                )
-                .content
-            }
-            return Array(items.shuffled().prefix(count))
-        }
-    }
-
-    /// Each section of the kind, all at once, then merged A–Z by Plex's sort titles.
-    public func fetchAll(type: LibraryType) async -> ApiResult<[MediaItem]> {
-        await run { session in
-            try await fromEverySection(of: type, session: session) { library, sectionKey in
-                try await library.getAllSectionItems(
-                    sectionKey: sectionKey,
-                    excludedRatings: excluded,
-                )
-            }
-            .sortedByTitle()
-        }
-    }
-
-    /// Plex's timeline: playing / paused while it runs, stopped at the end. A stopped server stream
-    /// (its `PlaybackStream.playSessionId` is the `session` its URL was made with) has its
-    /// transcode stopped too: Plex would keep it running.
-    public func reportPlayback(report: PlaybackReport) async -> ApiResult<Void> {
-        await run { session in
-            let state = report.event == .stopped ? "stopped" : report.paused ? "paused" : "playing"
-            let server = client.server(session)
-            if report.event == .stopped, report.stream.method != .directPlay,
-                let transcode = report.stream.playSessionId
-            {
-                // As well as it can: the report goes either way.
-                _ = try? await server.libraryApi.stopTranscode(session: transcode)
-            }
-            try await server.libraryApi.reportTimeline(
-                ratingKey: report.itemId,
-                state: state,
-                timeMs: wholeMilliseconds(report.position),
-                durationMs: report.duration.map(wholeMilliseconds),
-            )
-        }
-        .map { _ in () }
-    }
-
-    public func fetchHome() async -> ApiResult<Shelves> {
-        await run { session in
-            // Both at once, in their own scope (see JellyfinLibraryApi.fetchHome).
-            let library = client.server(session).libraryApi
-            async let onDeck = library.getOnDeck(size: Self.homeRowSize)
-            async let recent = library.getRecentlyAdded(size: Self.recentRequestSize)
-            let continueWatching = mediaItems(try await onDeck.content, session: session)
-            let latest = Array(
-                mediaItems(try await recent.content, session: session).prefix(Self.homeRowSize)
-            )
-            return shelvesOf((.continueWatching, continueWatching), (.latest, latest))
-        }
-    }
-
-    private func mediaItems(_ list: [PlexMetadata], session: Session, libraryId: String? = nil)
+    func mediaItems(_ list: [PlexMetadata], session: Session, libraryId: String? = nil)
         -> [MediaItem]
     {
         list.compactMap { client.toMediaItem($0, session: session, libraryId: libraryId) }
@@ -327,7 +239,7 @@ public struct PlexLibraryApi: LibraryApi {
 
     /// What `read` gets from each section of the kind, all at once, in the sections' order. Any one
     /// failing fails it all.
-    private func fromEverySection(
+    func fromEverySection(
         of type: LibraryType,
         session: Session,
         read:
@@ -356,7 +268,7 @@ public struct PlexLibraryApi: LibraryApi {
         }
     }
 
-    private func wholeMilliseconds(_ duration: Duration) -> Int64 {
+    func wholeMilliseconds(_ duration: Duration) -> Int64 {
         duration.components.seconds * 1000 + duration.components.attoseconds / 1_000_000_000_000_000
     }
 }
