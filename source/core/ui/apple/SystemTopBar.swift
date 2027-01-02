@@ -106,6 +106,7 @@ public func underPlatformTopBar() -> Modifier {
         return layout(constraints.maxW, constraints.maxH) { _ in placeable.place(x: 0, y: -bar) }
     }
 }
+#else
 
 @Composable
 func platformTopBarHeight() -> CGFloat? { nil }
