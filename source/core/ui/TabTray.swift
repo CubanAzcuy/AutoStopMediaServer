@@ -121,8 +121,9 @@ public func TabTray(
         if showTabs.value {
             let tabsTakeFocus = rememberTabsTakeFocus(
                 requestInitialFocus,
-                shownBefore: tabsShownBefore,
+                shownBefore: tabsShownBefore.value,
                 hasFocus: tray.hasFocus,
+                onShown: { tabsShownBefore.value = true },
             )
             TrayTabs(
                 allTabs,
@@ -138,20 +139,14 @@ public func TabTray(
             )
         }
         if showSearch.value {
-            // The search field shows only on Search's side of the wipe edge.
-            Box(
-                Modifier.empty.matchParentSize()
-                    .then(searchClip(atEnd: atEnd, wipe: { wipe.value })),
-                contentAlignment: .centerStart,
-            ) {
-                TraySearch(
-                    tray,
-                    hazeState: hazeState,
-                    calls: searchCalls,
-                    listening: listening,
-                    showsMic: showsMic,
-                )
-            }
+            TraySearchArea(
+                tray,
+                hazeState: hazeState,
+                edge: TabsEdge(atEnd: atEnd, wipe: { wipe.value }),
+                calls: searchCalls,
+                listening: listening,
+                showsMic: showsMic,
+            )
         }
     }
 }
@@ -159,11 +154,14 @@ public func TabTray(
 /// As the tabs appear: the first time, or back from search with focus still in the tray (Back
 /// closed it). Not when focus left the field, e.g. to the settings button.
 @Composable
-private func rememberTabsTakeFocus(_ asked: Bool, shownBefore: MutableState<Bool>, hasFocus: Bool)
-    -> Bool
-{
-    let takes = remember { (asked && !shownBefore.value) || hasFocus }
-    LaunchedEffect(runOnce) { _ in shownBefore.value = true }
+private func rememberTabsTakeFocus(
+    _ asked: Bool,
+    shownBefore: Bool,
+    hasFocus: Bool,
+    onShown: @escaping () -> Void,
+) -> Bool {
+    let takes = remember { (asked && !shownBefore) || hasFocus }
+    LaunchedEffect(runOnce) { _ in onShown() }
     return takes
 }
 
@@ -232,6 +230,30 @@ private struct TraySearchCalls {
     let onQueryChange: (String) -> Void
     let onSearch: (String) -> Void
     let onMic: () -> Void
+}
+
+/// The search field shows only on Search's side of the wipe edge.
+@Composable
+private func TraySearchArea(
+    _ tray: TabTrayState,
+    hazeState: HazeState,
+    edge: TabsEdge,
+    calls: TraySearchCalls,
+    listening: Bool,
+    showsMic: Bool,
+) {
+    Box(
+        Modifier.empty.matchParentSize().then(searchClip(atEnd: edge.atEnd, wipe: edge.wipe)),
+        contentAlignment: .centerStart,
+    ) {
+        TraySearch(
+            tray,
+            hazeState: hazeState,
+            calls: calls,
+            listening: listening,
+            showsMic: showsMic,
+        )
+    }
 }
 
 /// The search field in the tray's place.
