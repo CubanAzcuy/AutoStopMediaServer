@@ -123,7 +123,7 @@ public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
         return SpawnedPlayer(processId: processId)
     }
 
-    /// Every signal as a new program has it, and for a window of its own a process group of its own.
+    /// Every signal as a new program has it, and a window of its own has its own process group.
     private func prepare(_ attributes: inout posix_spawnattr_t?, for picture: PlayerPicture) {
         var everySignal = sigset_t()
         var noSignal = sigset_t()
