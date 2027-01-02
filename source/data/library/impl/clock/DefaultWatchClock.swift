@@ -122,7 +122,10 @@ final class DefaultWatchClock: WatchClock {
         if libraryClock.uptime() - counted.lastPick >= watchIdleLimit {
             end(
                 why:
-                    "Signed out after \(watchIdleLimit.components.seconds / 60) minutes without picking anything"
+                    """
+                    Signed out after \(watchIdleLimit.components.seconds / 60) minutes without \
+                    picking anything
+                    """
             )
             return false
         }

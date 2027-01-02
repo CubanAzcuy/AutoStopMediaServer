@@ -59,7 +59,10 @@ func SearchFieldDemo(onBack: @escaping () -> Void) {
             listening: state.value.listening,
         )
         Readout(
-            "Query: \"\(state.value.query)\"   submitted: \"\(state.value.submitted)\"   listening: \(state.value.listening)"
+            """
+            Query: \"\(state.value.query)\"   submitted: \"\(state.value.submitted)\"   \
+            listening: \(state.value.listening)
+            """
         )
         HourGlassButton(
             "Toggle red glow",

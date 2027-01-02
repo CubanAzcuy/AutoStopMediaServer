@@ -24,7 +24,10 @@ public func gallerySampleCards(_ prefix: String) -> [ShelfCard] {
                 subtitle: index % 3 == 0 ? "S1 · E\(index + 1)" : "20\(10 + index)",
                 facts: "1992 · PG · 1h 52m · 4K",
                 overview:
-                    "A made-up story about a town by the sea, and the people who keep its lamps lit.",
+                    """
+                    A made-up story about a town by the sea, and the people who keep its lamps \
+                    lit.
+                    """,
                 length: index % 4 == 0 ? "22 min" : nil,
                 progress: index % 3 == 0 ? 0.35 : nil,
                 watched: index % 5 == 1,

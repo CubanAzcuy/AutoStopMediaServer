@@ -1,3 +1,4 @@
+// swiftlint:disable line_length - test fixtures and expected output, kept as they are on the wire or the screen
 import Foundation
 import SdkApi
 import SwiftMultiplatformTerminal

@@ -54,7 +54,11 @@ extension PlayerPresenter {
         guard choose(&next, playing: now, trouble: nil, roomBps: bps) else { return }
         next.switchSmoothly = true
         next.steps.append(
-            "Auto: \(rungName(now)) up to \(rung(of: next.streams.playing ?? playing).map { rungName($0) } ?? "?"), network has room"
+            """
+            Auto: \(rungName(now)) up to \
+            \(rung(of: next.streams.playing ?? playing).map { rungName($0) } ?? "?"), network has \
+            room
+            """
         )
         held.kept.value = next
     }
@@ -117,7 +121,10 @@ extension PlayerPresenter {
 
     /// `from` nil: the film's own size, converted.
     private func stepLine(from: Rung?, to: Rung?, _ trouble: StreamTrouble) -> String {
-        "Auto: \(from.map { rungName($0) } ?? "full size") to \(to.map { rungName($0) } ?? "?"), \(troubleName(trouble))"
+        """
+        Auto: \(from.map { rungName($0) } ?? "full size") to \(to.map { rungName($0) } ?? "?"), \
+        \(troubleName(trouble))
+        """
     }
 
     private func rungName(_ rung: Rung) -> String {

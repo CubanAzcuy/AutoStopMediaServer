@@ -145,7 +145,10 @@ public struct SettingsPresenter: Presenter, Instantiable {
         return UnlinkConfirm(
             title: "Unlink Trakt?",
             message:
-                "What's watched on this device stops being tracked for \(username). Linking again needs a new code.",
+                """
+                What's watched on this device stops being tracked for \(username). Linking again \
+                needs a new code.
+                """,
         )
     }
 }

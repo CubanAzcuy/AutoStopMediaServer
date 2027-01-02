@@ -93,7 +93,10 @@ final class GalleryTests: XCTestCase {
         )
         XCTAssertEqual(
             changed.code(fontCode: ".Serif"),
-            "TextSpec(.Serif, weight: .SemiBold, sizeDelta: 2, letterSpacing: 0.03, lineHeightDelta: -1)",
+            """
+            TextSpec(.Serif, weight: .SemiBold, sizeDelta: 2, letterSpacing: 0.03, \
+            lineHeightDelta: -1)
+            """,
         )
     }
 }

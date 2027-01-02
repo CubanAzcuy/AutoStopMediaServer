@@ -516,7 +516,10 @@ private func TypeSample(hazeState: HazeState) {
         BasicText("Dune: Part Two", style: type.headlineMedium.copy(color: color))
         BasicText("Continue watching · Season 2", style: type.titleMedium.copy(color: color))
         BasicText(
-            "Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.",
+            """
+            Paul Atreides unites with Chani and the Fremen while seeking revenge against the \
+            conspirators who destroyed his family.
+            """,
             style: type.bodyMedium.copy(color: color.copy(alpha: 0.85)),
         )
         BasicText(

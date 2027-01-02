@@ -100,7 +100,10 @@ final class Proof {
                             var pixels: [UInt32] = []
                             bitmap.readPixels(&pixels)
                             return
-                                "\(bitmap.width)x\(bitmap.height) \(pixels.first.map { String($0, radix: 16) } ?? "no pixels")"
+                                """
+                                \(bitmap.width)x\(bitmap.height) \
+                                \(pixels.first.map { String($0, radix: 16) } ?? "no pixels")
+                                """
                         } ?? "failed"
                 }
             case "signOut":

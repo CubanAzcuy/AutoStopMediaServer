@@ -332,7 +332,10 @@ final class PlayerLogicTests: XCTestCase {
         )
         XCTAssertEqual(
             statusLine(how: "Repackaged", stats: stats),
-            "Repackaged · 1280x720 · 4.1 Mbps · server 1.4x · 3 of 1200 frames dropped · 32 s loaded",
+            """
+            Repackaged · 1280x720 · 4.1 Mbps · server 1.4x · 3 of 1200 frames dropped · 32 s \
+            loaded
+            """,
         )
         XCTAssertEqual(statusLine(how: "Direct", stats: nil), "Direct")
     }

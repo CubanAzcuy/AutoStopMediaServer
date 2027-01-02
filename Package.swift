@@ -85,6 +85,8 @@ func renderDependencies() -> [Target.Dependency] {
 // same, so looking for those files here would pass over a new one: the list is written here
 // instead, by `tools/swift/screen-fallback/refresh`, and the plugin fails the build with that
 // instruction when it is out of date. Paths are from this folder.
+// The tool looks for this line as it is written.
+// swiftlint:disable:next line_length
 // screen-fallback:begin  Written by `screen-fallback refresh`: the files a more specific file replaces, by platform.
 let replacedFiles: [String: [String]] = [
     "android": [

@@ -95,9 +95,7 @@ private func SheetWindow(
     Box(
         placement == .center
             ? Modifier.empty.fillMaxSize().safeDrawingPadding() : Modifier.empty.fillMaxSize(),
-        contentAlignment: placement == .bottom
-            ? .bottomCenter : placement == .center ? .center : fromStart ? .centerStart : .centerEnd
-            ,
+        contentAlignment: sheetAlignment(placement, fromStart: fromStart),
     ) {
         AnimatedVisibility(
             visibleState: shown,
@@ -114,6 +112,14 @@ private func SheetWindow(
                 content: content,
             )
         }
+    }
+}
+
+private func sheetAlignment(_ placement: SheetPlacement, fromStart: Bool) -> Alignment {
+    switch placement {
+        case .bottom: .bottomCenter
+        case .center: .center
+        default: fromStart ? .centerStart : .centerEnd
     }
 }
 

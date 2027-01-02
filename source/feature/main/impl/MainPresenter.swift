@@ -131,7 +131,10 @@ public struct MainPresenter: Presenter, Instantiable {
                 LeaveConfirm(
                     title: "Leave \($0.displayName)?",
                     message:
-                        "The time picked for this sign-in ends. Coming back means picking a time again.",
+                        """
+                        The time picked for this sign-in ends. Coming back means picking a time \
+                        again.
+                        """,
                 )
             }
         }

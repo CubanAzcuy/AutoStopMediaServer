@@ -13,13 +13,19 @@ public func runHourGlass() -> Never {
         "data",
         placeholder: "FOLDER",
         help:
-            "Where the terminal keeps its servers and accounts. It has a folder of its own by default, and never uses the desktop app's.",
+            """
+            Where the terminal keeps its servers and accounts. It has a folder of its own by \
+            default, and never uses the desktop app's.
+            """,
     )
     .option(
         "video",
         placeholder: "window|terminal",
         help:
-            "Where Play shows the video: in mpv's window (the default), or drawn in this terminal in coloured blocks. ^T plays the other way.",
+            """
+            Where Play shows the video: in mpv's window (the default), or drawn in this terminal \
+            in coloured blocks. ^T plays the other way.
+            """,
     )
     runTerminal(options, fullscreen: true) { options in
         let terminal = LocalTerminal.current

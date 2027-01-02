@@ -9,6 +9,7 @@ public let maxGuesses = 5
 
 /// How a model talks before (or instead of) its list.
 private let chatterOpening =
+    // swiftlint:disable:next line_length - one regular expression
     #"^(sure[,!.]|okay[,!.]|here (is|are)\b|here's (a|an|some|my|the)\b|i think[,:]?\s+(it|this|that|these|the)\b)"#
 /// "The Martian (2015)", with any "Title:", quotes or ** around it.
 private let titleAndYear = #"^(.+?)\s*\((\d{4})\)"#
@@ -39,10 +40,16 @@ public struct TitleGuess: Equatable, Sendable, CustomStringConvertible {
 /// line as name and year. A worked example first: tried on the real model, a 1B model only told the
 /// format repeated the description back as a "title"; one guess alone was often wrong.
 public func titlePrompt(_ info: String) -> String {
-    "Name the \(maxGuesses) movies or TV shows that best match the description, most likely first, the "
+    """
+    Name the \(maxGuesses) movies or TV shows that best match the description, most likely first, \
+    the\u{20}
+    """
         + "way Jellyfin and Plex can find them in a search. One per line, as: Title (Year)\n\n"
         + "Description: a hacker learns reality is a simulation run by machines\nAnswer:\n"
-        + "The Matrix (1999)\nThe Thirteenth Floor (1999)\nDark City (1998)\neXistenZ (1999)\nInception (2010)\n\n"
+        + """
+            The Matrix (1999)\nThe Thirteenth Floor (1999)\nDark City (1998)\neXistenZ \
+            (1999)\nInception (2010)\n\n
+            """
         + "Description: \(info.trimmingCharacters(in: .whitespacesAndNewlines))\nAnswer:\n"
 }
 

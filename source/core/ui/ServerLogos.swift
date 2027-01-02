@@ -1,3 +1,4 @@
+// swiftlint:disable line_length - SVG path data, kept as one string each
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 

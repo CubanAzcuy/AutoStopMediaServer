@@ -9,7 +9,10 @@ public struct DataFolderChoice: Equatable, Sendable {
         public var description: String {
             switch self {
                 case .desktopAppFolder(let folder):
-                    "\(folder) is the desktop app's folder. The terminal keeps its own data: choose another folder."
+                    """
+                    \(folder) is the desktop app's folder. The terminal keeps its own data: \
+                    choose another folder.
+                    """
                 case .notMade(let folder, let reason):
                     "Couldn't make the folder \(folder): \(reason)"
             }

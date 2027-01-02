@@ -24,7 +24,10 @@ final class ServerAddressRulesTests: XCTestCase {
         )
         XCTAssertEqual(
             redirected,
-            "http://den.media.example redirects to another address. Enter the final address, the one your browser ends up on.",
+            """
+            http://den.media.example redirects to another address. Enter the final address, the \
+            one your browser ends up on.
+            """,
         )
         let silent = rules.explanation(
             of: .unreachable(address: "http://den.media.example", cause: "no answer")

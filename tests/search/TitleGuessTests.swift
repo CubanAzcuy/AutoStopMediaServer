@@ -26,7 +26,10 @@ final class TitleGuessTests: XCTestCase {
 
     func testAListBecomesGuessesInOrder() {
         let answer =
-            "Here are 5 movies:\n1. Con Air (1997)\n2. **Face/Off (1997)**\n- The Rock (1996)\n\n1. Con Air (1997)"
+            """
+            Here are 5 movies:\n1. Con Air (1997)\n2. **Face/Off (1997)**\n- The Rock \
+            (1996)\n\n1. Con Air (1997)
+            """
         XCTAssertEqual(
             parseTitleGuesses(answer),
             [
@@ -39,7 +42,10 @@ final class TitleGuessTests: XCTestCase {
 
     func testTalkAroundTheListIsntATitle() {
         let answer =
-            "Sure, here are some guesses.\n**1. Con Air (1997)**\nI think it is the one with the plane\n"
+            """
+            Sure, here are some guesses.\n**1. Con Air (1997)**\nI think it is the one with the \
+            plane\n
+            """
             + "That description sounds a lot like a prison film.\n* Here (2024)"
         XCTAssertEqual(
             parseTitleGuesses(answer),

@@ -51,7 +51,10 @@ final class RealTerminalVideoTests: XCTestCase {
                     lines.append(
                         String(format: "%.2f", Date().timeIntervalSince(started))
                             + " \(engine.status) \(engine.positionMs) ms"
-                            + " process \(engine.process?.processId ?? 0) ended \(engine.process?.hasEnded ?? false)"
+                            + """
+                                 process \(engine.process?.processId ?? 0) ended \
+                                \(engine.process?.hasEnded ?? false)
+                                """
                     )
                 }
                 try? lines.joined(separator: "\n")

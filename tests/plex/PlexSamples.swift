@@ -1,3 +1,4 @@
+// swiftlint:disable line_length - test fixtures and expected output, kept as they are on the wire or the screen
 /// Hand-written replies in Plex's shape; every title, id and address is made up.
 enum PlexSamples {
     static let identity = """

@@ -6,7 +6,10 @@ import Foundation
 // go unnoticed. Text that changes cannot.
 
 public let blockStart =
-    "// screen-fallback:begin  Written by `screen-fallback refresh`: the files a more specific file replaces, by platform."
+    """
+    // screen-fallback:begin  Written by `screen-fallback refresh`: the files a more specific \
+    file replaces, by platform.
+    """
 public let blockEnd = "// screen-fallback:end"
 
 /// The marked lines with `replaced` between them, as Swift.
@@ -41,7 +44,10 @@ public func refreshed(manifest: String, replaced: [String: [String]], file: Stri
     guard let range = blockRange(in: manifest) else {
         throw FallbackProblem(
             file,
-            "no `// screen-fallback:begin` … `\(blockEnd)` lines to write the replaced files between",
+            """
+            no `// screen-fallback:begin` … `\(blockEnd)` lines to write the replaced files \
+            between
+            """,
         )
     }
     let block = manifestBlock(replaced)
@@ -70,7 +76,10 @@ public func checkManifest(package: String, settings: Settings) throws {
     ) != nil {
         throw FallbackProblem(
             file,
-            "a file that replaces another was added or removed, and Package.swift does not know: run `screen-fallback refresh`",
+            """
+            a file that replaces another was added or removed, and Package.swift does not know: \
+            run `screen-fallback refresh`
+            """,
         )
     }
 }

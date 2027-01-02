@@ -255,7 +255,10 @@ public struct SearchPresenter: Presenter, Instantiable {
     private func modelNote(_ status: ModelStatus) -> String? {
         switch status {
             case .downloading(let fraction):
-                "Getting \(languageModel.displayName) ready for spoken searches: \(Int((fraction * 100).rounded()))%"
+                """
+                Getting \(languageModel.displayName) ready for spoken searches: \
+                \(Int((fraction * 100).rounded()))%
+                """
             case .failed(let reason): "Spoken searches use your words as they are (\(reason))"
             default: nil
         }

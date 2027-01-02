@@ -159,7 +159,10 @@ private func ColorSwatches(image: ImageBitmap) {
             }
         }
         Readout(
-            "average  ·  5×5 grid  ·  \(colors.isDark ? "dark → light glass" : "light → dark glass")"
+            """
+            average  ·  5×5 grid  ·  \
+            \(colors.isDark ? "dark → light glass" : "light → dark glass")
+            """
         )
     }
 }

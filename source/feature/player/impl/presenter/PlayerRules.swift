@@ -49,7 +49,10 @@ extension PlayerPresenter {
         switch session {
             case .ended: "Rewind is off: time's up"
             case .active:
-                "Rewind is off: less than \(TimeGrace.rewindBuffer.components.seconds / 60) minutes left"
+                """
+                Rewind is off: less than \(TimeGrace.rewindBuffer.components.seconds / 60) \
+                minutes left
+                """
         }
     }
 

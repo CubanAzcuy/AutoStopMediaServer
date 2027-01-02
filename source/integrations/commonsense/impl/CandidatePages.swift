@@ -26,8 +26,14 @@ struct CandidatePages {
         let kind = item.kind == .show ? "TV show" : "movie"
         let year = item.year.map { " (\($0))" } ?? ""
         let instruction =
-            "Give the Common Sense Media review page URLs for the \(kind) \"\(item.title)\"\(year). "
-            + "It may be listed under its US title. Reply with only up to \(suggestions) URLs on commonsensemedia.org, best first, one per line."
+            """
+            Give the Common Sense Media review page URLs for the \(kind) \
+            \"\(item.title)\"\(year).\u{20}
+            """
+            + """
+                It may be listed under its US title. Reply with only up to \(suggestions) URLs on \
+                commonsensemedia.org, best first, one per line.
+                """
         let answer = await withTaskGroup(of: String?.self) { race in
             race.addTask { await model.answer(instruction, maxTokens: answerTokens) }
             race.addTask {

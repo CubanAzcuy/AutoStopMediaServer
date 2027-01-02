@@ -46,7 +46,10 @@ public func choosers(module: String, folder: String, compiled: [String], setting
         generals[generalFileName(of: screen.name)] = general
     }
     let head =
-        "// Written by screen-fallback: do not edit. Each screen here has versions for forms; its chooser calls the one for the form now.\n"
+        """
+        // Written by screen-fallback: do not edit. Each screen here has versions for forms; its \
+        chooser calls the one for the form now.\n
+        """
     return Written(
         choosers: head + imports.sorted().map { $0 + "\n" }.joined()
             + written.map { "\n" + $0 }.joined(),
@@ -87,7 +90,10 @@ private func chooser(
         guard let found = declaration(of: function, in: text) else {
             throw FallbackProblem(
                 path,
-                "this file is the `\(version.form)` version of \(name): it must declare `func \(function)(…)`, not generic",
+                """
+                this file is the `\(version.form)` version of \(name): it must declare `func \
+                \(function)(…)`, not generic
+                """,
             )
         }
         try same(found, as: &shape, name: name, path: path)
@@ -114,7 +120,10 @@ private func chooser(
         let renamed = text.replacingCharacters(in: at, with: "func \(name)General(")
         // The copy's errors and breakpoints are the file's own.
         copy =
-            "// Written by screen-fallback: do not edit. \(general) with its screen named \(name)General, for the chooser to fall back to.\n"
+            """
+            // Written by screen-fallback: do not edit. \(general) with its screen named \
+            \(name)General, for the chooser to fall back to.\n
+            """
             + "#sourceLocation(file: \"\(path)\", line: 1)\n" + renamed.trimmingTrailingSpace()
             + "\n#sourceLocation()\n"
     }
@@ -143,17 +152,27 @@ private func chooser(
         } else {
             throw FallbackProblem(
                 folder + "/" + first.file,
-                "\(name) has no version for `\(form)` and no general one: add \(joined(joined(screen.folder, form), name + capitalized(form))).swift or \(joined(screen.folder, name)).swift",
+                """
+                \(name) has no version for `\(form)` and no general one: add \
+                \(joined(joined(screen.folder, form), name + capitalized(form))).swift or \
+                \(joined(screen.folder, name)).swift
+                """,
             )
         }
         cases.append(
-            "    case .\(form): \(shape.tail.contains("->") ? "return " : "")\(function)(\(shape.arguments))"
+            """
+                case .\(form): \
+            \(shape.tail.contains("->") ? "return " : "")\(function)(\(shape.arguments))
+            """
         )
     }
     let sources = (screen.versions.map(\.file) + [general].compactMap { $0 }).sorted()
         .joined(separator: ", ")
     parts.append(
-        "/// \(name), as the form now has it. From \(sources).\n\(shape.prefix)func \(name)(\(shape.parameters))\(shape.tail) {\n    switch \(group.current) {\n"
+        """
+        /// \(name), as the form now has it. From \(sources).\n\(shape.prefix)func \
+        \(name)(\(shape.parameters))\(shape.tail) {\n    switch \(group.current) {\n
+        """
             + cases.joined(separator: "\n") + "\n    }\n}\n"
     )
     return parts.joined(separator: "\n")
@@ -162,7 +181,10 @@ private func chooser(
 private func stale(_ path: String) -> FallbackProblem {
     FallbackProblem(
         path,
-        "this file and the one it replaces are both compiled: Package.swift does not know of it. Run `screen-fallback refresh`",
+        """
+        this file and the one it replaces are both compiled: Package.swift does not know of it. \
+        Run `screen-fallback refresh`
+        """,
     )
 }
 
@@ -190,7 +212,11 @@ private func generalFile(
     guard built.count == 1 else {
         throw FallbackProblem(
             folder + "/" + own[0].1,
-            "\(screen.name) has form versions and a platform's own general version, and nothing else in this module says which platform is built: keep the platform's difference in a form's folder instead",
+            """
+            \(screen.name) has form versions and a platform's own general version, and nothing \
+            else in this module says which platform is built: keep the platform's difference in a \
+            form's folder instead
+            """,
         )
     }
     return own.first { $0.0 == built[0] }?.1 ?? (onDisk.contains(general) ? general : nil)
@@ -202,7 +228,11 @@ private func same(_ found: Declaration, as shape: inout Declaration?, name: Stri
     if let shape, shape.normalized != found.normalized {
         throw FallbackProblem(
             path,
-            "every version of \(name) must have the same attributes, parameters and result, written the same way. Here: (\(found.normalized[1])); elsewhere: (\(shape.normalized[1]))",
+            """
+            every version of \(name) must have the same attributes, parameters and result, \
+            written the same way. Here: (\(found.normalized[1])); elsewhere: \
+            (\(shape.normalized[1]))
+            """,
         )
     }
     shape = shape ?? found

@@ -132,7 +132,10 @@ private func pauseLines(_ stats: StreamStats?) -> [String] {
         .map { pause in
             let length = pause.lengthMs.map { "\(tenths(Double($0) / 1000)) s" } ?? "still"
             return
-                "  at \(filmTime(pause.atSeconds)): \(length), \(tenths(pause.aheadBeforeSeconds)) s ahead before, \(pause.waitedFor.rawValue)"
+                """
+                  at \(filmTime(pause.atSeconds)): \(length), \(tenths(pause.aheadBeforeSeconds)) \
+                s ahead before, \(pause.waitedFor.rawValue)
+                """
         }
 }
 

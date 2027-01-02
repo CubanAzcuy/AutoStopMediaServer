@@ -25,7 +25,10 @@ func CardsAndStatusDemo(onBack: @escaping () -> Void) {
 private func WindowFacts() {
     let size = LocalWindowInfo.current.containerSize
     Readout(
-        "window \(LocalWindowClass.current) (\(Int(size.width)) wide)  ·  input \(LocalInputStyle.current)  ·  "
+        """
+        window \(LocalWindowClass.current) (\(Int(size.width)) wide)  ·  input \
+        \(LocalInputStyle.current)  · \u{20}
+        """
             + "device \(LocalDeviceKind.current)"
     )
 }

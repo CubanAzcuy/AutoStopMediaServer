@@ -26,7 +26,10 @@ func rewindRefusal(_ session: WatchSession, startMs: Int64, resume: Duration?) -
     return switch session {
         case .ended: "Rewind is off: time's up"
         case .active:
-            "Rewind is off: less than \(TimeGrace.rewindBuffer.components.seconds / 60) minutes left"
+            """
+            Rewind is off: less than \(TimeGrace.rewindBuffer.components.seconds / 60) minutes \
+            left
+            """
     }
 }
 

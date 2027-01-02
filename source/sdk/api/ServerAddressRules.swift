@@ -35,7 +35,10 @@ public struct PageServerAddresses: ServerAddressRules {
     public func refusal(for address: String) -> String? {
         guard isHttpsPage, address.lowercased().hasPrefix("http://") else { return nil }
         return
-            "This page is https, and a browser won't let it call an http:// server. Type the server's https:// address, or open this app over http."
+            """
+            This page is https, and a browser won't let it call an http:// server. Type the \
+            server's https:// address, or open this app over http.
+            """
     }
 
     /// A page follows no redirect with a login, and isn't told of every one: some look like a
@@ -44,10 +47,19 @@ public struct PageServerAddresses: ServerAddressRules {
         guard case .unreachable(let address, let cause) = error else { return error.message }
         if cause == redirectCause {
             return
-                "\(address ?? "That address") redirects to another address. Enter the final address, the one your browser ends up on."
+                """
+                \(address ?? "That address") redirects to another address. Enter the final \
+                address, the one your browser ends up on.
+                """
         }
         return
-            "\(error.message). If that address redirects (from http to https, or to a longer path), enter the final address. "
-            + "The browser or the computer may also be blocking your home network: try the address in a new tab."
+            """
+            \(error.message). If that address redirects (from http to https, or to a longer \
+            path), enter the final address.\u{20}
+            """
+            + """
+                The browser or the computer may also be blocking your home network: try the \
+                address in a new tab.
+                """
     }
 }

@@ -17,7 +17,10 @@ func SignInCodePanel(
         Text("Open \(url) on a phone or computer, sign in, and enter this code:")
     } else if code.kind == .jellyfin {
         Text(
-            "In \(nameOf(code.kind)) on a phone or computer, open Quick Connect and enter this code:"
+            """
+            In \(nameOf(code.kind)) on a phone or computer, open Quick Connect and enter this \
+            code:
+            """
         )
     } else {
         Text("Enter this code where \(nameOf(code.kind)) asks for it:")

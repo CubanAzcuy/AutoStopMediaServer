@@ -1,3 +1,4 @@
+// swiftlint:disable line_length - license and credit texts, kept as their authors wrote them
 /// What only the Linux builds have.
 let platformCredits: [Credit] = [
     Credit(
