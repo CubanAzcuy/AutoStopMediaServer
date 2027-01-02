@@ -5,8 +5,7 @@ import SdkSession
 
 /// What each step shows.
 extension SignInSteps {
-    // One case for each step.
-    // swiftlint:disable cyclomatic_complexity
+    // swiftlint:disable cyclomatic_complexity - a case a step, none left out
     /// What the screen shows for `step`. `found`: the servers that have answered so far, while
     /// discovering.
     func panel(_ step: Step, found: [DiscoveredServer] = []) -> ServerAddPanel {

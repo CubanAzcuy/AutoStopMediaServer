@@ -22,7 +22,7 @@ private final class OwnedStore: ViewModel {
 /// one's is cleared, so a screen never comes back showing another account's state.
 @Composable
 public func RetainedFor(_ owner: AnyHashable, content: @escaping () -> Void) {
-    // swiftlint:disable:next compose_view_model_injection - where the view model is got
+    // swiftlint:disable:next compose_view_model_injection - this keeps them for a route
     let store = viewModel(OwnedStore.self) { OwnedStore() }.store(of: owner)
     CompositionLocalProvider(LocalViewModelStoreOwner.provides(store)) {
         key(owner) { content() }

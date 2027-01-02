@@ -7,14 +7,13 @@ import SwiftMultiplatformRuntime
 @_exported import TileCore
 
 /// A picture from an address, with what shows while it loads and when it fails.
-/// composelint:ignore ParameterOrder - TileUI's order, which the callers write
 @Composable
 public func AsyncImage(
     urlString: String,
     contentDescription: String?,
     modifier: Modifier = .empty,
-    placeholder: Painter?,
-    error: Painter?,
+    placeholder: Painter? = nil,
+    error: Painter? = nil,
     contentScale: ContentScale = .fit,
 ) {
     Box(modifier) {

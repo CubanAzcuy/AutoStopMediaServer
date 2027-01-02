@@ -38,8 +38,7 @@ struct DetailsEvents {
 
     private var kept: MutableState<DetailsKept> { memory.kept }
 
-    // One case for each event.
-    // swiftlint:disable:next cyclomatic_complexity
+    // swiftlint:disable:next cyclomatic_complexity - a case an event, none unhandled
     func handle(_ event: MovieDetailsEvent) {
         guard let graph, let library else {
             if case .backClicked = event { navigator.back() }

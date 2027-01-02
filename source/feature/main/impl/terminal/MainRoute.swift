@@ -18,7 +18,7 @@ public func MainRoute(
     modifier: Modifier = .empty,
     list: @escaping (BrowseTab, TitleListPlace, any Navigator) -> Void,
 ) {
-    // swiftlint:disable:next compose_view_model_injection - where the view model is got
+    // swiftlint:disable:next compose_view_model_injection - this is the route itself
     let kept = viewModel(MainKept.self) { MainKept(tab: BrowseTab(key.tab)) }
     let shell = remember { BrowseNavigator(kept: kept, outer: navigator) }
     let main = rememberPresenter { presenters.instantiate(Main(tab: BrowseTab(key.tab).mainTab)) }

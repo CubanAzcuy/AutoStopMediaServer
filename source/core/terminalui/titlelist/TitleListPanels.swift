@@ -17,7 +17,7 @@ public func TitleListPanels(
     modifier: Modifier = .empty,
     ownKeys: @escaping (KeyEvent) -> Bool,
 ) {
-    // swiftlint:disable:next compose_view_model_injection - where the view model is got
+    // swiftlint:disable:next compose_view_model_injection - the list's own kept state, no presenter
     let kept = viewModel(TitleListKept.self) { TitleListKept() }
     let cards = rows.cards
     let list = kept.rows.list

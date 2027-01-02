@@ -17,8 +17,7 @@ public enum CircleIcon: Equatable, Sendable {
 
 /// Draws an icon at a size. `playPause` draws play; use `PlayPauseIcon` directly to morph it.
 @Composable
-// A table: one line for each icon.
-// swiftlint:disable:next cyclomatic_complexity
+// swiftlint:disable:next cyclomatic_complexity - a line an icon, none left out
 public func Glyph(
     _ icon: CircleIcon,
     modifier: Modifier = .empty,

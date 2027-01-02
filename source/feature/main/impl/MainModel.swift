@@ -48,8 +48,7 @@ enum MainStep: Equatable {
 }
 
 extension MainModel {
-    // One short case for each event: the table is easier to read whole.
-    // swiftlint:disable cyclomatic_complexity
+    // swiftlint:disable cyclomatic_complexity - a case an event, none unhandled
     /// The model after `event`, and what is to be done outside it. The tabs' stack changing comes
     /// back as `tabShown`, so picking a tab only asks for it.
     func after(_ event: MainEvent, account: MainAccountFacts) -> (model: MainModel, step: MainStep?)

@@ -118,8 +118,7 @@ public final class AppComponent: Instantiable {
     /// app lives longer than an Android activity.
     let retained = SimpleViewModelStoreOwner()
 
-    // One line per instantiated property: SafeDI needs this memberwise initializer.
-    // swiftlint:disable function_body_length
+    // swiftlint:disable function_body_length - SafeDI needs this initializer: one line a property
     public init(
         appIdentity: AppIdentity,
         devicePlayback: DevicePlayback,
