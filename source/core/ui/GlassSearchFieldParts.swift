@@ -48,20 +48,16 @@ func SearchMic(
 /// The field "button": the focus stop the D-pad lands on. OK on it starts typing.
 @Composable
 func SearchText(
+    _ state: SearchFieldState,
     field: TextFieldValue,
-    edited: MutableState<TextFieldValue>,
     query: String,
-    editing: MutableState<Bool>,
     typed: Bool,
-    textRequester: FocusRequester,
-    editRequester: FocusRequester,
-    micRequester: FocusRequester?,
+    showsMic: Bool,
     onQueryChange: @escaping (String) -> Void,
     onSubmit: @escaping (String) -> Void,
 ) {
     let source = remember { MutableInteractionSource() }
     let lit = isLit(source)
-    let keyboard = LocalSoftwareKeyboardController.current
     let ink = LocalGlassColors.current.onGlass
     let style = LocalAppTypography.current.bodyLarge.copy(
         color: ink,
@@ -74,56 +70,90 @@ func SearchText(
             .width(innerWidth)
             .height(innerHeight)
             .clip(shape)
-            .focusRequester(textRequester)
+            .focusRequester(state.textRequester)
             .clickable(interactionSource: source, indication: pressIndication()) {
-                editing.value = true
+                state.editing.value = true
             }
             .background(lit ? Color(1, 1, 1, 0.18) : Color(0x0000_0000))
             .padding(horizontal: 8),
         contentAlignment: .centerStart,
     ) {
-        BasicTextField(
-            value: field,
-            onValueChange: { next in
-                edited.value = next
-                if next.text != query { onQueryChange(next.text) }
-            },
-            modifier: Modifier.empty
-                .fillMaxWidth()
-                // With keys, only focusable while typing, so the D-pad never lands in it (and pops
-                // the keyboard) by accident. A finger or a mouse goes straight into it.
-                .focusProperties { $0.canFocus = editing.value || typed }
-                .focusRequester(editRequester)
-                .onFocusChanged { state in
-                    if state.isFocused != editing.value { editing.value = state.isFocused }
-                }
-                // While typing with the keyboard hidden, Left at the start of the text goes to the
-                // mic.
-                .onPreviewKeyEvent { event in
-                    if let micRequester,
-                        event.type == .KeyDown && event.key == Key.DirectionLeft
-                            && field.selection.collapsed
-                            && field.selection.start == 0
-                    {
-                        return micRequester.requestFocus()
-                    }
-                    return false
-                },
-            textStyle: style,
-            keyboardOptions: KeyboardOptions(imeAction: .search),
-            // Any confirm key submits (a TV keyboard sends Done or Go as often as Search), with the
-            // field's own text so the last letter typed is never missed. Then typing ends: the
-            // keyboard goes and focus is back on the field, where Down reaches the results.
-            keyboardActions: searchKeyboardActions {
-                onSubmit(edited.value.text)
-                keyboard?.hide()
-                editing.value = false
-                _ = textRequester.requestFocus()
-            },
-            singleLine: true,
-            cursorBrush: .solid(ink),
+        SearchInput(
+            state,
+            field: field,
+            query: query,
+            typed: typed,
+            showsMic: showsMic,
+            style: style,
+            onQueryChange: onQueryChange,
+            onSubmit: onSubmit,
         )
     }
+}
+
+/// The text itself.
+@Composable
+private func SearchInput(
+    _ state: SearchFieldState,
+    field: TextFieldValue,
+    query: String,
+    typed: Bool,
+    showsMic: Bool,
+    style: TextStyle,
+    onQueryChange: @escaping (String) -> Void,
+    onSubmit: @escaping (String) -> Void,
+) {
+    let keyboard = LocalSoftwareKeyboardController.current
+    let ink = LocalGlassColors.current.onGlass
+    let micRequester = showsMic ? state.micRequester : nil
+    BasicTextField(
+        value: field,
+        onValueChange: { next in
+            state.edited.value = next
+            if next.text != query { onQueryChange(next.text) }
+        },
+        modifier: inputModifier(state, field: field, typed: typed, micRequester: micRequester),
+        textStyle: style,
+        keyboardOptions: KeyboardOptions(imeAction: .search),
+        // Any confirm key submits (a TV keyboard sends Done or Go as often as Search), with the
+        // field's own text so the last letter typed is never missed. Then typing ends: the keyboard
+        // goes and focus is back on the field, where Down reaches the results.
+        keyboardActions: searchKeyboardActions {
+            onSubmit(state.edited.value.text)
+            keyboard?.hide()
+            state.editing.value = false
+            _ = state.textRequester.requestFocus()
+        },
+        singleLine: true,
+        cursorBrush: .solid(ink),
+    )
+}
+
+private func inputModifier(
+    _ state: SearchFieldState,
+    field: TextFieldValue,
+    typed: Bool,
+    micRequester: FocusRequester?,
+) -> Modifier {
+    Modifier.empty
+        .fillMaxWidth()
+        // With keys, only focusable while typing, so the D-pad never lands in it (and pops the
+        // keyboard) by accident. A finger or a mouse goes straight into it.
+        .focusProperties { $0.canFocus = state.editing.value || typed }
+        .focusRequester(state.editRequester)
+        .onFocusChanged { focus in
+            if focus.isFocused != state.editing.value { state.editing.value = focus.isFocused }
+        }
+        // While typing with the keyboard hidden, Left at the start of the text goes to the mic.
+        .onPreviewKeyEvent { event in
+            if let micRequester,
+                event.type == .KeyDown && event.key == Key.DirectionLeft
+                    && field.selection.collapsed && field.selection.start == 0
+            {
+                return micRequester.requestFocus()
+            }
+            return false
+        }
 }
 
 private func searchKeyboardActions(_ action: @escaping () -> Void) -> KeyboardActions {
