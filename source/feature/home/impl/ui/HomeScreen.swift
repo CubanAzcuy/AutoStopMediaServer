@@ -42,7 +42,7 @@ public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
                     )
                 }
             case .grid(let cards):
-                HomeGrid(cards, hazeState: hazeState, eventSink: screen.eventSink)
+                HomeGridPage(cards, hazeState: hazeState, eventSink: screen.eventSink)
         }
     }
     if let notice = state.notice {
@@ -99,7 +99,6 @@ private func HomeRows(
     }
 }
 
-@MainActor
 private func shelfItems(
     _ list: LazyListScope,
     _ shelves: [HomeShelf],
@@ -132,7 +131,7 @@ private func HomeLoading(_ message: LoadingMessage, hazeState: HazeState) {
 
 /// The grid look: one grid of posters, under a Search button.
 @Composable
-private func HomeGrid(
+private func HomeGridPage(
     _ cards: [ShelfCard],
     hazeState: HazeState,
     eventSink: EventSink<HomeEvent>,

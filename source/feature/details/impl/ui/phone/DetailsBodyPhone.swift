@@ -58,7 +58,6 @@ func DetailsBodyPhone(
 }
 
 /// The art, the facts and the buttons.
-@MainActor
 private func topItems(
     _ list: LazyListScope,
     _ info: MovieItemInfo,
