@@ -37,23 +37,8 @@ extension PlayerPresenter {
                 let title = kept.item
             {
                 scene.reporter.switching(to: playing, position: .milliseconds(made.positionMs))
-                if kept.switchSmoothly {
-                    // The stream playing goes on until the new one is ready, so its conversion ends
-                    // only a while later.
-                    if let left = scene.conversions.leaving(for: playing) {
-                        let library = scene.session.repository
-                        Task {
-                            try? await Task.sleep(nanoseconds: smoothSwitchEndMs * 1_000_000)
-                            await library.endConversion(playSessionId: left)
-                        }
-                    }
-                } else if let ending = endConversion(
-                    scene.conversions,
-                    for: playing,
-                    library: scene.session.repository,
-                ) {
-                    await ending.value
-                    guard !Task.isCancelled else { return }
+                guard await endsLeft(scene, for: playing, smoothly: kept.switchSmoothly) else {
+                    return
                 }
                 scene.conversions.opened(playing)
                 made.play(
@@ -66,6 +51,28 @@ extension PlayerPresenter {
                 )
             }
         }
+    }
+
+    /// Ends the conversion of the stream being left. False: the switch was given up while waiting.
+    @MainActor
+    private func endsLeft(_ scene: PlayerScene, for playing: PlaybackStream, smoothly: Bool) async
+        -> Bool
+    {
+        let library = scene.session.repository
+        if smoothly {
+            // The stream playing goes on until the new one is ready, so its conversion ends only a
+            // while later.
+            if let left = scene.conversions.leaving(for: playing) {
+                Task {
+                    try? await Task.sleep(nanoseconds: smoothSwitchEndMs * 1_000_000)
+                    await library.endConversion(playSessionId: left)
+                }
+            }
+        } else if let ending = endConversion(scene.conversions, for: playing, library: library) {
+            await ending.value
+            return !Task.isCancelled
+        }
+        return true
     }
 
     func followsRewindRule(_ scene: PlayerScene) {

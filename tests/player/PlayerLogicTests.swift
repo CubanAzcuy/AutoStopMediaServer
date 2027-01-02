@@ -532,12 +532,14 @@ final class PlayerLogicTests: XCTestCase {
     ) -> TrackSelection? {
         TrackSelection.of(
             tracks,
-            fileAudio: audio,
-            fileSubtitles: subtitles,
-            audioPosition: audioPosition,
-            subtitlePosition: subtitlePosition,
-            sidecarId: sidecarId,
-            subtitlesOff: subtitlesOff,
+            file: FileSelection(
+                audio: audio,
+                subtitles: subtitles,
+                audioPosition: audioPosition,
+                subtitlePosition: subtitlePosition,
+                sidecarId: sidecarId,
+                subtitlesOff: subtitlesOff,
+            ),
         )
     }
 

@@ -43,15 +43,7 @@ public func ApplyTrackPicks(_ nowPlaying: NowPlaying) {
     let selection =
         nowPlaying.stream.method != .directPlay
         ? nil
-        : TrackSelection.of(
-            tracks,
-            fileAudio: nowPlaying.fileAudio,
-            fileSubtitles: nowPlaying.fileSubtitles,
-            audioPosition: nowPlaying.audioPosition,
-            subtitlePosition: nowPlaying.subtitlePosition,
-            sidecarId: nowPlaying.sidecarSubtitle?.id,
-            subtitlesOff: nowPlaying.subtitlesOff,
-        )
+        : TrackSelection.of(tracks, file: FileSelection(nowPlaying))
     LaunchedEffect(selection?.audio, selection.map { String(describing: $0.subtitle) }) { _ in
         guard let selection else { return }
         if let audio = selection.audio { engine.selectAudio(audio) }

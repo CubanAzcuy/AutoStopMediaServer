@@ -35,15 +35,7 @@ extension PlayerPresenter {
             let player = scene.controller.value,
             held.failure.value == nil
         else { return nil }
-        var shown = nowPlayingOf(
-            item,
-            shownKept.streams,
-            playing,
-            scene.tracks.picks,
-            player,
-            held.startMs.value,
-            kind: scene.active.kind,
-        )
+        var shown = nowPlayingOf(item, playing, player, scene)
         shown.hasNextEpisode =
             shownKept.neighbours.next.map {
                 mayPlay($0, clock: clock, session: scene.watchSession)
@@ -63,23 +55,13 @@ extension PlayerPresenter {
         return shown
     }
 
-    /// The title, the picks as the details page's chips word them, the settings, and where the
-    /// tracks are.
-    func nowPlayingOf(
+    /// The picks, as the details page's chips word them.
+    private func chipsOf(
+        _ choices: PlaybackChoices,
         _ item: MediaItem,
-        _ streams: Streams,
         _ playing: PlaybackStream,
         _ picks: Picks,
-        _ player: PlaybackController,
-        _ startMs: Int64,
-        kind: ServerKind,
-    ) -> NowPlaying {
-        let choices = playbackChoicesOf(
-            versions: item.versions,
-            versionId: picks.versionId,
-            audioId: picks.audioId,
-            subtitleId: picks.subtitleId,
-        )
+    ) -> [String] {
         // Said, not left to be wondered about: a separate subtitle file that can't go over a
         // directly played one.
         let notShown = playing.method == .directPlay && hasUnloadableSubtitles(item, picks)
@@ -88,10 +70,29 @@ extension PlayerPresenter {
         if let short = subtitles, picks.subtitleId != nil, notShown {
             subtitles = "\(short) (separate file, can't be shown)"
         }
-        let chips = [
-            choices[.version]?.selected?.short, choices[.audio]?.selected?.short, subtitles,
-        ]
-        .compactMap { $0 }
+        return [choices[.version]?.selected?.short, choices[.audio]?.selected?.short, subtitles]
+            .compactMap { $0 }
+    }
+
+    /// The title, the picks as the details page's chips word them, the settings, and where the
+    /// tracks are.
+    func nowPlayingOf(
+        _ item: MediaItem,
+        _ playing: PlaybackStream,
+        _ player: PlaybackController,
+        _ scene: PlayerScene,
+    ) -> NowPlaying {
+        let streams = scene.held.kept.value.streams
+        let picks = scene.tracks.picks
+        let startMs = scene.held.startMs.value
+        let kind = scene.active.kind
+        let choices = playbackChoicesOf(
+            versions: item.versions,
+            versionId: picks.versionId,
+            audioId: picks.audioId,
+            subtitleId: picks.subtitleId,
+        )
+        let chips = chipsOf(choices, item, playing, picks)
         // The tracks to play in the file are the ones these streams were asked for.
         let inFile = streams.picks
         let version = versionOf(item, inFile)
