@@ -1,3 +1,4 @@
+// swiftlint:disable file_length type_body_length - license texts, as written
 // swiftlint:disable line_length - license and credit texts, as written
 // The license texts the Attributions page shows, copied from each library's own license file (email
 // addresses left out).

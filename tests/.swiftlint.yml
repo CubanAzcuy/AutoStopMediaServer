@@ -4,3 +4,8 @@ disabled_rules:
   - force_cast
   - force_try
   - implicitly_unwrapped_optional
+  # Sizes: a test is read from its set-up to its last check in one place, and a class holds one
+  # subject's tests. Splitting them up would only spread that around.
+  - function_body_length
+  - type_body_length
+  - file_length

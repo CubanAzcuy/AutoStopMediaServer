@@ -1,4 +1,5 @@
 // swift-tools-version:6.0
+// swiftlint:disable file_length - a manifest is one file
 import Foundation
 import PackageDescription
 
