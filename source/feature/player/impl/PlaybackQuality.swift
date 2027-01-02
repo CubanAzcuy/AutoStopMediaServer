@@ -82,29 +82,36 @@ func chooseQuality(_ s: Situation) -> Rung? {
         case .auto:
             guard let playing = s.playing else { return nil }
             switch s.trouble {
-                case .network?:
-                    let film = s.filmBitrate ?? .max
-                    choice = Rung.allCases.first {
-                        $0 > playing && s.offered.contains($0) && $0.bitrate < film
-                    }
-                case .server?:
-                    guard playing != .original, !s.steppedForServer else { return nil }
-                    let above = s.fullSizeConversion ? Rung.original : playing
-                    choice = Rung.allCases.first { $0 > above && s.offered.contains($0) }
-                case .frames?:
-                    return nil
-                case nil:
-                    guard let ceiling = s.networkCeiling, let room = s.roomBps, playing > ceiling,
-                        let up = Rung.allCases.last(where: {
-                            $0 < playing && $0 >= ceiling && s.offered.contains($0)
-                        })
-                    else { return nil }
-                    let needs = up == .original ? s.filmBitrate ?? 0 : up.bitrate
-                    guard needs > 0, room >= needs + needs / 2 else { return nil }
-                    choice = up
+                case .network?: choice = lowerForNetwork(s, than: playing)
+                case .server?: choice = smallerForServer(s, than: playing)
+                case .frames?: return nil
+                case nil: choice = backUp(s, from: playing)
             }
     }
     return choice == s.playing && !s.fullSizeConversion ? nil : choice
+}
+
+private func lowerForNetwork(_ s: Situation, than playing: Rung) -> Rung? {
+    let film = s.filmBitrate ?? .max
+    return Rung.allCases.first { $0 > playing && s.offered.contains($0) && $0.bitrate < film }
+}
+
+private func smallerForServer(_ s: Situation, than playing: Rung) -> Rung? {
+    guard playing != .original, !s.steppedForServer else { return nil }
+    let above = s.fullSizeConversion ? Rung.original : playing
+    return Rung.allCases.first { $0 > above && s.offered.contains($0) }
+}
+
+/// One rung up, where the network has room for it.
+private func backUp(_ s: Situation, from playing: Rung) -> Rung? {
+    guard let ceiling = s.networkCeiling, let room = s.roomBps, playing > ceiling,
+        let up = Rung.allCases.last(where: {
+            $0 < playing && $0 >= ceiling && s.offered.contains($0)
+        })
+    else { return nil }
+    let needs = up == .original ? s.filmBitrate ?? 0 : up.bitrate
+    guard needs > 0, room >= needs + needs / 2 else { return nil }
+    return up
 }
 
 /// Whether the server's stream at `url` carries the film's own picture, going by what its address

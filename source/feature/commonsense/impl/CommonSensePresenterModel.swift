@@ -56,41 +56,45 @@ extension CommonSenseKept {
             case .queryChanged(let query): next.query = query
             case .kindPicked(let kind): next.kind = kind
             case .titleClicked(let itemId): next.sheet = .actions(itemId: itemId)
-            // The review it's linked to, or the likeliest page.
-            case .linkReviewClicked:
-                if let title = openTitle {
-                    let address =
-                        title.reviewUrl ?? commonSenseReviewUrl(title.title, show: title.isShow)
-                    next.sheet = .address(itemId: title.itemId, address: address, notice: nil)
-                }
+            case .linkReviewClicked: next.askForReview()
             case .setAgeClicked:
                 if let open = sheet { next.sheet = .age(itemId: open.itemId) }
-            case .addressChanged(let address):
-                if case .address(let itemId, _, _) = sheet {
-                    next.sheet = .address(itemId: itemId, address: address, notice: nil)
-                }
-            case .lookUpClicked:
-                guard case .address(let itemId, let typed, _) = sheet else { break }
-                if normalizedReviewUrl(typed) != nil {
-                    let name = openTitle?.title ?? "it"
-                    next.requests += 1
-                    next.pendingPage = CommonSensePendingPage(
-                        itemId: itemId,
-                        request: next.requests,
-                    )
-                    next.sheet = nil
-                    next.notice = "Looking up \(name)'s review: it updates here when it's read"
-                } else {
-                    next.sheet = .address(
-                        itemId: itemId,
-                        address: typed,
-                        notice:
-                            "That isn't a review page: it looks like commonsensemedia.org/movie-reviews/…",
-                    )
-                }
+            case .addressChanged(let address): next.type(address)
+            case .lookUpClicked: next.lookUp()
             case .sheetClosed: next.sheet = nil
             case .syncClicked, .clearAgeClicked, .agePicked, .backPressed: break
         }
         return next
+    }
+
+    /// Asks for a review's address: the one it's linked to, or the likeliest page.
+    private mutating func askForReview() {
+        guard let title = openTitle else { return }
+        let address = title.reviewUrl ?? commonSenseReviewUrl(title.title, show: title.isShow)
+        sheet = .address(itemId: title.itemId, address: address, notice: nil)
+    }
+
+    private mutating func type(_ address: String) {
+        guard case .address(let itemId, _, _) = sheet else { return }
+        sheet = .address(itemId: itemId, address: address, notice: nil)
+    }
+
+    /// Takes the typed address to be read, or says what is wanted.
+    private mutating func lookUp() {
+        guard case .address(let itemId, let typed, _) = sheet else { return }
+        if normalizedReviewUrl(typed) != nil {
+            let name = openTitle?.title ?? "it"
+            requests += 1
+            pendingPage = CommonSensePendingPage(itemId: itemId, request: requests)
+            sheet = nil
+            notice = "Looking up \(name)'s review: it updates here when it's read"
+        } else {
+            sheet = .address(
+                itemId: itemId,
+                address: typed,
+                notice:
+                    "That isn't a review page: it looks like commonsensemedia.org/movie-reviews/…",
+            )
+        }
     }
 }

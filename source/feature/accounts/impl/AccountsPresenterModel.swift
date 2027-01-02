@@ -80,32 +80,12 @@ extension AccountsModel {
                     let server = servers.first(where: { $0.server.baseUrl == baseUrl })
                 else { break }
                 next.failure = nil
-                // No one saved on it: sign someone in.
-                guard let account = server.users.first(where: { $0.user.userId == userId }) else {
-                    next.request = AccountsRequest.asking(.addServer(baseUrl: baseUrl, pin: nil))
-                    break
-                }
-                let picked = AccountsPicked(
-                    server: server.server,
-                    user: account.user,
-                    subAccount: account.subAccounts.first { $0.id == subAccountId },
-                )
                 next.request = AccountsRequest.asking(
-                    .signIn(picked, pin: nil, allowance: nil, forParent: false)
+                    signInJob(on: server, userId: userId, subAccountId: subAccountId)
                 )
             case .pinEntered(let pin):
-                guard request == nil else { break }
-                switch asking {
-                    case .pin(let account, _, _, let forParent):
-                        next.request = AccountsRequest.asking(
-                            .signIn(account, pin: pin, allowance: nil, forParent: forParent)
-                        )
-                    case .addServer(let baseUrl, _, _):
-                        next.request = AccountsRequest.asking(
-                            .addServer(baseUrl: baseUrl, pin: pin)
-                        )
-                    case .time, nil: break
-                }
+                guard request == nil, let job = job(entering: pin) else { break }
+                next.request = AccountsRequest.asking(job)
             case .timePicked(let minutes):
                 guard request == nil, case .time(let account, let pin) = asking else { break }
                 next.request = AccountsRequest.asking(
@@ -122,6 +102,31 @@ extension AccountsModel {
                 break
         }
         return next
+    }
+
+    /// Signing in the account picked on `server`; with no one saved on it, adding someone.
+    private func signInJob(on server: ServerAccounts, userId: String, subAccountId: String?)
+        -> AccountsRequest.Job
+    {
+        guard let account = server.users.first(where: { $0.user.userId == userId }) else {
+            return .addServer(baseUrl: server.server.baseUrl, pin: nil)
+        }
+        let picked = AccountsPicked(
+            server: server.server,
+            user: account.user,
+            subAccount: account.subAccounts.first { $0.id == subAccountId },
+        )
+        return .signIn(picked, pin: nil, allowance: nil, forParent: false)
+    }
+
+    /// What `pin` is for; nil when no PIN was asked for.
+    private func job(entering pin: String) -> AccountsRequest.Job? {
+        switch asking {
+            case .pin(let account, _, _, let forParent):
+                .signIn(account, pin: pin, allowance: nil, forParent: forParent)
+            case .addServer(let baseUrl, _, _): .addServer(baseUrl: baseUrl, pin: pin)
+            case .time, nil: nil
+        }
     }
 }
 
