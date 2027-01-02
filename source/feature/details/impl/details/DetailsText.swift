@@ -70,8 +70,28 @@ func favoriteButton(_ item: MediaItem) -> DetailsButton {
 /// The shelves under the buttons. A show's episodes come first.
 func shelvesOf(_ page: DetailsPage) -> [DetailsShelfRow] {
     if page.pending.contains(.episodes) { return [] }
-    var shelves: [DetailsShelfRow] = []
-    let episodes = page.episodes
+    let similar = page.similar.map(shelfCardOf).oncePerTitle()
+    return [
+        row(.episodes, episodeCards(page), ShelfContent.stills),
+        row(.castAndCrew, personCards(page.item), ShelfContent.people),
+        row(.chapters, chapterCards(page.item), ShelfContent.stills),
+        row(.extras, extraCards(page), ShelfContent.stills),
+        row(.moreLikeThis, similar, ShelfContent.titles),
+    ]
+    .compactMap { $0 }
+}
+
+/// A shelf of `cards`; nil when there are none.
+private func row<Card>(
+    _ shelf: DetailsShelf,
+    _ cards: [Card],
+    _ content: ([Card]) -> ShelfContent,
+) -> DetailsShelfRow? {
+    cards.isEmpty ? nil : DetailsShelfRow(shelf: shelf, content: content(cards))
+}
+
+private func episodeCards(_ page: DetailsPage) -> [StillCardItem] {
+    page.episodes
         .map { episode in
             StillCardItem(
                 id: episode.id,
@@ -82,10 +102,10 @@ func shelvesOf(_ page: DetailsPage) -> [DetailsShelfRow] {
             )
         }
         .oncePerTitle()
-    if !episodes.isEmpty {
-        shelves.append(DetailsShelfRow(shelf: .episodes, content: .stills(episodes)))
-    }
-    let people = page.item.people.prefix(maxPeople)
+}
+
+private func personCards(_ item: MediaItem) -> [PersonCardItem] {
+    item.people.prefix(maxPeople)
         .map { person in
             PersonCardItem(
                 id: "\(person.id)-\(person.kind)-\(person.role ?? "")",
@@ -95,10 +115,10 @@ func shelvesOf(_ page: DetailsPage) -> [DetailsShelfRow] {
             )
         }
         .oncePerTitle()
-    if !people.isEmpty {
-        shelves.append(DetailsShelfRow(shelf: .castAndCrew, content: .people(people)))
-    }
-    let chapters = page.item.chapters.enumerated()
+}
+
+private func chapterCards(_ item: MediaItem) -> [StillCardItem] {
+    item.chapters.enumerated()
         .map { index, chapter in
             StillCardItem(
                 id: "chapter-\(index)",
@@ -107,10 +127,10 @@ func shelvesOf(_ page: DetailsPage) -> [DetailsShelfRow] {
                 imageUrl: sizedPictureUrl(chapter.imageUrl, .wide),
             )
         }
-    if !chapters.isEmpty {
-        shelves.append(DetailsShelfRow(shelf: .chapters, content: .stills(chapters)))
-    }
-    let extras = page.extras
+}
+
+private func extraCards(_ page: DetailsPage) -> [StillCardItem] {
+    page.extras
         .map { extra in
             StillCardItem(
                 id: extra.id,
@@ -124,14 +144,6 @@ func shelvesOf(_ page: DetailsPage) -> [DetailsShelfRow] {
             )
         }
         .oncePerTitle()
-    if !extras.isEmpty {
-        shelves.append(DetailsShelfRow(shelf: .extras, content: .stills(extras)))
-    }
-    let similar = page.similar.map(shelfCardOf).oncePerTitle()
-    if !similar.isEmpty {
-        shelves.append(DetailsShelfRow(shelf: .moreLikeThis, content: .titles(similar)))
-    }
-    return shelves
 }
 
 /// "S1 · E3", or "Special" for season 0; nil when the server didn't number it.
