@@ -26,11 +26,7 @@ public func PosterGrid(
     changesBackdrop: Bool = true,
     header: (() -> Void)? = nil,
 ) {
-    let device = LocalDeviceKind.current
-    let window = LocalWindowClass.current
-    let windowWidth = Double(LocalWindowInfo.current.containerSize.width)
-    let columns = posterGridColumns(device: device, window: window, windowWidth: windowWidth)
-    let gap = CGFloat(posterGridGap(device: device, window: window))
+    let (columns, gap) = posterColumns()
     let side = screenSidePadding()
     let padding = contentPadding ?? EdgeInsets(left: side, top: 24, right: side, bottom: 48)
     let spot = rememberShelfSpot()
@@ -43,11 +39,15 @@ public func PosterGrid(
         gridState,
         spot,
         ids: ids,
-        focusFirst: focusFirst ?? (device == .tv),
+        focusFirst: focusFirst ?? (LocalDeviceKind.current == .tv),
         headers: header == nil ? 0 : 1,
     )
-    // Once for the grid, not in every card.
-    let ink = rememberOnBackgroundColor()
+    // The ink once for the grid, not in every card.
+    let look = GridLook(
+        ink: rememberOnBackgroundColor(),
+        spot: spot,
+        changesBackdrop: changesBackdrop,
+    )
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(pageBringIntoView())) {
         RestsHoverWhileScrolling(gridState, scrolling: { gridState.isScrollInProgress }) {
             LazyVerticalGrid(
@@ -58,34 +58,64 @@ public func PosterGrid(
                 verticalArrangement: .spacedBy(gap),
                 horizontalArrangement: .spacedBy(gap),
             ) { grid in
-                if let header {
-                    grid.item(
-                        key: "header",
-                        span: { scope in GridItemSpan(scope.maxLineSpan) },
-                        contentType: "header",
-                    ) { header() }
-                }
-                grid.itemsIndexed(
-                    shown,
-                    key: { _, item in item.id },
-                    contentType: { _, _ in "tile" },
-                ) { index, item in
-                    PosterCard(
-                        item,
-                        ink: ink,
-                        spot: spot,
-                        index: index,
-                        isReturn: item.id == returnId,
-                        changesBackdrop: changesBackdrop,
-                        onClick: {
-                            spot.openedId = item.id
-                            onClick(item)
-                        },
-                    )
-                }
+                if let header { headerItem(grid, header) }
+                posterItems(grid, shown, look: look, returnId: returnId, onClick: onClick)
             }
         }
     }
+}
+
+/// What every card of one grid shares.
+private struct GridLook {
+    let ink: ReadState<Color>
+    let spot: ShelfSpot
+    let changesBackdrop: Bool
+}
+
+private func posterItems(
+    _ grid: LazyGridScope,
+    _ shown: [ShelfCard],
+    look: GridLook,
+    returnId: String?,
+    onClick: @escaping (ShelfCard) -> Void,
+) {
+    grid.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "tile" }) {
+        index,
+        item in
+        PosterCard(
+            item,
+            ink: look.ink,
+            spot: look.spot,
+            index: index,
+            isReturn: item.id == returnId,
+            changesBackdrop: look.changesBackdrop,
+            onClick: {
+                look.spot.openedId = item.id
+                onClick(item)
+            },
+        )
+    }
+}
+
+/// How many cards across, and the gap between them.
+@Composable
+private func posterColumns() -> (Int, CGFloat) {
+    let device = LocalDeviceKind.current
+    let window = LocalWindowClass.current
+    let width = Double(LocalWindowInfo.current.containerSize.width)
+    return (
+        posterGridColumns(device: device, window: window, windowWidth: width),
+        CGFloat(posterGridGap(device: device, window: window)),
+    )
+}
+
+/// A full-width line above the cards.
+private func headerItem(_ grid: LazyGridScope, _ header: @escaping () -> Void) {
+    grid.item(
+        key: "header",
+        span: { scope in GridItemSpan(scope.maxLineSpan) },
+        contentType: "header",
+    ) { header() }
 }
 
 /// Moves focus to a card when the grid should: as it first appears (`focusFirst`), back from a
@@ -136,12 +166,10 @@ private func PosterCard(
 ) {
     let source = remember { MutableInteractionSource() }
     let spare = remember { FocusRequester() }
-    let typography = LocalAppTypography.current
     let compact = LocalLayoutStyle.current == .phone
     if changesBackdrop {
         FollowsInBackdrop(id: item.id, imageUrl: item.posterUrl, source: source)
     }
-    let captionAlpha: Float = item.available ? 1 : 0.3
     Column(Modifier.empty.fillMaxWidth(), spacing: compact ? 4 : 8) {
         CardSurface(
             source: source,
@@ -163,22 +191,30 @@ private func PosterCard(
             if let progress = item.shownProgress { ProgressStrip(progress) }
             if item.watched { WatchedMark() }
         }
+        PosterCaption(item, ink: ink)
+    }
+}
+
+/// The title under a card, and the line under it.
+@Composable
+private func PosterCaption(_ item: ShelfCard, ink: ReadState<Color>) {
+    let typography = LocalAppTypography.current
+    let captionAlpha: Float = item.available ? 1 : 0.3
+    OnBackgroundText(
+        item.title,
+        ink: ink,
+        style: typography.bodyMedium,
+        alpha: captionAlpha,
+        maxLines: 2,
+    )
+    if let subtitle = item.subtitle {
         OnBackgroundText(
-            item.title,
+            subtitle,
             ink: ink,
-            style: typography.bodyMedium,
-            alpha: captionAlpha,
-            maxLines: 2,
+            style: typography.bodySmall,
+            alpha: captionAlpha * 0.75,
+            maxLines: 1,
         )
-        if let subtitle = item.subtitle {
-            OnBackgroundText(
-                subtitle,
-                ink: ink,
-                style: typography.bodySmall,
-                alpha: captionAlpha * 0.75,
-                maxLines: 1,
-            )
-        }
     }
 }
 

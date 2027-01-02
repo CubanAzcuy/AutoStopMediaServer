@@ -19,14 +19,7 @@ public func VhsGrid(
     jumpNumber: Int = 0,
 ) {
     let side = screenSidePadding()
-    let window = LocalWindowInfo.current.containerSize
-    let spineWidth = CGFloat(
-        vhsSpineWidth(
-            device: LocalDeviceKind.current,
-            windowWidth: Double(window.width),
-            windowHeight: Double(window.height),
-        )
-    )
+    let spineWidth = tapeWidth()
     // The gaps between tapes go with their width.
     let scale = spineWidth / CGFloat(vhsCouchSpineWidth)
     let padding =
@@ -37,70 +30,79 @@ public func VhsGrid(
     let spot = rememberShelfSpot()
     // The tape to go back to, read once as the wall comes on screen; after that, the one type-ahead
     // named.
-    let returnId = remember { mutableStateOf(spot.openedId) }
+    let returnTape = remember { ReturnTape(spot.openedId) }
+    ShowsReturnTape(
+        shown,
+        gridState: gridState,
+        spot: spot,
+        tape: returnTape,
+        jumpIndex: jumpIndex,
+        jumpNumber: jumpNumber,
+    )
+    // Most of its tapes rental cases, so the wall is a light one.
+    let light = remember(items) {
+        items.lazy.filter { $0.spine.color == nil }.count * 2 > items.count
+    }
+    let filler = remember { TapeFiller() }
+    KeepsTapesFilled(
+        filler,
+        gridState: gridState,
+        pitch: spineWidth * CGFloat(vhsSpineAspect) + CGFloat(vhsShelfGap) * scale,
+    )
+    TapeWall(
+        shown,
+        look: TapeLook(width: spineWidth, spot: spot, filler: filler),
+        gridState: gridState,
+        padding: padding,
+        light: light,
+        returnId: returnTape.id.value,
+        onClick: onClick,
+        modifier: modifier,
+    )
+}
+
+/// The tape to go back to.
+private final class ReturnTape {
+    let id: MutableState<String?>
+
+    init(_ id: String?) { self.id = mutableStateOf(id) }
+}
+
+/// Goes to the tape a screen was left from, and to the one a type-ahead jump names.
+@Composable
+private func ShowsReturnTape(
+    _ shown: [ShelfCard],
+    gridState: LazyGridState,
+    spot: ShelfSpot,
+    tape: ReturnTape,
+    jumpIndex: Int?,
+    jumpNumber: Int,
+) {
     // The last type-ahead jump made, so coming back doesn't make it again.
     let jumped = rememberSaveable { mutableStateOf(jumpNumber) }
     LaunchedEffect(jumpNumber) { _ in
         guard jumpNumber != jumped.value, let jumpIndex, jumpIndex < shown.count else { return }
         jumped.value = jumpNumber
-        returnId.value = shown[jumpIndex].id
+        tape.id.value = shown[jumpIndex].id
         await gridState.showItem(jumpIndex)
         if await spot.requester.requestWhenReady() { _ = spot.requester.requestFocus() }
     }
     LaunchedEffect(runOnce) { _ in
-        guard let index = shown.firstIndex(where: { $0.id == returnId.value }) else { return }
+        guard let index = shown.firstIndex(where: { $0.id == tape.id.value }) else { return }
         await gridState.showItem(index)
         if await spot.requester.requestWhenReady() {
             _ = spot.requester.requestFocus()  // past focusRestorer, see rememberReturnCard
             spot.openedId = nil
         }
     }
-    // Most of its tapes rental cases, so the wall is a light one.
-    let light = remember(items) {
-        items.lazy.filter { $0.spine.color == nil }.count * 2 > items.count
-    }
-    let filler = remember { TapeFiller() }
+}
+
+/// Fills tapes in as the wall rests.
+@Composable
+private func KeepsTapesFilled(_ filler: TapeFiller, gridState: LazyGridState, pitch: CGFloat) {
     LaunchedEffect(ObjectIdentifier(gridState)) { _ in keepTapesReady(gridState) }
     if wallUsesStubs {
-        TapeFillLoop(
-            filler,
-            state: gridState,
-            pitch: spineWidth * CGFloat(vhsSpineAspect) + CGFloat(vhsShelfGap) * scale,
-        )
-    }
-    // No restorer: after a letter jump, moving back in goes to what's showing, not the last tape.
-    CompositionLocalProvider(LocalBringIntoViewSpec.provides(pageBringIntoView())) {
-        WallPlaceholder(width: spineWidth, light: light) {
-            RestsHoverWhileScrolling(gridState, scrolling: { gridState.isScrollInProgress }) {
-                LazyVerticalGrid(
-                    columns: .adaptive(minSize: spineWidth),
-                    modifier.shelfFocus(spot, restores: false),
-                    state: gridState,
-                    contentPadding: padding,
-                    verticalArrangement: .spacedBy(CGFloat(vhsShelfGap) * scale),
-                    horizontalArrangement: .spacedBy(CGFloat(vhsSpineGap) * scale),
-                ) { grid in
-                    grid.itemsIndexed(
-                        shown,
-                        key: { _, item in item.id },
-                        contentType: { _, _ in "spine" },
-                    ) { index, item in
-                        VhsCard(
-                            item,
-                            width: spineWidth,
-                            spot: spot,
-                            filler: filler,
-                            index: index,
-                            isReturn: item.id == returnId.value,
-                            onClick: {
-                                spot.openedId = item.id
-                                onClick(item)
-                            },
-                        )
-                    }
-                }
-            }
-        }
+        TapeFillLoop(filler, state: gridState, pitch: pitch)
     }
 }
 
@@ -140,11 +142,7 @@ private func VhsCard(
                 index: index,
                 requester: isReturn ? spot.requester : spare,
             )
-            .graphicsLayer {
-                $0.scaleX = CGFloat(lift.value)
-                $0.scaleY = CGFloat(lift.value)
-            }
-            .clip(spineShape)
+            .tapeFrame(lift: { lift.value }, shape: spineShape, lit: lit)
             .clickable(
                 interactionSource: source,
                 indication: pressIndication(),
@@ -152,12 +150,105 @@ private func VhsCard(
                 role: .button,
                 onClick: onClick,
             )
-            .border(lit ? 3 : 1, Color(1, 1, 1, lit ? 1 : 0), shape: spineShape)
     ) {
         if filled.value {
             VhsSpine(item.title, look: item.spine, width: width)
         } else {
             VhsStub(item.title, look: item.spine, width: width)
         }
+    }
+}
+
+extension Modifier {
+    /// A tape's lift and outline under the focus.
+    fileprivate func tapeFrame(lift: @escaping () -> Float, shape: Shape, lit: Bool) -> Modifier {
+        graphicsLayer {
+            $0.scaleX = CGFloat(lift())
+            $0.scaleY = CGFloat(lift())
+        }
+        .clip(shape)
+        .border(lit ? 3 : 1, Color(1, 1, 1, lit ? 1 : 0), shape: shape)
+    }
+}
+
+@Composable
+private func TapeWall(
+    _ shown: [ShelfCard],
+    look: TapeLook,
+    gridState: LazyGridState,
+    padding: EdgeInsets,
+    light: Bool,
+    returnId: String?,
+    onClick: @escaping (ShelfCard) -> Void,
+    modifier: Modifier = .empty,
+) {
+    // The gaps between tapes go with their width.
+    let scale = look.width / CGFloat(vhsCouchSpineWidth)
+    // No restorer: after a letter jump, moving back in goes to what's showing, not the last tape.
+    CompositionLocalProvider(LocalBringIntoViewSpec.provides(pageBringIntoView())) {
+        WallPlaceholder(width: look.width, light: light) {
+            RestsHoverWhileScrolling(gridState, scrolling: { gridState.isScrollInProgress }) {
+                LazyVerticalGrid(
+                    columns: .adaptive(minSize: look.width),
+                    modifier.shelfFocus(look.spot, restores: false),
+                    state: gridState,
+                    contentPadding: padding,
+                    verticalArrangement: .spacedBy(CGFloat(vhsShelfGap) * scale),
+                    horizontalArrangement: .spacedBy(CGFloat(vhsSpineGap) * scale),
+                ) { grid in
+                    tapeItems(
+                        grid,
+                        shown,
+                        look: look,
+                        returnId: returnId,
+                        onClick: onClick,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private func tapeWidth() -> CGFloat {
+    let window = LocalWindowInfo.current.containerSize
+    return CGFloat(
+        vhsSpineWidth(
+            device: LocalDeviceKind.current,
+            windowWidth: Double(window.width),
+            windowHeight: Double(window.height),
+        )
+    )
+}
+
+/// What every tape of one wall shares.
+private struct TapeLook {
+    let width: CGFloat
+    let spot: ShelfSpot
+    let filler: TapeFiller
+}
+
+private func tapeItems(
+    _ grid: LazyGridScope,
+    _ shown: [ShelfCard],
+    look: TapeLook,
+    returnId: String?,
+    onClick: @escaping (ShelfCard) -> Void,
+) {
+    grid.itemsIndexed(shown, key: { _, item in item.id }, contentType: { _, _ in "spine" }) {
+        index,
+        item in
+        VhsCard(
+            item,
+            width: look.width,
+            spot: look.spot,
+            filler: look.filler,
+            index: index,
+            isReturn: item.id == returnId,
+            onClick: {
+                look.spot.openedId = item.id
+                onClick(item)
+            },
+        )
     }
 }

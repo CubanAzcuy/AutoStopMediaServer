@@ -35,16 +35,7 @@ public func ThumbLetterRail(
     Box(modifier.width(thumbRailWidth + bubbleSize + 8).fillMaxHeight()) {
         let touched = held.value
         if touched >= 0 {
-            Box(
-                Modifier.empty.align(.centerStart).size(bubbleSize).clip(.circle)
-                    .background(Color(0, 0, 0, 0.7)),
-                contentAlignment: .center,
-            ) {
-                BasicText(
-                    String(railLetters[touched]),
-                    style: LocalAppTypography.current.headlineMedium.copy(color: Color(1, 1, 1)),
-                )
-            }
+            LetterBubble(touched, modifier: Modifier.empty.align(.centerStart))
         }
         Column(
             Modifier.empty.align(.centerEnd).width(thumbRailWidth).fillMaxHeight()
@@ -53,33 +44,67 @@ public func ThumbLetterRail(
                     touched >= 0 ? Color(0, 0, 0, 0.45) : Color(0, 0, 0, 0),
                     in: railShape,
                 )
-                .pointerInput("thumb-rail") { input in
-                    input.claimGestures(.vertical)
-                    try await input.awaitEachGesture { gesture in
-                        try await followThumb(
-                            input: input,
-                            gesture: gesture,
-                            places: places,
-                            held: held,
-                        )
-                    }
-                }
+                .followsThumb(places: places, held: held)
                 .semantics { $0.contentDescription = "Letters" },
             horizontalAlignment: .center,
         ) {
             for letter in railLetters {
                 key(String(letter)) {
-                    Box(Modifier.empty.weight(1).fillMaxWidth(), contentAlignment: .center) {
-                        BasicText(
-                            String(letter),
-                            style: LocalAppTypography.current.labelSmall,
-                            maxLines: 1,
-                            color: {
-                                ink.value.copy(alpha: letters[letter]?.hasItems == true ? 1 : 0.35)
-                            },
-                        )
-                    }
+                    RailLetter(
+                        letter,
+                        ink: ink,
+                        hasItems: letters[letter]?.hasItems == true,
+                        modifier: Modifier.empty.weight(1).fillMaxWidth(),
+                    )
                 }
+            }
+        }
+    }
+}
+
+/// The letter under the thumb, big, beside the rail.
+@Composable
+private func LetterBubble(_ touched: Int, modifier: Modifier = .empty) {
+    Box(
+        modifier.size(bubbleSize).clip(.circle).background(Color(0, 0, 0, 0.7)),
+        contentAlignment: .center,
+    ) {
+        BasicText(
+            String(railLetters[touched]),
+            style: LocalAppTypography.current.headlineMedium.copy(color: Color(1, 1, 1)),
+        )
+    }
+}
+
+@Composable
+private func RailLetter(
+    _ letter: Character,
+    ink: ReadState<Color>,
+    hasItems: Bool,
+    modifier: Modifier = .empty,
+) {
+    Box(modifier, contentAlignment: .center) {
+        BasicText(
+            String(letter),
+            style: LocalAppTypography.current.labelSmall,
+            maxLines: 1,
+            color: { ink.value.copy(alpha: hasItems ? 1 : 0.35) },
+        )
+    }
+}
+
+extension Modifier {
+    /// The rail takes each finger that goes down on it.
+    fileprivate func followsThumb(places: ThumbPlaces, held: MutableState<Int>) -> Modifier {
+        pointerInput("thumb-rail") { input in
+            input.claimGestures(.vertical)
+            try await input.awaitEachGesture { gesture in
+                try await followThumb(
+                    input: input,
+                    gesture: gesture,
+                    places: places,
+                    held: held,
+                )
             }
         }
     }

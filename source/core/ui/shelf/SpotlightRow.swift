@@ -39,16 +39,10 @@ private func SpotlightCards(
     onInitialFocus: @escaping () -> Void,
 ) {
     let windowWidth = LocalWindowInfo.current.containerSize.width
-    let size = spotlightCardSize(
-        device: LocalDeviceKind.current,
-        window: LocalWindowClass.current,
-        windowWidth: Double(windowWidth),
-    )
+    let size = spotlightSize()
     let loops = items.count > 1
     let initialIndex = loops ? items.count * (loopRounds / 2) : 0
     let spot = rememberShelfSpot()
-    let gap: CGFloat =
-        LocalDeviceKind.current == .tv ? 16 : LocalLayoutStyle.current == .phone ? 8 : 12
     let ids = remember(items) { items.map(\.id) }
     // A new length moves every card's index: start again, on the card focus was on.
     let listState = rememberSpotlightState(
@@ -61,6 +55,14 @@ private func SpotlightCards(
     // With a finger or a pointer no card has the focus: the background follows the card the row
     // rests on. A TV's follows the focus.
     if LocalDeviceKind.current != .tv { CentredCardInBackdrop(listState, items) }
+    let look = SpotlightLook(
+        size: size,
+        spot: spot,
+        returnCard: returnCard,
+        initialIndex: initialIndex,
+        initialFocus: initialFocus,
+        onInitialFocus: onInitialFocus,
+    )
     // Each card focus moves to scrolls to the centre. Only this row.
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(centerOnFocus)) {
         RestsHoverWhileScrolling(listState, scrolling: { listState.isScrollInProgress }) {
@@ -68,35 +70,65 @@ private func SpotlightCards(
                 modifier.fillMaxWidth().height(CGFloat(size.height) + 8).shelfFocus(spot),
                 state: listState,
                 contentPadding: EdgeInsets(left: side, top: 4, right: side, bottom: 4),
-                // Closer on a phone, where the card is as wide as the content: more of its
-                // neighbours shows.
-                horizontalArrangement: .spacedBy(gap),
+                horizontalArrangement: .spacedBy(spotlightGap()),
                 // A swipe ends with a card in the centre.
                 flingBehavior: rememberRowSnap(listState, centre: true, firm: true),
             ) { list in
-                list.items(
-                    count: items.count * (loops ? loopRounds : 1),
-                    contentType: { _ in "spotlight" },
-                ) { virtualIndex in
-                    let item = items[virtualIndex % items.count]
-                    // Only the starting (centre) card gets the requester; it's the one focused on
-                    // load.
-                    SpotlightCard(
-                        item,
-                        size: size,
-                        spot: spot,
-                        index: virtualIndex % items.count,
-                        isReturn: virtualIndex == returnCard,
-                        initialFocus: virtualIndex == initialIndex ? initialFocus : nil,
-                        onInitialFocus: onInitialFocus,
-                        onClick: {
-                            spot.openedId = item.id
-                            onClick(item)
-                        },
-                    )
-                }
+                spotlightItems(list, items, look: look, loops: loops, onClick: onClick)
             }
         }
+    }
+}
+
+@Composable
+private func spotlightSize() -> CardSize {
+    spotlightCardSize(
+        device: LocalDeviceKind.current,
+        window: LocalWindowClass.current,
+        windowWidth: Double(LocalWindowInfo.current.containerSize.width),
+    )
+}
+
+/// Closer on a phone, where the card is as wide as the content: more of its neighbours shows.
+@Composable
+private func spotlightGap() -> CGFloat {
+    LocalDeviceKind.current == .tv ? 16 : LocalLayoutStyle.current == .phone ? 8 : 12
+}
+
+/// What every card of the row shares.
+private struct SpotlightLook {
+    let size: CardSize
+    let spot: ShelfSpot
+    let returnCard: Int?
+    let initialIndex: Int
+    let initialFocus: FocusRequester?
+    let onInitialFocus: () -> Void
+}
+
+private func spotlightItems(
+    _ list: LazyListScope,
+    _ items: [ShelfCard],
+    look: SpotlightLook,
+    loops: Bool,
+    onClick: @escaping (ShelfCard) -> Void,
+) {
+    list.items(count: items.count * (loops ? loopRounds : 1), contentType: { _ in "spotlight" }) {
+        virtualIndex in
+        let item = items[virtualIndex % items.count]
+        // Only the starting (centre) card gets the requester; it's the one focused on load.
+        SpotlightCard(
+            item,
+            size: look.size,
+            spot: look.spot,
+            index: virtualIndex % items.count,
+            isReturn: virtualIndex == look.returnCard,
+            initialFocus: virtualIndex == look.initialIndex ? look.initialFocus : nil,
+            onInitialFocus: look.onInitialFocus,
+            onClick: {
+                look.spot.openedId = item.id
+                onClick(item)
+            },
+        )
     }
 }
 
@@ -163,17 +195,8 @@ private func SpotlightCard(
         height: 270,
         forGlass: true,
     )
-    let colors = LocalGlassColors.current
-    let typography = LocalAppTypography.current
-    let compact = LocalLayoutStyle.current == .phone
-    let ink = colors.onGlass
     let picture = item.backdropUrl ?? item.wideUrl
-    // Given a requester, this card takes focus once it's on screen.
-    if let initialFocus {
-        LaunchedEffect(ObjectIdentifier(initialFocus)) { _ in
-            if await initialFocus.requestWhenReady() { onInitialFocus() }
-        }
-    }
+    if let initialFocus { TakesFirstFocus(initialFocus, then: onInitialFocus) }
     FollowsInBackdrop(id: item.id, imageUrl: item.widePicture, source: source)
     CardSurface(
         source: source,
@@ -196,36 +219,7 @@ private func SpotlightCard(
             modifier: Modifier.empty.fillMaxSize().glassSource(cardHaze).cardGlassFrame(cardFrame),
         )
         ProvideGlassBackground(cardPicture, frame: cardFrame) {
-            let ink = LocalGlassColors.current.onGlass
-            Box(Modifier.empty.fillMaxSize().padding(8), contentAlignment: .bottomStart) {
-                // A darker shade of the picture's colour, not the default lightening tint: white
-                // text stays readable over a bright patch.
-                HourGlassCard(
-                    hazeState: cardHaze,
-                    modifier: Modifier.empty.fillMaxWidth(compact ? 0.92 : 0.7),
-                    spacing: 4,
-                    contentPadding: compact ? 10 : 16,
-                    shape: spotlightPanelShape,
-                    tint: colors.shade(0.4),
-                ) {
-                    BasicText(
-                        item.title,
-                        style: (compact ? typography.headlineSmall : typography.displaySmall)
-                            .copy(color: ink),
-                        overflow: .ellipsis,
-                        maxLines: 1,
-                    )
-                    CardFactsRow(item.badges, item.facts, color: ink)
-                    if let overview = item.overview {
-                        BasicText(
-                            overview,
-                            style: typography.bodyMedium.copy(color: ink),
-                            overflow: .ellipsis,
-                            maxLines: compact ? 2 : 3,
-                        )
-                    }
-                }
-            }
+            SpotlightPanel(item, cardHaze: cardHaze)
         }
         if let progress = item.shownProgress { ProgressStrip(progress) }
     }
@@ -243,6 +237,52 @@ private func CardFactsRow(_ badges: [MediaBadge], _ facts: String?, color: Color
                     style: LocalAppTypography.current.labelMedium.copy(color: color),
                     overflow: .ellipsis,
                     maxLines: 1,
+                )
+            }
+        }
+    }
+}
+
+/// Given a requester, a card takes focus once it's on screen.
+@Composable
+private func TakesFirstFocus(_ requester: FocusRequester, then done: @escaping () -> Void) {
+    LaunchedEffect(ObjectIdentifier(requester)) { _ in
+        if await requester.requestWhenReady() { done() }
+    }
+}
+
+/// The title, badges, facts and overview on a glass panel along the card's bottom.
+@Composable
+private func SpotlightPanel(_ item: ShelfCard, cardHaze: HazeState) {
+    let colors = LocalGlassColors.current
+    let typography = LocalAppTypography.current
+    let compact = LocalLayoutStyle.current == .phone
+    let ink = colors.onGlass
+    Box(Modifier.empty.fillMaxSize().padding(8), contentAlignment: .bottomStart) {
+        // A darker shade of the picture's colour, not the default lightening tint: white text stays
+        // readable over a bright patch.
+        HourGlassCard(
+            hazeState: cardHaze,
+            modifier: Modifier.empty.fillMaxWidth(compact ? 0.92 : 0.7),
+            spacing: 4,
+            contentPadding: compact ? 10 : 16,
+            shape: spotlightPanelShape,
+            tint: colors.shade(0.4),
+        ) {
+            BasicText(
+                item.title,
+                style: (compact ? typography.headlineSmall : typography.displaySmall)
+                    .copy(color: ink),
+                overflow: .ellipsis,
+                maxLines: 1,
+            )
+            CardFactsRow(item.badges, item.facts, color: ink)
+            if let overview = item.overview {
+                BasicText(
+                    overview,
+                    style: typography.bodyMedium.copy(color: ink),
+                    overflow: .ellipsis,
+                    maxLines: compact ? 2 : 3,
                 )
             }
         }

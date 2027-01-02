@@ -19,63 +19,66 @@ public func VhsWall(
 ) {
     let side = screenSidePadding()
     let gridState = rememberLazyGridState()
-    let rail =
-        !letters.isEmpty
-        && vhsRailFits(
-            windowHeight: Double(LocalWindowInfo.current.containerSize.height),
-            top: Double(topInset),
-            bottomInset: Double(bottomInset),
-        )
-    let padding = EdgeInsets(
-        left: side,
-        top: topInset + 16,
-        right: rail ? CGFloat(vhsRailGap) : side,
-        bottom: bottomInset + 48,
-    )
+    let rail = !letters.isEmpty && railFits(top: topInset, bottom: bottomInset)
     // Too low for every letter: the thin rail with its bubble, dragged or clicked.
     let thinRail = !rail && !letters.isEmpty
+    // `letters` counts every item; the grid shows each title once, as the presenter already sends
+    // them.
+    let jump: (Int) -> Void = { index in
+        gridState.scrollToItem(items.prefix(index).map { $0 }.oncePerTitle().count)
+    }
     Box(modifier) {
         Row(Modifier.empty.fillMaxSize()) {
             VhsGrid(
                 items,
                 onClick: onClick,
                 modifier: Modifier.empty.weight(1).fillMaxHeight(),
-                contentPadding: thinRail
-                    ? EdgeInsets(
-                        left: side,
-                        top: topInset + 16,
-                        right: thumbRailWidth + 10,
-                        bottom: bottomInset + 48,
-                    ) : padding,
+                contentPadding: EdgeInsets(
+                    left: side,
+                    top: topInset + 16,
+                    right: rail ? CGFloat(vhsRailGap) : thinRail ? thumbRailWidth + 10 : side,
+                    bottom: bottomInset + 48,
+                ),
                 state: gridState,
                 jumpIndex: jumpIndex,
                 jumpNumber: jumpNumber,
             )
             if rail {
-                // `letters` counts every item; the grid shows each title once, as the presenter
-                // already sends them.
-                LetterRail(
-                    letters,
-                    onJump: { index in
-                        gridState.scrollToItem(items.prefix(index).map { $0 }.oncePerTitle().count)
-                    },
-                    modifier: Modifier.empty.padding(
-                        top: topInset,
-                        end: CGFloat(vhsRailEndGap),
-                        bottom: bottomInset,
-                    ),
-                )
+                SideRail(letters, onJump: jump, top: topInset, bottom: bottomInset)
             }
         }
         if thinRail {
             ThumbLetterRail(
                 letters,
-                onJump: { index in
-                    gridState.scrollToItem(items.prefix(index).map { $0 }.oncePerTitle().count)
-                },
+                onJump: jump,
                 modifier: Modifier.empty.align(.centerEnd)
                     .padding(top: topInset, bottom: bottomInset),
             )
         }
     }
+}
+
+/// Whether the window is tall enough for every letter between the bars.
+@Composable
+private func railFits(top: CGFloat, bottom: CGFloat) -> Bool {
+    vhsRailFits(
+        windowHeight: Double(LocalWindowInfo.current.containerSize.height),
+        top: Double(top),
+        bottomInset: Double(bottom),
+    )
+}
+
+/// The rail with every letter, clear of the bars.
+@Composable
+private func SideRail(
+    _ letters: LetterIndex,
+    onJump: @escaping (Int) -> Void,
+    top: CGFloat,
+    bottom: CGFloat,
+) {
+    LetterRail(
+        letters,
+        onJump: onJump,
+        modifier: Modifier.empty.padding(top: top, end: CGFloat(vhsRailEndGap), bottom: bottom),
+    )
 }
