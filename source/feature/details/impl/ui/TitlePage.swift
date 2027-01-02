@@ -13,6 +13,7 @@ import SwiftMultiplatformRuntime
 func TitlePage(
     hazeState: HazeState,
     title: String?,
+    modifier: Modifier = .empty,
     backFirst: Bool = false,
     onBack: @escaping () -> Void,
     content: @escaping () -> Void,
@@ -20,7 +21,7 @@ func TitlePage(
     let topBarScroll = remember { TopBarScroll() }
     SideEffect { topBarScroll.pageTitle = title }
     CompositionLocalProvider(LocalTopBarScroll.provides(topBarScroll)) {
-        Box(Modifier.empty.fillMaxSize()) {
+        Box(modifier.fillMaxSize()) {
             TitleBack(
                 hazeState: hazeState,
                 beforeContent: true,

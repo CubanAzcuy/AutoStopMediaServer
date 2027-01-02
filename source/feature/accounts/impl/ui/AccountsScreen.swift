@@ -18,13 +18,16 @@ private let addServerIconSize: CGFloat = 24
 
 /// Presentational only: every saved account as a row, the one in use first focused (else the
 /// first), then Add server.
-/// composelint:ignore ModifierMissing - a whole screen
 @Composable
-public func AccountsScreen(screen: Screen<AccountsState, AccountsEvent>, onBack: (() -> Void)?) {
+public func AccountsScreen(
+    screen: Screen<AccountsState, AccountsEvent>,
+    onBack: (() -> Void)?,
+    modifier: Modifier = .empty,
+) {
     let state = screen.state
     // Its own drawn background: accounts are about servers, so the colours of the last title looked
     // at do not stay. The sheets are inside it, so their glass blurs what is on screen.
-    GeometricBackground { hazeState in
+    GeometricBackground(modifier: modifier) { hazeState in
         CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
             if let loading = state.loadingMessage {
                 ScreenLoading(loading, hazeState: hazeState)

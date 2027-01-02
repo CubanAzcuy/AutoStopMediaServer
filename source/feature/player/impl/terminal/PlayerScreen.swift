@@ -10,9 +10,10 @@ func PlayerScreen(
     _ state: PlayerState,
     playing: TerminalPlaying,
     eventSink send: EventSink<PlayerEvent>,
+    modifier: Modifier = .empty,
     onStop: @escaping () -> Void,
 ) {
-    Column(Modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize()) {
         Panel(state.nowPlaying?.title ?? "Playing", modifier: Modifier.weight(1).fillMaxWidth()) {
             Column(Modifier.fillMaxSize().padding(horizontal: 1), spacing: 1) {
                 if let nowPlaying = state.nowPlaying {

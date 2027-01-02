@@ -26,7 +26,6 @@ private struct UriHandlerLinks: ExternalLinks {
 /// (simple or grid look) gets the overview: only the top of the page, nothing to wander off into.
 /// Everyone else gets the details page. (Kotlin's `MovieDetails` and `TitleOverview` routes: here
 /// one key, `TitleDetails`, opens both.)
-/// composelint:ignore ModifierMissing - a whole screen
 @Composable
 public func TitleDetailsRoute(
     _ details: Instantiator<MovieDetailsPresenter>,
@@ -34,6 +33,7 @@ public func TitleDetailsRoute(
     signInManager: any SignInManager,
     itemId: String,
     navigator: any Navigator,
+    modifier: Modifier = .empty,
 ) {
     let graph = rememberSignedIn(signInManager)
     let uriHandler = LocalUriHandler.current
@@ -41,7 +41,7 @@ public func TitleDetailsRoute(
     let palette: GeometricPalette = graph?.active.kind == .plex ? .plex : .purple
     // The background and the page both reach up under the platform's top bar: the background alone
     // would leave a plain band there.
-    BackdropBackground(modifier: underPlatformTopBar(), palette: palette) { hazeState in
+    BackdropBackground(modifier: modifier.then(underPlatformTopBar()), palette: palette) { hazeState in
         CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
             PlatformAccent(palette: palette) {
                 if let graph {

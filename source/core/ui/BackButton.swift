@@ -74,12 +74,11 @@ public func HeaderBackSlot(
     modifier: Modifier = .empty,
     content: @escaping () -> Void,
 ) {
-    let place =
-        windowButtonsLine()
-        .map {
-            Modifier.empty.padding(start: max(windowButtonsInset().leading - columnStart, 0))
-                .height($0)
-        } ?? .empty
+    var place = Modifier.empty
+    if let line = windowButtonsLine() {
+        place = place.padding(start: max(windowButtonsInset().leading - columnStart, 0))
+            .height(line)
+    }
     Box(modifier.then(place), contentAlignment: .centerStart) { content() }
 }
 

@@ -15,12 +15,15 @@ import SwiftMultiplatformRuntime
 /// style type-ahead on a keyboard, and, where there is no remote, a find field (Ctrl or Cmd with F,
 /// or "/", goes to it). `LibraryGrid` is the one for the form now (the general one beside this
 /// file, the phone's in the folder `phone`; the build writes the chooser).
-/// composelint:ignore ModifierMissing - a whole screen
 @Composable
-public func LibraryScreen(screen: Screen<LibraryState, LibraryEvent>, type: LibraryType) {
+public func LibraryScreen(
+    screen: Screen<LibraryState, LibraryEvent>,
+    type: LibraryType,
+    modifier: Modifier = .empty,
+) {
     let hazeState = LocalHazeState.current
     let phone = LocalLayoutStyle.current == .phone
-    Box(Modifier.empty.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
         switch screen.state.stage {
             case .loading(let message):
                 // Its own insets take care of the navigation bar; this clears the tab bar above

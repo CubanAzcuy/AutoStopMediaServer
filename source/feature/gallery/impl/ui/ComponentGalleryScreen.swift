@@ -8,12 +8,15 @@ let galleryIntro = "Test screens for each UI component."
 /// Lists the component test screens. `onOpen` opens one. In the TV style rows of buttons, in the
 /// phone style a list under a bar with Back: `GalleryList` is the one for the form now (the general
 /// one here, the phone's in the folder `phone`; the build writes the chooser).
-/// composelint:ignore ModifierMissing - a whole screen
 @Composable
-public func ComponentGalleryScreen(onOpen: @escaping (Demo) -> Void, onBack: @escaping () -> Void) {
+public func ComponentGalleryScreen(
+    onOpen: @escaping (Demo) -> Void,
+    onBack: @escaping () -> Void,
+    modifier: Modifier = .empty,
+) {
     // The demo opened last, so Back lands on it instead of the first button.
     let lastOpened = rememberSaveable { mutableStateOf(0) }
-    GeometricBackground(modifier: underPlatformTopBar()) { hazeState in
+    GeometricBackground(modifier: modifier.then(underPlatformTopBar())) { hazeState in
         GalleryList(
             hazeState: hazeState,
             lastOpened: lastOpened.value,

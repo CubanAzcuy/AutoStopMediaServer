@@ -19,15 +19,18 @@ let avatarTop = TopAppBarDefaults.topPadding + (TopAppBarDefaults.height - avata
 /// float in a bar at the bottom; in the TV style the glass tray is at the top with the avatar at
 /// its end. The screens fill the window and keep their content clear of the bars themselves, so it
 /// scrolls behind the glass.
-/// composelint:ignore ModifierMissing - a whole screen
 @Composable
-public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping () -> Void) {
+public func MainScreen(
+    screen: Screen<MainState, MainEvent>,
+    modifier: Modifier = .empty,
+    content: @escaping () -> Void,
+) {
     // What the showing tab's list has scrolled under the phone's top bar.
     let topBarScroll = remember { TopBarScroll() }
     let palette: GeometricPalette = screen.state.serverKind == .plex ? .plex : .purple
     // The platform's bar on a Mac too: the tabs are in it there.
     CompositionLocalProvider(LocalSystemTopBar.provides(true)) {
-        BackdropBackground(modifier: underPlatformTopBar(), palette: palette) { hazeState in
+        BackdropBackground(modifier: modifier.then(underPlatformTopBar()), palette: palette) { hazeState in
             CompositionLocalProvider(
                 LocalHazeState.provides(hazeState),
                 LocalTopBarScroll.provides(topBarScroll),

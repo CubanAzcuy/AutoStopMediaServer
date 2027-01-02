@@ -9,12 +9,14 @@ import SwiftMultiplatformRuntime
 /// In the phone style the field is under the top bar and the results are a grid of three, with what
 /// the model guessed over them. `SearchBody` is the one for the form now (the general one beside
 /// this file, the phone's in the folder `phone`; the build writes the chooser).
-/// composelint:ignore ModifierMissing - a whole screen
 @Composable
-public func SearchScreen(screen: Screen<SearchState, SearchEvent>) {
+public func SearchScreen(
+    screen: Screen<SearchState, SearchEvent>,
+    modifier: Modifier = .empty,
+) {
     let hazeState = LocalHazeState.current
     let state = screen.state
-    Box(Modifier.empty.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
         SearchBody(state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
         if let note = state.modelNote {
             ModelNote(note, modifier: Modifier.empty.align(.bottomStart))

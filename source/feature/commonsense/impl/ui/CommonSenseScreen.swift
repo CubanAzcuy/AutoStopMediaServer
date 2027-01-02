@@ -8,12 +8,14 @@ import SwiftMultiplatformRuntime
 /// Presentational only: Sync now, the titles not found, every title; the sheets over them.
 /// `CommonSenseList` is the one for the form now (the general one beside this file, the phone's in
 /// the folder `phone`; the build writes the chooser).
-/// composelint:ignore ModifierMissing - a whole screen
 @Composable
-public func CommonSenseScreen(screen: Screen<CommonSenseState, CommonSenseEvent>) {
+public func CommonSenseScreen(
+    screen: Screen<CommonSenseState, CommonSenseEvent>,
+    modifier: Modifier = .empty,
+) {
     let state = screen.state
     BackHandler { screen.eventSink(.backPressed) }
-    GeometricBackground(palette: .purple) { hazeState in
+    GeometricBackground(modifier: modifier, palette: .purple) { hazeState in
         CommonSenseList(state, hazeState: hazeState, onEvent: { screen.eventSink($0) })
     }
     if let sheet = state.titleSheet {

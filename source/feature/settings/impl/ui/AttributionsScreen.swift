@@ -11,16 +11,20 @@ import SwiftMultiplatformRuntime
 ///
 /// D-pad: Up/Down moves through the list and the right pane follows. OK (or Right) moves into the
 /// text, where Up/Down scroll it. Left goes back to the list.
-/// composelint:ignore ModifierMissing - a whole screen
 @Composable
-public func AttributionsScreen(art: [Credit], openSource: [Credit], onBack: @escaping () -> Void) {
+public func AttributionsScreen(
+    art: [Credit],
+    openSource: [Credit],
+    onBack: @escaping () -> Void,
+    modifier: Modifier = .empty,
+) {
     let tab = rememberSaveable { mutableStateOf(0) }
     let credits = tab.value == 0 ? art : openSource
     let tabs = [
         Toggle(label: "Art (\(art.count))", key: 0, selected: tab.value == 0),
         Toggle(label: "Open source (\(openSource.count))", key: 1, selected: tab.value == 1),
     ]
-    GeometricBackground(modifier: underPlatformTopBar()) { hazeState in
+    GeometricBackground(modifier: modifier.then(underPlatformTopBar())) { hazeState in
         AttributionsPage(
             tabs,
             credits: credits,

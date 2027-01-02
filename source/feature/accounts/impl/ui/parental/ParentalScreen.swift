@@ -8,12 +8,14 @@ import SwiftMultiplatformRuntime
 /// Presentational only: the PIN and sub-account lines, and the sheet for the step showing.
 /// `ParentalPage` is the one for the form now (the general one beside this file, the phone's in the
 /// folder `phone`; the build writes the chooser).
-/// composelint:ignore ModifierMissing - a whole screen
 @Composable
-public func ParentalScreen(screen: Screen<ParentalState, ParentalEvent>) {
+public func ParentalScreen(
+    screen: Screen<ParentalState, ParentalEvent>,
+    modifier: Modifier = .empty,
+) {
     let state = screen.state
     // The sheets are inside the background, so their glass blurs what is on screen.
-    GeometricBackground(modifier: underPlatformTopBar()) { hazeState in
+    GeometricBackground(modifier: modifier.then(underPlatformTopBar())) { hazeState in
         CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
             ParentalPage(state: state, eventSink: screen.eventSink, hazeState: hazeState)
             if let prompt = state.pinPrompt {

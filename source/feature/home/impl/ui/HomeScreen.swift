@@ -8,9 +8,8 @@ import SwiftMultiplatformRuntime
 
 /// Presentational only: the Home tab's content, under the shell's bar. The spotlight row, then a
 /// row per shelf; or the grid look's one grid.
-/// composelint:ignore ModifierMissing - a whole screen
 @Composable
-public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
+public func HomeScreen(screen: Screen<HomeState, HomeEvent>, modifier: Modifier = .empty) {
     let hazeState = LocalHazeState.current
     let state = screen.state
     // The centre spotlight card takes focus when it first appears, the first time only: coming back
@@ -21,7 +20,7 @@ public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
     let remote = LocalInputStyle.current == .remote
     let initialFocus: FocusRequester? = remote && !hasRequestedFocus.value ? focusRequester : nil
 
-    Box(Modifier.empty.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
         switch state.stage {
             case .loading(let message):
                 HomeLoading(message, hazeState: hazeState)

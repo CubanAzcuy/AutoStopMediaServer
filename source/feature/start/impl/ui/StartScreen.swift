@@ -23,9 +23,8 @@ private struct BootSizes {
 /// The start screen: the boot log over the blurred background. Presentational only:
 /// `StartPresenter` drives the typing and decides where to go next. OK, Enter, a tap or a click is
 /// `StartEvent.skip`.
-/// composelint:ignore ModifierMissing - a whole screen
 @Composable
-public func StartScreen(screen: Screen<StartState, StartEvent>) {
+public func StartScreen(screen: Screen<StartState, StartEvent>, modifier: Modifier = .empty) {
     let state = screen.state
     let focus = remember { FocusRequester() }
     let source = remember { MutableInteractionSource() }
@@ -34,7 +33,7 @@ public func StartScreen(screen: Screen<StartState, StartEvent>) {
     LaunchedEffect(runOnce) { _ in _ = await focus.requestWhenReady() }
 
     Box(
-        Modifier.empty.fillMaxSize()
+        modifier.fillMaxSize()
             .focusRequester(focus)
             .clickable(interactionSource: source, indication: nil) { screen.eventSink(.skip) }
     ) {
