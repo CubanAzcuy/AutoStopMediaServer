@@ -45,9 +45,9 @@ public func TitleDetailsRoute(
             PlatformAccent(palette: palette) {
                 if let graph {
                     if graph.active.isSimpleApp {
-                        OverviewPage(overview, arguments: arguments, navigator: navigator)
+                        OverviewRoute(overview, arguments: arguments, navigator: navigator)
                     } else {
-                        DetailsPageScreen(details, arguments: arguments, navigator: navigator)
+                        DetailsPageRoute(details, arguments: arguments, navigator: navigator)
                     }
                 }
             }
@@ -56,7 +56,7 @@ public func TitleDetailsRoute(
 }
 
 @Composable
-private func DetailsPageScreen(
+private func DetailsPageRoute(
     _ presenters: Instantiator<MovieDetailsPresenter>,
     arguments: DetailsArguments,
     navigator: any Navigator,
@@ -67,7 +67,7 @@ private func DetailsPageScreen(
 }
 
 @Composable
-private func OverviewPage(
+private func OverviewRoute(
     _ presenters: Instantiator<TitleOverviewPresenter>,
     arguments: DetailsArguments,
     navigator: any Navigator,

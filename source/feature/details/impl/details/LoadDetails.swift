@@ -117,7 +117,7 @@ struct LoadDetails: Sendable {
             case .error(let error): return .failed(error)
             case .content(let item):
                 // Picks that can't be read are the server's defaults.
-                let choice = (try? await library.choice(itemId: item.id)) ?? nil
+                let choice = try? await library.choice(itemId: item.id)
                 return .item(item, choice.picksFor(item.versions))
         }
     }

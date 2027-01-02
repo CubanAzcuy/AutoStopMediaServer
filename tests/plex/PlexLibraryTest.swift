@@ -108,7 +108,7 @@ final class PlexLibraryTest: XCTestCase {
         let before = await api.previousEpisode(episodeId: "201")
 
         XCTAssertEqual(next.contentOrNil??.id, "202")
-        XCTAssertNil(before.contentOrNil ?? nil)
+        XCTAssertNil(before.contentOrNil.flatMap { $0 })
         XCTAssertNil(before.errorOrNil)
     }
 

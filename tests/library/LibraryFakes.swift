@@ -171,9 +171,11 @@ final class FakeTrakt: TraktSync, @unchecked Sendable {
     private let lock = NSLock()
     var linked: Set<AccountKey> = []
     var watchedBy: [AccountKey: TraktWatched] = [:]
+    // swiftlint:disable:next large_tuple - a local grouping of values
     private var sentScrobbles: [(ScrobbleAction, TraktMedia, Double)] = []
     private var sentMarks: [(TraktMedia, Bool)] = []
 
+    // swiftlint:disable:next large_tuple - a local grouping of values
     var scrobbles: [(ScrobbleAction, TraktMedia, Double)] { lock.withLock { sentScrobbles } }
     var marked: [(TraktMedia, Bool)] { lock.withLock { sentMarks } }
 
@@ -305,6 +307,7 @@ struct LibrarySetup {
     func repository(_ server: FakeLibraryApi, as active: AccountSession = ownerSession())
         -> DefaultLibraryRepository
     {
+        // swiftlint:disable:next force_cast - a test: a crash is a failure
         signIn(server, as: active).repository as! DefaultLibraryRepository
     }
 

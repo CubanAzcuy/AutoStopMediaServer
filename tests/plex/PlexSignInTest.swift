@@ -104,7 +104,7 @@ final class PlexSignInTest: XCTestCase {
 
     func testTheAccountsServersBestAddressFirst() async {
         let http = fakePlex(["/api/v2/resources": FakeHttp.Reply(PlexSamples.resources)])
-        let account = Session(baseUrl: PLEX_TV_BASE, accessToken: "account-placeholder", user: nil)
+        let account = Session(baseUrl: plexTvBase, accessToken: "account-placeholder", user: nil)
 
         let result = await api(http).accountServers(account: account)
 
@@ -142,7 +142,7 @@ final class PlexSignInTest: XCTestCase {
             addresses: ["https://silent.example", "http://plex.example:32400"],
             accessToken: "server-placeholder",
         )
-        let account = Session(baseUrl: PLEX_TV_BASE, accessToken: "account-placeholder", user: nil)
+        let account = Session(baseUrl: plexTvBase, accessToken: "account-placeholder", user: nil)
 
         let result = await api(http).connect(account: account, server: server)
 

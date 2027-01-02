@@ -152,6 +152,7 @@ public final class DefaultAccountRepository: AccountRepository, Instantiable {
         var parents: [SavedUser] = []
         for server in try await serverStore.servers() {
             for user in try await serverStore.users(baseUrl: server.baseUrl) {
+                // swiftlint:disable:next for_where - where cannot try or await
                 if try await
                     !accountLockStore.subAccounts(baseUrl: user.baseUrl, parentUserId: user.userId)
                     .isEmpty

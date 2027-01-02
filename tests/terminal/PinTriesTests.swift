@@ -230,9 +230,11 @@ final class PinTriesTests: XCTestCase {
 
     // MARK: The whole app, with its real stores
 
+    // swiftlint:disable large_tuple - a local grouping of values
     /// The command started over `folder`: the app as the tests have it, with its accounts kept as
     /// the terminal's wiring keeps them.
     private func commandStarted() -> (world: World, screen: TerminalTest, file: PinTriesFile) {
+        // swiftlint:enable large_tuple
         let world = World(folder: folder, library: filledLibrary())
         let database = StorageDatabase(
             databaseFile: DatabaseFile(path: folder + "/" + DatabaseFile.fileName)

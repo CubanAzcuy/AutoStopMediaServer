@@ -272,7 +272,7 @@ final class ServerAddPresenterTests: XCTestCase {
     func testPlex_withNothingTicked_connectDoesNothing() async throws {
         let setup = Setup()
         let screen = try await toList(setup)
-        allThree.forEach { toggle(screen, $0) }
+        for one in allThree { toggle(screen, one) }
         try await screen.state { $0.panel.ticked == [] }
         screen.send(.connectSelectedClicked)
         try await screen.settle()
@@ -410,7 +410,9 @@ final class ServerAddPresenterTests: XCTestCase {
         let list = try await screen.state {
             if case .serversFound = $0.panel { true } else { false }
         }
-        guard case .serversFound(_, let servers) = list.panel else { return XCTFail() }
+        guard case .serversFound(_, let servers) = list.panel else {
+            return XCTFail("No found servers in the panel")
+        }
         screen.send(.serverPicked(servers[1]))
         try await screen.settle(until: { screen.navigator.calls == [home] })
         XCTAssertEqual(setup.plex.connectedServers, ["office"])

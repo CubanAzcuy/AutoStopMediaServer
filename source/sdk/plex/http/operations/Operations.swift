@@ -22,11 +22,11 @@ struct PlexAuthenticationOperations: Sendable {
     /// A short (4 character) code, for the user to type at plex.tv/link. (strong=true makes a long
     /// one meant for app.plex.tv/auth links instead, which plex.tv/link doesn't take.)
     func createPin() async throws -> PlexResponse<PlexPin> {
-        try await api.send(HttpUrl("\(PLEX_TV_BASE)/api/v2/pins"))
+        try await api.send(HttpUrl("\(plexTvBase)/api/v2/pins"))
     }
 
     func getPin(id: Int64) async throws -> PlexResponse<PlexPin> {
-        try await api.fetch(HttpUrl("\(PLEX_TV_BASE)/api/v2/pins/\(id)"))
+        try await api.fetch(HttpUrl("\(plexTvBase)/api/v2/pins/\(id)"))
     }
 }
 
@@ -38,7 +38,7 @@ struct PlexResourcesOperations: Sendable {
     /// `PlexResource.isServer`.
     func getResources() async throws -> PlexResponse<[PlexResource]> {
         try await api.fetch(
-            HttpUrl("\(PLEX_TV_BASE)/api/v2/resources")
+            HttpUrl("\(plexTvBase)/api/v2/resources")
                 .addQueryParameter("includeHttps", "1")
                 .addQueryParameter("includeRelay", "1")
         )
@@ -51,7 +51,7 @@ struct PlexUserOperations: Sendable {
 
     /// Who the token belongs to: GET plex.tv/api/v2/user.
     func getAccount() async throws -> PlexResponse<PlexAccount> {
-        try await api.fetch(HttpUrl("\(PLEX_TV_BASE)/api/v2/user"))
+        try await api.fetch(HttpUrl("\(plexTvBase)/api/v2/user"))
     }
 }
 

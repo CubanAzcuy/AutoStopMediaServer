@@ -118,6 +118,7 @@ final class BrowserDeviceProfileTests: XCTestCase {
     /// Each file, and how it reaches Chrome and Safari. The profile is jellyfin-web's, so its
     /// website goes the same way, but for what is noted.
     func testWhereKnownFilesGo() {
+        // swiftlint:disable:next large_tuple - a local grouping of values
         let files: [(MadeFile, chrome: String, safari: String)] = [
             // The container, the picture and the sound are all taken.
             (

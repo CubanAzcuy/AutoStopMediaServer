@@ -16,6 +16,7 @@ public func TitleListPanels(
     opensEveryRow: Bool,
     ownKeys: @escaping (KeyEvent) -> Bool,
 ) {
+    // swiftlint:disable:next compose_view_model_injection - where the view model is got
     let kept = viewModel(TitleListKept.self) { TitleListKept() }
     let cards = rows.cards
     let list = kept.rows.list

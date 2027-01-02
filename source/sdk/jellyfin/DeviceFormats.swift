@@ -3,6 +3,7 @@
 /// fills it from the video library's `DeviceMedia`.
 public struct DeviceFormats: Equatable, Sendable {
     public struct Decoder: Equatable, Sendable {
+        // swiftlint:disable:next nesting - the name the server gives it
         public struct ProfileLevel: Equatable, Sendable {
             public var profile: Int
             public var level: Int

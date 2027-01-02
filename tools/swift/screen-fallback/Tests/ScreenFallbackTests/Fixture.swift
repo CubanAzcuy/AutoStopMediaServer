@@ -33,10 +33,12 @@ final class Fixture {
 
     func write(_ path: String, _ text: String) {
         let file = URL(fileURLWithPath: folder + "/" + path)
+        // swiftlint:disable:next force_try - test set-up: a crash is a failure
         try! FileManager.default.createDirectory(
             at: file.deletingLastPathComponent(),
             withIntermediateDirectories: true,
         )
+        // swiftlint:disable:next force_try - test set-up: a crash is a failure
         try! text.write(to: file, atomically: true, encoding: .utf8)
     }
 }

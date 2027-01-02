@@ -33,7 +33,7 @@
     "AllPublicDeclarationsHaveDocumentation": false,
     "AlwaysUseLiteralForEmptyCollectionInit": true,
     "AlwaysUseLowerCamelCase": false,
-    "AmbiguousTrailingClosureOverload": true,
+    "AmbiguousTrailingClosureOverload": false,
     "AvoidRetroactiveConformances": true,
     "BeginDocumentationCommentWithOneLineSummary": false,
     "DoNotUseSemicolons": true,

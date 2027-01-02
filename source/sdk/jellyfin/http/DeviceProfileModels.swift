@@ -49,8 +49,8 @@ struct TranscodingProfile: Encodable, Sendable {
     var conditions: [ProfileCondition] = []
     /// When the profile counts at all.
     var applyConditions: [ProfileCondition] = []
-    var minSegments: String? = nil
-    var breakOnNonKeyFrames: Bool? = nil
+    var minSegments: String?
+    var breakOnNonKeyFrames: Bool?
 
     enum CodingKeys: String, CodingKey {
         case applyConditions = "ApplyConditions"

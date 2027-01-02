@@ -25,7 +25,7 @@ struct LoadPlayback: Sendable {
     /// its tracks are known.
     func callAsFunction(_ key: TitlePlayer) async -> ApiResult<Playback> {
         let saved: ItemChoice? =
-            key.versionId == nil ? (try? await library.choice(itemId: key.itemId)) ?? nil : nil
+            key.versionId == nil ? (try? await library.choice(itemId: key.itemId)) : nil
         let asked = Picks(
             versionId: key.versionId,
             audioId: key.audioId,

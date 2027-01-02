@@ -131,7 +131,7 @@ struct SignInSteps: Sendable {
     ) async -> Step? {
         switch step {
             case .openingSaved(let baseUrl):
-                guard let saved = (try? await serverStore.server(baseUrl: baseUrl)) ?? nil else {
+                guard let saved = try? await serverStore.server(baseUrl: baseUrl) else {
                     return .chooseType
                 }
                 return addUser(to: saved)

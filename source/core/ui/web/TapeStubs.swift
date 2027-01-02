@@ -12,10 +12,12 @@ func keepTapesReady(_ state: LazyGridState) {
     state.cacheWindow = LazyLayoutCacheWindow(aheadFraction: 2, behindFraction: 1)
 }
 
+// swiftlint:disable large_tuple - a local grouping of values
 /// How far a wall has scrolled, in rows of `pitch`, and the index of the item in the middle of the
 /// window.
 func wallPosition(_ state: LazyGridState, pitch: CGFloat) -> (rows: Double, middle: Int, reach: Int)
 {
+    // swiftlint:enable large_tuple
     let layout = state.layoutInfo
     let first = state.firstVisibleItemIndex
     let columns = max(layout.maxSpan, 1)

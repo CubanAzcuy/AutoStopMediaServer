@@ -29,7 +29,7 @@ private final class Record {
     }
 
     func answer() {
-        held.forEach { $0.resume() }
+        for waiting in held { waiting.resume() }
         held = []
     }
 

@@ -125,7 +125,7 @@ public actor DefaultSignInManager: SignInManager, Instantiable {
 
     public func resumeLastSession() async -> Bool {
         if hadSession { return graph.value != nil }
-        guard let last = (try? await serverStore.lastSession()) ?? nil else { return false }
+        guard let last = try? await serverStore.lastSession() else { return false }
         if await hasPin(last.user) { return false }
         if await hasChildProfiles() { return false }
         // Someone may have signed in or out while the saved session was being read: theirs stands.
@@ -178,6 +178,7 @@ public actor DefaultSignInManager: SignInManager, Instantiable {
         do {
             for server in try await serverStore.servers() {
                 for user in try await serverStore.users(baseUrl: server.baseUrl) {
+                    // swiftlint:disable:next for_where - where cannot try or await
                     if try await
                         !accountLockStore.subAccounts(
                             baseUrl: server.baseUrl,

@@ -32,10 +32,10 @@ public final class DeviceIdentity: Instantiable, Sendable {
     /// The saved id; on first run a new one, saved. If the database can't be used, a new one for
     /// this run only.
     private func savedOrNewId() -> String {
-        if let saved = (try? deviceStore.deviceId()) ?? nil { return saved }
+        if let saved = try? deviceStore.deviceId() { return saved }
         let made = idFor(name)
         try? deviceStore.saveDeviceId(made)
-        return ((try? deviceStore.deviceId()) ?? nil) ?? made
+        return (try? deviceStore.deviceId()) ?? made
     }
 
     /// "Google TV Streamer" → "google-tv-streamer-<random>".

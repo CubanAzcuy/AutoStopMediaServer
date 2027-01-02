@@ -135,6 +135,7 @@ private func sheetShape(_ placement: SheetPlacement, fromStart: Bool) -> Shape {
     switch placement {
         case .side:
             fromStart
+                // swiftlint:disable:next void_function_in_ternary - the branches are values
                 ? .rounded(topEnd: sheetCorner, bottomEnd: sheetCorner)
                 : .rounded(topStart: sheetCorner, bottomStart: sheetCorner)
         case .bottom: .rounded(topStart: sheetCorner, topEnd: sheetCorner)

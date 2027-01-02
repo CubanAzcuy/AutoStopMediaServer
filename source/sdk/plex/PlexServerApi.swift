@@ -68,7 +68,7 @@ public struct PlexServerApi: ServerApi {
                 .content
             // Account first (no server yet): the session is for plex.tv until one is picked.
             return Session(
-                baseUrl: challenge.serverUrl ?? PLEX_TV_BASE,
+                baseUrl: challenge.serverUrl ?? plexTvBase,
                 accessToken: token,
                 user: client.toUserProfile(account),
             )
@@ -76,7 +76,7 @@ public struct PlexServerApi: ServerApi {
     }
 
     public func accountServers(account: Session) async -> ApiResult<[AccountServer]> {
-        await client.call(PLEX_TV_BASE) {
+        await client.call(plexTvBase) {
             try await client.plex.createApi(accessToken: account.accessToken).resourcesApi
                 .getResources().content
                 .filter { $0.isServer && !$0.clientIdentifier.isBlank }

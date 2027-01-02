@@ -1,7 +1,7 @@
 import SwiftMultiplatformHttp
 
 /// plex.tv endpoints (sign-in, the account). Server endpoints use the base URL passed to createApi.
-public let PLEX_TV_BASE = "https://plex.tv"
+public let plexTvBase = "https://plex.tv"
 
 /// Identifies this app to Plex, like Jellyfin's ClientInfo / DeviceInfo.
 public struct PlexClientInfo: Equatable, Sendable {
@@ -160,5 +160,5 @@ struct PlexResponse<Content: Sendable>: Sendable {
 /// `status` is the HTTP status when Plex answered with a non-2xx code, else nil.
 struct PlexException: Error, Equatable {
     var message: String
-    var status: Int? = nil
+    var status: Int?
 }

@@ -40,7 +40,7 @@ struct CandidatePages {
                 try? await Task.sleep(for: answerTime)
                 return nil
             }
-            let first = await race.next() ?? nil
+            let first = await race.next().flatMap { $0 }
             race.cancelAll()
             return first
         }

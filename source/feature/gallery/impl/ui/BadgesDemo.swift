@@ -12,6 +12,7 @@ private let tallTape = [
     MediaBadge.hdr(.dolbyVision, dolbyVisionProfile: 8),
 ]
 private let plainTape = [MediaBadge.ageRating("PG"), MediaBadge.quality(.hd720p)]
+// swiftlint:disable:next large_tuple - a local grouping of values
 private let tapes: [(title: String, badges: [MediaBadge], color: Int)] = [
     ("I Come in Peace", tallTape, 0x2BB3C9), ("The Last Horror Movie", tallTape, 0x221A1A),
     ("Robocop", tallTape, 0x1E3A8A),

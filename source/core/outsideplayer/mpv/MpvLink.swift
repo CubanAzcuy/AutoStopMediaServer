@@ -173,6 +173,7 @@ final class MpvLink: @unchecked Sendable {
     /// when the program is gone and what was made for its channel is removed.
     func close(quitLine: String) async {
         let (process, channel, place, reading):
+            // swiftlint:disable:next large_tuple - a local grouping of values
             ((any PlayerProcess)?, (any PlayerChannel)?, ChannelPlace?, Task<Void, Never>?) =
                 lock.withLock {
                     closing = true

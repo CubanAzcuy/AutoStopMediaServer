@@ -107,7 +107,7 @@ class FakeServer: ServerApi, @unchecked Sendable {
     func release() {
         holdsChecks = false
         holdsConnects = false
-        held.forEach { $0.resume() }
+        for waiting in held { waiting.resume() }
         held = []
     }
 }
@@ -126,7 +126,7 @@ final class FakeJellyfin: FakeServer, PasswordSignIn, @unchecked Sendable {
     override func discover(window: Duration) -> AsyncStream<ApiResult<DiscoveredServer>> {
         let servers = found
         return AsyncStream { continuation in
-            servers.forEach { continuation.yield(.content($0)) }
+            for server in servers { continuation.yield(.content(server)) }
             continuation.finish()
         }
     }

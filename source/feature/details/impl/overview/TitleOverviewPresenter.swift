@@ -193,7 +193,7 @@ public struct TitleOverviewPresenter: Presenter, Instantiable {
     private func playerFor(_ target: MediaItem, from: Duration?, library: any LibraryRepository)
         async -> TitlePlayer
     {
-        let picks = ((try? await library.choice(itemId: target.id)) ?? nil)
+        let picks = (try? await library.choice(itemId: target.id))
             .picksFor(target.versions)
         return TitlePlayer(
             itemId: target.id,

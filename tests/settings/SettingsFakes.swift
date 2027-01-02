@@ -39,11 +39,11 @@ final class FakeCommonSense: SettingsCommonSense, @unchecked Sendable {
 }
 
 struct FakeConnections: SettingsConnections {
-    var trakt: (any SettingsTrakt)? = nil
-    var commonSense: (any SettingsCommonSense)? = nil
-    var parentalControls: (any NavKey)? = nil
-    var commonSenseLibrary: (any NavKey)? = nil
-    var componentGallery: (any NavKey)? = nil
+    var trakt: (any SettingsTrakt)?
+    var commonSense: (any SettingsCommonSense)?
+    var parentalControls: (any NavKey)?
+    var commonSenseLibrary: (any NavKey)?
+    var componentGallery: (any NavKey)?
 }
 
 /// An app with nothing of its own to give.

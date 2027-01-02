@@ -48,6 +48,7 @@ public enum ColorPosters {
         let chroma = value * saturation
         let second = chroma * (1 - abs(sector.truncatingRemainder(dividingBy: 2) - 1))
         let base = value - chroma
+        // swiftlint:disable:next large_tuple - a local grouping of values
         let (red, green, blue): (Double, Double, Double) =
             switch Int(sector) % 6 {
                 case 0: (chroma, second, 0)

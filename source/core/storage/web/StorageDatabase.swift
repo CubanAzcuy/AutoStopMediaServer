@@ -87,7 +87,7 @@ public final class StorageDatabase: @unchecked Sendable {
 
     /// A text another part of the app keeps beside the stores. It goes with `forgetEverything`.
     public func note(_ name: String) async -> String? {
-        (try? await record(["notes", name])) ?? nil
+        try? await record(["notes", name])
     }
 
     /// nil removes it.
@@ -145,7 +145,7 @@ public final class StorageDatabase: @unchecked Sendable {
     func value<Value: Decodable>(_ record: SharedRecord, as type: Value.Type = Value.self) async
         -> Value?
     {
-        (try? await self.record(record.key)) ?? nil
+        try? await self.record(record.key)
     }
 
     /// Reads, changes and keeps the record at `key`, as one step.

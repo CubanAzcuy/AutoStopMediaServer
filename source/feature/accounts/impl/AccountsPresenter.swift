@@ -226,6 +226,7 @@ public struct AccountsPresenter: Presenter, Instantiable {
         switch asking {
             case .pin(let account, let wrong, let lockedFor, let forParent):
                 forParent
+                    // swiftlint:disable:next void_function_in_ternary - the branches are values
                     ? PinPrompt(
                         title: parentPinTitle,
                         message: message(wrong: wrong, lockedFor: lockedFor) ?? parentPinToSignIn,
