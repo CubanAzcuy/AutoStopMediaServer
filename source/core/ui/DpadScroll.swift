@@ -11,7 +11,7 @@ extension Modifier {
     @Composable
     public func dpadScrollable(_ scrollState: ScrollState) -> Modifier {
         let scope = rememberCoroutineScope()
-        return
+        let value =
             self
             .onPreviewKeyEvent { event in
                 if event.type != .KeyDown { return false }
@@ -28,5 +28,6 @@ extension Modifier {
             }
             .focusable()
             .verticalScroll(scrollState)
+        return value
     }
 }

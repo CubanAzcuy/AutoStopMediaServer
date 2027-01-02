@@ -184,7 +184,7 @@ private func trayFrame(
     solidBlur: Bool,
 ) -> Modifier {
     let colors = LocalGlassColors.current
-    return
+    let value =
         tray
         .graphicsLayer {
             $0.scaleX = CGFloat(scale())
@@ -203,6 +203,7 @@ private func trayFrame(
             borderAlpha: 0.15,
             solidBlur: solidBlur,
         )
+    return value
 }
 
 /// The tabs in the row, the one under the dragged pill lit.

@@ -116,7 +116,8 @@ public struct GridSearchPresenter: Presenter, Instantiable {
             if words.count < minLength {
                 states.searched.value = nil
                 states.found.value = nil
-                return
+                let value =
+                return value
             }
             try? await Task.sleep(for: pause)
             if Task.isCancelled { return }

@@ -41,7 +41,8 @@ func PictureInput(_ engine: any VideoEngine, shown: Bool, send: @escaping (Playe
                     else { return }
                     guard down.type == .mouse else {
                         sent.value(wasShown.value ? .hideControls : .showControls(.all))
-                        return
+                        let value =
+                        return value
                     }
                     let double = up.uptimeMillis - clickedAt < doubleClickMs
                     clickedAt = double ? Int64.min / 2 : up.uptimeMillis

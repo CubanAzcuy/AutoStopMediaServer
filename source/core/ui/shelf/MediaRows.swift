@@ -2,7 +2,7 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-private let focusedPanelShape = Shape.rounded(4)
+let focusedPanelShape = Shape.rounded(4)
 
 /// A shelf of fewer titles than this wraps onto lines; this many or more make a row.
 private let wrapBelow = 14

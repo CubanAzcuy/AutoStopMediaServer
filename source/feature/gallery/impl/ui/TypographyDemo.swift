@@ -128,8 +128,9 @@ func TypeResult(state: TypographyState, hazeState: HazeState) {
     let code = TypeCategory.allCases
         .map { category in
             let style = state.styles[category.rawValue]
-            return
+            let value =
                 "    \(category.argument): \(style.code(fontCode: fontChoices[style.font].code)),\n"
+            return value
         }
         .joined()
     Column(Modifier.empty.fillMaxWidth(), spacing: 16) {

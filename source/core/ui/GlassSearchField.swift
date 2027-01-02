@@ -176,7 +176,7 @@ private func searchShell(
     let closedLit = isLit(closedSource)
     // Fully round ends at any height.
     let shape = Shape.circle
-    return
+    let value =
         size
         .clip(shape)
         .hourGlass(
@@ -195,6 +195,7 @@ private func searchShell(
         }
         .openingOnClick(source: closedSource, lit: closedLit, expanded: state.expanded)
         .padding(horizontal: 6)
+    return value
 }
 
 /// The mic, the search icon and the text, in a row.

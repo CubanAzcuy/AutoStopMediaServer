@@ -45,7 +45,8 @@ public func FocusableSceneBackground(
     LaunchedEffect(shown?.grid ?? []) { _ in
         guard let shown else {
             field.value = nil
-            return
+            let value =
+            return value
         }
         let image =
             await Task.detached {
