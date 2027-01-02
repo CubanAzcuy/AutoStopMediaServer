@@ -105,7 +105,7 @@ extension AccountsModel {
     }
 
     /// Signing in the account picked on `server`; with no one saved on it, adding someone.
-    private func signInJob(on server: ServerAccounts, userId: String, subAccountId: String?)
+    private func signInJob(on server: ServerAccounts, userId: String?, subAccountId: String?)
         -> AccountsRequest.Job
     {
         guard let account = server.users.first(where: { $0.user.userId == userId }) else {
