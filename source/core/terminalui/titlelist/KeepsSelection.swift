@@ -9,7 +9,8 @@ func KeepsSelection(
     _ kept: RowsKept,
     ids: [String],
     isWaiting: Bool,
-    wanted: MutableState<String?>,
+    wanted: String?,
+    onWantedTaken: @escaping () -> Void,
 ) {
     let list = kept.list
     // Right after the frame, not a moment later: an arrow pressed at once must count from the new
@@ -17,15 +18,15 @@ func KeepsSelection(
     SideEffect {
         guard kept.ids != ids else { return }
         if kept.ids != nil || !ids.isEmpty {
-            list.selected = wanted.value.flatMap { id in ids.firstIndex(of: id) } ?? 0
-            wanted.value = nil
+            list.selected = wanted.flatMap { id in ids.firstIndex(of: id) } ?? 0
+            onWantedTaken()
         }
         // While it loads there are no rows: that is not another list.
         if !ids.isEmpty || !isWaiting { kept.ids = ids }
     }
-    LaunchedEffect(wanted.value) { _ in
-        guard let id = wanted.value else { return }
+    LaunchedEffect(wanted) { _ in
+        guard let id = wanted else { return }
         if let index = ids.firstIndex(of: id) { list.selected = index }
-        wanted.value = nil
+        onWantedTaken()
     }
 }

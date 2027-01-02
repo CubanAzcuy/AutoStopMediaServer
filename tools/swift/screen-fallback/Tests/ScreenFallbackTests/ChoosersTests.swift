@@ -31,6 +31,8 @@ final class ChoosersTests: XCTestCase {
             ],
         )
         XCTAssertTrue(text.contains("import Runtime\nimport Text\nimport TextControls\n"), text)
+        // The chooser under test keeps an inout parameter: it is text, not a composable.
+        // swiftlint:disable compose_mutable_parameters
         XCTAssertTrue(
             text.contains(
                 """
@@ -46,6 +48,7 @@ final class ChoosersTests: XCTestCase {
             ),
             text,
         )
+        // swiftlint:enable compose_mutable_parameters
     }
 
     func testTheModuleThatDeclaresTheFormIsNotImportedIntoItself() throws {

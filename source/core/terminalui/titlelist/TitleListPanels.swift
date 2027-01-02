@@ -28,7 +28,8 @@ public func TitleListPanels(
         kept.rows,
         ids: cards.map(\.id),
         isWaiting: rows.waiting != nil,
-        wanted: place.wanted,
+        wanted: place.wanted.value,
+        onWantedTaken: { place.wanted.value = nil },
     )
 
     if let show = kept.openShow.value {

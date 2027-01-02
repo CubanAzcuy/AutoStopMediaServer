@@ -29,7 +29,8 @@ func ControlsOverVideo(
             nowPlaying,
             eventSink: eventSink,
             hazeState: hazeState,
-            position: position,
+            position: position.readOnly,
+            onPosition: { position.value = $0 },
             onSettings: onSettings,
             onControlsHeight: onControlsHeight,
             onTitleHeight: onTitleHeight,
@@ -51,20 +52,19 @@ private func ControlsLaidOut(
     _ nowPlaying: NowPlaying,
     eventSink: @escaping (PlayerEvent) -> Void,
     hazeState: HazeState,
-    position: MutableState<Int64>,
+    position: ReadState<Int64>,
+    onPosition: @escaping (Int64) -> Void,
     onSettings: @escaping () -> Void,
     onControlsHeight: @escaping (CGFloat) -> Void,
     onTitleHeight: @escaping (CGFloat) -> Void,
     onBack: @escaping () -> Void,
 ) {
     let phone = LocalLayoutStyle.current == .phone
-    let remote = LocalInputStyle.current == .remote
     let edge = screenSidePadding()
     // The buttons, or only the title and time; kept as it was while the controls fade out.
     let withButtons = remember { mutableStateOf(false) }
     let controls = nowPlaying.controls
     SideEffect { if controls != .hidden { withButtons.value = controls == .all } }
-    let notes = [nowPlaying.picks, nowPlaying.notice].compactMap { $0 }.joined(separator: "\n")
 
     Box(Modifier.empty.fillMaxSize().safeDrawingPadding()) {
         CornerBackButton(
@@ -73,18 +73,10 @@ private func ControlsLaidOut(
             modifier: Modifier.empty.align(.topStart),
             inPhoneStyle: true,
         )
-        Column(
-            Modifier.empty.align(.topStart).onSizeChanged { onTitleHeight($0.height) }
-                .padding(
-                    start: edge,
-                    top: windowButtonsLine() == nil ? max(edge, windowButtonsInset().top) : 0,
-                    end: phone ? edge + 56 : edge,
-                ),
-            spacing: 12,
-        ) {
-            HeaderBackSlot(columnStart: edge) { BackButtonRoom(inPhoneStyle: true) }
-            TitleBlock(nowPlaying.title, notes, modifier: .empty)
-        }
+        PlayingTitle(
+            nowPlaying,
+            modifier: Modifier.empty.align(.topStart).onSizeChanged { onTitleHeight($0.height) },
+        )
         // A phone's bar is full: the settings go to the top corner.
         if phone && withButtons.value {
             PlaybackSettingsButton(
@@ -100,22 +92,12 @@ private func ControlsLaidOut(
             verticalArrangement: .spacedBy(phone ? 12 : 16),
             horizontalAlignment: .center,
         ) {
-            // The time so far and the length: one view (see `PlaybackTime`).
-            PlaybackTime(position: position.readOnly, durationMs: nowPlaying.durationMs)
-            let loaded = rememberLoaded(nowPlaying.player.controller.engine)
-            if !remote, let durationMs = nowPlaying.durationMs {
-                PlaybackTimeline(
-                    position: position.readOnly,
-                    loaded: loaded.readOnly,
-                    durationMs: durationMs,
-                    onTouch: { eventSink(.showControls(controls)) },
-                    onSeek: {
-                        position.value = nowPlaying.rewindAllowed ? $0 : max($0, position.value)
-                        eventSink(.seekTo($0))
-                        eventSink(.showControls(controls))
-                    },
-                )
-            }
+            PlayingTime(
+                nowPlaying,
+                eventSink: eventSink,
+                position: position,
+                onPosition: onPosition,
+            )
             if withButtons.value {
                 ControlButtons(
                     nowPlaying,
@@ -126,6 +108,53 @@ private func ControlsLaidOut(
                 )
             }
         }
+    }
+}
+
+/// The title and the picks at the top, clear of the back button and the window's own buttons.
+@Composable
+private func PlayingTitle(_ nowPlaying: NowPlaying, modifier: Modifier = .empty) {
+    let phone = LocalLayoutStyle.current == .phone
+    let edge = screenSidePadding()
+    let notes = [nowPlaying.picks, nowPlaying.notice].compactMap { $0 }.joined(separator: "\n")
+    Column(
+        modifier
+            .padding(
+                start: edge,
+                top: windowButtonsLine() == nil ? max(edge, windowButtonsInset().top) : 0,
+                end: phone ? edge + 56 : edge,
+            ),
+        spacing: 12,
+    ) {
+        HeaderBackSlot(columnStart: edge) { BackButtonRoom(inPhoneStyle: true) }
+        TitleBlock(nowPlaying.title, notes, modifier: .empty)
+    }
+}
+
+/// The time so far and the length, and without a remote the bar to seek with.
+@Composable
+private func PlayingTime(
+    _ nowPlaying: NowPlaying,
+    eventSink: @escaping (PlayerEvent) -> Void,
+    position: ReadState<Int64>,
+    onPosition: @escaping (Int64) -> Void,
+) {
+    let controls = nowPlaying.controls
+    // One view (see `PlaybackTime`).
+    PlaybackTime(position: position, durationMs: nowPlaying.durationMs)
+    let loaded = rememberLoaded(nowPlaying.player.controller.engine)
+    if LocalInputStyle.current != .remote, let durationMs = nowPlaying.durationMs {
+        PlaybackTimeline(
+            position: position,
+            loaded: loaded.readOnly,
+            durationMs: durationMs,
+            onTouch: { eventSink(.showControls(controls)) },
+            onSeek: {
+                onPosition(nowPlaying.rewindAllowed ? $0 : max($0, position.value))
+                eventSink(.seekTo($0))
+                eventSink(.showControls(controls))
+            },
+        )
     }
 }
 
