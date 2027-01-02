@@ -7,7 +7,7 @@ import SafeDI
 @Instantiable(fulfillingAdditionalTypes: [CatalogStore.self])
 public final class SqlCatalogStore: CatalogStore, Instantiable {
     /// Between genres in the genres column (a genre never contains it).
-    private static let genreSeparator: Character = "|"
+    static let genreSeparator: Character = "|"
 
     @Received let storageDatabase: StorageDatabase
     private let now: @Sendable () -> Int64
@@ -61,7 +61,7 @@ public final class SqlCatalogStore: CatalogStore, Instantiable {
             )
             .fetchAll(db)
             .map { row in
-                Self.item(
+                ItemColumns(
                     itemId: row.itemId,
                     kind: row.kind,
                     title: row.title,
@@ -73,6 +73,7 @@ public final class SqlCatalogStore: CatalogStore, Instantiable {
                     posterUrl: row.posterUrl,
                     runtimeMs: row.runtimeMs,
                 )
+                .item
             }
         }
     }
@@ -146,7 +147,7 @@ public final class SqlCatalogStore: CatalogStore, Instantiable {
                 )
                 .fetchOne(db)
                 .map { row in
-                    Self.item(
+                    ItemColumns(
                         itemId: row.itemId,
                         kind: row.kind,
                         title: row.title,
@@ -158,6 +159,7 @@ public final class SqlCatalogStore: CatalogStore, Instantiable {
                         posterUrl: row.posterUrl,
                         runtimeMs: row.runtimeMs,
                     )
+                    .item
                 }
             }
         }
@@ -208,7 +210,7 @@ public final class SqlCatalogStore: CatalogStore, Instantiable {
                 .fetchAll(db)
                 .map { row in
                     CatalogRating(
-                        item: Self.item(
+                        item: ItemColumns(
                             itemId: row.itemId,
                             kind: row.kind,
                             title: row.title,
@@ -219,7 +221,8 @@ public final class SqlCatalogStore: CatalogStore, Instantiable {
                             officialRating: row.officialRating,
                             posterUrl: row.posterUrl,
                             runtimeMs: row.runtimeMs,
-                        ),
+                        )
+                        .item,
                         lookedUp: row.lookedUp,
                         reviewUrl: row.reviewUrl,
                         commonSenseAge: row.ageRecommendation.map { Int($0) },
@@ -309,7 +312,9 @@ public final class SqlCatalogStore: CatalogStore, Instantiable {
             fetched_at: fetchedAt,
         )
     }
+}
 
+extension SqlCatalogStore {
     private static func level(_ review: CommonSenseReview, _ area: ContentArea) -> Int64? {
         review.contentAreas.last { $0.area == area }.map { Int64($0.level) }
     }
@@ -325,31 +330,5 @@ public final class SqlCatalogStore: CatalogStore, Instantiable {
             case .movie: return "movie"
             case .show: return "show"
         }
-    }
-
-    private static func item(
-        itemId: String,
-        kind: String,
-        title: String,
-        sortName: String,
-        year: Int64?,
-        overview: String?,
-        genres: String,
-        officialRating: String?,
-        posterUrl: String?,
-        runtimeMs: Int64?,
-    ) -> CatalogItem {
-        CatalogItem(
-            itemId: itemId,
-            kind: kind == "show" ? .show : .movie,
-            title: title,
-            sortName: sortName,
-            year: year.map { Int($0) },
-            overview: overview,
-            genres: genres.split(separator: genreSeparator).map(String.init),
-            officialRating: officialRating,
-            posterUrl: posterUrl,
-            runtimeMs: runtimeMs,
-        )
     }
 }

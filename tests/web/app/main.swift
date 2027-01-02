@@ -67,21 +67,48 @@ final class Proof {
             case "add":
                 serverAdd = Running { [component] in component.serverAddScreen(ServerAdd()) }
             case "home": home = Running { [component] in component.homeScreen() }
-            case "kind": serverAdd?.send(.typePicked(argument == "plex" ? .plex : .jellyfin))
-            case "address": serverAdd?.send(.addressChanged(argument))
+            case "show", "made", "decode": picture(command, argument)
+            case "signOut":
+                Task { @MainActor [component] in
+                    await component.signIns.signOut(notice: nil)
+                    serverAdd = nil
+                    home = nil
+                }
+            default: addServer(command, argument)
+        }
+    }
+
+    /// What is done on the add-server screen.
+    private func addServer(_ command: String, _ argument: String) {
+        switch command {
             case "connect": serverAdd?.send(.connectClicked)
             case "enterAddress": serverAdd?.send(.enterAddressClicked)
-            case "name": serverAdd?.send(.nameChanged(argument))
-            case "password": serverAdd?.send(.passwordChanged(argument))
             case "signIn": serverAdd?.send(.signInClicked)
             case "back": serverAdd?.send(.backPressed)
+            case "connectTicked": serverAdd?.send(.connectSelectedClicked)
+            default: fill(command, argument)
+        }
+    }
+
+    /// What is chosen or typed there.
+    private func fill(_ command: String, _ argument: String) {
+        switch command {
+            case "kind": serverAdd?.send(.typePicked(argument == "plex" ? .plex : .jellyfin))
+            case "address": serverAdd?.send(.addressChanged(argument))
+            case "name": serverAdd?.send(.nameChanged(argument))
+            case "password": serverAdd?.send(.passwordChanged(argument))
             case "tick":
                 if case .accountServers(_, let servers, _, _) = serverAdd?.state.panel,
                     let server = servers.first(where: { $0.name == argument })
                 {
                     serverAdd?.send(.serverToggled(server))
                 }
-            case "connectTicked": serverAdd?.send(.connectSelectedClicked)
+            default: fatalError("no command \(command)")
+        }
+    }
+
+    private func picture(_ command: String, _ argument: String) {
+        switch command {
             case "show": pictures.shown.value.append(argument)
             case "made":
                 pictures.made.value = ImageBitmap(
@@ -89,30 +116,26 @@ final class Proof {
                     width: 16,
                     height: 16,
                 )
-            case "decode":
-                Task { @MainActor [pictures] in
-                    let request = ImageRequest(urlString: argument).resized(.fixed(64, 64))
-                    let bitmap = await SingletonImageLoader.get().execute(request).success?.image
-                        .toSwiftMultiplatformBitmap()
-                    pictures.decoded.value = bitmap
-                    pictures.result =
-                        bitmap.map { bitmap in
-                            var pixels: [UInt32] = []
-                            bitmap.readPixels(&pixels)
-                            return
-                                """
-                                \(bitmap.width)x\(bitmap.height) \
-                                \(pixels.first.map { String($0, radix: 16) } ?? "no pixels")
-                                """
-                        } ?? "failed"
-                }
-            case "signOut":
-                Task { @MainActor [component] in
-                    await component.signIns.signOut(notice: nil)
-                    serverAdd = nil
-                    home = nil
-                }
-            default: fatalError("no command \(command)")
+            default: decode(argument)
+        }
+    }
+
+    private func decode(_ argument: String) {
+        Task { @MainActor [pictures] in
+            let request = ImageRequest(urlString: argument).resized(.fixed(64, 64))
+            let bitmap = await SingletonImageLoader.get().execute(request).success?.image
+                .toSwiftMultiplatformBitmap()
+            pictures.decoded.value = bitmap
+            pictures.result =
+                bitmap.map { bitmap in
+                    var pixels: [UInt32] = []
+                    bitmap.readPixels(&pixels)
+                    return
+                        """
+                        \(bitmap.width)x\(bitmap.height) \
+                        \(pixels.first.map { String($0, radix: 16) } ?? "no pixels")
+                        """
+                } ?? "failed"
         }
     }
 

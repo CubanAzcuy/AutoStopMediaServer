@@ -198,94 +198,123 @@ private func savedKeys() -> NavKeyRegistry {
 private func appEntries(component: AppComponent, backStack: NavBackStack) -> (AnyNavKey) -> NavEntry
 {
     entryProvider {
-        $0.entry(Start.self) {
-            StartRoute(component.startPresenter, navigator: navigator(backStack, for: $0))
+        accountEntries($0, component: component, backStack: backStack)
+        titleEntries($0, component: component, backStack: backStack)
+        settingsEntries($0, component: component, backStack: backStack)
+    }
+}
+
+/// Signing in, and the shell.
+private func accountEntries(
+    _ entries: EntryProviderBuilder,
+    component: AppComponent,
+    backStack: NavBackStack,
+) {
+    entries.entry(Start.self) {
+        StartRoute(component.startPresenter, navigator: navigator(backStack, for: $0))
+    }
+    entries.entry(Accounts.self) {
+        AccountsRoute(
+            component.accountsPresenter,
+            navigator: navigator(backStack, for: $0),
+            canLeave: backStack.keys.first != AnyNavKey($0),
+        )
+    }
+    entries.entry(ServerAdd.self) {
+        ServerAddRoute(
+            key: $0,
+            navigator: navigator(backStack, for: $0),
+            presenters: component.serverAddPresenter,
+            canLeave: backStack.keys.first != AnyNavKey($0),
+        )
+    }
+    entries.entry(Main.self) { mainKey in
+        // A title that's opened goes over the shell, on the app's own stack.
+        MainRoute(
+            component.mainPresenter,
+            key: mainKey,
+            navigator: navigator(backStack, for: mainKey),
+            onOpenTitle: { navigator(backStack, for: mainKey).push($0) },
+        ) { shell in
+            shellEntries(component: component, shell: shell)
         }
-        $0.entry(Accounts.self) {
-            AccountsRoute(
-                component.accountsPresenter,
-                navigator: navigator(backStack, for: $0),
-                canLeave: backStack.keys.first != AnyNavKey($0),
+    }
+}
+
+/// A title, its player, and what is found or played from the shell.
+private func titleEntries(
+    _ entries: EntryProviderBuilder,
+    component: AppComponent,
+    backStack: NavBackStack,
+) {
+    entries.entry(TitleDetails.self) { key in
+        RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+            TitleDetailsRoute(
+                component.detailsPresenter,
+                component.overviewPresenter,
+                signInManager: component.signInManager,
+                itemId: key.itemId,
+                navigator: navigator(backStack, for: key),
             )
         }
-        $0.entry(ServerAdd.self) {
-            ServerAddRoute(
-                key: $0,
-                navigator: navigator(backStack, for: $0),
-                presenters: component.serverAddPresenter,
-                canLeave: backStack.keys.first != AnyNavKey($0),
+    }
+    entries.entry(GridSearch.self) { key in
+        RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+            GridSearchRoute(
+                component.gridSearchPresenter,
+                navigator: navigator(backStack, for: key),
             )
         }
-        $0.entry(Main.self) { mainKey in
-            // A title that's opened goes over the shell, on the app's own stack.
-            MainRoute(
-                component.mainPresenter,
-                key: mainKey,
-                navigator: navigator(backStack, for: mainKey),
-                onOpenTitle: { navigator(backStack, for: mainKey).push($0) },
-            ) { shell in
-                shellEntries(component: component, shell: shell)
-            }
+    }
+    entries.entry(TitlePlayer.self) { key in
+        RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+            PlayerRoute(
+                component.playerPresenter,
+                key: key,
+                navigator: navigator(backStack, for: key),
+            )
         }
-        $0.entry(TitleDetails.self) { key in
-            RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                TitleDetailsRoute(
-                    component.detailsPresenter,
-                    component.overviewPresenter,
-                    signInManager: component.signInManager,
-                    itemId: key.itemId,
-                    navigator: navigator(backStack, for: key),
-                )
-            }
+    }
+    entries.entry(Music.self) { key in
+        RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+            MusicRoute(component.musicPresenter, navigator: navigator(backStack, for: key))
         }
-        $0.entry(GridSearch.self) { key in
-            RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                GridSearchRoute(
-                    component.gridSearchPresenter,
-                    navigator: navigator(backStack, for: key),
-                )
-            }
+    }
+}
+
+/// Settings, and what it opens.
+private func settingsEntries(
+    _ entries: EntryProviderBuilder,
+    component: AppComponent,
+    backStack: NavBackStack,
+) {
+    entries.entry(Settings.self) {
+        ResumingSession(component.signInManager)
+        SettingsRoute(component.settingsPresenter, navigator: navigator(backStack, for: $0))
+    }
+    entries.entry(Attributions.self) {
+        AttributionsRoute(navigator: navigator(backStack, for: $0))
+    }
+    entries.entry(ComponentGallery.self) {
+        ComponentGalleryRoute(navigator: navigator(backStack, for: $0))
+    }
+    entries.entry(ComponentDemo.self) {
+        ComponentDemoRoute(key: $0, navigator: navigator(backStack, for: $0))
+    }
+    entries.entry(ParentalControls.self) { key in
+        SignedInScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+            ParentalRoute(
+                component.parentalPresenter,
+                navigator: navigator(backStack, for: key),
+            )
         }
-        $0.entry(TitlePlayer.self) { key in
-            RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                PlayerRoute(
-                    component.playerPresenter,
-                    key: key,
-                    navigator: navigator(backStack, for: key),
-                )
-            }
-        }
-        $0.entry(Settings.self) {
-            ResumingSession(component.signInManager)
-            SettingsRoute(component.settingsPresenter, navigator: navigator(backStack, for: $0))
-        }
-        $0.entry(Attributions.self) { AttributionsRoute(navigator: navigator(backStack, for: $0)) }
-        $0.entry(ComponentGallery.self) {
-            ComponentGalleryRoute(navigator: navigator(backStack, for: $0))
-        }
-        $0.entry(ComponentDemo.self) {
-            ComponentDemoRoute(key: $0, navigator: navigator(backStack, for: $0))
-        }
-        $0.entry(ParentalControls.self) { key in
-            SignedInScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                ParentalRoute(
-                    component.parentalPresenter,
-                    navigator: navigator(backStack, for: key),
-                )
-            }
-        }
-        $0.entry(CommonSenseLibrary.self) { key in
-            SignedInScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                CommonSenseRoute(
-                    component.commonSensePresenter,
-                    navigator: navigator(backStack, for: key),
-                )
-            }
-        }
-        $0.entry(Music.self) { key in
-            RestoredScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
-                MusicRoute(component.musicPresenter, navigator: navigator(backStack, for: key))
-            }
+    }
+    entries.entry(CommonSenseLibrary.self) { key in
+        SignedInScreen(component.signInManager, navigator: navigator(backStack, for: key)) {
+            CommonSenseRoute(
+                component.commonSensePresenter,
+                navigator: navigator(backStack, for: key),
+            )
         }
     }
 }

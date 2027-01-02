@@ -365,7 +365,10 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
         for await saved in traktLinkStore.link(account: account) { return saved }
         return nil
     }
+}
 
+/// A failing call is only logged.
+extension DefaultTrakt {
     /// Runs `call`; Trakt failing is logged and gives nil.
     @discardableResult
     private func quietly<Value>(_ what: String, _ call: () async throws -> Value) async -> Value? {

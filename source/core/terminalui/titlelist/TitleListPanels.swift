@@ -33,33 +33,116 @@ public func TitleListPanels(
     )
 
     if let show = kept.openShow.value {
-        key(show.id) {
-            CompositionLocalProvider(LocalViewModelStoreOwner.provides(kept.showStore)) {
-                titles.show(show, kept, { kept.closeShow() })
-            }
-        }
+        OpenedShow(show, kept: kept, titles: titles)
         return
     }
 
-    let open: () -> Bool = {
+    let listKeys = TitleListKeys(
+        list: list,
+        count: cards.count,
+        ownKeys: ownKeys,
+        find: find,
+        place: place,
+        scroll: scroll,
+        pageKeys: pageKeys,
+        titles: titles,
+        kept: kept,
+        selected: selected,
+        opensEveryRow: opensEveryRow,
+    )
+    ListPanels(rows, keys: listKeys)
+    StatusLine(keys: place.keyLine)
+}
+
+/// The rows, the selected one's page and the box.
+@Composable
+private func ListPanels(_ rows: ListRows, keys: TitleListKeys) {
+    let list = keys.list
+    let selected = keys.selected
+    let kept = keys.kept
+    let find = keys.find
+    let titles = keys.titles
+    let pageKeys = keys.pageKeys
+    let scroll = keys.scroll
+    ThreePanels(
+        left: { modifier in TitleRowsPanel(rows, list, modifier: modifier) },
+        right: { modifier in
+            RestedTitlePage(selected, kept: kept, modifier: modifier) { card in
+                titles.page(card, pageKeys, scroll, modifier)
+            }
+        },
+        bottom: {
+            FindPanel(
+                find,
+                onKey: { keys.take($0) },
+                onSubmit: { keys.submit() },
+            )
+        },
+    )
+}
+
+/// The show's own panels, in the list's place.
+@Composable
+private func OpenedShow(_ show: ShelfCard, kept: TitleListKept, titles: TitleSlots) {
+    key(show.id) {
+        CompositionLocalProvider(LocalViewModelStoreOwner.provides(kept.showStore)) {
+            titles.show(show, kept, { kept.closeShow() })
+        }
+    }
+}
+
+@Composable
+private func FindPanel(
+    _ find: FindBox,
+    onKey: @escaping (KeyEvent) -> Bool,
+    onSubmit: @escaping () -> Void,
+) {
+    Panel(find.title, modifier: Modifier.fillMaxWidth()) {
+        TextField(
+            find.text,
+            onValueChange: find.onChange,
+            modifier: Modifier.focusedWhenShown().fillMaxWidth(),
+            placeholder: find.placeholder,
+            onPreviewKey: onKey,
+            onSubmit: onSubmit,
+        )
+    }
+}
+
+/// What the keys do in the list's box.
+private struct TitleListKeys {
+    let list: ListState
+    let count: Int
+    let ownKeys: (KeyEvent) -> Bool
+    let find: FindBox
+    let place: TitleListPlace
+    let scroll: ScrollState
+    let pageKeys: TitlePageKeys
+    let titles: TitleSlots
+    let kept: TitleListKept
+    let selected: ShelfCard?
+    let opensEveryRow: Bool
+
+    /// Into the selected title, if it is a show. False: it is not.
+    func open() -> Bool {
         guard let selected, opensEveryRow || pageKeys.hasEpisodes else { return false }
         kept.openShow.value = selected
         return true
     }
-    let keys: (KeyEvent) -> Bool = { event in
-        if list.handle(event.key, count: cards.count) { return true }
+
+    /// Enter: the list's own meaning, else into a show, else Play.
+    func submit() {
+        if !find.onEnter() && !open() { pageKeys.play() }
+    }
+
+    /// Whether the key was used: by the rows, by the list's own keys, or here.
+    func take(_ event: KeyEvent) -> Bool {
+        if list.handle(event.key, count: count) { return true }
         if ownKeys(event) { return true }
         switch event.key {
             case .tab: place.toNextTab()
             case .backTab: place.toPreviousTab()
-            case .control("d"): scroll.handle(.pageDown)
-            case .control("u"): scroll.handle(.pageUp)
-            // The page's own Play: for a show, the episode its presenter picks.
-            case .control("p"): pageKeys.play()
-            // The same Play with the video shown the other way, which is then the way Enter plays.
-            case .control("t"):
-                titles.useOtherPicture()
-                pageKeys.play()
+            case .control: return takesControl(event.key)
             // Into a show, when there is nothing in the box for the arrow to move in.
             case .right: return find.text.isEmpty && open()
             // Escape empties the box first; with nothing in it, it is the screen's Back.
@@ -71,25 +154,19 @@ public func TitleListPanels(
         return true
     }
 
-    ThreePanels(
-        left: { modifier in TitleRowsPanel(rows, list, modifier: modifier) },
-        right: { modifier in
-            RestedTitlePage(selected, kept: kept, modifier: modifier) { card in
-                titles.page(card, pageKeys, scroll, modifier)
-            }
-        },
-        bottom: {
-            Panel(find.title, modifier: Modifier.fillMaxWidth()) {
-                TextField(
-                    find.text,
-                    onValueChange: find.onChange,
-                    modifier: Modifier.focusedWhenShown().fillMaxWidth(),
-                    placeholder: find.placeholder,
-                    onPreviewKey: keys,
-                    onSubmit: { if !find.onEnter() && !open() { pageKeys.play() } },
-                )
-            }
-        },
-    )
-    StatusLine(keys: place.keyLine)
+    /// The selected title's page: scrolling it, and its Play.
+    private func takesControl(_ key: Key) -> Bool {
+        switch key {
+            case .control("d"): scroll.handle(.pageDown)
+            case .control("u"): scroll.handle(.pageUp)
+            // The page's own Play: for a show, the episode its presenter picks.
+            case .control("p"): pageKeys.play()
+            // The same Play with the video shown the other way, which is then the way Enter plays.
+            case .control("t"):
+                titles.useOtherPicture()
+                pageKeys.play()
+            default: return false
+        }
+        return true
+    }
 }

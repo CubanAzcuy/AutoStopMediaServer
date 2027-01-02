@@ -118,6 +118,8 @@ public final class AppComponent: Instantiable {
     /// app lives longer than an Android activity.
     let retained = SimpleViewModelStoreOwner()
 
+    // One line per instantiated property: SafeDI needs this memberwise initializer.
+    // swiftlint:disable function_body_length
     public init(
         appIdentity: AppIdentity,
         devicePlayback: DevicePlayback,
@@ -236,4 +238,5 @@ public final class AppComponent: Instantiable {
         self.parentalPresenter = parentalPresenter
         installSignedPictures(serverAuth, http: http)
     }
+    // swiftlint:enable function_body_length
 }
