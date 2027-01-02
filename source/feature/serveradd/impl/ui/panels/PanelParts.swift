@@ -20,8 +20,8 @@ func PanelMessage(_ text: String, color: Color? = nil) {
     )
 }
 
-/// A panel opens with something focused when a remote or a keyboard moves the app; not under a finger, where focusing a field would bring up
-/// the keyboard.
+/// A panel opens with something focused when a remote or a keyboard moves the app; not under a
+/// finger, where focusing a field would bring up the keyboard.
 @Composable
 func InitialFocus(_ requester: FocusRequester) {
     let style = LocalInputStyle.current
@@ -30,7 +30,8 @@ func InitialFocus(_ requester: FocusRequester) {
     }
 }
 
-/// A panel's button: as wide as the panel in a compact window and at least a finger high, its own width otherwise.
+/// A panel's button: as wide as the panel in a compact window and at least a finger high, its own
+/// width otherwise.
 @Composable
 func panelButton() -> Modifier {
     LocalWindowClass.current == .compact

@@ -1,7 +1,7 @@
 import FeatureGalleryApi
 
-/// Every component test screen, in the order the gallery lists them: the Kotlin app's, then the parts only this app's gallery shows.
-/// The raw value is the demo's name, which its key carries.
+/// Every component test screen, in the order the gallery lists them: the Kotlin app's, then the
+/// parts only this app's gallery shows. The raw value is the demo's name, which its key carries.
 public enum Demo: String, CaseIterable, Equatable, Sendable {
     case tabTray = "TabTray"
     case searchField = "SearchField"

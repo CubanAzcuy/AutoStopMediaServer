@@ -6,7 +6,8 @@ private let newestInSpotlight = 3
 /// Home's spotlight cards, each item once, in this order:
 /// 1. the first item in Continue watching;
 /// 2. the `newestInSpotlight` newest added (skipping one already in);
-/// 3. one of the user's `favorites` at random; if they have none (or all are in already), one of `randomMovies`.
+/// 3. one of the user's `favorites` at random; if they have none (or all are in already), one of
+///    `randomMovies`.
 /// Any of them can be missing (a new user has nothing to continue).
 func spotlightsOf(
     shelves: Shelves,

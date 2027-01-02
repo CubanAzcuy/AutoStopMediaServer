@@ -9,8 +9,8 @@ import SwiftMultiplatformRuntime
 /// How much of the width the description takes (the rest of the header uses all of it).
 private let overviewWidth: CGFloat = 0.55
 
-/// The loaded page with the backdrop at the top right, the header and the shelves: the TV style, and what every form without its own
-/// version draws.
+/// The loaded page with the backdrop at the top right, the header and the shelves: the TV style,
+/// and what every form without its own version draws.
 @Composable
 func DetailsBody(
     _ info: MovieItemInfo,
@@ -33,8 +33,8 @@ func DetailsBody(
     }
 }
 
-/// The header, then a row per shelf. Scrolls by section: focus anywhere in the header shows the page from the very top, focus in a shelf
-/// scrolls the whole shelf (title, cards, captions) in.
+/// The header, then a row per shelf. Scrolls by section: focus anywhere in the header shows the
+/// page from the very top, focus in a shelf scrolls the whole shelf (title, cards, captions) in.
 @Composable
 private func DetailsList(
     _ info: MovieItemInfo,
@@ -95,12 +95,13 @@ private func Header(
     let description = remember { FocusRequester() }
     let chips = remember { FocusRequester() }
     let edge = screenSidePadding()
-    // On a Mac the column begins at the window's top: the room for Back is the line of the window's buttons.
+    // On a Mac the column begins at the window's top: the room for Back is the line of the window's
+    // buttons.
     let top =
         windowButtonsLine() == nil
         ? max(edge + WindowInsets.statusBars.asPaddingValues().top, windowButtonsInset().top) : 0
-    // Only the description keeps to the left part of the screen (lines that long are hard to read); the facts, what will play and the buttons
-    // spread across, so nothing gets squeezed.
+    // Only the description keeps to the left part of the screen (lines that long are hard to read);
+    // the facts, what will play and the buttons spread across, so nothing gets squeezed.
     Column(modifier.padding(start: edge, top: top, end: edge, bottom: 24), spacing: 14) {
         HeaderBackSlot(columnStart: edge) { BackButtonRoom() }
         TitleArt(info.title, info.logoUrl)

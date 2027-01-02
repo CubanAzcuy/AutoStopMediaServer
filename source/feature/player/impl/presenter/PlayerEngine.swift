@@ -10,7 +10,8 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// How long the stream left by a smooth switch is kept converting: the new one is ready well before (the web page gives up at 30 s).
+/// How long the stream left by a smooth switch is kept converting: the new one is ready well before
+/// (the web page gives up at 30 s).
 let smoothSwitchEndMs: UInt64 = 60_000
 
 // What the video player is told: which stream to play, and whether going back is allowed.
@@ -37,7 +38,8 @@ extension PlayerPresenter {
             {
                 scene.reporter.switching(to: playing, position: .milliseconds(made.positionMs))
                 if kept.switchSmoothly {
-                    // The stream playing goes on until the new one is ready, so its conversion ends only a while later.
+                    // The stream playing goes on until the new one is ready, so its conversion ends
+                    // only a while later.
                     if let left = scene.conversions.leaving(for: playing) {
                         let library = scene.session.repository
                         Task {

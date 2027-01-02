@@ -1,4 +1,5 @@
-/// A picture's address, and the headers its server wants with the request. A token is in the headers, never in the address.
+/// A picture's address, and the headers its server wants with the request. A token is in the
+/// headers, never in the address.
 public struct PictureSource: Hashable, Sendable {
     public var url: String
     public var headers: [String: String]
@@ -9,7 +10,8 @@ public struct PictureSource: Hashable, Sendable {
     }
 }
 
-/// A picture that has been had: `address` is what shows it, and holds nothing secret. It works until the picture is released.
+/// A picture that has been had: `address` is what shows it, and holds nothing secret. It works
+/// until the picture is released.
 public struct FetchedPicture: Hashable, Sendable {
     public var address: String
     /// How much of the cache's limit it takes.

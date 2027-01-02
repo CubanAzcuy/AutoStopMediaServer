@@ -1,4 +1,5 @@
-// The license texts the Attributions page shows, copied from each library's own license file (email addresses left out).
+// The license texts the Attributions page shows, copied from each library's own license file (email
+// addresses left out).
 
 /// Each text in full.
 enum LicenseTexts {

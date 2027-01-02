@@ -10,7 +10,8 @@ import FeatureSettingsApi
 import FeatureStartApi
 import SwiftMultiplatformNavigationUI
 
-/// The app's short names for its screens in the browser's address. A screen that isn't named here keeps the long form.
+/// The app's short names for its screens in the browser's address. A screen that isn't named here
+/// keeps the long form.
 public func routeNames() -> KeyAddresses {
     var names = KeyAddresses()
     names.add(Start.self, "start") { Start() }
@@ -34,8 +35,9 @@ public func routeNames() -> KeyAddresses {
     return names
 }
 
-/// A player's part of the address: the title, where it starts, and whether its page is behind it, as "id@ms@details". With tracks or a
-/// version picked it keeps the long form, which has them all (empty: that).
+/// A player's part of the address: the title, where it starts, and whether its page is behind it,
+/// as "id@ms@details". With tracks or a version picked it keeps the long form, which has them all
+/// (empty: that).
 private func playing(_ key: TitlePlayer) -> String {
     guard key.versionId == nil, key.audioId == nil, key.subtitleId == nil else { return "" }
     return "\(key.itemId)@\(key.startMs)" + (key.fromDetails ? "@details" : "")

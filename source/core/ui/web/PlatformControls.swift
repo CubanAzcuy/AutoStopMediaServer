@@ -1,7 +1,8 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// The browser: the app's own controls everywhere, as on Linux. The signatures of `apple/PlatformControls.swift`.
+// The browser: the app's own controls everywhere, as on Linux. The signatures of
+// `apple/PlatformControls.swift`.
 
 @Composable
 func PlatformSheet(

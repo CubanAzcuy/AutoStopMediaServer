@@ -10,7 +10,8 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-// Asking the server: for the title when the player opens, and for its streams when the picks change.
+// Asking the server: for the title when the player opens, and for its streams when the picks
+// change.
 extension PlayerPresenter {
     @MainActor
     func load(
@@ -102,8 +103,9 @@ extension PlayerPresenter {
         held.asking.value = nil
     }
 
-    /// A separate subtitle file the player can't load (an image one) isn't part of a directly played file. Plex's own stream carries the
-    /// picked one, so it goes first there. Picture subtitles the player can't draw need the server's stream too.
+    /// A separate subtitle file the player can't load (an image one) isn't part of a directly
+    /// played file. Plex's own stream carries the picked one, so it goes first there. Picture
+    /// subtitles the player can't draw need the server's stream too.
     func needsServerStream(_ title: MediaItem, _ picks: Picks, kind: ServerKind) -> Bool {
         if kind == .plex && hasUnloadableSubtitles(title, picks) { return true }
         // Nothing here draws this picture subtitle: the server puts it in the video.

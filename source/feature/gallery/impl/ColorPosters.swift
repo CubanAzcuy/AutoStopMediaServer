@@ -1,7 +1,7 @@
 import CoreUILogic
 
-/// Made-up posters for the demos, in place of bundled pictures: a gradient between two random colours with a few soft circles over it.
-/// The same `seed` always makes the same poster.
+/// Made-up posters for the demos, in place of bundled pictures: a gradient between two random
+/// colours with a few soft circles over it. The same `seed` always makes the same poster.
 public enum ColorPosters {
     public static let width = 480
     public static let height = 720

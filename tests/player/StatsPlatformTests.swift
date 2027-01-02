@@ -17,7 +17,8 @@ final class StatsPlatformTests: XCTestCase {
         )
     }
 
-    /// The copiers are in the platform folders, which only their own platform compiles: their sources are read.
+    /// The copiers are in the platform folders, which only their own platform compiles: their
+    /// sources are read.
     func testOnlyDesktopsCopy() throws {
         let none = "func platformTextCopier() -> (any TextCopier)? { nil }"
         XCTAssertTrue(try copier("android").contains(none))

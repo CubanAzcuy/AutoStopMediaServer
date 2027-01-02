@@ -6,8 +6,8 @@ import FeatureMainApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The phone's page: the same parts down the screen, what will play as lines (a row of chips doesn't fit), then the shelves. `opener` is
-/// the TV style's.
+/// The phone's page: the same parts down the screen, what will play as lines (a row of chips
+/// doesn't fit), then the shelves. `opener` is the TV style's.
 @Composable
 func DetailsBodyPhone(
     _ info: MovieItemInfo,

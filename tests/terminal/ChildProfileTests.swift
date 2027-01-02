@@ -11,7 +11,8 @@ import XCTest
 private let anasPin = "4821"
 private let samsPin = "2468"
 
-/// A profile under a person with an age limit and no time limit signs in here with its PIN. A timed one is still refused.
+/// A profile under a person with an age limit and no time limit signs in here with its PIN. A timed
+/// one is still refused.
 @MainActor
 final class ChildProfileTests: XCTestCase {
     private var folder = ""
@@ -19,7 +20,8 @@ final class ChildProfileTests: XCTestCase {
     override func setUp() async throws { folder = newFolder() }
     override func tearDown() async throws { try? FileManager.default.removeItem(atPath: folder) }
 
-    /// Ana signs in, sets her PIN and adds Sam; then the command is started again and shows the accounts.
+    /// Ana signs in, sets her PIN and adds Sam; then the command is started again and shows the
+    /// accounts.
     private func startedWithSam(look: SubAccountLook, timed: Bool = false, maxAge: Int? = 8)
         async throws -> (world: World, screen: TerminalTest)
     {
@@ -79,7 +81,8 @@ final class ChildProfileTests: XCTestCase {
         await screen.untilShows("Sam · Den")
         XCTAssertFalse(screen.everythingShown.contains(samsPin))
 
-        // The session is Sam's, with his limit: the library and the server's lists are made from it.
+        // The session is Sam's, with his limit: the library and the server's lists are made from
+        // it.
         samIsSignedIn(world)
         let active = world.signIns.signedIn?.active
         XCTAssertEqual(active?.ageLimit, 8)

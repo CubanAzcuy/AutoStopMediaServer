@@ -1,9 +1,10 @@
 import CorePresenter
 import CoreUILogic
 
-/// The Common Sense page: a sync (its line's second line, `syncDetail`: how far it's got), the titles it `couldNotFind`, then `allTitles`. OK
-/// on any title opens `titleSheet` (link its review, set its age yourself), then `linkSheet` or `agePicker`. `notice`: what just happened
-/// ("Looking up Heat…").
+/// The Common Sense page: a sync (its line's second line, `syncDetail`: how far it's got), the
+/// titles it `couldNotFind`, then `allTitles`. OK on any title opens `titleSheet` (link its review,
+/// set its age yourself), then `linkSheet` or `agePicker`. `notice`: what just happened ("Looking
+/// up Heat…").
 public struct CommonSenseState: UiState {
     public var loading: Bool
     public var syncDetail: String?
@@ -50,8 +51,8 @@ public struct CommonSenseState: UiState {
     }
 }
 
-/// One title: `title`, a second line (`detail`: year, kind, where it stands), the badge's `age` (your own when `isOwnAge`, shown in red; else
-/// Common Sense's).
+/// One title: `title`, a second line (`detail`: year, kind, where it stands), the badge's `age`
+/// (your own when `isOwnAge`, shown in red; else Common Sense's).
 public struct TitleLine: Hashable, Sendable {
     public var itemId: String
     public var title: String
@@ -80,7 +81,8 @@ public struct OwnAgePicker: Hashable, Sendable {
     public var selected: Int?
 }
 
-/// Linking `title`'s review by hand: `address` (starts as the current or likeliest page), `notice` (why it won't do).
+/// Linking `title`'s review by hand: `address` (starts as the current or likeliest page), `notice`
+/// (why it won't do).
 public struct LinkSheet: Hashable, Sendable {
     public var title: String
     public var address: String

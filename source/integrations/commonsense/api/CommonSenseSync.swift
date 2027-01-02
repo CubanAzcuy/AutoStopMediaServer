@@ -1,8 +1,9 @@
 import CoreStorageApi
 import SdkSession
 
-/// Fetches Common Sense ratings for the signed-in user's library: every movie and show never looked up, in one lookup that runs in the
-/// background. Each title is only ever looked up once (found or not); `progress` follows along. One sync at a time.
+/// Fetches Common Sense ratings for the signed-in user's library: every movie and show never looked
+/// up, in one lookup that runs in the background. Each title is only ever looked up once (found or
+/// not); `progress` follows along. One sync at a time.
 public protocol CommonSenseSync: Sendable {
     var progress: SyncProgress { get }
 
@@ -12,11 +13,12 @@ public protocol CommonSenseSync: Sendable {
     /// Starts a sync, unless one is running.
     func start()
 
-    /// Carries on a sync that was cut off (the app was closed); nothing when there is none. It never starts a new one.
+    /// Carries on a sync that was cut off (the app was closed); nothing when there is none. It
+    /// never starts a new one.
     func resume()
 
-    /// The last resort, by hand: links `itemId` to the review at `pageUrl` (a Common Sense URL the user found), read in the background. A page
-    /// they chose is taken whatever its year.
+    /// The last resort, by hand: links `itemId` to the review at `pageUrl` (a Common Sense URL the
+    /// user found), read in the background. A page they chose is taken whatever its year.
     func linkPage(itemId: String, pageUrl: String)
 
     /// How reading the page last linked by hand for `itemId` is going, and every change to it.
@@ -52,8 +54,8 @@ public enum RatingState: Hashable, Sendable {
     case rated
 }
 
-/// One of the library's titles and its Common Sense rating (`age` and `reviewUrl` when `state` is rated), its MPAA / TV rating, and the age set
-/// by hand when you disagree (`ownAge`: it wins).
+/// One of the library's titles and its Common Sense rating (`age` and `reviewUrl` when `state` is
+/// rated), its MPAA / TV rating, and the age set by hand when you disagree (`ownAge`: it wins).
 public struct RatedTitle: Hashable, Sendable {
     public var itemId: String
     public var title: String
@@ -94,7 +96,8 @@ public struct RatedTitle: Hashable, Sendable {
 
 /// The titles' Common Sense ratings, for the signed-in owner's library.
 public protocol CommonSenseRatings: Sendable {
-    /// `itemId`'s review (the server's item id); nil while there's none. Updates when a sync finds one.
+    /// `itemId`'s review (the server's item id); nil while there's none. Updates when a sync finds
+    /// one.
     func review(itemId: String) -> AsyncStream<CommonSenseReview?>
 
     /// Every saved movie and show with its rating, A–Z; updates as syncs and links land.
@@ -103,7 +106,8 @@ public protocol CommonSenseRatings: Sendable {
     /// `itemId`'s age set by hand; nil while there's none. Updates when it's set or cleared.
     func ownAge(itemId: String) -> AsyncStream<Int?>
 
-    /// Sets `itemId`'s age by hand (it wins over Common Sense and the rating); nil goes back to them.
+    /// Sets `itemId`'s age by hand (it wins over Common Sense and the rating); nil goes back to
+    /// them.
     func setOwnAge(itemId: String, age: Int?) async throws
 }
 
@@ -118,7 +122,8 @@ public struct SessionCommonSense: Sendable {
     }
 }
 
-/// The session's `CommonSenseSync` and `CommonSenseRatings`. App-wide: ask with the signed-in `SessionGraph`.
+/// The session's `CommonSenseSync` and `CommonSenseRatings`. App-wide: ask with the signed-in
+/// `SessionGraph`.
 public protocol CommonSenseProviders: Sendable {
     func commonSense(for graph: SessionGraph) -> SessionCommonSense
 }

@@ -1,5 +1,5 @@
-/// One open connection to a mail server, a line at a time. TLS from the start, with the server's certificate and name checked: the password
-/// goes over it.
+/// One open connection to a mail server, a line at a time. TLS from the start, with the server's
+/// certificate and name checked: the password goes over it.
 public protocol MailConnection: Sendable {
     /// Sends `line`; the connection adds the CRLF.
     func writeLine(_ line: String) async throws

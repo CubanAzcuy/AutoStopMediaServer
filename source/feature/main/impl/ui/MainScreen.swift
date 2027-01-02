@@ -10,11 +10,14 @@ let avatarSize: CGFloat = 36
 /// Where the avatar stands without a tray: in the middle of where the bar would be.
 let avatarTop = TopAppBarDefaults.topPadding + (TopAppBarDefaults.height - avatarSize) / 2
 
-/// Presentational only: the screens in `content`, with the one bar over them (the tabs, the account) and the account's sheets. Its own
-/// background, in the app's own colours whatever the server (the server's colours are for signing in).
+/// Presentational only: the screens in `content`, with the one bar over them (the tabs, the
+/// account) and the account's sheets. Its own background, in the app's own colours whatever the
+/// server (the server's colours are for signing in).
 ///
-/// In the phone style a bar at the top names the section, with the avatar at its end, and the tabs float in a bar at the bottom; in the TV
-/// style the glass tray is at the top with the avatar at its end. The screens fill the window and keep their content clear of the bars themselves, so it scrolls behind the glass.
+/// In the phone style a bar at the top names the section, with the avatar at its end, and the tabs
+/// float in a bar at the bottom; in the TV style the glass tray is at the top with the avatar at
+/// its end. The screens fill the window and keep their content clear of the bars themselves, so it
+/// scrolls behind the glass.
 @Composable
 public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping () -> Void) {
     // What the showing tab's list has scrolled under the phone's top bar.
@@ -35,7 +38,8 @@ public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping 
     }
 }
 
-/// The screens in `content` with the keys and Back seen to, the bars of the layout's style over them, and the account's sheets.
+/// The screens in `content` with the keys and Back seen to, the bars of the layout's style over
+/// them, and the account's sheets.
 @Composable
 private func MainFrame(
     screen: Screen<MainState, MainEvent>,
@@ -49,7 +53,8 @@ private func MainFrame(
     let tray = rememberTabTrayState()
     // The keyboard's letters, for the list in front.
     let listKeys = remember { ListKeys() }
-    // Where Down from the top bar goes. The content reaches up under the bar, so the focus search alone never finds it.
+    // Where Down from the top bar goes. The content reaches up under the bar, so the focus search
+    // alone never finds it.
     let contentFocus = remember { FocusRequester() }
     // A keyboard's keys since the last touch: its Back goes the way a remote's does.
     // Saved: this is made again after a title's page.
@@ -65,8 +70,9 @@ private func MainFrame(
             events: screen.eventSink,
         )
     }
-    // Composed before the content, so a screen's own BackHandler wins. Only while this is the screen on top: Apple's back swipe draws it
-    // again under the page being swiped away, and the swipe is that page's.
+    // Composed before the content, so a screen's own BackHandler wins. Only while this is the
+    // screen on top: Apple's back swipe draws it again under the page being swiped away, and the
+    // swipe is that page's.
     let onTop = LocalLifecycle.current.currentState == .resumed
     // Where Back walks through the tabs, this takes it only to close an open search field.
     BackHandler(enabled: onTop && (!tabsAreKeptInHistory || (!phone && tray.isSearchActive))) {
@@ -105,7 +111,8 @@ private func MainFrame(
     MainSheets(state, phone: phone, events: screen.eventSink)
 }
 
-/// Back from the content goes up to the tray first (with a remote or a keyboard); from the tray, or where there is none, to the accounts.
+/// Back from the content goes up to the tray first (with a remote or a keyboard); from the tray, or
+/// where there is none, to the accounts.
 private func goBack(
     state: MainState,
     phone: Bool,
@@ -150,7 +157,8 @@ private func MainSheets(_ state: MainState, phone: Bool, events: EventSink<MainE
     }
 }
 
-/// The search field follows the tab showing: open on Search (however it was reached), closed otherwise.
+/// The search field follows the tab showing: open on Search (however it was reached), closed
+/// otherwise.
 @Composable
 private func SearchFieldFollowsTab(_ selected: MainTab, tray: TabTrayState) {
     LaunchedEffect(selected) { _ in

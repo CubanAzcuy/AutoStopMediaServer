@@ -1,15 +1,17 @@
 import CoreStorageApi
 
-// `CommonSenseReview`, `ContentArea` and `ContentAreaLevel` are CoreStorageApi's (the catalog store saves them).
+// `CommonSenseReview`, `ContentArea` and `ContentAreaLevel` are CoreStorageApi's (the catalog store
+// saves them).
 
-/// Looking titles up on Common Sense Media. A lookup runs elsewhere (on Apify) and takes a while, so it's started, checked now and then (each
-/// check has the reviews found so far), and stopped. Every call throws when the service can't be reached or says no.
+/// Looking titles up on Common Sense Media. A lookup runs elsewhere (on Apify) and takes a while,
+/// so it's started, checked now and then (each check has the reviews found so far), and stopped.
+/// Every call throws when the service can't be reached or says no.
 public protocol CommonSenseApi: Sendable {
     /// Starts looking up `titles` (any number) by Common Sense's search.
     func start(titles: [String]) async throws -> CommonSenseLookup
 
-    /// Starts reading the review `pages` (Common Sense URLs) as they are: for titles the search misses. A URL that isn't a review page gives
-    /// nothing.
+    /// Starts reading the review `pages` (Common Sense URLs) as they are: for titles the search
+    /// misses. A URL that isn't a review page gives nothing.
     func startPages(pages: [String]) async throws -> CommonSenseLookup
 
     /// What `lookup` has found so far, and whether it's still going.
@@ -45,7 +47,8 @@ public enum LookupState: Equatable, Sendable {
     case running
     /// Done: every title it could find is in.
     case finished
-    /// Ended before it finished (failed, timed out, stopped by someone else): what's in is all there is.
+    /// Ended before it finished (failed, timed out, stopped by someone else): what's in is all
+    /// there is.
     case endedEarly
 }
 

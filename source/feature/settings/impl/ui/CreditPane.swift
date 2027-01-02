@@ -10,8 +10,8 @@ private let televisionListWidth: CGFloat = 460
 private let windowListWidth: CGFloat = 300
 private let paneShape = Shape.rounded(24)
 
-/// The list of `credits` and, beside it, the text for the one focused (or picked) last: the TV style, and what every form without its
-/// own version draws.
+/// The list of `credits` and, beside it, the text for the one focused (or picked) last: the TV
+/// style, and what every form without its own version draws.
 @Composable
 func CreditPane(_ credits: [Credit], hazeState: HazeState) {
     let current = remember { mutableStateOf(0) }
@@ -50,7 +50,8 @@ func CreditPane(_ credits: [Credit], hazeState: HazeState) {
     }
 }
 
-/// The entry's text on glass: focusable, Up and Down scroll it; Left is left alone so it returns to the list.
+/// The entry's text on glass: focusable, Up and Down scroll it; Left is left alone so it returns to
+/// the list.
 @Composable
 private func CreditText(_ credit: Credit, hazeState: HazeState, requester: FocusRequester) {
     let colors = LocalGlassColors.current

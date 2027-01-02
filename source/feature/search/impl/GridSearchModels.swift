@@ -1,8 +1,8 @@
 import CorePresenter
 import CoreUILogic
 
-/// The grid look's search: what's typed (`query`), and what matches (`results`; nil before a search). `message`: "Looking…", "Nothing called
-/// that", or a hint, in place of tiles.
+/// The grid look's search: what's typed (`query`), and what matches (`results`; nil before a
+/// search). `message`: "Looking…", "Nothing called that", or a hint, in place of tiles.
 public struct GridSearchState: UiState {
     public var query: String
     public var results: [ShelfCard]?

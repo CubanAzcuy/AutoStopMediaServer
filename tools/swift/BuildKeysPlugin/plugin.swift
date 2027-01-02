@@ -1,10 +1,12 @@
 import Foundation
 import PackagePlugin
 
-/// Puts the keys of the outside services into the build: `trakt.clientId=`, `trakt.clientSecret=`, `apify.token=`, `reports.email=` and
-/// `reports.gmailAppPassword=` in the repo's local.properties (as the Kotlin app reads them), else the TRAKT_CLIENT_ID, TRAKT_CLIENT_SECRET,
-/// APIFY_TOKEN, REPORTS_EMAIL and REPORTS_GMAIL_APP_PASSWORD environment variables, else empty. The Swift file is written into the build folder (.build, never in the repo). No key is ever printed. HG_NO_GEMINI_KEY=1 builds
-/// without them, as it does without the Gemini key.
+/// Puts the keys of the outside services into the build: `trakt.clientId=`, `trakt.clientSecret=`,
+/// `apify.token=`, `reports.email=` and `reports.gmailAppPassword=` in the repo's local.properties
+/// (as the Kotlin app reads them), else the TRAKT_CLIENT_ID, TRAKT_CLIENT_SECRET, APIFY_TOKEN,
+/// REPORTS_EMAIL and REPORTS_GMAIL_APP_PASSWORD environment variables, else empty. The Swift file
+/// is written into the build folder (.build, never in the repo). No key is ever printed.
+/// HG_NO_GEMINI_KEY=1 builds without them, as it does without the Gemini key.
 @main
 struct BuildKeysPlugin: BuildToolPlugin {
     func createBuildCommands(context: PluginContext, target: Target) async throws -> [Command] {

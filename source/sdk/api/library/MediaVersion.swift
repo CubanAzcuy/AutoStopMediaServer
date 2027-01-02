@@ -1,5 +1,5 @@
-/// One file / edition of an item (e.g. "4K Dolby Vision" and "1080p"), with its tracks. The ids are what playback asks the server for: `id` picks
-/// the version, a track's id picks that track.
+/// One file / edition of an item (e.g. "4K Dolby Vision" and "1080p"), with its tracks. The ids are
+/// what playback asks the server for: `id` picks the version, a track's id picks that track.
 public struct MediaVersion: Hashable, Sendable {
     /// Picks this version for playback (Jellyfin: media source id; Plex: media id).
     public var id: String
@@ -42,7 +42,8 @@ public struct VideoTrack: Hashable, Sendable {
     public var range: DynamicRange
     /// Set when `range` is Dolby Vision: its profile and what it falls back to.
     public var dolbyVision: DolbyVision?
-    /// The codec's profile ("Main 10"), bits a colour, and pictures a second, where the server says.
+    /// The codec's profile ("Main 10"), bits a colour, and pictures a second, where the server
+    /// says.
     public var profile: String?
     public var bitDepth: Int?
     public var frameRate: Double?
@@ -75,7 +76,8 @@ public struct VideoTrack: Hashable, Sendable {
     /// Any HDR (HDR10, HDR10+, HLG or Dolby Vision).
     public var isHdr: Bool { range != .sdr }
 
-    /// A plain name for it, for a version the server didn't name: "4K Dolby Vision P8", "1080p HDR10".
+    /// A plain name for it, for a version the server didn't name: "4K Dolby Vision P8", "1080p
+    /// HDR10".
     public func describe() -> String {
         let size =
             switch resolution {
@@ -118,8 +120,9 @@ public enum Resolution: Hashable, Sendable, CaseIterable {
 /// The video's dynamic range. Dolby Vision details (profile, fallback) are in `DolbyVision`.
 public enum DynamicRange: Hashable, Sendable { case sdr, hdr10, hdr10Plus, hlg, dolbyVision }
 
-/// Which Dolby Vision. `profile` (5, 7, 8…) decides what the TV can play: 5 has no fallback, 7 has an enhancement layer, 8 carries an HDR10 / HLG
-/// / SDR base. `fallback` is that base, shown on a screen without Dolby Vision; nil when there's none (profile 5) or the server doesn't say.
+/// Which Dolby Vision. `profile` (5, 7, 8…) decides what the TV can play: 5 has no fallback, 7 has
+/// an enhancement layer, 8 carries an HDR10 / HLG / SDR base. `fallback` is that base, shown on a
+/// screen without Dolby Vision; nil when there's none (profile 5) or the server doesn't say.
 public struct DolbyVision: Hashable, Sendable {
     public var profile: Int?
     public var level: Int?
@@ -190,10 +193,11 @@ public struct SubtitleTrack: Hashable, Sendable {
     public var isForced: Bool
     /// A separate file next to the video, not inside it.
     public var isExternal: Bool
-    /// Where to fetch a subtitle kept in a separate file (absolute, with no token in it); nil for one inside the video file.
+    /// Where to fetch a subtitle kept in a separate file (absolute, with no token in it); nil for
+    /// one inside the video file.
     public var url: String?
-    /// Where a PGS track is fetched from as a file of pictures (absolute, with no token in it), one inside the video too; nil
-    /// where the server gives none.
+    /// Where a PGS track is fetched from as a file of pictures (absolute, with no token in it), one
+    /// inside the video too; nil where the server gives none.
     public var picturesUrl: String?
 
     public init(
@@ -218,6 +222,7 @@ public struct SubtitleTrack: Hashable, Sendable {
         self.picturesUrl = picturesUrl
     }
 
-    /// The `codec`s that are text: a separate file of one of these can be fetched and drawn by the player.
+    /// The `codec`s that are text: a separate file of one of these can be fetched and drawn by the
+    /// player.
     public static let textCodecs: Set<String> = ["srt", "subrip", "vtt", "webvtt", "ass", "ssa"]
 }

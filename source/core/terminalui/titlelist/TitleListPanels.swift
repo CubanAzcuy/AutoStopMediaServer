@@ -2,10 +2,11 @@ import CoreUILogic
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-/// A list of titles as three panels and the key line: its rows, the selected row's page, and its box. Typing always goes to the box;
-/// the arrows belong to the list. A show that is opened takes the list's place (`titles.show`). What it keeps is in the store it is
-/// composed in. `opensEveryRow`: every row is a show, so Enter opens its episodes without asking its page. `ownKeys`: the list's own
-/// keys, asked after the arrows; true when it took the key.
+/// A list of titles as three panels and the key line: its rows, the selected row's page, and its
+/// box. Typing always goes to the box; the arrows belong to the list. A show that is opened takes
+/// the list's place (`titles.show`). What it keeps is in the store it is composed in.
+/// `opensEveryRow`: every row is a show, so Enter opens its episodes without asking its page.
+/// `ownKeys`: the list's own keys, asked after the arrows; true when it took the key.
 @Composable
 public func TitleListPanels(
     _ rows: ListRows,

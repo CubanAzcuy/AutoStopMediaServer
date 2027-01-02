@@ -1,10 +1,12 @@
-/// A QR code's squares: byte mode, error correction M (about 15% of damage is recovered), versions 1 to 10, so up to 213 bytes of UTF-8.
-/// That holds any sign-in address. The Kotlin app used ZXing for this.
+/// A QR code's squares: byte mode, error correction M (about 15% of damage is recovered), versions
+/// 1 to 10, so up to 213 bytes of UTF-8. That holds any sign-in address. The Kotlin app used ZXing
+/// for this.
 public struct QrMatrix: Equatable, Sendable {
     public let size: Int
     /// Row by row; true is a dark square.
     public private(set) var modules: [Bool]
-    /// The squares that belong to the code's own patterns, which neither data nor the mask may touch.
+    /// The squares that belong to the code's own patterns, which neither data nor the mask may
+    /// touch.
     private var fixed: [Bool]
 
     public subscript(column: Int, row: Int) -> Bool { modules[row * size + column] }
@@ -152,7 +154,8 @@ public struct QrMatrix: Equatable, Sendable {
         }
     }
 
-    /// Fills the free squares in two-wide columns, from the bottom right, going up and down in turn.
+    /// Fills the free squares in two-wide columns, from the bottom right, going up and down in
+    /// turn.
     private mutating func place(_ codewords: [UInt8]) {
         var bit = 0
         var right = size - 1
@@ -206,7 +209,8 @@ public struct QrMatrix: Equatable, Sendable {
         drawFormat(mask: mask)
     }
 
-    /// How hard the code is to read: long runs, blocks, shapes like a finder, and too much of one colour.
+    /// How hard the code is to read: long runs, blocks, shapes like a finder, and too much of one
+    /// colour.
     private func penalty() -> Int {
         var total = 0
         for horizontal in [true, false] {

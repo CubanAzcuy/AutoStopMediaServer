@@ -1,7 +1,8 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// One section of the app, on the phone's `GlassTabBar` or the top `TabBar`. `key` also gives the order.
+/// One section of the app, on the phone's `GlassTabBar` or the top `TabBar`. `key` also gives the
+/// order.
 public struct TabItem: Equatable, Sendable {
     public var key: Int
     public var label: String
@@ -20,14 +21,16 @@ public struct TabItem: Equatable, Sendable {
 private let topBarHeight =
     TopAppBarDefaults.topPadding + TopAppBarDefaults.height + TopAppBarDefaults.contentGap
 
-/// The room content has to leave at its top for a `TabBar` drawn over it: the bar and the status bar.
+/// The room content has to leave at its top for a `TabBar` drawn over it: the bar and the status
+/// bar.
 @Composable
 public func tabBarHeight() -> CGFloat {
     topBarHeight + WindowInsets.statusBars.asPaddingValues().top
 }
 
-/// The bar at the top of a screen in the TV style (`LocalLayoutStyle`: a TV or a wide window): the glass tray of tabs in the middle, and
-/// `end` (an avatar, a gear) at the end, `start` (a back button) at the start. `requestInitialFocus`: focus the selected tab as the bar appears.
+/// The bar at the top of a screen in the TV style (`LocalLayoutStyle`: a TV or a wide window): the
+/// glass tray of tabs in the middle, and `end` (an avatar, a gear) at the end, `start` (a back
+/// button) at the start. `requestInitialFocus`: focus the selected tab as the bar appears.
 @Composable
 public func TabBar(
     _ tabs: [TabItem],

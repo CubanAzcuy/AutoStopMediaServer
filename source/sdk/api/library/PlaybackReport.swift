@@ -1,5 +1,6 @@
-/// Where playback is, for the server: it keeps the resume point (and marks the item watched near the end) from these. Sent when playback starts,
-/// every few seconds and on pause / play while it runs, and once when it stops.
+/// Where playback is, for the server: it keeps the resume point (and marks the item watched near
+/// the end) from these. Sent when playback starts, every few seconds and on pause / play while it
+/// runs, and once when it stops.
 ///
 /// - `versionId` / `audioId` / `subtitleId`: what's playing (ids from `MediaItem.versions`).
 /// - `stream`: the stream being played (its method and the server's play session).

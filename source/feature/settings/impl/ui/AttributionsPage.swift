@@ -3,7 +3,8 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The attributions under the top bar: the TV style, and what every form without its own version draws.
+/// The attributions under the top bar: the TV style, and what every form without its own version
+/// draws.
 @Composable
 func AttributionsPage(
     _ tabs: [Toggle],

@@ -3,7 +3,8 @@ import FeatureGalleryApi
 import FeatureGalleryImpl
 import XCTest
 
-/// The Kotlin app's demos, by name and in its order (its `Demo` enum, which its screenshot test walks).
+/// The Kotlin app's demos, by name and in its order (its `Demo` enum, which its screenshot test
+/// walks).
 private let kotlinDemos = [
     "TabTray", "SearchField", "TextField", "TopBar", "StepDots", "Buttons", "Icons", "ToggleGroup",
     "Panels",

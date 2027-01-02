@@ -1,7 +1,8 @@
 import CoreUILogic
 import XCTest
 
-/// What keeps work small on a slow box: the glass's small copy, the picture cache's limit, the scene's drawing steps.
+/// What keeps work small on a slow box: the glass's small copy, the picture cache's limit, the
+/// scene's drawing steps.
 final class SpeedTests: XCTestCase {
     func testShrunkKeepsTheShapeAndLeavesSmallPicturesAlone() {
         let wide = PixelImage(

@@ -13,7 +13,8 @@ let owner = LibraryOwner(baseUrl: den, userId: "u1")
 let parentKey = AccountKey(baseUrl: den, accountId: "u1")
 let childKey = AccountKey(baseUrl: den, accountId: "sub:mia")
 
-/// The one `LibraryApi` for these tests. Set the answers a test needs; any call left unset answers with an error that names it.
+/// The one `LibraryApi` for these tests. Set the answers a test needs; any call left unset answers
+/// with an error that names it.
 final class FakeLibraryApi: LibraryApi, @unchecked Sendable {
     var searchAnswer: [MediaItem]?
     /// What `details` answers for any id, unless `detailsById` has the id.
@@ -126,7 +127,8 @@ actor Gate {
     }
 }
 
-/// Uptime that only moves when told to; the watch clock's sleeps are very short, so its checks keep running.
+/// Uptime that only moves when told to; the watch clock's sleeps are very short, so its checks keep
+/// running.
 final class HandClock: LibraryClock, @unchecked Sendable {
     private let lock = NSLock()
     private var passed = Duration.zero
@@ -306,8 +308,9 @@ struct LibrarySetup {
         signIn(server, as: active).repository as! DefaultLibraryRepository
     }
 
-    /// The saved library the age tests read: m1 is rated PG but Common Sense says 12, and that counts. m2 is rated R but set to 10 by hand, and
-    /// that counts over both, and over the server's ceiling.
+    /// The saved library the age tests read: m1 is rated PG but Common Sense says 12, and that
+    /// counts. m2 is rated R but set to 10 by hand, and that counts over both, and over the
+    /// server's ceiling.
     func saveAgeCatalog() async throws {
         try await catalog.saveLibrary(
             owner: owner,

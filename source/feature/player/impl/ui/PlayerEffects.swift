@@ -6,8 +6,9 @@ import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformVideo
 
-/// Tells the presenter when the player pauses or plays, reaches the end, and leaves it again, and moves on from a stream that fails or
-/// plays with no sound (audio this box can't decode or pass on, e.g. DTS to Bluetooth headphones): the next way of playing it.
+/// Tells the presenter when the player pauses or plays, reaches the end, and leaves it again, and
+/// moves on from a stream that fails or plays with no sound (audio this box can't decode or pass
+/// on, e.g. DTS to Bluetooth headphones): the next way of playing it.
 @Composable
 func TellPlayback(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void) {
     let engine = nowPlaying.player.controller.engine
@@ -44,8 +45,8 @@ func TellPlayback(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -
     }
 }
 
-/// A directly played file has every track: play the picked ones (a transcode has only those). Applied when the player knows the tracks, and
-/// again whenever the picks change.
+/// A directly played file has every track: play the picked ones (a transcode has only those).
+/// Applied when the player knows the tracks, and again whenever the picks change.
 @Composable
 func ApplyTrackPicks(_ nowPlaying: NowPlaying) {
     let engine = nowPlaying.player.controller.engine
@@ -73,7 +74,8 @@ func ApplyTrackPicks(_ nowPlaying: NowPlaying) {
     }
 }
 
-/// A phone's player fills the screen: no system bars, and the phone turned to the video's way up once its size is known.
+/// A phone's player fills the screen: no system bars, and the phone turned to the video's way up
+/// once its size is known.
 @Composable
 func FullScreenWhileShown(_ engine: any VideoEngine) {
     let library = engine as? LibraryVideoEngine

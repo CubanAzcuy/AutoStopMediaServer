@@ -1,6 +1,6 @@
-// Apple's web engine (Safari's) driven over stdin and stdout, for checks on a page: nothing is stored, and only this computer's
-// own addresses are loaded. One JSON object a line in {id, op, tab, value}, one out {id, value | error}.
-// Built by `webkit.ts`: swiftc driver.swift -o driver
+// Apple's web engine (Safari's) driven over stdin and stdout, for checks on a page: nothing is
+// stored, and only this computer's own addresses are loaded. One JSON object a line in {id, op,
+// tab, value}, one out {id, value | error}. Built by `webkit.ts`: swiftc driver.swift -o driver
 import AppKit
 import WebKit
 
@@ -36,7 +36,8 @@ func isLocal(_ url: URL?) -> Bool { url?.scheme == "about" || url?.host == "127.
         if let made = views[tab] { return made.view }
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = store
-        // `driver click-to-play` refuses to start anything without a click, as a strict browser does.
+        // `driver click-to-play` refuses to start anything without a click, as a strict browser
+        // does.
         configuration.mediaTypesRequiringUserActionForPlayback =
             CommandLine.arguments.contains("click-to-play")
             ? .all

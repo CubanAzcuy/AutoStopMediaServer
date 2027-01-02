@@ -17,8 +17,8 @@ private struct BackdropDemoState: Equatable {
     var blur: Float = 12
 }
 
-/// BackgroundImage with a stand-in for a server image: made-up colour posters (ColorPosters) go through exactly the path a downloaded
-/// movie or show image will take.
+/// BackgroundImage with a stand-in for a server image: made-up colour posters (ColorPosters) go
+/// through exactly the path a downloaded movie or show image will take.
 @Composable
 func BackdropDemo(onBack: @escaping () -> Void) {
     let state = remember { mutableStateOf(BackdropDemoState()) }
@@ -47,8 +47,8 @@ func BackdropDemo(onBack: @escaping () -> Void) {
     }
 }
 
-/// Full-screen glass: one glass layer over the whole background, blurred by the slider. The controls sit on it, so their glass frosts the
-/// blurred layer (on every Android version).
+/// Full-screen glass: one glass layer over the whole background, blurred by the slider. The
+/// controls sit on it, so their glass frosts the blurred layer (on every Android version).
 @Composable
 private func BackdropBody(
     state: MutableState<BackdropDemoState>,
@@ -104,7 +104,8 @@ private func BackdropControls(
             )
             Readout("Glass blur \(Int(settings.blur))dp")
         }
-        // Glass card: a big card whose blurRadius is the slider (with full-screen glass, it's plain).
+        // Glass card: a big card whose blurRadius is the slider (with full-screen glass, it's
+        // plain).
         BackdropCard(settings: settings, image: image, hazeState: hazeState)
     }
 }

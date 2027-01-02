@@ -30,7 +30,8 @@ struct Declaration: Equatable {
     }
 }
 
-/// `text` cut at each `separator` that is not inside brackets of any kind. The arrow of a function type is not a bracket.
+/// `text` cut at each `separator` that is not inside brackets of any kind. The arrow of a function
+/// type is not a bracket.
 func topLevelParts(of text: String, separatedBy separator: Character) -> [String] {
     var parts = [""]
     var depth = 0
@@ -52,7 +53,8 @@ func topLevelParts(of text: String, separatedBy separator: Character) -> [String
     return parts.filter { !$0.allSatisfy(\.isWhitespace) }
 }
 
-/// The declaration of the function `name` in a file's text; nil when the file has none, or one this cannot stand in for (generic).
+/// The declaration of the function `name` in a file's text; nil when the file has none, or one this
+/// cannot stand in for (generic).
 func declaration(of name: String, in text: String) -> Declaration? {
     guard let opening = text.range(of: "func \(name)(") else { return nil }
     var depth = 1

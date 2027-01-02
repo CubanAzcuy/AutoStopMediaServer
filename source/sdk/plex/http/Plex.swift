@@ -44,8 +44,8 @@ public struct Plex: Sendable {
     public let clientInfo: PlexClientInfo
     let http: any HttpClient
 
-    /// Mirrors Jellyfin.createApi(baseUrl, accessToken). baseUrl is the Plex Media Server; nil for plex.tv-only calls.
-    /// `timeout`: seconds one call may take, start to end.
+    /// Mirrors Jellyfin.createApi(baseUrl, accessToken). baseUrl is the Plex Media Server; nil for
+    /// plex.tv-only calls. `timeout`: seconds one call may take, start to end.
     public func createApi(baseUrl: String? = nil, accessToken: String? = nil, timeout: Double = 15)
         -> PlexApiClient
     {

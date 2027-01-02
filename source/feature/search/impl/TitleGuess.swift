@@ -1,8 +1,8 @@
 import CoreBasics
 import _StringProcessing
 
-// Turning what someone said ("the one where Matt Damon grows potatoes on Mars") into a title the server's search finds: the model names it, and
-// the answer is read back here.
+// Turning what someone said ("the one where Matt Damon grows potatoes on Mars") into a title the
+// server's search finds: the model names it, and the answer is read back here.
 
 /// At most this many guesses are searched.
 public let maxGuesses = 5
@@ -35,8 +35,9 @@ public struct TitleGuess: Equatable, Sendable, CustomStringConvertible {
     public var description: String { year.map { "\(title) (\($0))" } ?? title }
 }
 
-/// The instruction for the model: its `maxGuesses` likeliest movies or shows for `info`, one per line as name and year. A worked example first:
-/// tried on the real model, a 1B model only told the format repeated the description back as a "title"; one guess alone was often wrong.
+/// The instruction for the model: its `maxGuesses` likeliest movies or shows for `info`, one per
+/// line as name and year. A worked example first: tried on the real model, a 1B model only told the
+/// format repeated the description back as a "title"; one guess alone was often wrong.
 public func titlePrompt(_ info: String) -> String {
     "Name the \(maxGuesses) movies or TV shows that best match the description, most likely first, the "
         + "way Jellyfin and Plex can find them in a search. One per line, as: Title (Year)\n\n"
@@ -45,7 +46,8 @@ public func titlePrompt(_ info: String) -> String {
         + "Description: \(info.trimmingCharacters(in: .whitespacesAndNewlines))\nAnswer:\n"
 }
 
-/// Each line of the model's `answer` that names a title, in its order, once each, at most `maxGuesses`.
+/// Each line of the model's `answer` that names a title, in its order, once each, at most
+/// `maxGuesses`.
 public func parseTitleGuesses(_ answer: String) -> [TitleGuess] {
     var seen = Set<String>()
     let guesses = answer.split(whereSeparator: \.isNewline)
@@ -54,7 +56,8 @@ public func parseTitleGuesses(_ answer: String) -> [TitleGuess] {
     return Array(guesses.prefix(maxGuesses))
 }
 
-/// The title (and year) in one line of the model's answer ("1. **Con Air (1997)**"); nil when there's none.
+/// The title (and year) in one line of the model's answer ("1. **Con Air (1997)**"); nil when
+/// there's none.
 public func parseTitleGuess(_ line: String) -> TitleGuess? {
     let unmarked = removingItalics(
         removing(emphasis, from: line.trimmingCharacters(in: .whitespaces))

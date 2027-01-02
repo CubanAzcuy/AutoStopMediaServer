@@ -25,8 +25,8 @@ public struct SpineLook: Hashable, Sendable {
     }
 }
 
-/// What a shelf or grid card shows. The presenter makes it ready to draw: the card only draws what it is given. Picture addresses carry no
-/// token.
+/// What a shelf or grid card shows. The presenter makes it ready to draw: the card only draws what
+/// it is given. Picture addresses carry no token.
 public struct ShelfCard: Hashable, Sendable, Identifiable {
     public var id: String
     public var title: String
@@ -38,9 +38,11 @@ public struct ShelfCard: Hashable, Sendable, Identifiable {
     public var wideUrl: String?
     /// The big picture of a spotlight card.
     public var backdropUrl: String?
-    /// An episode's still: a grid draws it across the middle of its show's faded poster (`posterUrl`).
+    /// An episode's still: a grid draws it across the middle of its show's faded poster
+    /// (`posterUrl`).
     public var stillUrl: String?
-    /// A spotlight card's badges: age rating, resolution, HDR. A focused poster shows them in its corner.
+    /// A spotlight card's badges: age rating, resolution, HDR. A focused poster shows them in its
+    /// corner.
     public var badges: [MediaBadge]
     /// What a spotlight card says beside the badges: "1992 · 2h 10m · Western".
     public var facts: String?
@@ -113,7 +115,8 @@ public struct PersonCardItem: Hashable, Sendable, Identifiable {
     }
 }
 
-/// A picture on a `StillRow`: title ("Chapter 3", "Making of"), subtitle ("12:34", "Featurette · 4:10").
+/// A picture on a `StillRow`: title ("Chapter 3", "Making of"), subtitle ("12:34", "Featurette ·
+/// 4:10").
 public struct StillCardItem: Hashable, Sendable, Identifiable {
     public var id: String
     public var title: String
@@ -129,7 +132,8 @@ public struct StillCardItem: Hashable, Sendable, Identifiable {
 }
 
 extension Sequence where Element: Identifiable {
-    /// The list with each title once: lazy lists crash on a repeated key, and a server can send one twice.
+    /// The list with each title once: lazy lists crash on a repeated key, and a server can send one
+    /// twice.
     public func oncePerTitle() -> [Element] {
         var seen = Set<Element.ID>()
         return filter { seen.insert($0.id).inserted }

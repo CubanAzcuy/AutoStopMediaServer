@@ -4,8 +4,8 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The results as a shelf under the tray's field, the board while it works, or a hint: the TV style, and what every form without its own
-/// version draws.
+/// The results as a shelf under the tray's field, the board while it works, or a hint: the TV
+/// style, and what every form without its own version draws.
 @Composable
 func SearchBody(
     _ state: SearchState,

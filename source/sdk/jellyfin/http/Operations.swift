@@ -2,8 +2,9 @@ import CoreBasics
 import SdkApi
 import SwiftMultiplatformHttp
 
-/// The server's REST calls this app makes, one function each, as one client on one server (signed in when the headers carry a token). The same
-/// calls, with the same parameters, as the Jellyfin Kotlin SDK made. A status outside 2xx is thrown as an `ApiError`.
+/// The server's REST calls this app makes, one function each, as one client on one server (signed
+/// in when the headers carry a token). The same calls, with the same parameters, as the Jellyfin
+/// Kotlin SDK made. A status outside 2xx is thrown as an `ApiError`.
 struct Operations: Sendable {
     /// How long a whole call may take (the SDK's request time-out).
     private static let callTimeout = 30.0
@@ -210,7 +211,8 @@ struct Operations: Sendable {
     }
 }
 
-/// The query of a list of items. Nil and empty are left out; a list is the same name repeated, as the SDK wrote it.
+/// The query of a list of items. Nil and empty are left out; a list is the same name repeated, as
+/// the SDK wrote it.
 struct ItemsQuery: Sendable {
     var userId: String?
     var maxOfficialRating: String?

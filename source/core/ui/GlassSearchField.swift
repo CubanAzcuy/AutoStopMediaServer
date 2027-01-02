@@ -1,7 +1,8 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// The app's own search field. The library has a `GlassSearchField` too; this one has the mic, the listening glow and the app's focus rules.
+// The app's own search field. The library has a `GlassSearchField` too; this one has the mic, the
+// listening glow and the app's focus rules.
 
 public let searchDefaultWidth: CGFloat = 480
 public let searchDefaultHeight: CGFloat = 40
@@ -13,14 +14,15 @@ private let glowSpread: CGFloat = 3
 private let glowAlpha: Float = 0.07
 private let listeningEdge: CGFloat = 1.5
 
-/// A glass search control. Collapsed it is a search icon. Pressed, it widens into a text field with a mic button on its left. Focus leaving
-/// the whole control while the text is empty collapses it.
+/// A glass search control. Collapsed it is a search icon. Pressed, it widens into a text field with
+/// a mic button on its left. Focus leaving the whole control while the text is empty collapses it.
 ///
 /// D-pad: Left at the start of the text moves to the mic; Right from the mic returns to the text.
 ///
-/// `startExpanded`: starts open, for when search is shown in place of the tray. `onClose`: the field collapsed (focus left while empty).
-/// `listening`: voice input is on, so the field glows red and the mic pulses. `expandedWidth`: width when open; nil fills the width it's
-/// given (the tray uses this to match its own size). `height`: open or closed; nil fills the height it's given.
+/// `startExpanded`: starts open, for when search is shown in place of the tray. `onClose`: the
+/// field collapsed (focus left while empty). `listening`: voice input is on, so the field glows red
+/// and the mic pulses. `expandedWidth`: width when open; nil fills the width it's given (the tray
+/// uses this to match its own size). `height`: open or closed; nil fills the height it's given.
 @Composable
 public func HourGlassSearchField(
     hazeState: HazeState,
@@ -59,8 +61,8 @@ public func HourGlassSearchField(
     }
 }
 
-/// `typed`: by a finger or a mouse. `atOnce`: where opening search is meant to start typing. Never with a remote, whose keyboard would take
-/// the D-pad.
+/// `typed`: by a finger or a mouse. `atOnce`: where opening search is meant to start typing. Never
+/// with a remote, whose keyboard would take the D-pad.
 @Composable
 private func howTypingStarts() -> (typed: Bool, atOnce: Bool) {
     let remote = LocalInputStyle.current == .remote
@@ -96,21 +98,23 @@ private func OwnSearchField(
     let editRequester = remember { FocusRequester() }
     let colors = LocalGlassColors.current
     let (typed, atOnce) = howTypingStarts()
-    // 0 = closed (a circle), 1 = open. Read only while measuring, so opening and closing doesn't recompose.
+    // 0 = closed (a circle), 1 = open. Read only while measuring, so opening and closing doesn't
+    // recompose.
     let open = animateFloatState(
         expanded.value ? 1 : 0,
         animationSpec: .tween(durationMillis: openMillis),
     )
-    // Text plus cursor, so Left can tell when the cursor is at the start. Outside changes (voice) replace what's shown without writing state
-    // during composition: typing writes `edited`.
+    // Text plus cursor, so Left can tell when the cursor is at the start. Outside changes (voice)
+    // replace what's shown without writing state during composition: typing writes `edited`.
     let edited = remember {
         mutableStateOf(TextFieldValue(text: query, selection: TextRange(query.utf16.count)))
     }
     let field =
         edited.value.text == query
         ? edited.value : TextFieldValue(text: query, selection: TextRange(query.utf16.count))
-    // On a TV the on-screen keyboard takes over the D-pad while it is up. So opening search focuses the field without typing; OK on the
-    // field starts typing (and shows the keyboard). Left reaches the mic.
+    // On a TV the on-screen keyboard takes over the D-pad while it is up. So opening search focuses
+    // the field without typing; OK on the field starts typing (and shows the keyboard). Left
+    // reaches the mic.
     let editing = remember { mutableStateOf(false) }
     // The closed button shows it has the focus: filled as the mic is.
     let closedSource = remember { MutableInteractionSource() }
@@ -128,13 +132,14 @@ private func OwnSearchField(
         editRequester: editRequester,
     )
 
-    // Listening glow: a soft red bloom that breathes around the field, fading in and out with `listening`. Both are kept as State and read
-    // only while drawing, so the pulse never recomposes the field.
+    // Listening glow: a soft red bloom that breathes around the field, fading in and out with
+    // `listening`. Both are kept as State and read only while drawing, so the pulse never
+    // recomposes the field.
     let glowIn = animateFloatState(listening ? 1 : 0, animationSpec: .tween(durationMillis: 300))
     // Recomposes only when the glow starts or ends, not on every frame of its fade.
     let glowing = remember { derivedStateOf { glowIn.value > 0 } }.value
-    // The pulse only exists while there's something to pulse: an infinite animation that's read while drawing redraws the field every frame,
-    // however faint the glow.
+    // The pulse only exists while there's something to pulse: an infinite animation that's read
+    // while drawing redraws the field every frame, however faint the glow.
     let pulse = listening || glowing ? rememberPulse() : nil
 
     Box(modifier) {
@@ -152,7 +157,8 @@ private func OwnSearchField(
             )
             .withListeningEdge(glowIn: glowIn, pulse: pulse)
             .focusGroup()
-            // Collapse when focus leaves the whole control (moving between mic and text does not count).
+            // Collapse when focus leaves the whole control (moving between mic and text does not
+            // count).
             .onFocusChanged { state in
                 searchFocusChanged(
                     state.hasFocus,
@@ -202,7 +208,8 @@ private func SearchTypingEffects(
     let keyboard = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(isExpanded) { _ in
-        // A finger or a mouse starts typing at once; refused focus would leave the field waiting for a second tap.
+        // A finger or a mouse starts typing at once; refused focus would leave the field waiting
+        // for a second tap.
         guard isExpanded else { return }
         if atOnce || (typed && !startExpanded) {
             editing.value = true
@@ -228,7 +235,8 @@ private func SearchGlow(
         Modifier.empty.matchParentSize()
             .drawBehind { draw in
                 let radius = draw.size.height / 2
-                // Stacked translucent rounded rects, each a little larger and fainter: a cheap glow.
+                // Stacked translucent rounded rects, each a little larger and fainter: a cheap
+                // glow.
                 let pulseNow = pulse?.value ?? 1
                 let spread = glowSpread * CGFloat(pulseNow)
                 let alpha = glowAlpha * glowIn.value * pulseNow
@@ -248,8 +256,8 @@ private func SearchGlow(
     ) {}
 }
 
-/// Size worked out while measuring: closed is a circle as wide as it is tall, open is `expandedWidth` (or all the width it's given). The
-/// animation skips composition.
+/// Size worked out while measuring: closed is a circle as wide as it is tall, open is
+/// `expandedWidth` (or all the width it's given). The animation skips composition.
 private func searchSized(open: MutableState<Float>, expandedWidth: CGFloat?, height: CGFloat?)
     -> Modifier
 {
@@ -290,8 +298,8 @@ private func searchFocusChanged(
     if hasFocus {
         hadFocus.value = true
     } else if hadFocus.value && expanded.value {
-        // Moving between the mic and the field passes through a brief "no focus" state. Wait a frame and only collapse if focus
-        // really left the control.
+        // Moving between the mic and the field passes through a brief "no focus" state. Wait a
+        // frame and only collapse if focus really left the control.
         scope.launch {
             _ = try? await withFrameNanos { _ in }
             if !groupHasFocus.value && expanded.value && query.isEmpty {

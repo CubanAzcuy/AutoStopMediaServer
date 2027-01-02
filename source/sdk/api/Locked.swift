@@ -6,10 +6,12 @@ import Android
 import Glibc
 #endif
 
-// A compile condition and no interface: it is the C library that differs, and SdkApi has no platform folders.
+// A compile condition and no interface: it is the C library that differs, and SdkApi has no
+// platform folders.
 #if os(WASI)
-/// A value only one thread at a time gets at, so a class that keeps its changing state here is `Sendable` and the compiler checks it. It is
-/// `Synchronization.Mutex`, which needs a newer iOS and macOS than the app runs on. The lock isn't recursive: don't take it again inside `work`.
+/// A value only one thread at a time gets at, so a class that keeps its changing state here is
+/// `Sendable` and the compiler checks it. It is `Synchronization.Mutex`, which needs a newer iOS
+/// and macOS than the app runs on. The lock isn't recursive: don't take it again inside `work`.
 public final class Locked<Value: Sendable>: @unchecked Sendable {
     /// A web page has one thread, and WASI's C library has no mutex calls.
     private var value: Value
@@ -21,8 +23,9 @@ public final class Locked<Value: Sendable>: @unchecked Sendable {
     }
 }
 #else
-/// A value only one thread at a time gets at, so a class that keeps its changing state here is `Sendable` and the compiler checks it. It is
-/// `Synchronization.Mutex`, which needs a newer iOS and macOS than the app runs on. The lock isn't recursive: don't take it again inside `work`.
+/// A value only one thread at a time gets at, so a class that keeps its changing state here is
+/// `Sendable` and the compiler checks it. It is `Synchronization.Mutex`, which needs a newer iOS
+/// and macOS than the app runs on. The lock isn't recursive: don't take it again inside `work`.
 public final class Locked<Value: Sendable>: @unchecked Sendable {
     private let lock = UnsafeMutablePointer<pthread_mutex_t>.allocate(capacity: 1)
     private var value: Value

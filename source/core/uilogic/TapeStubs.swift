@@ -1,5 +1,5 @@
-// When a wall of tapes shows stubs, plain spines, in place of the whole tape, and when it fills them in. Plain decisions; the look is
-// `VhsStub`, and which platforms use it is theirs to say.
+// When a wall of tapes shows stubs, plain spines, in place of the whole tape, and when it fills
+// them in. Plain decisions; the look is `VhsStub`, and which platforms use it is theirs to say.
 
 /// How fast a wall is moving, in rows a second, over the last moment.
 public struct ScrollSpeed {
@@ -30,10 +30,10 @@ public enum TapeStubRules {
     /// How many are filled in one frame, so that none is long.
     public static let fillsPerFrame = 4
 
-    /// Of the stubs that wait (by their index in the wall), those to fill in this frame: from the middle of the window out, and no
-    /// further from it than `reach`. None while the wall moves fast, or before its speed is known.
-    /// Of the filled tapes, those so far from the window that they go back to stubs: what a stub doesn't have, its pictures and
-    /// badges, is let go with it.
+    /// Of the stubs that wait (by their index in the wall), those to fill in this frame: from the
+    /// middle of the window out, and no further from it than `reach`. None while the wall moves
+    /// fast, or before its speed is known. Of the filled tapes, those so far from the window that
+    /// they go back to stubs: what a stub doesn't have, its pictures and badges, is let go with it.
     public static func emptyNow(filled: [Int], middle: Int, reach: Int) -> [Int] {
         guard reach > 0 else { return [] }
         return Array(filled.filter { abs($0 - middle) > reach * 2 }.sorted().prefix(fillsPerFrame))

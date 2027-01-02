@@ -3,7 +3,8 @@ import SafeDI
 import SdkApi
 import SwiftMultiplatformKeyValue
 
-/// `ServerStore` in the browser. A sign-in's access token is in `localStorage` as it is: see `StorageDatabase`.
+/// `ServerStore` in the browser. A sign-in's access token is in `localStorage` as it is: see
+/// `StorageDatabase`.
 @Instantiable(fulfillingAdditionalTypes: [ServerStore.self])
 public final class WebServerStore: ServerStore, Instantiable {
     @Received let storageDatabase: StorageDatabase
@@ -56,7 +57,8 @@ public final class WebServerStore: ServerStore, Instantiable {
         }
     }
 
-    /// As the database's: the server and everything saved under its address; only the reviews, which servers share, stay. In one write.
+    /// As the database's: the server and everything saved under its address; only the reviews,
+    /// which servers share, stay. In one write.
     public func removeServer(baseUrl: String) async throws {
         let under = joined(baseUrl, "")
         var changes = [

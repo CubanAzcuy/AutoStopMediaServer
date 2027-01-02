@@ -1,6 +1,6 @@
-/// Every item of a list read a page of `pageSize` at a time: `loadPage` reads the one starting at an
-/// index. All or nothing: a page that fails, or ends before the list does, fails the whole read (a
-/// shortened list would be saved as the library).
+/// Every item of a list read a page of `pageSize` at a time: `loadPage` reads the one starting at
+/// an index. All or nothing: a page that fails, or ends before the list does, fails the whole read
+/// (a shortened list would be saved as the library).
 func readAllPages(pageSize: Int, loadPage: (_ start: Int) async throws -> MetadataContainer)
     async throws -> [PlexMetadata]
 {

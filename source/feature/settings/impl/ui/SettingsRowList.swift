@@ -18,7 +18,8 @@ func SettingsRowList(
     let scroll = rememberScrollState()
     let firstRow = remember { FocusRequester() }
     TopBarFollowsColumn(scroll)
-    // The window's whole width scrolls, so the scrollbar is at its edge; the rows stand in the middle.
+    // The window's whole width scrolls, so the scrollbar is at its edge; the rows stand in the
+    // middle.
     Column(Modifier.empty.fillMaxSize().verticalScroll(scroll), horizontalAlignment: .center) {
         Column(
             Modifier.empty

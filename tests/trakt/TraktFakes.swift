@@ -94,7 +94,8 @@ final class Gate: Sendable {
     }
 }
 
-/// Trakt as a script: approved after `pollsBeforeApproval` polls. Set a closure to answer differently.
+/// Trakt as a script: approved after `pollsBeforeApproval` polls. Set a closure to answer
+/// differently.
 final class ScriptedTrakt: TraktApi, @unchecked Sendable {
     private let lock = NSLock()
     private let pollsBeforeApproval: Int
@@ -179,7 +180,8 @@ final class ScriptedTrakt: TraktApi, @unchecked Sendable {
     }
 }
 
-/// A `DefaultTrakt` on an empty in-memory database, a script for Trakt and a clock that stands still.
+/// A `DefaultTrakt` on an empty in-memory database, a script for Trakt and a clock that stands
+/// still.
 struct TraktSetup {
     let api: ScriptedTrakt
     let store: SqlTraktLinkStore

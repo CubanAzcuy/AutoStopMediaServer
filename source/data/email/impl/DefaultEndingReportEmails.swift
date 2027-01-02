@@ -4,7 +4,8 @@ import DataEmailApi
 import SafeDI
 import SdkApi
 
-/// `EndingReportEmails` through the `EmailSender` (to the owner's own address). One that isn't configured sends nothing: the reports stay saved.
+/// `EndingReportEmails` through the `EmailSender` (to the owner's own address). One that isn't
+/// configured sends nothing: the reports stay saved.
 @Instantiable(fulfillingAdditionalTypes: [EndingReportEmails.self])
 public final class DefaultEndingReportEmails: EndingReportEmails, Instantiable {
     @Received private let endingReportStore: any EndingReportStore
@@ -14,7 +15,8 @@ public final class DefaultEndingReportEmails: EndingReportEmails, Instantiable {
     private let now: @Sendable () -> Int64
     private let locale: Locale
     private let timeZone: TimeZone
-    /// The send asked for last. The next one starts after it: one at a time, so a report isn't sent twice.
+    /// The send asked for last. The next one starts after it: one at a time, so a report isn't sent
+    /// twice.
     private let lastSending = Locked<Task<Void, Never>?>(nil)
 
     public init(
@@ -58,7 +60,8 @@ public final class DefaultEndingReportEmails: EndingReportEmails, Instantiable {
                 try await endingReportStore.markSent(id: report.id, atMillis: now())
             }
         } catch {
-            // It stays saved and goes next time. Nothing is logged: what a mail server answers can hold the address.
+            // It stays saved and goes next time. Nothing is logged: what a mail server answers can
+            // hold the address.
         }
     }
 

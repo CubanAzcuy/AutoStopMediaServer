@@ -10,7 +10,8 @@ import SafeDI
 import SdkSession
 import SwiftMultiplatformNavigation
 
-/// What Settings reaches outside its own feature: Trakt, Common Sense, parental controls and the component tests.
+/// What Settings reaches outside its own feature: Trakt, Common Sense, parental controls and the
+/// component tests.
 @Instantiable(fulfillingAdditionalTypes: [SettingsConnections.self])
 public struct AppSettingsConnections: SettingsConnections, Instantiable {
     /// Says whether this build has a Trakt client id.

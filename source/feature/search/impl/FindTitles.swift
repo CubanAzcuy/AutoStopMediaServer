@@ -46,9 +46,10 @@ public enum SearchPhase: Equatable, Sendable {
 /// Longest model answer: `maxGuesses` lines of title and year.
 private let guessTokens = 90
 
-/// Runs one `SearchRequest`, telling each `SearchPhase` on the way. What was said is a description, not a title: the `model` names its likeliest
-/// titles first, and the server is searched for each. Without a model to ask (no key, or the box's not downloaded yet), the words are searched
-/// as they are.
+/// Runs one `SearchRequest`, telling each `SearchPhase` on the way. What was said is a description,
+/// not a title: the `model` names its likeliest titles first, and the server is searched for each.
+/// Without a model to ask (no key, or the box's not downloaded yet), the words are searched as they
+/// are.
 public struct FindTitles: Sendable {
     private let library: any LibraryRepository
     private let model: any LanguageModel
@@ -81,7 +82,8 @@ public struct FindTitles: Sendable {
         let answer = await model.answer(titlePrompt(description), maxTokens: guessTokens)
         if Task.isCancelled { return }
         let guesses = answer.map(parseTitleGuesses) ?? []
-        // No model could answer (offline before the box's model is downloaded): get it, and ask again then.
+        // No model could answer (offline before the box's model is downloaded): get it, and ask
+        // again then.
         let later = answer == nil && isDownloadable(model.status)
         if later { model.startDownload() }
         if let first = guesses.first {
@@ -119,8 +121,8 @@ public struct FindTitles: Sendable {
         }
     }
 
-    /// Searches every guess at once and merges what they find, in the guesses' order (the model's likeliest first), each title once; a guess's
-    /// own year comes first among its results.
+    /// Searches every guess at once and merges what they find, in the guesses' order (the model's
+    /// likeliest first), each title once; a guess's own year comes first among its results.
     private func bestMatches(_ guesses: [TitleGuess]) async -> [MediaItem] {
         let answers = await withTaskGroup(of: (Int, [MediaItem]).self) { group in
             for (order, guess) in guesses.enumerated() {

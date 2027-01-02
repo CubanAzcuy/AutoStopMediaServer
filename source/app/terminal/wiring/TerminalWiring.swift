@@ -11,9 +11,10 @@ import FeatureServerAddImpl
 import FeatureStartImpl
 import SafeDI
 
-/// What the app hands its terminal screens: the makers of the presenters, as the app's own tree of dependencies has them or as a test
-/// makes them over servers that are not real, and the three things that belong to the whole command. Each route is given only what
-/// it needs of this (`TerminalEntry`).
+/// What the app hands its terminal screens: the makers of the presenters, as the app's own tree of
+/// dependencies has them or as a test makes them over servers that are not real, and the three
+/// things that belong to the whole command. Each route is given only what it needs of this
+/// (`TerminalEntry`).
 public struct TerminalWiring {
     public var start: Instantiator<StartPresenter>
     public var serverAdd: Instantiator<ServerAddPresenter>
@@ -55,7 +56,8 @@ public struct TerminalWiring {
 }
 
 extension AppComponent {
-    /// The app's own presenters for the terminal's screens, with mpv on this computer (`host`) as the player.
+    /// The app's own presenters for the terminal's screens, with mpv on this computer (`host`) as
+    /// the player.
     public func terminalWiring(host: HostComponent) -> TerminalWiring {
         // The wrong PIN tries outlive the command, in its own folder; the app keeps them in memory.
         let accounts = PinTriesKept(

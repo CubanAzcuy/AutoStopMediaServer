@@ -4,10 +4,11 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Presentational only: the Search tab under Main's bar. In the TV style the field is in the tray: results as a shelf under it, the board while
-/// it works, or a hint before anything's been asked. In the phone style the field is under the top bar and the results are a grid of three, with
-/// what the model guessed over them. `SearchBody` is the one for the form now (the general one beside this file, the phone's in the folder
-/// `phone`; the build writes the chooser).
+/// Presentational only: the Search tab under Main's bar. In the TV style the field is in the tray:
+/// results as a shelf under it, the board while it works, or a hint before anything's been asked.
+/// In the phone style the field is under the top bar and the results are a grid of three, with what
+/// the model guessed over them. `SearchBody` is the one for the form now (the general one beside
+/// this file, the phone's in the folder `phone`; the build writes the chooser).
 @Composable
 public func SearchScreen(screen: Screen<SearchState, SearchEvent>) {
     let hazeState = LocalHazeState.current

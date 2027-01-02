@@ -37,7 +37,8 @@ func TabList(
     }
 }
 
-/// What a list draws of a title, which is the details feature's: the page beside the list, and a show's episodes in the list's place.
+/// What a list draws of a title, which is the details feature's: the page beside the list, and a
+/// show's episodes in the list's place.
 private func titleSlots(_ wiring: TerminalWiring, navigator: any Navigator) -> TitleSlots {
     let links = BrowserLinks(opener: wiring.links)
     let playing = wiring.playing

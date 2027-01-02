@@ -2,8 +2,8 @@ import FeaturePlayerApi
 import SdkApi
 import SwiftMultiplatformRuntime
 
-/// Playback itself, for `PlayerPresenter` and the screen: the video player and the tape (rewind, fast forward). The presenter says what to
-/// play; this does it. Main thread only.
+/// Playback itself, for `PlayerPresenter` and the screen: the video player and the tape (rewind,
+/// fast forward). The presenter says what to play; this does it. Main thread only.
 public final class PlaybackController: @unchecked Sendable {
     /// What the bar's back / forward buttons and the arrow keys move by.
     static let skipMs: Int64 = 10_000
@@ -14,7 +14,8 @@ public final class PlaybackController: @unchecked Sendable {
 
     private let video: VideoPlayer
     private let deck: TapeDeck
-    /// Where skips in a row have got to: each lands on a keyframe nearby, so the next one counts from here. Nil: not skipping.
+    /// Where skips in a row have got to: each lands on a keyframe nearby, so the next one counts
+    /// from here. Nil: not skipping.
     private var skippingTo: Int64?
 
     public init(engine: any VideoEngine) {
@@ -64,7 +65,8 @@ public final class PlaybackController: @unchecked Sendable {
         if engine.playWhenReady && engine.status != .ended { engine.pause() } else { engine.play() }
     }
 
-    /// One step of a held or pressed arrow: quickly, to a keyframe nearby. `endSkipping` then goes to the place itself.
+    /// One step of a held or pressed arrow: quickly, to a keyframe nearby. `endSkipping` then goes
+    /// to the place itself.
     public func skip(forward: Bool) {
         let target = max((skippingTo ?? positionMs) + (forward ? Self.skipMs : -Self.skipMs), 0)
         skippingTo = target
@@ -99,7 +101,8 @@ public final class PlaybackController: @unchecked Sendable {
         }
     }
 
-    /// To this chapter's start; or, if it's only just started (under 3 s in), to the one before, like a CD player's back button.
+    /// To this chapter's start; or, if it's only just started (under 3 s in), to the one before,
+    /// like a CD player's back button.
     public func seekToPreviousChapter(_ chapterStartsMs: [Int64]) {
         let now = positionMs
         let current = chapterStartsMs.last { $0 <= now } ?? 0

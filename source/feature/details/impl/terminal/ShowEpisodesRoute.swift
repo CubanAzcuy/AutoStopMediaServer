@@ -7,9 +7,10 @@ import SafeDI
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-/// A show opened from a list: its episodes take the list's place. The episodes and playing one are the show's own page's
-/// (`MovieDetailsPresenter`, kept in the store this is composed in). `kept`: the list's, for the episode rows and each episode's page.
-/// `useOtherPicture`: from now on Play shows the video the other way. `onLeave`: back to the list.
+/// A show opened from a list: its episodes take the list's place. The episodes and playing one are
+/// the show's own page's (`MovieDetailsPresenter`, kept in the store this is composed in). `kept`:
+/// the list's, for the episode rows and each episode's page. `useOtherPicture`: from now on Play
+/// shows the video the other way. `onLeave`: back to the list.
 @Composable
 public func ShowEpisodesRoute(
     _ details: Instantiator<MovieDetailsPresenter>,

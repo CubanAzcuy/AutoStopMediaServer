@@ -6,7 +6,8 @@ import XCTest
 @testable import CoreOutsidePlayerMpv
 @testable import SharedApp
 
-/// Playing in an mpv that is not real: what the terminal's screen shows and sends, what goes over the channel, and what is left behind.
+/// Playing in an mpv that is not real: what the terminal's screen shows and sends, what goes over
+/// the channel, and what is left behind.
 @MainActor
 final class PlayingTests: XCTestCase {
     private var folder = ""
@@ -53,7 +54,8 @@ final class PlayingTests: XCTestCase {
         )
         XCTAssertEqual(mpv.lastSet("start"), "none")
         XCTAssertEqual(mpv.lastSet("force-media-title"), "Arrival")
-        // Nowhere a person or another program could read it: not the program's words, not the screen, not what scrolled away.
+        // Nowhere a person or another program could read it: not the program's words, not the
+        // screen, not what scrolled away.
         XCTAssertFalse(mpv.arguments.joined(separator: " ").contains(streamHeaderValue))
         XCTAssertFalse(mpv.arguments.joined(separator: " ").contains("den.media.example"))
         XCTAssertFalse(screen.everythingShown.contains(streamHeaderValue))
@@ -91,7 +93,8 @@ final class PlayingTests: XCTestCase {
         await screen.untilShows("▶ Playing")
         XCTAssertEqual(mpv.lastSet("pause"), "false")
 
-        // An arrow skips to a keyframe nearby at once, and to the place itself when the arrows rest.
+        // An arrow skips to a keyframe nearby at once, and to the place itself when the arrows
+        // rest.
         screen.press(.right, .right)
         await screen.until("both skips") { _ in mpv.commands("seek").count == 2 }
         XCTAssertEqual(
@@ -176,7 +179,8 @@ final class PlayingTests: XCTestCase {
         library.reportDelay = .milliseconds(300)
         screen.press(.control("c"))
         XCTAssertEqual(screen.exitCode, 130)
-        // What the command does as it ends: the screen goes, then the work it registered before the exit.
+        // What the command does as it ends: the screen goes, then the work it registered before the
+        // exit.
         screen.close()
         await world.parts.playing.finished()
         XCTAssertEqual(events(world).last, .stopped)

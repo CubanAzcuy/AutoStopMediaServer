@@ -21,9 +21,10 @@ private var tabFade: ContentTransform {
 
 /// The signed-in shell: `MainScreen`'s bar over its own back stack, which starts on the key's tab.
 ///
-/// `entries` gives the screens shown inside, like the app's own entries, each made with the shell's navigator. `navigator` is the app's stack,
-/// for everything that doesn't belong in the shell. `onOpenTitle` gets a `TitleDetails` or `TitlePlayer`; nil while nothing opens them,
-/// and the shell then says so.
+/// `entries` gives the screens shown inside, like the app's own entries, each made with the shell's
+/// navigator. `navigator` is the app's stack, for everything that doesn't belong in the shell.
+/// `onOpenTitle` gets a `TitleDetails` or `TitlePlayer`; nil while nothing opens them, and the
+/// shell then says so.
 @Composable
 public func MainRoute(
     _ presenters: Instantiator<MainPresenter>,
@@ -65,8 +66,8 @@ public func MainRoute(
         if let session = screen.state.session {
             // What is under the bar belongs to this sign-in: another one starts empty.
             RetainedFor(session) {
-                // The stack holds one tab at a time, so a tab that is left is popped. Its state (scroll, loaded list) is kept all the
-                // same, until the sign-in changes.
+                // The stack holds one tab at a time, so a tab that is left is popped. Its state
+                // (scroll, loaded list) is kept all the same, until the sign-in changes.
                 let saved = rememberSaveableStateHolderNavEntryDecorator()
                 let retained = rememberViewModelStoreNavEntryDecorator()
                 let decorators = remember(ObjectIdentifier(saved), ObjectIdentifier(retained)) {

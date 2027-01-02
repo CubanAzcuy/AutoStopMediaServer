@@ -1,5 +1,5 @@
-/// An item's pictures, as URLs ready to load, using only the kinds both Jellyfin and Plex have. Any can be nil: the server has none of that kind
-/// for this item.
+/// An item's pictures, as URLs ready to load, using only the kinds both Jellyfin and Plex have. Any
+/// can be nil: the server has none of that kind for this item.
 ///
 /// | here     | Jellyfin                                | Plex                            |
 /// |----------|-----------------------------------------|---------------------------------|
@@ -11,8 +11,9 @@
 ///
 /// Left out, Jellyfin only: Box, BoxRear, Disc, Art (clear art), Screenshot, Menu, Chapter.
 ///
-/// Pick by shape rather than by kind: `tall` for a poster card, `wide` for a spotlight or background. They fall back through the other kinds, so a
-/// card still gets a picture when the server has no backdrop (or no poster) for the item.
+/// Pick by shape rather than by kind: `tall` for a poster card, `wide` for a spotlight or
+/// background. They fall back through the other kinds, so a card still gets a picture when the
+/// server has no backdrop (or no poster) for the item.
 public struct Artwork: Hashable, Sendable {
     /// Portrait, 2:3, with the title on it: the classic poster.
     public var poster: String?
@@ -24,8 +25,8 @@ public struct Artwork: Hashable, Sendable {
     public var logo: String?
     /// Very wide strip (about 5.4:1) with the title. Mostly shows.
     public var banner: String?
-    /// The poster's average colour (0xRRGGBB), known without loading it: from the server's blurhash (Jellyfin). Nil when the server doesn't say
-    /// (Plex): sample the picture instead.
+    /// The poster's average colour (0xRRGGBB), known without loading it: from the server's blurhash
+    /// (Jellyfin). Nil when the server doesn't say (Plex): sample the picture instead.
     public var posterColor: Int?
 
     public init(

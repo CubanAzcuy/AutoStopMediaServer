@@ -2,8 +2,9 @@ import CoreNavigation
 import CoreTerminalUI
 import SwiftMultiplatformNavigation
 
-/// The navigator of one screen. A key the terminal has a screen for goes on the stack; any other is answered with a notice, so a presenter
-/// that opens Settings does no harm. `refusal`: why a key can't open now (no player installed), or nil.
+/// The navigator of one screen. A key the terminal has a screen for goes on the stack; any other is
+/// answered with a notice, so a presenter that opens Settings does no harm. `refusal`: why a key
+/// can't open now (no player installed), or nil.
 final class EntryNavigator: Navigator {
     private let backStack: TerminalBackStack
     private let entry: StackEntry

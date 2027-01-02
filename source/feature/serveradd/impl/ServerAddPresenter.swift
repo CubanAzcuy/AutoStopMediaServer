@@ -13,13 +13,15 @@ import SwiftMultiplatformRuntime
 /// After signing in, the panel stays up for a beat before Home opens.
 private let beforeLeaving = Duration.milliseconds(333)
 
-/// Adding a server, all on one screen: pick the type, find it on the network (Jellyfin) or type its address, connect, then sign in (a name and
-/// password, or a code to approve). Saves the server and the signed-in user, starts their session and opens Home.
+/// Adding a server, all on one screen: pick the type, find it on the network (Jellyfin) or type its
+/// address, connect, then sign in (a name and password, or a code to approve). Saves the server and
+/// the signed-in user, starts their session and opens Home.
 ///
-/// Deep link: `ServerAdd.baseUrl` (a saved server) adds a user to it, starting at its sign-in; Back from anywhere then leaves the screen.
+/// Deep link: `ServerAdd.baseUrl` (a saved server) adds a user to it, starting at its sign-in; Back
+/// from anywhere then leaves the screen.
 ///
-/// It's a state machine: a `Step` says where it is and holds only what that step has. `SignInSteps` does the current step's work and says which
-/// comes next; changing step (Back) stops that work.
+/// It's a state machine: a `Step` says where it is and holds only what that step has. `SignInSteps`
+/// does the current step's work and says which comes next; changing step (Back) stops that work.
 @Instantiable
 public struct ServerAddPresenter: Presenter, Instantiable {
     /// The screen's key. It says which saved server a user is added to.
@@ -30,7 +32,8 @@ public struct ServerAddPresenter: Presenter, Instantiable {
     @Received private let serverAddressRules: any ServerAddressRules
     private let phrases: any LoadingPhrases
     private let pollInterval: Duration
-    /// How long the panel stays up instead when it says that some servers failed: long enough to read.
+    /// How long the panel stays up instead when it says that some servers failed: long enough to
+    /// read.
     private let noticeTime: Duration
 
     public init(
@@ -75,8 +78,9 @@ public struct ServerAddPresenter: Presenter, Instantiable {
         // Back out of the screen: its work stops now, not once it has animated away.
         let leaving = remember { mutableStateOf(false) }
 
-        // The current step's work. It stops when the step changes, and starts again when the screen is back.
-        // (Read before the effect: it starts a moment later, when the step may already be the next one.)
+        // The current step's work. It stops when the step changes, and starts again when the screen
+        // is back. (Read before the effect: it starts a moment later, when the step may already be
+        // the next one.)
         let now = step.value
         let isLeaving = leaving.value
         StartedEffect([AnyHashable(now), AnyHashable(isLeaving)]) {

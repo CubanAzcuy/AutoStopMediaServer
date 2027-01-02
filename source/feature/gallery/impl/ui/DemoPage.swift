@@ -24,9 +24,11 @@ func DemoScreen(
     }
 }
 
-/// A demo's title, hint and `content` in the middle, scrolling when it is taller than the screen; `overlay` is drawn over the whole screen.
-/// In the TV style the first control takes the focus; in the phone style the title is in a top bar with Back: `DemoPageBody` is the one
-/// for the form now (the general one beside this file, the phone's in the folder `phone`; the build writes the chooser).
+/// A demo's title, hint and `content` in the middle, scrolling when it is taller than the screen;
+/// `overlay` is drawn over the whole screen. In the TV style the first control takes the focus; in
+/// the phone style the title is in a top bar with Back: `DemoPageBody` is the one for the form now
+/// (the general one beside this file, the phone's in the folder `phone`; the build writes the
+/// chooser).
 @Composable
 func DemoPage(
     _ demo: Demo,

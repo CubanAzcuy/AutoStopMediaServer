@@ -1,8 +1,8 @@
-/// Fixed lists for the players that can't say what the device plays (the video library's `DeviceMedia` is Android's only). The app picks
-/// one by the platform it is built for.
+/// Fixed lists for the players that can't say what the device plays (the video library's
+/// `DeviceMedia` is Android's only). The app picks one by the platform it is built for.
 extension JellyfinCapabilities {
-    /// iPhone, iPad, Apple TV and Mac: AetherEngine (FFmpeg) reads every container; HEVC and H.264 in hardware. Picture subtitles are
-    /// drawn by the video library.
+    /// iPhone, iPad, Apple TV and Mac: AetherEngine (FFmpeg) reads every container; HEVC and H.264
+    /// in hardware. Picture subtitles are drawn by the video library.
     public static let appleEngine = JellyfinCapabilities(
         videoDecoders: [
             h264UpTo4K, hevcUpTo4K, JellyfinVideoDecoder(codec: "mpeg2video"),

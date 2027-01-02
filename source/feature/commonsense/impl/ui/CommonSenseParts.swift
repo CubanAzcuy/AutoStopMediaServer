@@ -7,13 +7,15 @@ import SwiftMultiplatformRuntime
 let commonSenseHint = "Pick any title to add or fix its review, or to set its age yourself"
 private let emptyLibrary = "Your movies and shows show here after a sync"
 
-/// Where the A–Z rail asked the list to go (`number` counts the asks, so the same letter jumps again).
+/// Where the A–Z rail asked the list to go (`number` counts the asks, so the same letter jumps
+/// again).
 struct ListJump: Hashable {
     var index = 0
     var number = 0
 }
 
-/// The list's place of the first of every title: after `leading` lines, Sync now, Couldn't find, and its heading.
+/// The list's place of the first of every title: after `leading` lines, Sync now, Couldn't find,
+/// and its heading.
 func allTitlesStart(_ state: CommonSenseState, leading: Int) -> Int {
     leading + 1 + (state.couldNotFind.isEmpty ? 0 : 1 + state.couldNotFind.count) + 1
 }
@@ -83,7 +85,8 @@ func titleItems(
     }
 }
 
-/// A heading and its titles (nothing when there are none). Keys are prefixed with `section`: a title can be in two.
+/// A heading and its titles (nothing when there are none). Keys are prefixed with `section`: a
+/// title can be in two.
 private func titleSection(
     _ list: LazyListScope,
     section: String,
@@ -121,7 +124,8 @@ private func Heading(_ text: String) {
     )
 }
 
-/// One line: `label` over `detail`, and the badge with `age` at the end when it has one (red when it's your own).
+/// One line: `label` over `detail`, and the badge with `age` at the end when it has one (red when
+/// it's your own).
 @Composable
 private func Line(
     _ label: String,

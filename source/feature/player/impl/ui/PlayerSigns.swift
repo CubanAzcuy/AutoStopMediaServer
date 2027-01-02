@@ -8,17 +8,18 @@ import SwiftMultiplatformVideo
 
 private let tvEdge: CGFloat = 48
 
-/// Before the sign shows, so a short wait doesn't flash it; then how long before it says more. A spinner shows by itself (see
-/// `playbackSpinner`), and only the words come from here.
+/// Before the sign shows, so a short wait doesn't flash it; then how long before it says more. A
+/// spinner shows by itself (see `playbackSpinner`), and only the words come from here.
 private let signAfterMs: UInt64 = 300
 private let longWaitMs: UInt64 = playbackSpinner ? 4700 : 6000
 
-/// While the video is waited for (before the first picture, after a seek, when it runs dry): the board that stands for
-/// loading, in the middle, and after a while what is taking long.
+/// While the video is waited for (before the first picture, after a seek, when it runs dry): the
+/// board that stands for loading, in the middle, and after a while what is taking long.
 @Composable
 func BufferingSign(_ nowPlaying: NowPlaying, hazeState: HazeState) {
     let engine = nowPlaying.player.controller.engine
-    // Read through these: the position changes several times a second, and only these two facts matter here.
+    // Read through these: the position changes several times a second, and only these two facts
+    // matter here.
     let waiting = remember(ObjectIdentifier(engine)) {
         derivedStateOf {
             (engine.status == .buffering || engine.status == .idle) && !engine.needsTap
@@ -69,7 +70,8 @@ func BufferingSign(_ nowPlaying: NowPlaying, hazeState: HazeState) {
     }
 }
 
-/// A browser that wants a click: a button to play, or, playing without sound, one to turn the sound on.
+/// A browser that wants a click: a button to play, or, playing without sound, one to turn the sound
+/// on.
 @Composable
 func WantsAClick(_ engine: any VideoEngine, hazeState: HazeState) {
     let needs = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.needsTap } }.value

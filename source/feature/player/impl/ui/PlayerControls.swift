@@ -4,7 +4,8 @@ import FeaturePlayerApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// The player's controls that aren't the PlaybackBar: the clock, the bar to drag, the settings button and its panels.
+// The player's controls that aren't the PlaybackBar: the clock, the bar to drag, the settings
+// button and its panels.
 
 private let positionTickMs: UInt64 = 500
 private let barHeight: CGFloat = 24
@@ -13,7 +14,8 @@ private let thumbRadius: CGFloat = 8
 private let streamsData =
     "M3,17v2h6v-2L3,17zM3,5v2h10L13,5L3,5zM13,21v-2h8v-2h-8v-2h-2v6h2zM7,9v2L3,11v2h4v2h2L9,9L7,9zM21,13v-2L11,11v2h10zM15,9h2L17,7h4L21,5h-4L17,3h-2v6z"
 
-/// The engine's position in ms, read twice a second. Read it only where it's drawn, so only that redraws as the video plays.
+/// The engine's position in ms, read twice a second. Read it only where it's drawn, so only that
+/// redraws as the video plays.
 @Composable
 func rememberPlayerPosition(_ engine: any VideoEngine) -> MutableState<Int64> {
     let position = remember(ObjectIdentifier(engine)) { mutableStateOf(engine.positionMs) }
@@ -39,7 +41,8 @@ func rememberLoaded(_ engine: any VideoEngine) -> MutableState<Int64> {
     return loaded
 }
 
-/// The time, one view: "0:42:10 / 2:10:39", the time so far and the length. `position` is read only here.
+/// The time, one view: "0:42:10 / 2:10:39", the time so far and the length. `position` is read only
+/// here.
 @Composable
 func PlaybackTime(position: MutableState<Int64>, durationMs: Int64?, modifier: Modifier = .empty) {
     let now = clock(.milliseconds(position.value))
@@ -50,7 +53,8 @@ func PlaybackTime(position: MutableState<Int64>, durationMs: Int64?, modifier: M
     )
 }
 
-/// The bar a finger or a mouse drags (a remote skips with left and right instead). `onSeek` when let go or tapped.
+/// The bar a finger or a mouse drags (a remote skips with left and right instead). `onSeek` when
+/// let go or tapped.
 @Composable
 func PlaybackTimeline(
     position: MutableState<Int64>,
@@ -158,8 +162,9 @@ enum PlayerSheet: Equatable {
     case quality
 }
 
-/// The open playback panel, if any (`sheet`), and moving between them: the settings list opens a setting's options or the stream picker;
-/// picking closes. Each is its own window (`HourGlassSheet`), above the video.
+/// The open playback panel, if any (`sheet`), and moving between them: the settings list opens a
+/// setting's options or the stream picker; picking closes. Each is its own window
+/// (`HourGlassSheet`), above the video.
 @Composable
 func PlayerSheets(
     _ sheet: PlayerSheet?,
@@ -219,8 +224,8 @@ private func SheetTitle(_ title: String) {
     )
 }
 
-/// Version, audio and subtitles (as on the details page), then how it's streamed, then "Report a bad ending". OK on a line opens its options
-/// (or reports); BACK closes.
+/// Version, audio and subtitles (as on the details page), then how it's streamed, then "Report a
+/// bad ending". OK on a line opens its options (or reports); BACK closes.
 @Composable
 private func PlaybackSettingsSheet(
     _ nowPlaying: NowPlaying,
@@ -297,7 +302,8 @@ private func QualitySheet(
     }
 }
 
-/// The ways the server can stream this (direct play, remux, transcode), the playing one ticked and focused first.
+/// The ways the server can stream this (direct play, remux, transcode), the playing one ticked and
+/// focused first.
 @Composable
 private func StreamPickerSheet(
     _ options: [StreamOption],

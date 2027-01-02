@@ -1,11 +1,12 @@
 import FeaturePlayerApi
 import SwiftMultiplatformRuntime
 
-// What a player's screen does besides drawing, for a screen that is not the app's own (the terminal's). The rules are this module's
-// (`playbackEvents`, `fallBack`, `TrackSelection`); the app's screen has the same two effects, private to it.
+// What a player's screen does besides drawing, for a screen that is not the app's own (the
+// terminal's). The rules are this module's (`playbackEvents`, `fallBack`, `TrackSelection`); the
+// app's screen has the same two effects, private to it.
 
-/// Tells the presenter when the player pauses or plays, reaches the end, and leaves it again, and moves on from a stream that fails or
-/// plays with no sound: the next way of playing it.
+/// Tells the presenter when the player pauses or plays, reaches the end, and leaves it again, and
+/// moves on from a stream that fails or plays with no sound: the next way of playing it.
 @Composable
 public func TellPlayback(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void) {
     let engine = nowPlaying.player.controller.engine
@@ -33,8 +34,8 @@ public func TellPlayback(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerE
     }
 }
 
-/// A directly played file has every track: play the picked ones (a transcode has only those). Applied when the player knows the tracks, and
-/// again whenever the picks change.
+/// A directly played file has every track: play the picked ones (a transcode has only those).
+/// Applied when the player knows the tracks, and again whenever the picks change.
 @Composable
 public func ApplyTrackPicks(_ nowPlaying: NowPlaying) {
     let engine = nowPlaying.player.controller.engine

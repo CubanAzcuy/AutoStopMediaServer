@@ -21,9 +21,10 @@ private let digitKeys: [Key: Character] = [
     .NumPad9: "9",
 ]
 
-/// Asks for a 4-digit PIN in a `HourGlassSheet`: `title` ("Enter Alex's PIN"), `message` under it (help, or why the last try was wrong),
-/// four dots, and a number pad (taps, clicks, D-pad and OK; number keys and delete work too). Once 4 digits are in it calls `onEntered` and
-/// clears, ready for another try. Back calls `onDismiss`.
+/// Asks for a 4-digit PIN in a `HourGlassSheet`: `title` ("Enter Alex's PIN"), `message` under it
+/// (help, or why the last try was wrong), four dots, and a number pad (taps, clicks, D-pad and OK;
+/// number keys and delete work too). Once 4 digits are in it calls `onEntered` and clears, ready
+/// for another try. Back calls `onDismiss`.
 @Composable
 public func PinSheet(
     _ title: String,
@@ -48,8 +49,9 @@ private func PinPad(_ title: String, message: String?, onEntered: @escaping (Str
     let keyWidth: CGFloat = compact ? 88 : keyHeightAll
     let keyHeight = keyHeightAll
 
-    // A remote and a keyboard start on the first key. A finger or a mouse gives no key the focus (the request is refused), so the pad itself
-    // takes it: typed digits need something focused to arrive.
+    // A remote and a keyboard start on the first key. A finger or a mouse gives no key the focus
+    // (the request is refused), so the pad itself takes it: typed digits need something focused to
+    // arrive.
     LaunchedEffect(true) { _ in
         if await !firstKey.requestWhenReady() { _ = await pad.requestWhenReady() }
     }
@@ -157,7 +159,8 @@ private func PinDots(filled: Int, ink: Color) {
     }
 }
 
-/// One key: the platform's own button (`PlatformGlassButton`), else the app's, white with black ink when focused, faint otherwise.
+/// One key: the platform's own button (`PlatformGlassButton`), else the app's, white with black ink
+/// when focused, faint otherwise.
 @Composable
 private func PinKey(
     _ label: String,

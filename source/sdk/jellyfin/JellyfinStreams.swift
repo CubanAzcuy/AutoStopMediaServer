@@ -5,9 +5,10 @@ private let ownNetworkBitrate = 140_000_000
 
 /// How an item is played: the streams the server offers for it, and what the network carries.
 extension JellyfinLibraryApi {
-    /// Asks Jellyfin how this box can play the item: sends what it decodes (`deviceProfile`) and gets back, for the picked version, whether it can
-    /// be played as it is and the URL of the server's stream. Both are always offered (direct play and the server's HLS stream), the one Jellyfin
-    /// expects to work first.
+    /// Asks Jellyfin how this box can play the item: sends what it decodes (`deviceProfile`) and
+    /// gets back, for the picked version, whether it can be played as it is and the URL of the
+    /// server's stream. Both are always offered (direct play and the server's HLS stream), the one
+    /// Jellyfin expects to work first.
     public func possibleStreams(
         itemId: String,
         versionId: String?,
@@ -23,9 +24,11 @@ extension JellyfinLibraryApi {
                 subtitleId: subtitleId,
             )
             let browser = await client.capabilities().browser != nil
-            // A web page asks for no more than the network carries, as Jellyfin's own web client does.
+            // A web page asks for no more than the network carries, as Jellyfin's own web client
+            // does.
             let limit = browser ? await bitrateLimit(session) : nil
-            // A browser asks its three questions at once, so that opening waits for one answer's time and not for three.
+            // A browser asks its three questions at once, so that opening waits for one answer's
+            // time and not for three.
             async let repackagedAnswer = spareInfo(
                 session,
                 asked,
@@ -53,8 +56,9 @@ extension JellyfinLibraryApi {
                 playSessionId: playSessionId,
                 headers: headers,
             )
-            // When the file plays as it is, Jellyfin offers nothing else: ask again without direct play for its HLS stream too (repackaged,
-            // re-encoded only where it must), so it can be picked.
+            // When the file plays as it is, Jellyfin offers nothing else: ask again without direct
+            // play for its HLS stream too (repackaged, re-encoded only where it must), so it can be
+            // picked.
             var fromServer = serverStream(
                 source,
                 session: session,
@@ -80,10 +84,12 @@ extension JellyfinLibraryApi {
                     )
                 }
             }
-            // Both, always, so either can be picked; whichever Jellyfin expects to work first (it plays first).
+            // Both, always, so either can be picked; whichever Jellyfin expects to work first (it
+            // plays first).
             var ordered =
                 source.supportsDirectPlay == true ? [asItIs, fromServer] : [fromServer, asItIs]
-            // For a browser one more to fall back on, as Jellyfin's web client asks after an error: everything encoded anew.
+            // For a browser one more to fall back on, as Jellyfin's web client asks after an error:
+            // everything encoded anew.
             if let (converted, convertedSession) = await convertedAnswer,
                 var stream = serverStream(
                     converted,
@@ -96,7 +102,8 @@ extension JellyfinLibraryApi {
                 stream.converted = true
                 ordered.append(stream)
             }
-            // And the same made smaller, to pick by hand or step down to, of whichever stream is encoded anew.
+            // And the same made smaller, to pick by hand or step down to, of whichever stream is
+            // encoded anew.
             if browser,
                 let anew = ordered.compactMap({ $0 }).last(where: { $0.method != .directPlay })
             {
@@ -106,7 +113,8 @@ extension JellyfinLibraryApi {
         }
     }
 
-    /// One of the questions only a browser asks ahead; nil for another client, or when it wasn't answered.
+    /// One of the questions only a browser asks ahead; nil for another client, or when it wasn't
+    /// answered.
     private func spareInfo(
         _ session: Session,
         _ asked: StreamRequest,
@@ -124,8 +132,9 @@ extension JellyfinLibraryApi {
         )
     }
 
-    /// The converted stream again at less than it was made at, by its address: the server makes what the address asks for. Each
-    /// has a play session of its own: Jellyfin names what it has converted after the session, not the size.
+    /// The converted stream again at less than it was made at, by its address: the server makes
+    /// what the address asks for. Each has a play session of its own: Jellyfin names what it has
+    /// converted after the session, not the size.
     private func smaller(_ stream: PlaybackStream) -> [PlaybackStream] {
         [(1080, 1920, 8), (720, 1280, 4), (480, 854, 2)]
             .compactMap { height, width, megabits in
@@ -151,15 +160,17 @@ extension JellyfinLibraryApi {
             }
     }
 
-    /// Jellyfin's DELETE /Videos/ActiveEncodings: ends the session's ffmpeg, which repackaging has too, and deletes what it made.
-    /// The "stopped" report would end it as well, but says the viewer stopped.
+    /// Jellyfin's DELETE /Videos/ActiveEncodings: ends the session's ffmpeg, which repackaging has
+    /// too, and deletes what it made. The "stopped" report would end it as well, but says the
+    /// viewer stopped.
     public func endConversion(playSessionId: String) async {
         try? await client.operations(sessionProvider())
             .stopEncoding(deviceId: client.deviceId, playSessionId: playSessionId)
     }
 
-    /// What the network to the server carries, in bits a second; nil where it isn't measured: on the other platforms, and on the
-    /// server's own network, which Jellyfin's web client takes to carry anything.
+    /// What the network to the server carries, in bits a second; nil where it isn't measured: on
+    /// the other platforms, and on the server's own network, which Jellyfin's web client takes to
+    /// carry anything.
     public func downloadSpeed() async -> Int? {
         guard await client.capabilities().browser != nil else { return nil }
         let session = sessionProvider()
@@ -167,8 +178,9 @@ extension JellyfinLibraryApi {
         return await measuredSpeed(session)
     }
 
-    /// The most bits a second to ask for, as Jellyfin's web client (`detectBitrate` in its API client): 140 Mbps on the server's
-    /// own network, else 0.7 of what a test download measured; nil: it couldn't be measured.
+    /// The most bits a second to ask for, as Jellyfin's web client (`detectBitrate` in its API
+    /// client): 140 Mbps on the server's own network, else 0.7 of what a test download measured;
+    /// nil: it couldn't be measured.
     private func bitrateLimit(_ session: Session) async -> Int? {
         if await isInNetwork(session) { return ownNetworkBitrate }
         return await measuredSpeed(session).map { $0 / 10 * 7 }
@@ -189,8 +201,9 @@ extension JellyfinLibraryApi {
         }
     }
 
-    /// Jellyfin's plan for playing an item on this box: the version's media source and the play session. Without `directPlay`, it plans a stream
-    /// from the server even for a file the box could play as it is.
+    /// Jellyfin's plan for playing an item on this box: the version's media source and the play
+    /// session. Without `directPlay`, it plans a stream from the server even for a file the box
+    /// could play as it is.
     private func playbackInfo(
         _ session: Session,
         _ asked: StreamRequest,
@@ -220,8 +233,8 @@ extension JellyfinLibraryApi {
         return (source, info.playSessionId)
     }
 
-    /// The file as it is. Offered even when Jellyfin doesn't expect this box to play it (then it comes after the server's stream): it's still the
-    /// user's pick.
+    /// The file as it is. Offered even when Jellyfin doesn't expect this box to play it (then it
+    /// comes after the server's stream): it's still the user's pick.
     private func directPlay(
         _ source: MediaSourceInfo,
         session: Session,
@@ -246,8 +259,8 @@ extension JellyfinLibraryApi {
         )
     }
 
-    /// The server's stream, when it gave one: repackaged if the file only needs that (it says it supports direct stream), re-encoded otherwise.
-    /// HLS when its protocol says so.
+    /// The server's stream, when it gave one: repackaged if the file only needs that (it says it
+    /// supports direct stream), re-encoded otherwise. HLS when its protocol says so.
     private func serverStream(
         _ source: MediaSourceInfo,
         session: Session,
@@ -274,7 +287,8 @@ extension JellyfinLibraryApi {
         return base + "/" + path.drop { $0 == "/" }
     }
 
-    /// Jellyfin writes the token into its stream addresses; the player sends it in the header, so it is taken out.
+    /// Jellyfin writes the token into its stream addresses; the player sends it in the header, so
+    /// it is taken out.
     private func withoutToken(_ url: String) -> String {
         let parts = url.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
         guard parts.count == 2 else { return url }

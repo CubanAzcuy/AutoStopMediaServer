@@ -1,6 +1,7 @@
 import CoreStorageApi
 
-// In Kotlin these are in integrations/trakt/api. They are here until that module is ported, because the repository calls them.
+// In Kotlin these are in integrations/trakt/api. They are here until that module is ported, because
+// the repository calls them.
 
 /// A title's ids, as Trakt matches them: any one is enough.
 public struct TraktIds: Hashable, Sendable {
@@ -81,8 +82,8 @@ public struct TraktWatched: Equatable, Sendable {
     }
 }
 
-/// What the library sends to Trakt and reads back, for one account. An account that isn't linked does nothing; Trakt being unreachable is logged,
-/// never thrown (watching goes on without it).
+/// What the library sends to Trakt and reads back, for one account. An account that isn't linked
+/// does nothing; Trakt being unreachable is logged, never thrown (watching goes on without it).
 public protocol TraktSync: Sendable {
     /// Whether `account` is linked (nothing else here does anything if not).
     func isLinked(account: AccountKey) async -> Bool
@@ -98,6 +99,7 @@ public protocol TraktSync: Sendable {
     /// Marked watched (or not) by hand.
     func setWatched(account: AccountKey, media: TraktMedia, watched: Bool) async
 
-    /// What `account` has watched on Trakt (asked again every few minutes); nothing when not linked.
+    /// What `account` has watched on Trakt (asked again every few minutes); nothing when not
+    /// linked.
     func watched(account: AccountKey) async -> TraktWatched
 }

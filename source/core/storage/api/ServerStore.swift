@@ -61,8 +61,9 @@ public struct SavedSession: Hashable, Sendable {
     }
 }
 
-/// Saved servers and their signed-in users. Every call runs off the main thread; the `observe` streams give the current rows and again whenever
-/// their table changes, so a screen showing them stays current.
+/// Saved servers and their signed-in users. Every call runs off the main thread; the `observe`
+/// streams give the current rows and again whenever their table changes, so a screen showing them
+/// stays current.
 public protocol ServerStore: Sendable {
     // --- servers ---
 
@@ -88,8 +89,8 @@ public protocol ServerStore: Sendable {
 
     func users(baseUrl: String) async throws -> [SavedUser]
 
-    /// Stores a sign-in (new user, or a new token for one already saved) and marks both the user and its server as just used. The server must
-    /// already be saved (`saveServer`).
+    /// Stores a sign-in (new user, or a new token for one already saved) and marks both the user
+    /// and its server as just used. The server must already be saved (`saveServer`).
     func saveUser(
         baseUrl: String,
         userId: String,
@@ -101,7 +102,8 @@ public protocol ServerStore: Sendable {
     /// Marks a saved user (and its server) as just used, e.g. when switching to them.
     func touchUser(baseUrl: String, userId: String) async throws
 
-    /// Signs a user out: forgets their token and their saved library (PINs, sub accounts and the rest stay).
+    /// Signs a user out: forgets their token and their saved library (PINs, sub accounts and the
+    /// rest stay).
     func removeUser(baseUrl: String, userId: String) async throws
 
     /// The most recent sign-in on any server, or nil if nobody is signed in.

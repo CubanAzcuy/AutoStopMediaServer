@@ -2,8 +2,9 @@ import CoreUILogic
 import IntegrationsTraktApi
 import SdkSession
 
-/// The screen's rows. Signed out: the component tests and the attributions. Signed in: the account's too, and the owner's own (PIN and sub
-/// accounts, Common Sense, Trakt) only for the primary account owner. A row whose part the app hasn't given is left out.
+/// The screen's rows. Signed out: the component tests and the attributions. Signed in: the
+/// account's too, and the owner's own (PIN and sub accounts, Common Sense, Trakt) only for the
+/// primary account owner. A row whose part the app hasn't given is left out.
 public func settingsRows(
     active: AccountSession?,
     connections: any SettingsConnections,

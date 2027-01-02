@@ -1,5 +1,5 @@
-// The web app's logic in a browser, without its screens: the real add-server and Home presenters, sign-in, stores and fetch, driven by
-// ../run.ts, against stand-ins for the servers.
+// The web app's logic in a browser, without its screens: the real add-server and Home presenters,
+// sign-in, stores and fetch, driven by ../run.ts, against stand-ins for the servers.
 import CoreNavigation
 import CorePictures
 import CorePresenter

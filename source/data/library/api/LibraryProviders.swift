@@ -17,8 +17,8 @@ public struct SessionLibrary: Sendable {
     }
 }
 
-/// The session's `LibraryRepository`, `WatchClock` and `EndingReports`. App-wide: ask with the signed-in `SessionGraph`; the same graph gets the
-/// same objects.
+/// The session's `LibraryRepository`, `WatchClock` and `EndingReports`. App-wide: ask with the
+/// signed-in `SessionGraph`; the same graph gets the same objects.
 ///
 ///     guard let graph = signInManager.signedIn else { … }
 ///     let library = libraryProviders.library(for: graph).repository

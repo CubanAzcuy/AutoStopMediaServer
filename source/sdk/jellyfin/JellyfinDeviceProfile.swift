@@ -12,17 +12,21 @@ private let textSubtitleFormats = ["srt", "subrip", "vtt", "webvtt", "ass", "ssa
 /// Image subtitles stay in the video; the player draws PGS and DVD subtitles itself.
 private let imageSubtitleFormats = ["pgssub", "dvdsub", "dvbsub"]
 
-/// What this box can play, as a Jellyfin device profile: Jellyfin compares each file against it and says whether it can be played as it is
-/// (direct play), only repackaged (direct stream), or must be transcoded, and gives the transcode's URL.
+/// What this box can play, as a Jellyfin device profile: Jellyfin compares each file against it and
+/// says whether it can be played as it is (direct play), only repackaged (direct stream), or must
+/// be transcoded, and gives the transcode's URL.
 ///
-/// - Direct play: the containers the player reads, with the video codecs this box decodes and the audio it decodes or passes through to the TV /
-///   receiver over HDMI (DTS, TrueHD…), and PCM.
+/// - Direct play: the containers the player reads, with the video codecs this box decodes and the
+///   audio it decodes or passes through to the TV / receiver over HDMI (DTS, TrueHD…), and PCM.
 /// - Video range: only the HDR kinds the screen shows (and what falls back to one of them).
-/// - Codec limits: per video codec, the decoder's size, profiles and level, so a file beyond them (4K on a 1080p box, 10-bit on an 8-bit
-///   decoder) isn't sent as it is. `maxBitrate` caps the whole stream.
-/// - Transcoding: HLS in MPEG-TS, to HEVC if this box decodes it (keeps HDR), else H.264. Not fragmented MP4: Jellyfin's fMP4 segments can start
-///   at a negative time (the AAC encoder's lead-in), which ExoPlayer refuses ("Top bit not zero").
-/// - Subtitles: text as separate files or in the HLS manifest, image ones (PGS, DVD, DVB) left in the file where the player draws them.
+/// - Codec limits: per video codec, the decoder's size, profiles and level, so a file beyond them
+///   (4K on a 1080p box, 10-bit on an 8-bit decoder) isn't sent as it is. `maxBitrate` caps the
+///   whole stream.
+/// - Transcoding: HLS in MPEG-TS, to HEVC if this box decodes it (keeps HDR), else H.264. Not
+///   fragmented MP4: Jellyfin's fMP4 segments can start at a negative time (the AAC encoder's
+///   lead-in), which ExoPlayer refuses ("Top bit not zero").
+/// - Subtitles: text as separate files or in the HLS manifest, image ones (PGS, DVD, DVB) left in
+///   the file where the player draws them.
 func deviceProfile(_ capabilities: JellyfinCapabilities) -> DeviceProfile {
     if let browser = capabilities.browser { return browserProfile(browser) }
     let video = capabilities.videoDecoders.map(\.codec)
@@ -69,8 +73,9 @@ func deviceProfile(_ capabilities: JellyfinCapabilities) -> DeviceProfile {
     )
 }
 
-/// The video ranges to direct play on a screen showing `hdrTypes`, as Jellyfin names them. `dolbyVision`: the screen and a decoder both do it;
-/// without that, Dolby Vision files with a base layer the screen shows still play as that (the player decodes the base layer), and the ones
+/// The video ranges to direct play on a screen showing `hdrTypes`, as Jellyfin names them.
+/// `dolbyVision`: the screen and a decoder both do it; without that, Dolby Vision files with a base
+/// layer the screen shows still play as that (the player decodes the base layer), and the ones
 /// without one don't.
 func videoRanges(_ hdrTypes: Set<JellyfinHdrType>, dolbyVision: Bool) -> [String] {
     let hdr10 = hdrTypes.contains(.hdr10)
@@ -87,7 +92,8 @@ func videoRanges(_ hdrTypes: Set<JellyfinHdrType>, dolbyVision: Bool) -> [String
     return ranges
 }
 
-/// The limits for one codec: the decoder's size, profiles and highest level; the screen's video `ranges`.
+/// The limits for one codec: the decoder's size, profiles and highest level; the screen's video
+/// `ranges`.
 private func codecProfile(_ decoder: JellyfinVideoDecoder, ranges: [String]) -> CodecProfile {
     let width = decoder.maxWidth.map { [atMost("Width", $0)] } ?? []
     let height = decoder.maxHeight.map { [atMost("Height", $0)] } ?? []
@@ -116,7 +122,8 @@ private func codecProfile(_ decoder: JellyfinVideoDecoder, ranges: [String]) -> 
     )
 }
 
-/// A box that decodes baseline or high decodes the constrained kind of it, which Jellyfin names apart.
+/// A box that decodes baseline or high decodes the constrained kind of it, which Jellyfin names
+/// apart.
 private func withConstrained(_ profile: String) -> [String] {
     switch profile {
         case "baseline", "high": [profile, "constrained \(profile)"]

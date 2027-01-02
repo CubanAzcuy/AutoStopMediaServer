@@ -10,7 +10,8 @@ private let searchWidth: CGFloat = 360
 /// Above the title: no top bar in the TV style here, so less than a usual screen.
 private let headerTop: CGFloat = 32
 
-/// The titles under the header, the A–Z rail the whole height beside them: the TV style, and what every form without its own version draws.
+/// The titles under the header, the A–Z rail the whole height beside them: the TV style, and what
+/// every form without its own version draws.
 @Composable
 func CommonSenseList(
     _ state: CommonSenseState,

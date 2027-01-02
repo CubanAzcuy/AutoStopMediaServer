@@ -130,7 +130,8 @@ enum ParentalText {
     /// "Too many tries. Wait 30 seconds." (`wait` rounded up; in minutes from one up).
     static func lockedMessage(_ wait: Duration) -> String { AccountsText.lockedMessage(wait) }
 
-    /// The PIN a `step` asks for (`wrong`: after a wrong try; `lockedFor`: too many); nil: it asks for something else.
+    /// The PIN a `step` asks for (`wrong`: after a wrong try; `lockedFor`: too many); nil: it asks
+    /// for something else.
     static func pinPromptFor(_ step: Step?, wrong: Bool, lockedFor: Duration? = nil) -> PinPrompt? {
         let title: String
         var hint: String?

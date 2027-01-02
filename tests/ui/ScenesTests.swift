@@ -1,8 +1,8 @@
 import CoreUILogic
 import XCTest
 
-/// The drawn background's layout and the departure board's numbers. The random numbers and the scenes' values were printed by the Kotlin
-/// app's own code.
+/// The drawn background's layout and the departure board's numbers. The random numbers and the
+/// scenes' values were printed by the Kotlin app's own code.
 final class ScenesTests: XCTestCase {
     func testTheSameRandomNumbersAsKotlin() {
         var random = KotlinRandom(seed: 1)
@@ -122,7 +122,8 @@ final class ScenesTests: XCTestCase {
         XCTAssertEqual(Flaps.phraseMillis, 2800)
     }
 
-    /// The palette the Kotlin values were printed with: its colours are numbers that say which was picked.
+    /// The palette the Kotlin values were printed with: its colours are numbers that say which was
+    /// picked.
     private static let numbered = ScenePalette(
         base: [1, 2, 3],
         shapes: Array(10...17),

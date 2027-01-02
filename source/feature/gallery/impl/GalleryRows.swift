@@ -1,6 +1,7 @@
 import CoreUILogic
 
-/// How many buttons the gallery's list puts on a row in the TV style: four as in the Kotlin app, three in a narrower window.
+/// How many buttons the gallery's list puts on a row in the TV style: four as in the Kotlin app,
+/// three in a narrower window.
 public func galleryButtonsPerRow(window: WindowClass) -> Int {
     window == .expanded ? 4 : 3
 }

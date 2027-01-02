@@ -5,7 +5,8 @@ import SwiftMultiplatformTerminal
 private let fewestListRows = 5
 private let mostListRows = 10
 
-/// A list, the page of what is selected in it, and the box under both, in a narrow window: the list above the page.
+/// A list, the page of what is selected in it, and the box under both, in a narrow window: the list
+/// above the page.
 @Composable
 public func ThreePanelsNarrow(
     left: @escaping (Modifier) -> Void,

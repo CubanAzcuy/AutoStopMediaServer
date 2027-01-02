@@ -7,13 +7,15 @@ private let focusedPanelShape = Shape.rounded(4)
 /// A shelf of fewer titles than this wraps onto lines; this many or more make a row.
 private let wrapBelow = 14
 
-/// How many times a looping row's cards come round. It starts in the middle, further from either end than anybody scrolls.
+/// How many times a looping row's cards come round. It starts in the middle, further from either
+/// end than anybody scrolls.
 let loopRounds = 1000
 
-/// A titled row of poster cards that runs off the side of the screen. In the TV style the focused card widens to its wide picture with its
-/// title on glass and its badges in the corner; on TV the row also loops round from `shelfLoopFrom` items. Elsewhere than on TV each card
-/// has its title under it. Nothing for no `items`.
-/// `changesBackdrop`: focusing a card shows its picture as the screen's background (Home); off where the background is already the page's own.
+/// A titled row of poster cards that runs off the side of the screen. In the TV style the focused
+/// card widens to its wide picture with its title on glass and its badges in the corner; on TV the
+/// row also loops round from `shelfLoopFrom` items. Elsewhere than on TV each card has its title
+/// under it. Nothing for no `items`. `changesBackdrop`: focusing a card shows its picture as the
+/// screen's background (Home); off where the background is already the page's own.
 @Composable
 public func PosterShelf(
     _ title: String,
@@ -55,8 +57,9 @@ public func WideShelf(
     }
 }
 
-/// A shelf of titles sized to how many there are: fewer than `wrapBelow` wrap onto as many lines as they need (`WrappedShelf`); more are
-/// one row (`PosterShelf`, which on TV repeats its cards round and round: right for a full shelf, odd for three).
+/// A shelf of titles sized to how many there are: fewer than `wrapBelow` wrap onto as many lines as
+/// they need (`WrappedShelf`); more are one row (`PosterShelf`, which on TV repeats its cards round
+/// and round: right for a full shelf, odd for three).
 @Composable
 public func MediaShelf(
     _ title: String,
@@ -181,8 +184,8 @@ private func CardRow(
     let spot = rememberShelfSpot()
     // Once for the row, not in every card.
     let ink = rememberOnBackgroundColor()
-    // A looping row starts in the middle of a long range, on a multiple of the list. A new length moves every card's index there, so it
-    // starts again, on the card focus was on.
+    // A looping row starts in the middle of a long range, on a multiple of the list. A new length
+    // moves every card's index there, so it starts again, on the card focus was on.
     let listState = rememberShelfState(
         loops ? items.count : 0,
         loops
@@ -192,7 +195,8 @@ private func CardRow(
     let returnCard = rememberReturnCard(listState, spot, ids: ids, loops: loops)
     Column(modifier.fillMaxWidth()) {
         ShelfTitle(title, sideGap: side)
-        // The focused card's leading edge lines up with the title, and the card before it peeks in. Without it TV stops it 30% across.
+        // The focused card's leading edge lines up with the title, and the card before it peeks in.
+        // Without it TV stops it 30% across.
         CompositionLocalProvider(LocalBringIntoViewSpec.provides(peekOnFocus(side))) {
             RestsHoverWhileScrolling(listState, scrolling: { listState.isScrollInProgress }) {
                 LazyRow(
@@ -272,7 +276,8 @@ private func ShelfItem(
     let spare = remember { FocusRequester() }
     let lit = isLit(source)
     let television = LocalDeviceKind.current == .tv
-    // In the TV style a focused poster widens to 16:9 at the row's height, its title on glass, as a small spotlight.
+    // In the TV style a focused poster widens to 16:9 at the row's height, its title on glass, as a
+    // small spotlight.
     let widens = LocalLayoutStyle.current == .tv && kind == .poster
     let expanded = widens && lit
     let width = expanded ? size.height * 16 / 9 : size.width
@@ -338,8 +343,8 @@ private func ShelfItem(
     }
 }
 
-/// What a widened poster shows over its picture: its badges in the top corner, and its title on a glass panel in the display font, as wide
-/// as the title up to 70% of the card.
+/// What a widened poster shows over its picture: its badges in the top corner, and its title on a
+/// glass panel in the display font, as wide as the title up to 70% of the card.
 @Composable
 private func FocusedPanel(_ item: ShelfCard, cardHaze: HazeState, width: CGFloat) {
     let colors = LocalGlassColors.current

@@ -1,7 +1,8 @@
-/// Common Sense Media's review of a movie or show. `url` is its page and identifies it. Ratings are 0–5 (nil when the page has none);
-/// `ageRecommendation` is the age it suits from ("6" = 6+).
+/// Common Sense Media's review of a movie or show. `url` is its page and identifies it. Ratings are
+/// 0–5 (nil when the page has none); `ageRecommendation` is the age it suits from ("6" = 6+).
 ///
-/// In Kotlin this is in integrations/commonsense/api. It is here until that module is ported, because `CatalogStore` needs it.
+/// In Kotlin this is in integrations/commonsense/api. It is here until that module is ported,
+/// because `CatalogStore` needs it.
 public struct CommonSenseReview: Codable, Hashable, Sendable {
     public var url: String
     public var title: String

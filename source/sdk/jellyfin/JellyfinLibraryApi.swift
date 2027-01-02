@@ -3,11 +3,12 @@ import SdkApi
 /// Jellyfin positions are in ticks: 10,000 to a millisecond.
 private let ticksPerMillisecond: Int64 = 10_000
 
-/// Items per Home row: more than a row loops from (MediaRowDefaults.LoopFrom), so none repeat on screen.
+/// Items per Home row: more than a row loops from (MediaRowDefaults.LoopFrom), so none repeat on
+/// screen.
 private let homeRowSize = 20
 
-/// What Latest asks for: Jellyfin limits before it groups episodes into their show, so 12 new episodes of one show come back as 1 item. Ask for
-/// plenty, keep `homeRowSize`.
+/// What Latest asks for: Jellyfin limits before it groups episodes into their show, so 12 new
+/// episodes of one show come back as 1 item. Ask for plenty, keep `homeRowSize`.
 private let latestRequestSize = 100
 
 /// Titles asked for at a time by `fetchAll`.
@@ -28,7 +29,8 @@ public struct JellyfinLibraryApi: LibraryApi {
     let sessionProvider: SessionProvider
     /// Called when the server rejects this session's token (401): the session ends.
     private let onUnauthorized: @Sendable () async -> Void
-    /// Lists only titles rated up to it (Jellyfin's maxOfficialRating; unrated ones stay); nil: all.
+    /// Lists only titles rated up to it (Jellyfin's maxOfficialRating; unrated ones stay); nil:
+    /// all.
     private let ceiling: RatingCeiling?
 
     public init(
@@ -128,7 +130,8 @@ public struct JellyfinLibraryApi: LibraryApi {
         await neighbour(episodeId, offset: -1)
     }
 
-    /// The episode `offset` places from `episodeId` (Jellyfin's adjacentTo: the one before, it, the one after).
+    /// The episode `offset` places from `episodeId` (Jellyfin's adjacentTo: the one before, it, the
+    /// one after).
     private func neighbour(_ episodeId: String, offset: Int) async -> ApiResult<MediaItem?> {
         await run { session in
             let operations = client.operations(session)
@@ -183,8 +186,9 @@ public struct JellyfinLibraryApi: LibraryApi {
         }
     }
 
-    /// Every item of the kind, recursively from the user's root, sorted by the server. `pageSize` at a time: one reply with everything (each
-    /// file's tracks included) can be more than the app's memory. Of the tracks only the video is kept, for the badges; `details` has them all.
+    /// Every item of the kind, recursively from the user's root, sorted by the server. `pageSize`
+    /// at a time: one reply with everything (each file's tracks included) can be more than the
+    /// app's memory. Of the tracks only the video is kept, for the badges; `details` has them all.
     public func fetchAll(type: LibraryType) async -> ApiResult<[MediaItem]> {
         await run { session in
             var titles: [MediaItem] = []
@@ -250,7 +254,8 @@ public struct JellyfinLibraryApi: LibraryApi {
         }
     }
 
-    /// Jellyfin's playback reports: start, progress (also pause / play), stopped. Positions in ticks.
+    /// Jellyfin's playback reports: start, progress (also pause / play), stopped. Positions in
+    /// ticks.
     public func reportPlayback(report: PlaybackReport) async -> ApiResult<Void> {
         await run { session in
             let operations = client.operations(session)
@@ -283,7 +288,8 @@ public struct JellyfinLibraryApi: LibraryApi {
     }
 
     public func fetchHome() async -> ApiResult<Shelves> {
-        // Both requests run at once, it waits for both, and a failure cancels the other and comes back as an error.
+        // Both requests run at once, it waits for both, and a failure cancels the other and comes
+        // back as an error.
         await run { session in
             let operations = client.operations(session)
             var query = try listQuery(session)
@@ -327,8 +333,8 @@ public struct JellyfinLibraryApi: LibraryApi {
         return (found.items ?? []).compactMap { $0.toMediaItem(session, libraryId: libraryId) }
     }
 
-    /// `block` as the signed-in session, failures as errors (see `JellyfinClient.run`). A 401 also calls `onUnauthorized`, so every call here can
-    /// end a rejected session.
+    /// `block` as the signed-in session, failures as errors (see `JellyfinClient.run`). A 401 also
+    /// calls `onUnauthorized`, so every call here can end a rejected session.
     func run<Value: Sendable>(_ block: (Session) async throws -> Value) async -> ApiResult<Value> {
         await client.run(sessionProvider, block).onUnauthorized(onUnauthorized)
     }

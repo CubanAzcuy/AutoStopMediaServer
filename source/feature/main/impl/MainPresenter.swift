@@ -8,8 +8,9 @@ import SafeDI
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// The shell: the tabs and the account. Its navigator is the `ShellNavigator`: picking a tab replaces the shell's own stack with that tab (no
-/// tab history). It also sees to it that there is a session: one that ends (signed out, rejected, time up) goes to Accounts.
+/// The shell: the tabs and the account. Its navigator is the `ShellNavigator`: picking a tab
+/// replaces the shell's own stack with that tab (no tab history). It also sees to it that there is
+/// a session: one that ends (signed out, rejected, time up) goes to Accounts.
 @Instantiable
 public struct MainPresenter: Presenter, Instantiable {
     @Forwarded private let key: Main
@@ -65,7 +66,8 @@ public struct MainPresenter: Presenter, Instantiable {
         )
     }
 
-    /// The sign-in changed. None: to Accounts. Another one starts on Home, and an account with only Home can't be anywhere else.
+    /// The sign-in changed. None: to Accounts. Another one starts on Home, and an account with only
+    /// Home can't be anywhere else.
     private func signedIn(
         _ now: SessionGraph?,
         model: MutableState<MainModel>,

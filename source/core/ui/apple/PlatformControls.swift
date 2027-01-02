@@ -1,8 +1,10 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// The controls with a native counterpart. On an iPhone, an iPad and a Mac they are the library's Cupertino ones, looking as the system's; an Apple TV keeps the app's
-// own, which each function here gets as `own`. `android/PlatformControls.swift` and `linux/PlatformControls.swift` have the same signatures.
+// The controls with a native counterpart. On an iPhone, an iPad and a Mac they are the library's
+// Cupertino ones, looking as the system's; an Apple TV keeps the app's own, which each function
+// here gets as `own`. `android/PlatformControls.swift` and `linux/PlatformControls.swift` have the
+// same signatures.
 
 #if os(iOS)
 
@@ -13,9 +15,11 @@ private let sheetPadding: CGFloat = 24
 /// A Mac's sheet is a card as wide as this, and takes at most this share of the window's height.
 private let macSheetWidth: CGFloat = 460
 private let macSheetHeightShare: CGFloat = 0.8
-/// The room a segmented control takes in the tray's place, that of the app's own tray, which the search field fills.
+/// The room a segmented control takes in the tray's place, that of the app's own tray, which the
+/// search field fills.
 private let trayHeight: CGFloat = 52
-/// A text field on a glass card: a translucent white ground, as the glass insets use, its corners and the room inside it.
+/// A text field on a glass card: a translucent white ground, as the glass insets use, its corners
+/// and the room inside it.
 private let fieldGround = Color(1, 1, 1, 0.12)
 private let fieldShape = Shape.rounded(10)
 private let fieldHeight: CGFloat = 44
@@ -54,7 +58,8 @@ func PlatformSheet(
 }
 
 #if targetEnvironment(macCatalyst)
-/// A Mac's sheet: a card over the dimmed window, closed by Escape or its Done button (a click beside it does nothing, as the system's).
+/// A Mac's sheet: a card over the dimmed window, closed by Escape or its Done button (a click
+/// beside it does nothing, as the system's).
 @Composable
 private func MacSheetCard(
     onDismiss: @escaping () -> Void,
@@ -84,7 +89,8 @@ private func MacSheetCard(
     }
 }
 
-/// A sheet's choices on a Mac: push buttons as wide as the sheet, what one does in small print under it.
+/// A sheet's choices on a Mac: push buttons as wide as the sheet, what one does in small print
+/// under it.
 @Composable
 private func MacSheetButtons(_ choices: [PlatformChoice]) {
     Column(Modifier.empty.fillMaxWidth(), spacing: 8) {
@@ -140,8 +146,8 @@ func PlatformAlert(
     Alert(title, isPresented: shown, message: message, actions: actions)
 }
 
-/// A few things to do, listed in a sheet: on a Mac push buttons; elsewhere the library's rows in one group, those that undo or end
-/// something in red.
+/// A few things to do, listed in a sheet: on a Mac push buttons; elsewhere the library's rows in
+/// one group, those that undo or end something in red.
 @Composable
 public func PlatformSheetRows(_ choices: [PlatformChoice], own: () -> Void) {
     #if targetEnvironment(macCatalyst)
@@ -214,8 +220,9 @@ func PlatformTextField(
     }
 }
 
-/// The library's field. On a Mac as the system draws it; elsewhere plain, on the app's own ground: its bordered style is solid black in
-/// the dark, which is a hole in a glass card. There its text and placeholder take the glass's ink.
+/// The library's field. On a Mac as the system draws it; elsewhere plain, on the app's own ground:
+/// its bordered style is solid black in the dark, which is a hole in a glass card. There its text
+/// and placeholder take the glass's ink.
 @Composable
 private func FieldInGlassInk(
     _ placeholder: String,
@@ -277,7 +284,8 @@ private func FieldInGlassInk(
     #endif
 }
 
-/// The search field: the library's, in the phone style. In the TV style `own` stays, the field that fills the tray.
+/// The search field: the library's, in the phone style. In the TV style `own` stays, the field that
+/// fills the tray.
 @Composable
 func PlatformSearchField(
     query: String,
@@ -297,8 +305,9 @@ func PlatformSearchField(
     }
 }
 
-/// One of a few, all shown: the system's segmented control. `requestInitialFocus`: a keyboard starts at the selected segment.
-/// `inTray`: it stands where the app's tray would, and takes that much height.
+/// One of a few, all shown: the system's segmented control. `requestInitialFocus`: a keyboard
+/// starts at the selected segment. `inTray`: it stands where the app's tray would, and takes that
+/// much height.
 @Composable
 public func PlatformSegmented(
     _ labels: [String],
@@ -309,8 +318,8 @@ public func PlatformSegmented(
     own: () -> Void,
 ) {
     let focus = remember { FocusRequester() }
-    // The control is only as wide as its labels need. In the tray's place it may be wider than a form's, and the search field, which fills
-    // that place, is never narrower.
+    // The control is only as wide as its labels need. In the tray's place it may be wider than a
+    // form's, and the search field, which fills that place, is never narrower.
     let place =
         inTray
         ? Modifier.empty.height(trayHeight).widthIn(min: segmentsWidth)

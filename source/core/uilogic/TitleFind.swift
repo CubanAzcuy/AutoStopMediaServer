@@ -1,7 +1,8 @@
 import CoreBasics
 
-// Jumping quickly in a long A–Z list: a find field (the titles that match what's typed, best first) and type-ahead (letters typed on a keyboard
-// jump to the first title that starts with them). The Kotlin app has neither.
+// Jumping quickly in a long A–Z list: a find field (the titles that match what's typed, best first)
+// and type-ahead (letters typed on a keyboard jump to the first title that starts with them). The
+// Kotlin app has neither.
 
 /// Type-ahead starts over after this long without a letter.
 public let typeAheadPause: Duration = .seconds(1)
@@ -16,8 +17,9 @@ public func foldedForFind(_ text: String) -> String {
     return String(plain).lowercased()
 }
 
-/// Where the titles that match `query` are in `titles` (and `sortNames`, the same titles as they're ordered), best first: those that start with
-/// it, then those with a word that does, then (two letters and up) those that just contain it. Within each, the order given. Everything when
+/// Where the titles that match `query` are in `titles` (and `sortNames`, the same titles as they're
+/// ordered), best first: those that start with it, then those with a word that does, then (two
+/// letters and up) those that just contain it. Within each, the order given. Everything when
 /// `query` is blank.
 public func titlesMatching(_ query: String, titles: [String], sortNames: [String]) -> [Int] {
     let wanted = foldedForFind(query).trimmingCharacters(in: .whitespaces)
@@ -40,7 +42,8 @@ public func titlesMatching(_ query: String, titles: [String], sortNames: [String
     return starts + wordStarts + inside
 }
 
-/// Whether a word of `title` (both folded) starts with `wanted`: "knight" in "the dark knight", "man" in "spider-man".
+/// Whether a word of `title` (both folded) starts with `wanted`: "knight" in "the dark knight",
+/// "man" in "spider-man".
 private func startsAWord(_ wanted: String, in title: String) -> Bool {
     var previous: Character = " "
     var index = title.startIndex
@@ -54,7 +57,8 @@ private func startsAWord(_ wanted: String, in title: String) -> Bool {
     return false
 }
 
-/// The first title that starts with `typed`, by its sort name ("Batman" for "The Batman"), else by its name; nil when none does.
+/// The first title that starts with `typed`, by its sort name ("Batman" for "The Batman"), else by
+/// its name; nil when none does.
 public func typeAheadIndex(_ typed: String, titles: [String], sortNames: [String]) -> Int? {
     let wanted = foldedForFind(typed)
     if wanted.isEmpty { return nil }
@@ -86,8 +90,9 @@ public enum ListKey: Equatable, Sendable {
     case find
 }
 
-/// What a key press with `character` means to a list; nil: nothing, leave it to whoever else wants it. A space only goes on with a word being
-/// typed (`typing`): otherwise it presses what has the focus.
+/// What a key press with `character` means to a list; nil: nothing, leave it to whoever else wants
+/// it. A space only goes on with a word being typed (`typing`): otherwise it presses what has the
+/// focus.
 public func listKeyOf(_ character: Character?, command: Bool, otherModifier: Bool, typing: Bool)
     -> ListKey?
 {

@@ -2,11 +2,12 @@ import CoreUILogic
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-/// A title's page is asked for when the selection has rested this long on it, not for every row passed on the way.
+/// A title's page is asked for when the selection has rested this long on it, not for every row
+/// passed on the way.
 private let restMillis = 250
 
-/// The page of `card` in the right panel: what the list knows at once, and its own page (`page`, with a store of its own from `kept`)
-/// when the selection has rested on it.
+/// The page of `card` in the right panel: what the list knows at once, and its own page (`page`,
+/// with a store of its own from `kept`) when the selection has rested on it.
 @Composable
 public func RestedTitlePage(
     _ card: ShelfCard?,

@@ -8,8 +8,9 @@ import SwiftMultiplatformRuntime
 import TileCore
 import TileUI
 
-// Android's pictures: they go over the app's own HTTP client (one connection pool, the system's certificates), their memory is sized
-// by the device, and it is given back when Android says it runs short, as Glide does in the Kotlin app.
+// Android's pictures: they go over the app's own HTTP client (one connection pool, the system's
+// certificates), their memory is sized by the device, and it is given back when Android says it
+// runs short, as Glide does in the Kotlin app.
 
 /// The most decoded pictures are kept in, on a device with room.
 private let mostPictureBytes = 64 * 1024 * 1024
@@ -24,7 +25,8 @@ private let trimBackground = 40
 /// Registered once for the app's life.
 private nonisolated(unsafe) var listensForTrim = false
 
-/// A quarter of the app's memory (`ActivityManager.getMemoryClass`, 192 MB on a SHIELD), no more than 64 MB.
+/// A quarter of the app's memory (`ActivityManager.getMemoryClass`, 192 MB on a SHIELD), no more
+/// than 64 MB.
 func platformPictureMemoryBytes() -> Int? {
     var value = [CChar](repeating: 0, count: 92)  // PROP_VALUE_MAX
     let length = Int(__system_property_get("dalvik.vm.heapgrowthlimit", &value))

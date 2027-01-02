@@ -5,8 +5,8 @@ import FeatureMainApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The phone style's bars: one at the top that names the section, with the avatar at its end, and the tabs floating at the bottom.
-/// Call it in the screen's `Box`.
+/// The phone style's bars: one at the top that names the section, with the avatar at its end, and
+/// the tabs floating at the bottom. Call it in the screen's `Box`.
 @Composable
 func PhoneBars(_ state: MainState, hazeState: HazeState, events: EventSink<MainEvent>) {
     GlassTopBar(

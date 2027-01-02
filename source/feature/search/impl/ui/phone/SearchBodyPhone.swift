@@ -7,7 +7,8 @@ import SwiftMultiplatformRuntime
 /// The phone's field, with the room around it.
 private let phoneFieldRoom: CGFloat = 60
 
-/// The search in the phone style: the field under the top bar, and the results as a grid of three with what the model guessed over them.
+/// The search in the phone style: the field under the top bar, and the results as a grid of three
+/// with what the model guessed over them.
 @Composable
 func SearchBodyPhone(
     _ state: SearchState,

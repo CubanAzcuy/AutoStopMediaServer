@@ -47,17 +47,18 @@ struct LoadHomeFeed: Sendable {
     /// A timed account: the grid only has what fits in the time left.
     let clock: any WatchClock
 
-    /// Home now. `shown`: what's on screen already (the grid keeps what still fits of it). A request that failed is a failure, not an empty
-    /// library (see `unlessFailed`).
+    /// Home now. `shown`: what's on screen already (the grid keeps what still fits of it). A
+    /// request that failed is a failure, not an empty library (see `unlessFailed`).
     func callAsFunction(shown: HomeFeed?) async -> ApiResult<HomeFeed> {
         if active.isGrid { return await grid(shown: shown) }
         if active.isSimpleApp { return await simple(shown: shown) }
         return await standard()
     }
 
-    /// The grid look's Home (see `HomeGrid`): its favourites, what it's watched more than once, and random movies and episodes, all already
-    /// within its age limit and the time left. Shown again: the titles played since, and any that no longer fit, are swapped for new ones; the
-    /// rest stay.
+    /// The grid look's Home (see `HomeGrid`): its favourites, what it's watched more than once, and
+    /// random movies and episodes, all already within its age limit and the time left. Shown again:
+    /// the titles played since, and any that no longer fit, are swapped for new ones; the rest
+    /// stay.
     private func grid(shown: HomeFeed?) async -> ApiResult<HomeFeed> {
         let played = library.playedThisSignIn
         var shownItems: [MediaItem]?
@@ -90,8 +91,9 @@ struct LoadHomeFeed: Sendable {
         )
     }
 
-    /// A sub account's Home (its library only has titles up to its age): the spotlight is the `kidsNewest` newest and `kidsRandom` random
-    /// titles; then the last thing watched only, up to `kidsRow` random episodes, and up to `kidsRow` random movies. No Latest row.
+    /// A sub account's Home (its library only has titles up to its age): the spotlight is the
+    /// `kidsNewest` newest and `kidsRandom` random titles; then the last thing watched only, up to
+    /// `kidsRow` random episodes, and up to `kidsRow` random movies. No Latest row.
     private func simple(shown: HomeFeed?) async -> ApiResult<HomeFeed> {
         async let moviesAsked = library.randomItems(type: .movies, count: kidsAsk)
         async let showsAsked = library.randomItems(type: .shows, count: kidsAsk)
@@ -119,8 +121,9 @@ struct LoadHomeFeed: Sendable {
         }
     }
 
-    /// The home shelves, with the user's favourites and a few random movies for the spotlight, all at once (see `spotlightsOf`). Only the
-    /// shelves are needed: without the others the spotlight just has fewer cards.
+    /// The home shelves, with the user's favourites and a few random movies for the spotlight, all
+    /// at once (see `spotlightsOf`). Only the shelves are needed: without the others the spotlight
+    /// just has fewer cards.
     private func standard() async -> ApiResult<HomeFeed> {
         async let favoritesAsked = library.favorites()
         async let moviesAsked = library.randomItems(type: .movies, count: randomMovieCount)
@@ -143,8 +146,8 @@ struct LoadHomeFeed: Sendable {
         }
     }
 
-    /// `feed`, unless a request failed and it would show too little: nothing at all, or less than what's `shown` already. Then the failure, so
-    /// nobody takes it for an empty library.
+    /// `feed`, unless a request failed and it would show too little: nothing at all, or less than
+    /// what's `shown` already. Then the failure, so nobody takes it for an empty library.
     private func unlessFailed(_ feed: HomeFeed, shown: HomeFeed?, failures: [ApiError?])
         -> ApiResult<HomeFeed>
     {
@@ -156,7 +159,8 @@ struct LoadHomeFeed: Sendable {
 }
 
 extension WatchClock {
-    /// What's left of `item` fits in the time left (unknown length: only when there's no time limit).
+    /// What's left of `item` fits in the time left (unknown length: only when there's no time
+    /// limit).
     func fitsNow(_ item: MediaItem) -> Bool {
         item.lengthLeft.map { fits($0) } ?? (session == .unlimited)
     }

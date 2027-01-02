@@ -8,10 +8,11 @@ private let answerTime: Duration = .seconds(20)
 private let suggestions = 3
 private let answerTokens = 160
 
-/// Review pages that might be a title's, for when Common Sense's search missed it: the language model's suggestions (it knows US titles:
-/// Arrietty is "the-secret-world-of-arrietty", Star Wars is "star-wars-episode-iv-a-new-hope"), then guesses from the title (the plain slug,
-/// and the "-0" / "-1" Common Sense gives a second film of the same name). They're only candidates: each is read and kept only if its year and
-/// kind fit (see `fits`).
+/// Review pages that might be a title's, for when Common Sense's search missed it: the language
+/// model's suggestions (it knows US titles: Arrietty is "the-secret-world-of-arrietty", Star Wars
+/// is "star-wars-episode-iv-a-new-hope"), then guesses from the title (the plain slug, and the "-0"
+/// / "-1" Common Sense gives a second film of the same name). They're only candidates: each is read
+/// and kept only if its year and kind fit (see `fits`).
 struct CandidatePages {
     let model: any LanguageModel
 

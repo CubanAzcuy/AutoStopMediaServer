@@ -80,7 +80,8 @@ private struct OnePinAccounts: AccountRepository {
     }
 }
 
-/// The wrong PIN tries are kept in the terminal's own folder, so that starting the command again does not start the count again.
+/// The wrong PIN tries are kept in the terminal's own folder, so that starting the command again
+/// does not start the count again.
 @MainActor
 final class PinTriesTests: XCTestCase {
     private var folder = ""
@@ -132,7 +133,8 @@ final class PinTriesTests: XCTestCase {
         let early = try await tried(rightPin, second)
         XCTAssertEqual(early, .lockedOut(wait: .seconds(20)))
 
-        // Stopped until the wait is over: the PIN is taken, and the count still stands for the next wrong ones.
+        // Stopped until the wait is over: the PIN is taken, and the count still stands for the next
+        // wrong ones.
         day.pass(.seconds(21))
         let third = started()
         let wrongAgain = try await tried("1111", third)
@@ -208,7 +210,8 @@ final class PinTriesTests: XCTestCase {
         }
         XCTAssertEqual(wait, .seconds(15 * 60))
 
-        // A count no counting gets to, and no end of the wait: the next wrong try is counted without overflowing.
+        // A count no counting gets to, and no end of the wait: the next wrong try is counted
+        // without overflowing.
         let path = folder + "/" + PinTriesFile.fileName
         let byHand = #"[{"baseUrl":"\#(denAddress)","accountId":"user-1","count":\#(Int.max)}]"#
         try byHand.write(toFile: path, atomically: true, encoding: .utf8)
@@ -227,7 +230,8 @@ final class PinTriesTests: XCTestCase {
 
     // MARK: The whole app, with its real stores
 
-    /// The command started over `folder`: the app as the tests have it, with its accounts kept as the terminal's wiring keeps them.
+    /// The command started over `folder`: the app as the tests have it, with its accounts kept as
+    /// the terminal's wiring keeps them.
     private func commandStarted() -> (world: World, screen: TerminalTest, file: PinTriesFile) {
         let world = World(folder: folder, library: filledLibrary())
         let database = StorageDatabase(
@@ -257,8 +261,8 @@ final class PinTriesTests: XCTestCase {
         )
     }
 
-    /// Types a wrong PIN into the PIN box until the saved tries are `count`. A PIN sent while the one before is still being answered
-    /// is not taken, so it is typed again.
+    /// Types a wrong PIN into the PIN box until the saved tries are `count`. A PIN sent while the
+    /// one before is still being answered is not taken, so it is typed again.
     private func wrongPin(
         _ screen: TerminalTest,
         tries count: Int,

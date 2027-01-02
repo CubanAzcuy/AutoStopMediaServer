@@ -28,7 +28,8 @@ final class TapeFiller {
     /// The wall moved: stubs composed ahead may be within reach now, and filled tapes out of it.
     func wake() { if !busy.value && !(waiting.isEmpty && filled.isEmpty) { busy.value = true } }
 
-    /// Each frame while there is something to do: what `TapeStubRules` says, by how fast the wall moves.
+    /// Each frame while there is something to do: what `TapeStubRules` says, by how fast the wall
+    /// moves.
     @MainActor
     func run(_ state: LazyGridState, pitch: CGFloat) async {
         var speed = ScrollSpeed()

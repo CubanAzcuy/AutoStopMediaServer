@@ -1,7 +1,8 @@
 /// The things a viewer can pick before playing. The screen localizes the names.
 public enum PlaybackSetting: Hashable, Sendable, CaseIterable { case version, audio, subtitles }
 
-/// One setting's options. `selectedId`: the picked option's id (nil = the option whose id is nil, e.g. subtitles "Off").
+/// One setting's options. `selectedId`: the picked option's id (nil = the option whose id is nil,
+/// e.g. subtitles "Off").
 public struct PlaybackChoice: Hashable, Sendable {
     public var options: [PlaybackOption]
     public var selectedId: String?
@@ -17,8 +18,9 @@ public struct PlaybackChoice: Hashable, Sendable {
     public var changeable: Bool { options.count > 1 }
 }
 
-/// One option, as text the presenter made: `label` "English", `detail` "Dolby TrueHD · 7.1 · Atmos", and `short`, the one-chip form:
-/// "English (Dolby TrueHD 7.1 Atmos)". `id`: what the presenter gets back when it's picked (a version or track id; nil for "Off").
+/// One option, as text the presenter made: `label` "English", `detail` "Dolby TrueHD · 7.1 ·
+/// Atmos", and `short`, the one-chip form: "English (Dolby TrueHD 7.1 Atmos)". `id`: what the
+/// presenter gets back when it's picked (a version or track id; nil for "Off").
 public struct PlaybackOption: Hashable, Sendable {
     public var id: String?
     public var label: String
@@ -33,8 +35,9 @@ public struct PlaybackOption: Hashable, Sendable {
     }
 }
 
-/// What will play: for each setting, its options and which one is picked. A setting with nothing to pick from (no audio tracks) is nil.
-/// The presenter makes it (`playbackChoicesOf`); the screen draws it.
+/// What will play: for each setting, its options and which one is picked. A setting with nothing to
+/// pick from (no audio tracks) is nil. The presenter makes it (`playbackChoicesOf`); the screen
+/// draws it.
 public struct PlaybackChoices: Hashable, Sendable {
     public var version: PlaybackChoice?
     public var audio: PlaybackChoice?

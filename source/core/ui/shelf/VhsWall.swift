@@ -2,9 +2,10 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// A whole A–Z collection (Movies, Shows): the `VhsGrid` of `items`, with the `LetterRail` on its right. A letter jumps straight to
-/// where it starts in `letters` (no animation). `topInset` and `bottomInset`: what the bars cover, which the tapes scroll behind. The
-/// rail is left out of a window too low to hold all its letters.
+/// A whole A–Z collection (Movies, Shows): the `VhsGrid` of `items`, with the `LetterRail` on its
+/// right. A letter jumps straight to where it starts in `letters` (no animation). `topInset` and
+/// `bottomInset`: what the bars cover, which the tapes scroll behind. The rail is left out of a
+/// window too low to hold all its letters.
 @Composable
 public func VhsWall(
     _ items: [ShelfCard],
@@ -51,7 +52,8 @@ public func VhsWall(
                 jumpNumber: jumpNumber,
             )
             if rail {
-                // `letters` counts every item; the grid shows each title once, as the presenter already sends them.
+                // `letters` counts every item; the grid shows each title once, as the presenter
+                // already sends them.
                 LetterRail(
                     letters,
                     onJump: { index in

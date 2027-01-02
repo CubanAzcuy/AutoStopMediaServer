@@ -1,7 +1,8 @@
 import CoreStorageApi
 
-/// What the rules read of the owner's saved library (`catalog`, as `owner`), kept in memory for the session: read on first use, then again
-/// whenever the store says it changed (a sync, an age set by hand). Nothing is read for an account with no limits.
+/// What the rules read of the owner's saved library (`catalog`, as `owner`), kept in memory for the
+/// session: read on first use, then again whenever the store says it changed (a sync, an age set by
+/// hand). Nothing is read for an account with no limits.
 actor SavedCatalog {
     /// The saved library couldn't be read.
     struct Unreadable: Error {}
@@ -55,7 +56,8 @@ actor SavedCatalog {
         waiting = []
     }
 
-    /// The store stopped telling (it failed): what was read may be out of date, so it is read again at the next use.
+    /// The store stopped telling (it failed): what was read may be out of date, so it is read again
+    /// at the next use.
     private func ended() {
         latest = nil
         reading = nil

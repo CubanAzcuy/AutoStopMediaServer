@@ -3,8 +3,9 @@ import FeatureMainApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Who is signed in, where, and what can be done about it. At the side in the TV style, from the bottom in the phone style (on an iPhone, an
-/// iPad and a Mac, the system's sheet with its rows). Back and a tap outside close it.
+/// Who is signed in, where, and what can be done about it. At the side in the TV style, from the
+/// bottom in the phone style (on an iPhone, an iPad and a Mac, the system's sheet with its rows).
+/// Back and a tap outside close it.
 @Composable
 func AccountSheet(
     _ account: MainAccount,

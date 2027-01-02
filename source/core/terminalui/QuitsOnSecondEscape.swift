@@ -3,7 +3,8 @@ import SwiftMultiplatformTerminal
 
 public let pressAgainToQuit = "Press Esc again to quit."
 
-/// Escape on the first screen: once says how to quit, twice quits. A screen's own Back, written after this, is asked first.
+/// Escape on the first screen: once says how to quit, twice quits. A screen's own Back, written
+/// after this, is asked first.
 @Composable
 public func QuitsOnSecondEscape() {
     let terminal = LocalTerminal.current

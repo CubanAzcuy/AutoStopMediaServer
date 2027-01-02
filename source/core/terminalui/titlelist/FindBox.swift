@@ -1,5 +1,5 @@
-/// The box at the bottom of a list. `onEnter`: Enter's own meaning in this list, true when it took the key; else Enter opens or plays
-/// the row.
+/// The box at the bottom of a list. `onEnter`: Enter's own meaning in this list, true when it took
+/// the key; else Enter opens or plays the row.
 public struct FindBox {
     /// The panel's title: "Find", "Search".
     public var title: String

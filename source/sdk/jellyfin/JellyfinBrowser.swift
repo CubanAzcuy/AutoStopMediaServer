@@ -1,5 +1,6 @@
-/// What only the browser knows: what it says it is, and which of `questions` it answers yes to. The page asks; what is made of
-/// the answers is `browserProfile`'s business, so that it can be tested without a browser.
+/// What only the browser knows: what it says it is, and which of `questions` it answers yes to. The
+/// page asks; what is made of the answers is `browserProfile`'s business, so that it can be tested
+/// without a browser.
 public struct JellyfinBrowser: Equatable, Sendable {
     /// `navigator.userAgent`.
     public var userAgent: String
@@ -7,7 +8,8 @@ public struct JellyfinBrowser: Equatable, Sendable {
     public var touchPoints: Int
     /// The `questions` for which a video element's `canPlayType` says "probably" or "maybe".
     public var plays: Set<String>
-    /// The sound output's channels (`AudioContext.destination.maxChannelCount`); 0 when it can't be asked.
+    /// The sound output's channels (`AudioContext.destination.maxChannelCount`); 0 when it can't be
+    /// asked.
     public var speakers: Int
 
     public init(userAgent: String, touchPoints: Int = 0, plays: Set<String>, speakers: Int) {
@@ -26,7 +28,8 @@ public struct JellyfinBrowser: Equatable, Sendable {
         return kind.safari ? "Safari" : "Chrome"
     }
 
-    /// Everything `browserProfile` asks, as jellyfin-web 10.11.0 words it (`browserDeviceProfile.js`).
+    /// Everything `browserProfile` asks, as jellyfin-web 10.11.0 words it
+    /// (`browserDeviceProfile.js`).
     public static let questions: [String] = [
         [
             Question.h264, Question.h264Level51, Question.h264Level52, Question.h264High10,

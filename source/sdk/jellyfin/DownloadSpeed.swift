@@ -11,8 +11,9 @@ actor DownloadSpeeds {
     private var running: [String: Task<Int?, Never>] = [:]
     private var near: [String: (inNetwork: Bool, at: ContinuousClock.Instant)] = [:]
 
-    /// Whether `server` takes this device to be on its own network, asked as rarely as the speed is measured: it is one more
-    /// question before every video otherwise. No answer counts as not, and is asked again.
+    /// Whether `server` takes this device to be on its own network, asked as rarely as the speed is
+    /// measured: it is one more question before every video otherwise. No answer counts as not, and
+    /// is asked again.
     func isInNetwork(of server: String, ask: @Sendable () async -> Bool?) async -> Bool {
         if let last = near[server], last.at.duration(to: .now) < speedKeptFor {
             return last.inNetwork
@@ -33,8 +34,8 @@ actor DownloadSpeeds {
     }
 }
 
-/// Jellyfin's own test (GET /Playback/BitrateTest, signed in): a megabyte, and where that was quick, eight more. What arrives is
-/// counted, since the server may send more than was asked.
+/// Jellyfin's own test (GET /Playback/BitrateTest, signed in): a megabyte, and where that was
+/// quick, eight more. What arrives is counted, since the server may send more than was asked.
 func measureSpeed(_ http: any HttpClient, baseUrl: String, headers: [String: String]) async -> Int?
 {
     var base = baseUrl
@@ -51,7 +52,8 @@ func measureSpeed(_ http: any HttpClient, baseUrl: String, headers: [String: Str
         }
         let took = start.duration(to: .now).components
         let seconds = max(Double(took.seconds) + Double(took.attoseconds) / 1e18, 0.001)
-        // An `Int` has 32 bits in a browser: a megabyte within 3 ms would not fit, and stop the app.
+        // An `Int` has 32 bits in a browser: a megabyte within 3 ms would not fit, and stop the
+        // app.
         return (Int(min(Double(response.body.count) * 8 / seconds, 2_000_000_000)), seconds)
     }
 

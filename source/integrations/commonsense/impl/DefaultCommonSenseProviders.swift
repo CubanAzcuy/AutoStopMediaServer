@@ -6,7 +6,8 @@ import SafeDI
 import SdkSession
 import SwiftMultiplatformHttp
 
-/// The session's `CommonSenseSync` and `CommonSenseRatings`, over one app-wide queue of work (so a sync carries on when the account switches).
+/// The session's `CommonSenseSync` and `CommonSenseRatings`, over one app-wide queue of work (so a
+/// sync carries on when the account switches).
 @Instantiable(fulfillingAdditionalTypes: [CommonSenseProviders.self])
 public final class DefaultCommonSenseProviders: CommonSenseProviders, Instantiable, Sendable {
     @Received let libraryProviders: any LibraryProviders

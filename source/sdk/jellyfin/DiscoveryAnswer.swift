@@ -9,7 +9,8 @@ private let longestAddress = 256
 private let addressSchemes: Set<String> = ["http", "https"]
 private let portNumbers = 1...65_535
 
-/// A server's answer: `{"Address":"http://192.168.1.20:8096","Id":"...","Name":"Home","EndpointAddress":null}`.
+/// A server's answer:
+/// `{"Address":"http://192.168.1.20:8096","Id":"...","Name":"Home","EndpointAddress":null}`.
 private struct DiscoveryAnswer: Decodable {
     var address: String
     var id: String
@@ -22,7 +23,8 @@ private struct DiscoveryAnswer: Decodable {
     }
 }
 
-/// The server an answer speaks of; nil where it is no server's answer, or one the app must not follow.
+/// The server an answer speaks of; nil where it is no server's answer, or one the app must not
+/// follow.
 func discoveredServer(_ bytes: [UInt8]) -> DiscoveredServer? {
     guard bytes.count <= longestAnswer,
         let answer = try? JSONDecoder().decode(DiscoveryAnswer.self, from: Data(bytes)),
@@ -33,7 +35,8 @@ func discoveredServer(_ bytes: [UInt8]) -> DiscoveredServer? {
     return DiscoveredServer(id: answer.id, name: shownName(answer.name), address: answer.address)
 }
 
-/// An `http` or `https` address with a host, and nothing that would make it read as another one (a user, a query, a space).
+/// An `http` or `https` address with a host, and nothing that would make it read as another one (a
+/// user, a query, a space).
 private func isServerAddress(_ address: String) -> Bool {
     guard address.utf8.count <= longestAddress,
         !address.unicodeScalars.contains(where: { isUnprintable($0) || $0.properties.isWhitespace }

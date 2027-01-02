@@ -3,7 +3,8 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The component test screens as rows of buttons under the top bar: the TV style, and what every form without its own version draws.
+/// The component test screens as rows of buttons under the top bar: the TV style, and what every
+/// form without its own version draws.
 @Composable
 func GalleryList(
     hazeState: HazeState,

@@ -7,9 +7,10 @@ import XCTest
 @testable import CoreOutsidePlayerMpv
 @testable import SharedApp
 
-/// The engine against a real mpv, with no window and no sound. Not part of the usual run: it needs mpv, and a local server that wants a
-/// header and answers byte ranges. Set HG_REAL_MPV_URL to the clip's address, HG_REAL_MPV_HEADER to "Name: value", and
-/// HG_REAL_MPV_SECONDS to the clip's length.
+/// The engine against a real mpv, with no window and no sound. Not part of the usual run: it needs
+/// mpv, and a local server that wants a header and answers byte ranges. Set HG_REAL_MPV_URL to the
+/// clip's address, HG_REAL_MPV_HEADER to "Name: value", and HG_REAL_MPV_SECONDS to the clip's
+/// length.
 @MainActor
 final class RealMpvTests: XCTestCase {
     private func until(_ what: String, seconds: Double = 15, _ isIt: () -> Bool) async {

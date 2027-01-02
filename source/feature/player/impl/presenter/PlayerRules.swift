@@ -10,7 +10,8 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-// What may happen next: where Back and the next episode lead, what a timed account may do, what is reported.
+// What may happen next: where Back and the next episode lead, what a timed account may do, what is
+// reported.
 extension PlayerPresenter {
     func playerFor(_ episode: MediaItem, opened: TitlePlayer) -> TitlePlayer {
         let resume = episode.userData.resumePosition ?? .zero

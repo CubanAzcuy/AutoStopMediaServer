@@ -1,10 +1,12 @@
 import Foundation
 import XCTest
 
-/// Keeps the app's source in small pieces: a file of at most `fileLimit` lines, a function of at most `functionLimit`.
+/// Keeps the app's source in small pieces: a file of at most `fileLimit` lines, a function of at
+/// most `functionLimit`.
 ///
-/// What was larger when the rule came is listed in `allowances.txt` beside this file, each with the size it may not pass. Make one smaller
-/// and lower (or remove) its line; never raise one to get a change in: split the file or the function.
+/// What was larger when the rule came is listed in `allowances.txt` beside this file, each with the
+/// size it may not pass. Make one smaller and lower (or remove) its line; never raise one to get a
+/// change in: split the file or the function.
 final class SourceSizeTests: XCTestCase {
     static let fileLimit = 300
     static let functionLimit = 60
@@ -59,8 +61,9 @@ final class SourceSizeTests: XCTestCase {
         return allowances
     }
 
-    /// Each function's name with its length in lines, from the line with `func` to the one that closes its body; of functions with one
-    /// name, the longest. Braces are counted as they stand, also in text.
+    /// Each function's name with its length in lines, from the line with `func` to the one that
+    /// closes its body; of functions with one name, the longest. Braces are counted as they stand,
+    /// also in text.
     private func longestFunctions(in lines: [String]) -> [String: Int] {
         var longest: [String: Int] = [:]
         for start in lines.indices {
@@ -82,7 +85,8 @@ final class SourceSizeTests: XCTestCase {
         return name.isEmpty ? nil : String(name)
     }
 
-    /// The line on which the body that opens at or after `start` closes; nil for a function without one (a protocol's).
+    /// The line on which the body that opens at or after `start` closes; nil for a function without
+    /// one (a protocol's).
     private func bodyEnd(in lines: [String], from start: Int) -> Int? {
         var depth = 0
         var opened = false

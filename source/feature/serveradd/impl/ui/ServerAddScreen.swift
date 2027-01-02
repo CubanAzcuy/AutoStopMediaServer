@@ -16,17 +16,20 @@ private let toggleLabels: [(method: SignInMethod, label: String)] = [
     (.password, "Password"), (.quickConnect, "Quick Connect"),
 ]
 
-/// The background and title stay; only the panel for `ServerAddState.panel` changes (each lives in `panels/`). One drawing that adapts: two
-/// halves on TV, one scrolling column in a narrow window, a centred panel in a wide one.
+/// The background and title stay; only the panel for `ServerAddState.panel` changes (each lives in
+/// `panels/`). One drawing that adapts: two halves on TV, one scrolling column in a narrow window,
+/// a centred panel in a wide one.
 @Composable
 func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>, canLeave: Bool) {
     let state = screen.state
     let events = screen.eventSink
     let device = LocalDeviceKind.current
-    // At the first step the system's back is left alone: it pops the screen, or leaves the app where this is the first one.
+    // At the first step the system's back is left alone: it pops the screen, or leaves the app
+    // where this is the first one.
     let canStepBack = state.panel != .chooseType
-    // While it looks for servers the step before stays up, and the searching step with its loading board only comes if the search takes a
-    // moment: a search that ends at once would otherwise flash two changes in a row.
+    // While it looks for servers the step before stays up, and the searching step with its loading
+    // board only comes if the search takes a moment: a search that ends at once would otherwise
+    // flash two changes in a row.
     let searching = isSearching(state.panel)
     let lastShown = remember { mutableStateOf(state.panel) }
     let slowSearch = remember { mutableStateOf(false) }
@@ -44,7 +47,8 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>, canLeave:
     #if os(Android) || os(Linux) || os(iOS) || os(tvOS) || os(WASI)
     BackHandler(enabled: canStepBack) { events(.backPressed) }
     #endif
-    // The first step leaves the screen, where there is somewhere to go; the later ones go back a step. A TV has those in the panel.
+    // The first step leaves the screen, where there is somewhere to go; the later ones go back a
+    // step. A TV has those in the panel.
     let hasBack =
         state.panel == .chooseType
         ? canLeave : device != .tv && showsBack(panel, television: false)
@@ -89,7 +93,8 @@ func ServerAddScreen(_ screen: Screen<ServerAddState, ServerAddEvent>, canLeave:
     }
 }
 
-/// TV: the title and the man on the sofa on the left; on the right the panel, with the step dots under it.
+/// TV: the title and the man on the sofa on the left; on the right the panel, with the step dots
+/// under it.
 @Composable
 private func TwoHalves(
     panel: ServerAddPanel,
@@ -206,9 +211,10 @@ private func CentredPanel(
     }
 }
 
-/// The same where the platform puts the panel beside the title in a low window. The whole window scrolls, so there is one scrollbar, at its
-/// edge. Its content is composed while measuring, which gives a text field its new text a step late and leaves the cursor behind: only for a
-/// platform whose fields keep their own cursor.
+/// The same where the platform puts the panel beside the title in a low window. The whole window
+/// scrolls, so there is one scrollbar, at its edge. Its content is composed while measuring, which
+/// gives a text field its new text a step late and leaves the cursor behind: only for a platform
+/// whose fields keep their own cursor.
 @Composable
 private func WindowPanel(
     panel: ServerAddPanel,
@@ -288,8 +294,8 @@ private func CentredHeading(panel: ServerAddPanel) {
 /// Set where the window is so low that the code panel has to be small.
 let LocalShortWindow = compositionLocalOf { false }
 
-/// Jellyfin's choice of how to sign in, the panel for this step (cross-fading between steps), and with a remote, Back (elsewhere it is
-/// the screen's `BackBar`).
+/// Jellyfin's choice of how to sign in, the panel for this step (cross-fading between steps), and
+/// with a remote, Back (elsewhere it is the screen's `BackBar`).
 @Composable
 private func PanelArea(
     panel: ServerAddPanel,
@@ -298,7 +304,8 @@ private func PanelArea(
     events: EventSink<ServerAddEvent>,
 ) {
     let television = LocalDeviceKind.current == .tv
-    // Where the height is given, every step's panel takes all of it: the searching board sits at the bottom, the others in the middle.
+    // Where the height is given, every step's panel takes all of it: the searching board sits at
+    // the bottom, the others in the middle.
     let back = television && showsBack(panel, television: television)
     let extras = (signInMethod(panel) != nil ? panelExtraHeight : 0) + (back ? panelExtraHeight : 0)
     let panelHeight = max((height ?? 0) - extras, 0)
@@ -308,8 +315,8 @@ private func PanelArea(
         horizontalAlignment: .center,
     ) {
         if let method = signInMethod(panel) {
-            // Outside the cross-fade, so it keeps the focus while the panel under it changes. With a remote the code panel has nothing
-            // else to hold it.
+            // Outside the cross-fade, so it keeps the focus while the panel under it changes. With
+            // a remote the code panel has nothing else to hold it.
             ToggleGroup(
                 toggleLabels.enumerated()
                     .map {

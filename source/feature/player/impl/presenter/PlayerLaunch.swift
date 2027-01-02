@@ -10,7 +10,8 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// What the player is opened with: the key, and what makes its video engines (the screen's, which knows the platform).
+/// What the player is opened with: the key, and what makes its video engines (the screen's, which
+/// knows the platform).
 public struct PlayerLaunch: Sendable {
     public var key: TitlePlayer
     public var engines: any VideoEngineFactory

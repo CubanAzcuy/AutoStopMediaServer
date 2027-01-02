@@ -1,10 +1,12 @@
 import CoreStorageApi
 import SdkApi
 
-/// Who's signed in, where: the server's `kind` and `serverName`, and the server `session` (address, token, user). The server sign-in is always a
-/// saved user's (the owner's); a sub account's session uses its parent's:
+/// Who's signed in, where: the server's `kind` and `serverName`, and the server `session` (address,
+/// token, user). The server sign-in is always a saved user's (the owner's); a sub account's session
+/// uses its parent's:
 /// - `owner`: the saved user themself. The full app; manages their PIN and sub accounts.
-/// - `subAccount`: a sub account under that user: its own favourites and picks, and, with an age limit, only titles up to it in a simpler app.
+/// - `subAccount`: a sub account under that user: its own favourites and picks, and, with an age
+///   limit, only titles up to it in a simpler app.
 public enum AccountSession: Equatable, Sendable {
     case owner(PrimaryAccountOwner)
     case subAccount(SubAccountSession)
@@ -89,7 +91,8 @@ public struct PrimaryAccountOwner: Equatable, Sendable {
     }
 }
 
-/// A sub account, signed in through its parent (`owner`): who, and up to what age (`SubProfile.maxAge`; nil: all).
+/// A sub account, signed in through its parent (`owner`): who, and up to what age
+/// (`SubProfile.maxAge`; nil: all).
 public struct SubAccountSession: Equatable, Sendable {
     public var owner: PrimaryAccountOwner
     public var subAccount: SubProfile
@@ -103,8 +106,9 @@ public struct SubAccountSession: Equatable, Sendable {
     public static func accountIdOf(_ subAccountId: String) -> String { "sub:\(subAccountId)" }
 }
 
-/// A sub account, as the session knows it: who, the age titles are shown up to (`maxAge`; nil: all), its `look`, whether it has a time limit
-/// (`timed`) and, when it has, the time picked at sign-in (`allowance`).
+/// A sub account, as the session knows it: who, the age titles are shown up to (`maxAge`; nil:
+/// all), its `look`, whether it has a time limit (`timed`) and, when it has, the time picked at
+/// sign-in (`allowance`).
 public struct SubProfile: Equatable, Sendable {
     public var id: String
     public var name: String
@@ -130,13 +134,15 @@ public struct SubProfile: Equatable, Sendable {
     }
 }
 
-/// Everything for one signed-in user: it lives from sign-in (or picking a saved user) until sign-out, switching user, or the server rejecting the
-/// token; then it's thrown away with everything in it. Put anything that belongs to the signed-in user here. Made only by `SignInManager`; two are
-/// equal only when they are the same one.
+/// Everything for one signed-in user: it lives from sign-in (or picking a saved user) until
+/// sign-out, switching user, or the server rejecting the token; then it's thrown away with
+/// everything in it. Put anything that belongs to the signed-in user here. Made only by
+/// `SignInManager`; two are equal only when they are the same one.
 public final class SessionGraph: Equatable, Sendable {
     public let active: AccountSession
 
-    /// The server's titles, as this user. It asks only up to one rating step above an age limit: the exact age filter is data/library's.
+    /// The server's titles, as this user. It asks only up to one rating step above an age limit:
+    /// the exact age filter is data/library's.
     public let library: any LibraryApi
 
     /// Everything running for this session; cancelled when it ends.

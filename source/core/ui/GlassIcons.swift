@@ -1,8 +1,9 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// Icons drawn in code, so no icon library is needed. Each is its own composable, sized `glassIconSize` unless the caller's modifier sets a
-// size, and coloured for text on glass by default.
+// Icons drawn in code, so no icon library is needed. Each is its own composable, sized
+// `glassIconSize` unless the caller's modifier sets a size, and coloured for text on glass by
+// default.
 
 public let glassIconSize: CGFloat = 16
 
@@ -54,7 +55,8 @@ public func MenuIcon(modifier: Modifier = .empty, color: Color? = nil) {
     }
 }
 
-/// Skip arrow: a triangle pointing at a bar. Next and Previous are the same drawing; Previous is Next mirrored left-to-right.
+/// Skip arrow: a triangle pointing at a bar. Next and Previous are the same drawing; Previous is
+/// Next mirrored left-to-right.
 @Composable
 public func SkipIcon(forward: Bool, modifier: Modifier = .empty, color: Color? = nil) {
     let ink = color ?? LocalGlassColors.current.onGlass
@@ -76,11 +78,12 @@ public func SkipIcon(forward: Bool, modifier: Modifier = .empty, color: Color? =
     }
 }
 
-/// Play that morphs into pause. `morph` 0 = play, 1 = pause; it is read only while drawing, so an animation redraws the icon without
-/// recomposing anything.
+/// Play that morphs into pause. `morph` 0 = play, 1 = pause; it is read only while drawing, so an
+/// animation redraws the icon without recomposing anything.
 ///
-/// Both states are two four-point shapes. As play, the first is a triangle (two points share the tip) and the second is collapsed onto the
-/// tip. As pause, they are the two bars. Each point slides in a straight line between the two, so the shapes blend instead of popping.
+/// Both states are two four-point shapes. As play, the first is a triangle (two points share the
+/// tip) and the second is collapsed onto the tip. As pause, they are the two bars. Each point
+/// slides in a straight line between the two, so the shapes blend instead of popping.
 @Composable
 public func PlayPauseIcon(
     morph: @escaping () -> CGFloat,
@@ -323,7 +326,8 @@ private func drawStrokes(
     }
 }
 
-/// Triangle `height` tall between `left` and `right`, flat side on the left, point on the right at mid height.
+/// Triangle `height` tall between `left` and `right`, flat side on the left, point on the right at
+/// mid height.
 private func triangle(left: CGFloat, right: CGFloat, height: CGFloat) -> Path {
     let path = Path()
     path.moveTo(left, 0)

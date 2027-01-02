@@ -3,8 +3,9 @@ import SwiftMultiplatformRuntime
 
 private let linkCodeQrSize: CGFloat = 160
 
-/// Linking another service by a code entered on a phone: `title`, `message`, then (while there's one) the `code` large with a QR code of
-/// `url` beside it, and one button, `actionLabel` (Cancel, Try again; focused). Back is `onClose`.
+/// Linking another service by a code entered on a phone: `title`, `message`, then (while there's
+/// one) the `code` large with a QR code of `url` beside it, and one button, `actionLabel` (Cancel,
+/// Try again; focused). Back is `onClose`.
 @Composable
 public func LinkCodeSheet(
     title: String,

@@ -5,10 +5,12 @@ private let buttonGap: CGFloat = 16
 private let barIconSize: CGFloat = 20
 private let morphMillis = 300
 
-/// The player's buttons, as circle glass buttons: previous chapter, rewind (`onPrevious`), play/pause, fast forward (`onNext`), next chapter.
-/// Play/pause is icon only and morphs between play and pause when `isPlaying` changes; the others show their names when focused. Rewind and
-/// the chapter buttons only show when given (`onPrevious`: not when rewinding is off; `onPreviousChapter` / `onNextChapter`: e.g. not without
-/// chapters). `playPauseRequester`: to put the focus on play/pause.
+/// The player's buttons, as circle glass buttons: previous chapter, rewind (`onPrevious`),
+/// play/pause, fast forward (`onNext`), next chapter. Play/pause is icon only and morphs between
+/// play and pause when `isPlaying` changes; the others show their names when focused. Rewind and
+/// the chapter buttons only show when given (`onPrevious`: not when rewinding is off;
+/// `onPreviousChapter` / `onNextChapter`: e.g. not without chapters). `playPauseRequester`: to put
+/// the focus on play/pause.
 @Composable
 public func PlaybackBar(
     hazeState: HazeState,
@@ -21,7 +23,8 @@ public func PlaybackBar(
     onNextChapter: (() -> Void)? = nil,
     playPauseRequester: FocusRequester? = nil,
 ) {
-    // Kept as State and handed to the icon as a closure: it's read while drawing, so the morph doesn't recompose the bar on every frame.
+    // Kept as State and handed to the icon as a closure: it's read while drawing, so the morph
+    // doesn't recompose the bar on every frame.
     let morph = animateFloatState(
         isPlaying ? 1 : 0,
         animationSpec: .tween(durationMillis: morphMillis),

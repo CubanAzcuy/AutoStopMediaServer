@@ -1,7 +1,8 @@
 import DataLibraryApi
 import SdkApi
 
-// A timed account's lengths and what's said when something doesn't fit or would go back, for both title pages.
+// A timed account's lengths and what's said when something doesn't fit or would go back, for both
+// title pages.
 
 extension MediaItem {
     /// What's left of this to watch from `from` (nil: the start); nil when its length isn't known.
@@ -16,8 +17,8 @@ func doesntFitNote(_ length: Duration?, minutesLeft: Int?) -> String {
     return "Needs \(length.components.seconds / 60) min, only \(minutesLeft ?? 0) min left"
 }
 
-/// Why a title stopped at `resume` can't start at `startMs`: that's earlier, and rewind is off (the player's rule, `TimeGrace.canRewind`).
-/// Nil when it can.
+/// Why a title stopped at `resume` can't start at `startMs`: that's earlier, and rewind is off (the
+/// player's rule, `TimeGrace.canRewind`). Nil when it can.
 func rewindRefusal(_ session: WatchSession, startMs: Int64, resume: Duration?) -> String? {
     guard let resume, startMs < resume.milliseconds, !TimeGrace.canRewind(session) else {
         return nil

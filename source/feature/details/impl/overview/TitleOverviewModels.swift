@@ -3,8 +3,8 @@ import CoreStorageApi
 import CoreUILogic
 import DataLibraryApi
 
-/// The overview: one of `info` (loaded), `error` (failed) or `loadingMessage` (loading). Then the age badge (`review`, `ownAge`), `buttons`,
-/// and the whole description when `overviewOpen`.
+/// The overview: one of `info` (loaded), `error` (failed) or `loadingMessage` (loading). Then the
+/// age badge (`review`, `ownAge`), `buttons`, and the whole description when `overviewOpen`.
 public struct TitleOverviewState: UiState {
     public var loadingMessage: LoadingMessage?
     public var error: String?

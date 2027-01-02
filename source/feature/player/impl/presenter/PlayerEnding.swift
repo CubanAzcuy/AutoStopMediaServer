@@ -41,8 +41,9 @@ extension PlayerPresenter {
         clock.stopped()
     }
 
-    /// The page that takes the player's place once `title` played to the end. Nil when going back is enough: to the grid (which swaps what
-    /// was watched), or to the title's page that opened the player. A show's page for an episode in the full app.
+    /// The page that takes the player's place once `title` played to the end. Nil when going back
+    /// is enough: to the grid (which swaps what was watched), or to the title's page that opened
+    /// the player. A show's page for an episode in the full app.
     func pageAfter(_ title: MediaItem, opened: TitlePlayer, active: AccountSession) -> TitleDetails?
     {
         if active.isGrid || opened.fromDetails { return nil }

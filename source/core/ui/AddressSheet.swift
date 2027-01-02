@@ -1,9 +1,9 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// A sheet asking for a web address: `title`, what to enter (`message`), the field (`address`, labelled `label`), and a button
-/// (`submitLabel`) that sends it. `notice`: what happened after ("Looking it up…", or why the address won't do). The field has focus when
-/// it opens.
+/// A sheet asking for a web address: `title`, what to enter (`message`), the field (`address`,
+/// labelled `label`), and a button (`submitLabel`) that sends it. `notice`: what happened after
+/// ("Looking it up…", or why the address won't do). The field has focus when it opens.
 @Composable
 public func AddressSheet(
     title: String,

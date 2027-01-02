@@ -6,8 +6,9 @@ import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformVideo
 
-/// What's over the video, in the colours of the title last shown behind the app: the video can't be blurred, so the glass buttons get a
-/// shade of those colours to blur, rising from the bottom and falling from the top.
+/// What's over the video, in the colours of the title last shown behind the app: the video can't be
+/// blurred, so the glass buttons get a shade of those colours to blur, rising from the bottom and
+/// falling from the top.
 @Composable
 func ControlsOverVideo(
     _ nowPlaying: NowPlaying,
@@ -37,7 +38,8 @@ func ControlsOverVideo(
     }
 }
 
-/// Strong at the bottom, where the buttons are; lighter at the top, under the title; none over the middle of the picture.
+/// Strong at the bottom, where the buttons are; lighter at the top, under the title; none over the
+/// middle of the picture.
 private func controlsShade(_ colors: GlassColors) -> Brush {
     let clear = colors.shade(0)
     return Brush.verticalGradient([colors.shade(0.6), clear, clear, clear, colors.shade(0.9)])
@@ -127,7 +129,8 @@ private func ControlsLaidOut(
     }
 }
 
-/// The row of buttons, with the settings at its far end; play / pause takes the focus as it appears.
+/// The row of buttons, with the settings at its far end; play / pause takes the focus as it
+/// appears.
 @Composable
 private func ControlButtons(
     _ nowPlaying: NowPlaying,
@@ -169,7 +172,8 @@ private func ControlButtons(
             onNextChapter: nextChapter,
             playPauseRequester: focusMap.requester(.playPause),
         )
-        // Volume and full screen at the near end, where the platform has no buttons of its own; not on a phone.
+        // Volume and full screen at the near end, where the platform has no buttons of its own; not
+        // on a phone.
         if withSettings {
             ScreenAndSound(
                 engine,
@@ -196,7 +200,8 @@ private func ControlButtons(
     }
 }
 
-/// The title, and the version / audio / subtitles under it. Strings only, so it skips while playing.
+/// The title, and the version / audio / subtitles under it. Strings only, so it skips while
+/// playing.
 @Composable
 private func TitleBlock(_ title: String, _ picks: String, modifier: Modifier) {
     let typography = LocalAppTypography.current

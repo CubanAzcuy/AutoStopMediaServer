@@ -2,14 +2,17 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The long side, in pixels, of the copy glass keeps of the picture behind it: it is only blurred and sampled.
+/// The long side, in pixels, of the copy glass keeps of the picture behind it: it is only blurred
+/// and sampled.
 private let glassCopyLongSide = 480
 
-/// Tells the glass in `content` which picture is behind it, and sets the glass and text colours from it.
+/// Tells the glass in `content` which picture is behind it, and sets the glass and text colours
+/// from it.
 ///
-/// Glass needs the picture itself only where it can't blur live; elsewhere only its colours are used. `frame`: where the picture is
-/// drawn, when it doesn't fill the window. A nil `image` means "no picture yet": the colours stay as they are.
-/// Its pixels are read here, on the main thread, unless `GlassBackground.prepare` has read them: call it first for a large picture.
+/// Glass needs the picture itself only where it can't blur live; elsewhere only its colours are
+/// used. `frame`: where the picture is drawn, when it doesn't fill the window. A nil `image` means
+/// "no picture yet": the colours stay as they are. Its pixels are read here, on the main thread,
+/// unless `GlassBackground.prepare` has read them: call it first for a large picture.
 @Composable
 public func ProvideGlassBackground(
     _ image: ImageBitmap?,

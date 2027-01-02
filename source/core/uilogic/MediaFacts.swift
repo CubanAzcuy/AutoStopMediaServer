@@ -1,7 +1,8 @@
 import SdkApi
 
-/// One fact about a title, to show as a badge: its age rating, its resolution, or its HDR format. Plain data, so a presenter can make the
-/// list (`badgesOf`) and the screen just draws it (`MediaBadgeRow`).
+/// One fact about a title, to show as a badge: its age rating, its resolution, or its HDR format.
+/// Plain data, so a presenter can make the list (`badgesOf`) and the screen just draws it
+/// (`MediaBadgeRow`).
 public enum MediaBadge: Hashable, Sendable {
     case ageRating(String)
     case quality(Resolution)
@@ -21,8 +22,8 @@ public func badgesOf(_ item: MediaItem) -> [MediaBadge] {
     return badges
 }
 
-/// The same facts as one line of text: "1992 · R · 2h 10m · 4K · Dolby Vision 7 · Western". Year, rating, runtime, resolution, HDR
-/// format, up to two genres; anything missing is left out.
+/// The same facts as one line of text: "1992 · R · 2h 10m · 4K · Dolby Vision 7 · Western". Year,
+/// rating, runtime, resolution, HDR format, up to two genres; anything missing is left out.
 public func factsLineOf(_ item: MediaItem) -> String {
     let video = item.bestVideo
     return joinedFacts([

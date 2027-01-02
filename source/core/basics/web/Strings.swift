@@ -1,7 +1,7 @@
 import JavaScriptKit
 
-// The few things the shared code asks of a string that FoundationEssentials hasn't got, with Foundation's names, so that it reads the same
-// on every platform.
+// The few things the shared code asks of a string that FoundationEssentials hasn't got, with
+// Foundation's names, so that it reads the same on every platform.
 
 /// The two of Foundation's sets that the app trims with.
 public struct CharacterSet: Sendable {
@@ -20,7 +20,8 @@ public struct CharacterSet: Sendable {
 }
 
 extension StringProtocol {
-    /// Disfavoured: a module with screens also sees Foundation's, through the web UI, and the two would tie.
+    /// Disfavoured: a module with screens also sees Foundation's, through the web UI, and the two
+    /// would tie.
     @_disfavoredOverload
     public func trimmingCharacters(in set: CharacterSet) -> String {
         var scalars = Substring(self).unicodeScalars
@@ -31,7 +32,8 @@ extension StringProtocol {
 }
 
 extension StringProtocol where Index == String.Index {
-    /// Where `wanted` first is, by characters; nil when it isn't there or is empty. Of the options only `.caseInsensitive` counts.
+    /// Where `wanted` first is, by characters; nil when it isn't there or is empty. Of the options
+    /// only `.caseInsensitive` counts.
     public func range(of wanted: String, options: String.CompareOptions = []) -> Range<
         String.Index
     >? {

@@ -4,8 +4,9 @@ import CoreOutsidePlayerApi
 import CoreOutsidePlayerImpl
 import SafeDI
 
-/// What the terminal app asks of the computer it runs on, each behind its protocol; `CoreHostImpl` and `CoreOutsidePlayerImpl` have them for this system. The screens and
-/// the start get these, never the system's own types. A test hands in its own.
+/// What the terminal app asks of the computer it runs on, each behind its protocol; `CoreHostImpl`
+/// and `CoreOutsidePlayerImpl` have them for this system. The screens and the start get these,
+/// never the system's own types. A test hands in its own.
 @Instantiable(isRoot: true)
 public final class HostComponent: Instantiable {
     @Instantiated(fulfilledByType: "SystemDataFolders") public let dataFolders: any DataFolders

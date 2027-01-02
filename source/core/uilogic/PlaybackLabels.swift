@@ -1,8 +1,8 @@
 import CoreBasics
 import SdkApi
 
-/// ISO 639-2/B, the "bibliographic" codes files often carry ("fre", "ger"): the system only names the other forms, so each maps to its
-/// ISO 639-1 code.
+/// ISO 639-2/B, the "bibliographic" codes files often carry ("fre", "ger"): the system only names
+/// the other forms, so each maps to its ISO 639-1 code.
 private let bibliographicCodes = [
     "alb": "sq", "arm": "hy", "baq": "eu", "bur": "my", "chi": "zh",
     "cze": "cs", "dut": "nl", "fre": "fr", "geo": "ka", "ger": "de",
@@ -10,8 +10,9 @@ private let bibliographicCodes = [
     "per": "fa", "rum": "ro", "slo": "sk", "tib": "bo", "wel": "cy",
 ]
 
-/// The `PlaybackChoices` for a title, for a presenter to put in its state: every version, and the picked version's audio tracks and subtitles
-/// (plus "Off"), with `versionId` / `audioId` / `subtitleId` marked (nil subtitle = off). Version is left out with no versions, Audio with no
+/// The `PlaybackChoices` for a title, for a presenter to put in its state: every version, and the
+/// picked version's audio tracks and subtitles (plus "Off"), with `versionId` / `audioId` /
+/// `subtitleId` marked (nil subtitle = off). Version is left out with no versions, Audio with no
 /// audio tracks.
 public func playbackChoicesOf(
     versions: [MediaVersion],
@@ -106,8 +107,8 @@ private func subtitleOption(_ track: SubtitleTrack, index: Int, locale: Locale) 
     )
 }
 
-/// The track's own name, when it says more than its language. Jellyfin's made-up titles ("English - Dolby TrueHD 7.1 - Default") repeat
-/// what the detail already says.
+/// The track's own name, when it says more than its language. Jellyfin's made-up titles ("English -
+/// Dolby TrueHD 7.1 - Default") repeat what the detail already says.
 private func ownTitle(_ title: String?, language: String?) -> String? {
     guard let title, language != nil, !title.trimmingCharacters(in: .whitespaces).isEmpty,
         !title.contains(" - ")
@@ -115,8 +116,8 @@ private func ownTitle(_ title: String?, language: String?) -> String? {
     return title
 }
 
-/// A language's name in the device's language, from an ISO 639 code ("eng" → "English"). Nil for no code, "und" (undetermined), or one the
-/// system doesn't know.
+/// A language's name in the device's language, from an ISO 639 code ("eng" → "English"). Nil for no
+/// code, "und" (undetermined), or one the system doesn't know.
 public func languageName(_ code: String?, locale: Locale = .current) -> String? {
     guard let code, !code.trimmingCharacters(in: .whitespaces).isEmpty, code.lowercased() != "und"
     else { return nil }

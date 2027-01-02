@@ -1,5 +1,6 @@
-/// The pictures that have been had, up to a limit of bytes. One that is on the page is never let go of; of the others the one unused
-/// longest goes first. Who asks for the same picture at the same time shares one request, which ends when none of them wants it any more.
+/// The pictures that have been had, up to a limit of bytes. One that is on the page is never let go
+/// of; of the others the one unused longest goes first. Who asks for the same picture at the same
+/// time shares one request, which ends when none of them wants it any more.
 @MainActor
 public final class PictureCache {
     private struct Entry {

@@ -1,8 +1,8 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Which of the drawn backgrounds a screen has when no picture is in focus (see `ServerPalette.swift`). `colors`: the smooth field shown
-/// if the scene cannot be drawn.
+/// Which of the drawn backgrounds a screen has when no picture is in focus (see
+/// `ServerPalette.swift`). `colors`: the smooth field shown if the scene cannot be drawn.
 public enum GeometricPalette: Equatable, Hashable, Sendable {
     case purple, plex
 
@@ -32,8 +32,8 @@ public enum GeometricPalette: Equatable, Hashable, Sendable {
 private let fieldWidth = 192
 private let fieldHeight = 108
 
-/// A full-screen background from any picture, cropped to fill. It isn't blurred: the only blur is in the glass on top. Pass the
-/// `HazeState` that `content` gets to that glass.
+/// A full-screen background from any picture, cropped to fill. It isn't blurred: the only blur is
+/// in the glass on top. Pass the `HazeState` that `content` gets to that glass.
 @Composable
 public func BackgroundImage(
     _ image: ImageBitmap,
@@ -44,7 +44,8 @@ public func BackgroundImage(
     ProvideGlassBackground(image) {
         SystemBarInk()
         Box(modifier.fillMaxSize()) {
-            // Only the picture is the source; glass is drawn beside it, not inside it. A new picture fades in over the old one.
+            // Only the picture is the source; glass is drawn beside it, not inside it. A new
+            // picture fades in over the old one.
             Crossfade(image, animationSpec: .tween(durationMillis: 450)) { shown in
                 Image(
                     bitmap: shown,
@@ -58,7 +59,8 @@ public func BackgroundImage(
     }
 }
 
-/// Light clock and icons in the status bar over a dark background, dark ones over a light one: they would follow the phone's own theme.
+/// Light clock and icons in the status bar over a dark background, dark ones over a light one: they
+/// would follow the phone's own theme.
 @Composable
 private func SystemBarInk() {
     #if os(Android)
@@ -81,8 +83,9 @@ public func ColorFieldBackground(
     if let field { BackgroundImage(field, modifier: modifier, content: content) }
 }
 
-/// The background that follows focus: the palette's picture until a title is in focus, then that title's colour field, and back when the
-/// backdrop is cleared. It is one `BackgroundImage` whose picture changes, so the screen on top keeps its focus.
+/// The background that follows focus: the palette's picture until a title is in focus, then that
+/// title's colour field, and back when the backdrop is cleared. It is one `BackgroundImage` whose
+/// picture changes, so the screen on top keeps its focus.
 @Composable
 public func BackdropBackground(
     palette: GeometricPalette = .purple,
@@ -91,7 +94,8 @@ public func BackdropBackground(
 ) {
     let backdrop = LocalBackdrop.current
     if let backdrop {
-        // The focus is read by the flow only, so a move of it recomposes nothing; a newer title cancels the work on an older one.
+        // The focus is read by the flow only, so a move of it recomposes nothing; a newer title
+        // cancels the work on an older one.
         LaunchedEffect(ObjectIdentifier(backdrop)) { _ in
             let focused: SnapshotFlow<FocusedItem?> = snapshotFlow { backdrop.focused.value }
             await focused.collectLatest { item in await backdrop.watch(item) }

@@ -1,7 +1,8 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// "Are you sure?": `title`, `message`, then `cancelLabel` (focused, the safe one) and `confirmLabel`. Back is the same as cancel.
+/// "Are you sure?": `title`, `message`, then `cancelLabel` (focused, the safe one) and
+/// `confirmLabel`. Back is the same as cancel.
 @Composable
 public func ConfirmSheet(
     title: String,

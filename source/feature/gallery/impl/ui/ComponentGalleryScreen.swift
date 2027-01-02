@@ -5,8 +5,9 @@ import SwiftMultiplatformRuntime
 
 let galleryIntro = "Test screens for each UI component."
 
-/// Lists the component test screens. `onOpen` opens one. In the TV style rows of buttons, in the phone style a list under a bar with Back:
-/// `GalleryList` is the one for the form now (the general one here, the phone's in the folder `phone`; the build writes the chooser).
+/// Lists the component test screens. `onOpen` opens one. In the TV style rows of buttons, in the
+/// phone style a list under a bar with Back: `GalleryList` is the one for the form now (the general
+/// one here, the phone's in the folder `phone`; the build writes the chooser).
 @Composable
 public func ComponentGalleryScreen(onOpen: @escaping (Demo) -> Void, onBack: @escaping () -> Void) {
     // The demo opened last, so Back lands on it instead of the first button.

@@ -3,15 +3,18 @@ import SdkApi
 
 /// Only titles suitable for `maxAge` and younger (nil: no age limit, everything is kept).
 ///
-/// An age the owner set by hand (on the title, or for an episode on its show) alone decides: within the limit it's shown, whatever its official
-/// rating; above the limit it's hidden. Without one, a title rated above the server's rating ceiling (`RatingCeiling`, one rating step above the
-/// limit) is left out, whatever Common Sense says; within the ceiling its age is Common Sense's, else its MPAA / TV rating's (`suitableAge`); an
-/// episode takes what it lacks from its show. A title with no age at all is left out.
+/// An age the owner set by hand (on the title, or for an episode on its show) alone decides: within
+/// the limit it's shown, whatever its official rating; above the limit it's hidden. Without one, a
+/// title rated above the server's rating ceiling (`RatingCeiling`, one rating step above the limit)
+/// is left out, whatever Common Sense says; within the ceiling its age is Common Sense's, else its
+/// MPAA / TV rating's (`suitableAge`); an episode takes what it lacks from its show. A title with
+/// no age at all is left out.
 ///
-/// Lists are limited to the ceiling by the server, so the titles allowed by hand above it (`allowedAboveCeiling`) have to be asked for one by one.
+/// Lists are limited to the ceiling by the server, so the titles allowed by hand above it
+/// (`allowedAboveCeiling`) have to be asked for one by one.
 ///
-/// The ages come from the owner's saved library (`saved`): ratings the server gave when the owner last loaded Movies / Shows, and the Common
-/// Sense reviews linked to them.
+/// The ages come from the owner's saved library (`saved`): ratings the server gave when the owner
+/// last loaded Movies / Shows, and the Common Sense reviews linked to them.
 struct AgeRule: TitleRule {
     let saved: SavedCatalog
     let maxAge: Int?
@@ -24,8 +27,8 @@ struct AgeRule: TitleRule {
         return titles.filter { suitableFor($0, limit: maxAge, facts: facts) }
     }
 
-    /// The saved movies and shows an age set by hand allows although they're rated above the server's ceiling (usually none): the server's lists
-    /// don't have them.
+    /// The saved movies and shows an age set by hand allows although they're rated above the
+    /// server's ceiling (usually none): the server's lists don't have them.
     func allowedAboveCeiling() async throws -> [CatalogItem] {
         guard let maxAge, let ceiling = RatingCeiling.forAge(maxAge) else { return [] }
         return try await saved.setByHand()

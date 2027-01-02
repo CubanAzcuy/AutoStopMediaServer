@@ -15,15 +15,16 @@ final class PlatformEngines: VideoEngineFactory, @unchecked Sendable {
         )
         return LibraryVideoEngine(WebVideoPlayer(driver: BrowserMediaDriver(), options: asked))
     }
-    /// A video element shows no picture subtitles of a file; the page draws a PGS file's own. The server puts the other
-    /// kinds into the video.
+    /// A video element shows no picture subtitles of a file; the page draws a PGS file's own. The
+    /// server puts the other kinds into the video.
     var drawsPictureSubtitles: Bool { false }
     var drawsPgsFiles: Bool { true }
     /// A video element sends no login with a file.
     var sendsLoginWithFiles: Bool { false }
     /// Few browsers let a page pick among a file's sound tracks, and the player doesn't.
     var switchesFileSound: Bool { false }
-    /// A page in a covered or minimised window, or in another tab, is hidden; it goes on playing, as a browser's video does.
+    /// A page in a covered or minimised window, or in another tab, is hidden; it goes on playing,
+    /// as a browser's video does.
     var keepsPlayingWhileHidden: Bool { true }
     func savedQuality(server: String) -> String? {
         BrowserKeyValueStore(prefix: qualityKey).string(forKey: server)

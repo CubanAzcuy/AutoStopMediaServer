@@ -5,14 +5,16 @@ import DataLibraryApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Presentational only: the Home tab's content, under the shell's bar. The spotlight row, then a row per shelf; or the grid look's one grid.
+/// Presentational only: the Home tab's content, under the shell's bar. The spotlight row, then a
+/// row per shelf; or the grid look's one grid.
 @Composable
 public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
     let hazeState = LocalHazeState.current
     let state = screen.state
     let phone = LocalLayoutStyle.current == .phone
-    // The centre spotlight card takes focus when it first appears, the first time only: coming back to Home keeps wherever focus was. Only
-    // for a remote; a finger or a mouse gives nothing the focus.
+    // The centre spotlight card takes focus when it first appears, the first time only: coming back
+    // to Home keeps wherever focus was. Only for a remote; a finger or a mouse gives nothing the
+    // focus.
     let focusRequester = remember { FocusRequester() }
     let hasRequestedFocus = rememberSaveable { mutableStateOf(false) }
     let remote = LocalInputStyle.current == .remote
@@ -21,7 +23,8 @@ public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
     Box(Modifier.empty.fillMaxSize()) {
         switch state.stage {
             case .loading(let message):
-                // Its own insets take care of the navigation bar; this clears the tab bar above that.
+                // Its own insets take care of the navigation bar; this clears the tab bar above
+                // that.
                 ScreenLoading(
                     message,
                     hazeState: hazeState,
@@ -86,7 +89,8 @@ private func HomeRows(
     onClick: @escaping (ShelfCard) -> Void,
 ) {
     let padding = gridPadding()
-    // In the TV style Continue watching is a row of posters like the others, the focused one widening; a phone keeps 16:9 cards.
+    // In the TV style Continue watching is a row of posters like the others, the focused one
+    // widening; a phone keeps 16:9 cards.
     let wideResume = LocalLayoutStyle.current == .phone
     let listState = rememberLazyListState()
     TopBarFollowsList(listState)

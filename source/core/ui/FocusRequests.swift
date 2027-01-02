@@ -8,7 +8,8 @@ import SwiftMultiplatformRuntime
 public let focusFrames = 5
 
 extension FocusRequester {
-    /// Requests focus once the target is there: after a frame, and again for a few more while it isn't attached. False: it never was.
+    /// Requests focus once the target is there: after a frame, and again for a few more while it
+    /// isn't attached. False: it never was.
     @MainActor
     public func requestWhenReady(maxFrames: Int = focusFrames) async -> Bool {
         for _ in 0..<maxFrames {
@@ -21,7 +22,8 @@ extension FocusRequester {
 }
 
 extension LazyListState {
-    /// Scrolls to item `index` when it isn't on screen: a lazy item that isn't can't take focus. Grids have the same state.
+    /// Scrolls to item `index` when it isn't on screen: a lazy item that isn't can't take focus.
+    /// Grids have the same state.
     @MainActor
     public func showItem(_ index: Int) async {
         _ = try? await withFrameNanos { _ in }  // the list's first layout

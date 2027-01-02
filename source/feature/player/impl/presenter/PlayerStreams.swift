@@ -10,9 +10,11 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-// Reading the server's answers: which streams are offered, which plays, and when the server has to be asked again.
+// Reading the server's answers: which streams are offered, which plays, and when the server has to
+// be asked again.
 extension PlayerPresenter {
-    /// The server's answer: the first plays, unless one is the same kind as `keep` (what was playing before a pick).
+    /// The server's answer: the first plays, unless one is the same kind as `keep` (what was
+    /// playing before a pick).
     func streamsOf(
         _ answer: ApiResult<[PlaybackStream]>,
         _ title: MediaItem,
@@ -24,8 +26,9 @@ extension PlayerPresenter {
         var offered = streams(in: answer)
         let page = !launch.engines.sendsLoginWithFiles
         if page {
-            // A page sends no login with a file: it is played where the server needs none (Jellyfin) and puts the file first,
-            // which says this browser plays it. With nothing else it stays, and the player says it can't.
+            // A page sends no login with a file: it is played where the server needs none
+            // (Jellyfin) and puts the file first, which says this browser plays it. With nothing
+            // else it stays, and the player says it can't.
             let playable = offered.enumerated()
                 .filter {
                     $0.element.method != .directPlay || $0.element.headers.isEmpty
@@ -48,7 +51,8 @@ extension PlayerPresenter {
         return Streams(offered: offered, selected: same ?? 0, picks: picks)
     }
 
-    /// The server's new answer, keeping `playing` (the file as it is, with its play session) in the file's place.
+    /// The server's new answer, keeping `playing` (the file as it is, with its play session) in the
+    /// file's place.
     func renewed(_ answer: ApiResult<[PlaybackStream]>, _ playing: PlaybackStream, _ picks: Picks)
         -> Streams
     {
@@ -65,7 +69,8 @@ extension PlayerPresenter {
         if case .content(let streams) = answer { streams } else { [] }
     }
 
-    /// Whether the playing file can simply play `picks` after `setting` changed: the same version, directly played.
+    /// Whether the playing file can simply play `picks` after `setting` changed: the same version,
+    /// directly played.
     func switchesInPlace(
         _ title: MediaItem,
         _ setting: PlaybackSetting,
@@ -87,14 +92,16 @@ extension PlayerPresenter {
         versionOf(title, picks)?.subtitles.first { $0.id == picks.subtitleId }
     }
 
-    /// The picked subtitle file to load with a directly played stream (a server stream brings its own). Where no file is played
-    /// (a web page), a Jellyfin stream gets the file beside it: for that device it sends text subtitles as files.
+    /// The picked subtitle file to load with a directly played stream (a server stream brings its
+    /// own). Where no file is played (a web page), a Jellyfin stream gets the file beside it: for
+    /// that device it sends text subtitles as files.
     func sidecarOf(_ title: MediaItem?, _ streams: Streams, kind: ServerKind) -> SidecarSubtitle? {
         guard let title, let playing = streams.playing else { return nil }
         let subtitles = subtitlesOf(title, streams.picks)
         let beside = !launch.engines.sendsLoginWithFiles && kind == .jellyfin
         if let subtitles, drawnFromItsFile(subtitles, kind: kind) {
-            // Not over a picture the server has put them into already (it does where it can't cut the track out).
+            // Not over a picture the server has put them into already (it does where it can't cut
+            // the track out).
             let burnedIn =
                 playing.method != .directPlay
                 && playing.url.lowercased().contains("subtitlemethod=encode")
@@ -115,7 +122,8 @@ extension PlayerPresenter {
         title.versions.first { $0.id == picks.versionId } ?? title.versions.first
     }
 
-    /// Why playback stopped, in plain words. The player's own error is never shown: it may name the server.
+    /// Why playback stopped, in plain words. The player's own error is never shown: it may name the
+    /// server.
     func failureText(_ error: String) -> String {
         let code = String(error.prefix { $0 != ":" })
         if code == "ERROR_CODE_IO_BAD_HTTP_STATUS" || code == "ERROR_CODE_IO_FILE_NOT_FOUND" {

@@ -48,8 +48,9 @@ public final class MpvEngines: VideoEngineFactory, OutsidePlayers, @unchecked Se
     public var drawsPictureSubtitles: Bool { true }
 
     public func makeEngine(options: VideoEngineOptions) -> any VideoEngine {
-        // Without mpv the engine says it failed; Play is refused before it comes to that.
-        // On the terminal only one mpv at a time: the one before must have left the screen before the next draws on it.
+        // Without mpv the engine says it failed; Play is refused before it comes to that. On the
+        // terminal only one mpv at a time: the one before must have left the screen before the next
+        // draws on it.
         let (picture, before) = lock.withLock { (wanted, wanted == .thisTerminal ? closing : []) }
         let engine = MpvEngine(
             program: programs.path(of: Self.program) ?? Self.program,

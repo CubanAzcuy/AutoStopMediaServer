@@ -1,6 +1,7 @@
 import FeaturePlayerApi
 
-/// The languages a server names with three letters where a player says two ("eng" and "en"), both of the three letter forms.
+/// The languages a server names with three letters where a player says two ("eng" and "en"), both
+/// of the three letter forms.
 private let shortLanguages: [String: String] = [
     "ara": "ar", "bel": "be", "ben": "bn", "bos": "bs", "bul": "bg", "cat": "ca", "ces": "cs",
     "cze": "cs", "cym": "cy", "wel": "cy",
@@ -29,7 +30,8 @@ private let codecNames: [String: String] = [
     "dca": "dts", "dtshd": "dts", "dts-hd": "dts",
 ]
 
-/// Android's players number a file's tracks from 1 where the server counts from 0; Apple's count as the server does.
+/// Android's players number a file's tracks from 1 where the server counts from 0; Apple's count as
+/// the server does.
 #if os(Android)
 let platformFileIdOffset = 1
 /// Media3 reads the default and forced marks only from Matroska files, so they are never gone by.
@@ -39,7 +41,8 @@ let platformFileIdOffset = 0
 let platformTrustsTrackFlags = true
 #endif
 
-/// One form for a language however it is written ("eng", "en", "en-US" are all "en"); nil for none or unknown.
+/// One form for a language however it is written ("eng", "en", "en-US" are all "en"); nil for none
+/// or unknown.
 func languageKey(_ language: String?) -> String? {
     guard let first = language?.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" }).first
     else { return nil }
@@ -54,11 +57,13 @@ func codecKey(_ codec: String?) -> String? {
     return codecNames[name] ?? name
 }
 
-/// Which of the player's `tracks` (all of one kind, in the file's order) is which of the file's `files` (the same kind, in the server's order):
-/// the file's place to the player's track. A file's track the player doesn't list has none.
+/// Which of the player's `tracks` (all of one kind, in the file's order) is which of the file's
+/// `files` (the same kind, in the server's order): the file's place to the player's track. A file's
+/// track the player doesn't list has none.
 ///
-/// A separate file only answers to a separate file. Then by language (and "forced"), codec and channels; among those that are alike by the
-/// track's own name, then by its number in the file, then in order. Tracks with no language to go by come last.
+/// A separate file only answers to a separate file. Then by language (and "forced"), codec and
+/// channels; among those that are alike by the track's own name, then by its number in the file,
+/// then in order. Tracks with no language to go by come last.
 func matchTracks(
     _ files: [FileTrack],
     _ tracks: [VideoEngineTrack],
@@ -81,7 +86,8 @@ func matchTracks(
     return matcher.matched.mapValues { tracks[$0] }
 }
 
-/// The matching as it goes: which of the file's places has which of the player's tracks, and which tracks are still free.
+/// The matching as it goes: which of the file's places has which of the player's tracks, and which
+/// tracks are still free.
 private struct TrackMatcher {
     let files: [FileTrack]
     let tracks: [VideoEngineTrack]
@@ -164,7 +170,8 @@ private struct TrackMatcher {
             }
             if named.count == 1 { take(named[0], for: place) }
         }
-        // The number only helps where order can't: some are missing, or the player counts as the server does.
+        // The number only helps where order can't: some are missing, or the player counts as the
+        // server does.
         if fileIdOffset == 0 || places.count != candidates.count {
             for place in places where matched[place] == nil {
                 guard let index = files[place].index else { continue }
@@ -178,8 +185,9 @@ private struct TrackMatcher {
         inOrder(places.filter { matched[$0] == nil }, candidates.filter { free.contains($0) })
     }
 
-    /// Pairs `places` with `candidates` in order. With fewer in the player, the picture subtitles are taken to be the ones it left out, and a
-    /// track isn't given one that says it is something else; with fewer still, those past the end share its last one.
+    /// Pairs `places` with `candidates` in order. With fewer in the player, the picture subtitles
+    /// are taken to be the ones it left out, and a track isn't given one that says it is something
+    /// else; with fewer still, those past the end share its last one.
     private mutating func inOrder(_ places: [Int], _ candidates: [Int]) {
         if candidates.isEmpty { return }
         let listed =

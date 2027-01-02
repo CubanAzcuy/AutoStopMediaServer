@@ -6,8 +6,8 @@ import SwiftMultiplatformRuntime
 private let serverButtonWidth: CGFloat = 220
 private let serverIconSize: CGFloat = 28
 
-/// The Jellyfin and Plex icons on glass buttons. Focus picks the background palette: Jellyfin → the default purple, Plex →
-/// grey-to-black with Plex's yellow and orange.
+/// The Jellyfin and Plex icons on glass buttons. Focus picks the background palette: Jellyfin → the
+/// default purple, Plex → grey-to-black with Plex's yellow and orange.
 @Composable
 func ServerButtonsDemo(onBack: @escaping () -> Void) {
     let palette = remember { mutableStateOf(GeometricPalette.purple) }

@@ -1,12 +1,14 @@
 import CorePresenter
 import IntegrationsTraktApi
 
-/// What a settings row does: opens a screen, switches the loading board (Flip ⇄ LED), or links (or unlinks) Trakt.
+/// What a settings row does: opens a screen, switches the loading board (Flip ⇄ LED), or links (or
+/// unlinks) Trakt.
 public enum SettingsAction: Hashable, Sendable {
     case accounts, parental, commonSense, trakt, loadingBoard, components, attributions
 }
 
-/// One row: what OK does (`action`), its `label`, and a second line (`detail`, e.g. a sync's progress).
+/// One row: what OK does (`action`), its `label`, and a second line (`detail`, e.g. a sync's
+/// progress).
 public struct SettingsRow: Hashable, Sendable {
     public var action: SettingsAction
     public var label: String

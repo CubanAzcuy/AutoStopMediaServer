@@ -9,7 +9,8 @@ private let televisionLineWidth: CGFloat = 520
 /// The widest the column gets in a tablet's or computer's window.
 private let columnWidth: CGFloat = 560
 
-/// The header, then the lines on a glass card, scrolling under Back: the TV style, and what every form without its own version draws.
+/// The header, then the lines on a glass card, scrolling under Back: the TV style, and what every
+/// form without its own version draws.
 @Composable
 func ParentalPage(state: ParentalState, eventSink: EventSink<ParentalEvent>, hazeState: HazeState) {
     let hint = parentalHint(state)

@@ -14,9 +14,10 @@ public protocol StartupCheck: Sendable {
 /// 2. saved servers but no user: the accounts list
 /// 3. nothing saved: add a server
 ///
-/// It doesn't ask the server first, so the app opens straight away even offline. If the saved token was revoked, the first call gets a 401,
-/// which ends the session and shows the accounts (`SignInManager.rejected`). A storage failure falls back to adding a server rather than
-/// getting stuck.
+/// It doesn't ask the server first, so the app opens straight away even offline. If the saved token
+/// was revoked, the first call gets a 401, which ends the session and shows the accounts
+/// (`SignInManager.rejected`). A storage failure falls back to adding a server rather than getting
+/// stuck.
 @Instantiable(fulfillingAdditionalTypes: [StartupCheck.self])
 public struct SavedSessionCheck: StartupCheck, Instantiable {
     @Received private let serverStore: any ServerStore

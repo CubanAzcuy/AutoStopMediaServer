@@ -2,15 +2,18 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// A tape is a few dozen elements in a browser, too many to make while a wall is thrown past: it is a stub first.
+/// A tape is a few dozen elements in a browser, too many to make while a wall is thrown past: it is
+/// a stub first.
 let wallUsesStubs = true
 
-/// A resting wall composes two windows ahead and one behind, as stubs, so that a scroll finds them there.
+/// A resting wall composes two windows ahead and one behind, as stubs, so that a scroll finds them
+/// there.
 func keepTapesReady(_ state: LazyGridState) {
     state.cacheWindow = LazyLayoutCacheWindow(aheadFraction: 2, behindFraction: 1)
 }
 
-/// How far a wall has scrolled, in rows of `pitch`, and the index of the item in the middle of the window.
+/// How far a wall has scrolled, in rows of `pitch`, and the index of the item in the middle of the
+/// window.
 func wallPosition(_ state: LazyGridState, pitch: CGFloat) -> (rows: Double, middle: Int, reach: Int)
 {
     let layout = state.layoutInfo
@@ -25,16 +28,17 @@ func wallPosition(_ state: LazyGridState, pitch: CGFloat) -> (rows: Double, midd
     )
 }
 
-/// Where tapes are not composed yet, the browser paints an empty one for each: `width` as the wall's, `light` for a wall that is
-/// mostly rental cases, so that it doesn't flash from dark to white.
+/// Where tapes are not composed yet, the browser paints an empty one for each: `width` as the
+/// wall's, `light` for a wall that is mostly rental cases, so that it doesn't flash from dark to
+/// white.
 @Composable
 func WallPlaceholder(width: CGFloat, light: Bool, content: @escaping () -> Void) {
     let tape = remember("\(width) \(light)") { emptyTape(width: width, light: light) }
     CompositionLocalProvider(LocalLazyPlaceholder.provides(tape)) { content() }
 }
 
-/// A tape with nothing on it, plain to see on a dark backdrop and on a light one: a spine of card or of dark stock with an edge,
-/// its picture window and the cassette's foot.
+/// A tape with nothing on it, plain to see on a dark backdrop and on a light one: a spine of card
+/// or of dark stock with an edge, its picture window and the cassette's foot.
 private func emptyTape(width: CGFloat, light: Bool) -> LazyPlaceholder {
     let height = width * CGFloat(vhsSpineAspect)
     let pad = width * 0.1

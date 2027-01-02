@@ -2,10 +2,10 @@ import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 extension Modifier {
-    /// The one way the app draws glass: `hazeGlass` with a `GlassStyle`, then the tint and a thin white edge. Where glass can't blur live
-    /// (Android 12 and older, Linux) it is `frostedGlass`, at the same blur.
-    /// `solidBlur`: none of the sharp picture shows through. Without it a small element mixes some in, which leaves text under a tab bar
-    /// readable through it.
+    /// The one way the app draws glass: `hazeGlass` with a `GlassStyle`, then the tint and a thin
+    /// white edge. Where glass can't blur live (Android 12 and older, Linux) it is `frostedGlass`,
+    /// at the same blur. `solidBlur`: none of the sharp picture shows through. Without it a small
+    /// element mixes some in, which leaves text under a tab bar readable through it.
     public __consuming func hourGlass(
         _ hazeState: HazeState,
         shape: Shape,
@@ -19,8 +19,9 @@ extension Modifier {
     ) -> Modifier {
         let glass: Modifier
         if liveGlassSupported {
-            // The tint is drawn on top: the shader's own barely shows, and both ways should look alike.
-            // By the picture, not the system's light or dark mode, which is what `.regular` goes by: light glass would wash out white text.
+            // The tint is drawn on top: the shader's own barely shows, and both ways should look
+            // alike. By the picture, not the system's light or dark mode, which is what `.regular`
+            // goes by: light glass would wash out white text.
             let base =
                 LocalGlassColors.current.isDark ? GlassStyle.regularDark : GlassStyle.regularLight
             let style = base.then {
@@ -29,7 +30,8 @@ extension Modifier {
                 $0.blurRadius(blurRadius)
                 if solidBlur { $0.optics { $0.depth = .fixed(1) } }
             }
-            // At half size each way: a blur this wide looks the same, and it is a quarter of the pixels to blur in every frame.
+            // At half size each way: a blur this wide looks the same, and it is a quarter of the
+            // pixels to blur in every frame.
             glass = self.hazeGlass(hazeState, style: style, performanceMode: .Performance)
                 .background(tint, in: shape)
         } else {
@@ -46,8 +48,9 @@ extension Modifier {
             ? glass.border(1, Color(1, 1, 1, borderAlpha), shape: shape) : glass
     }
 
-    /// `hourGlass` for a flat strip that comes and goes: `amount` (0 to 1), read only while drawing, fades the blur and the tint. At 0
-    /// nothing is drawn and nothing is blurred. The chain is the same whatever the amount.
+    /// `hourGlass` for a flat strip that comes and goes: `amount` (0 to 1), read only while
+    /// drawing, fades the blur and the tint. At 0 nothing is drawn and nothing is blurred. The
+    /// chain is the same whatever the amount.
     public __consuming func fadingGlass(
         _ hazeState: HazeState,
         tint: Color,
@@ -85,15 +88,17 @@ extension Modifier {
             }
     }
 
-    /// Marks what glass blurs. Where nothing reads it, it does nothing, so the screen isn't recorded into an extra layer.
-    /// `zIndex`: content drawn over the background that is a source of the same state (what scrolls under a tab bar) takes 1, so glass
-    /// inside it still blurs only the background.
+    /// Marks what glass blurs. Where nothing reads it, it does nothing, so the screen isn't
+    /// recorded into an extra layer. `zIndex`: content drawn over the background that is a source
+    /// of the same state (what scrolls under a tab bar) takes 1, so glass inside it still blurs
+    /// only the background.
     public __consuming func glassSource(_ hazeState: HazeState, zIndex: CGFloat = 0) -> Modifier {
         liveGlassSupported ? hazeSource(hazeState, zIndex: zIndex) : self
     }
 
-    /// Glass that fakes the blur: it draws the part of a blurred copy of the background picture that lies behind this element, then the
-    /// tint. Without a picture, or until its copy is ready, it is tint only.
+    /// Glass that fakes the blur: it draws the part of a blurred copy of the background picture
+    /// that lies behind this element, then the tint. Without a picture, or until its copy is ready,
+    /// it is tint only.
     public __consuming func frostedGlass(
         shape: Shape,
         tint: Color,
@@ -131,7 +136,8 @@ extension Modifier {
             let shown = amount?() ?? 1
             if shown <= 0 { return }
             if let picture = blurred.value, let areaSize, let source = background?.pixels {
-                // Placed as the picture itself (centred and cropped in its area), shifted to show the patch behind this element.
+                // Placed as the picture itself (centred and cropped in its area), shifted to show
+                // the patch behind this element.
                 let areaTopLeft = frame?.topLeft.value ?? .zero
                 let drawn = CGSize(
                     width: CGFloat(source.width) * scale,

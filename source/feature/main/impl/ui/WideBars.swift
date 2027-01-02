@@ -5,7 +5,8 @@ import FeatureMainApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The TV style's bar: the glass tray of tabs at the top, with the gear and the avatar at its end. Call it in the screen's `Box`.
+/// The TV style's bar: the glass tray of tabs at the top, with the gear and the avatar at its end.
+/// Call it in the screen's `Box`.
 @Composable
 func WideBars(
     _ state: MainState,

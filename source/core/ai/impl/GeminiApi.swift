@@ -1,7 +1,8 @@
 import CoreBasics
 import SwiftMultiplatformHttp
 
-/// The model's generateContent address. A screen check points it at a made-up server; never committed that way.
+/// The model's generateContent address. A screen check points it at a made-up server; never
+/// committed that way.
 public let geminiEndpoint =
     "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
 
@@ -13,14 +14,16 @@ struct GeminiFailure: Error {
     var status: Int
 }
 
-/// The Gemini API's generateContent call, typed: one instruction in, the text of the first answer out, on the app's HTTP client (`http`).
-/// `apiKey` goes in a header, never the URL, and isn't sent on to another address (redirects aren't followed).
+/// The Gemini API's generateContent call, typed: one instruction in, the text of the first answer
+/// out, on the app's HTTP client (`http`). `apiKey` goes in a header, never the URL, and isn't sent
+/// on to another address (redirects aren't followed).
 struct GeminiApi {
     let apiKey: String
     let endpoint: String
     let http: any HttpClient
 
-    /// The answer's text; nil when Gemini gave none. Throws on a failed call (an error status, no network).
+    /// The answer's text; nil when Gemini gave none. Throws on a failed call (an error status, no
+    /// network).
     func generate(_ instruction: String, temperature: Double, maxTokens: Int) async throws
         -> String?
     {

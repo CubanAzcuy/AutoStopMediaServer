@@ -9,8 +9,9 @@ let noCard = -1
 
 private let directionKeys: [Key] = [.DirectionUp, .DirectionDown, .DirectionLeft, .DirectionRight]
 
-/// A shelf's memory, kept with the screen. Not state: nothing redraws for it, it's read as the shelf (or its new list) is composed.
-/// `openedId`: the card OK was pressed on, until focus moves on. `focusedId` / `focusedIndex`: the card focus was on last.
+/// A shelf's memory, kept with the screen. Not state: nothing redraws for it, it's read as the
+/// shelf (or its new list) is composed. `openedId`: the card OK was pressed on, until focus moves
+/// on. `focusedId` / `focusedIndex`: the card focus was on last.
 final class ShelfSpot {
     var openedId: String?
     var focusedId: String?
@@ -54,8 +55,9 @@ func rememberShelfSpot(file: StaticString = #fileID, line: UInt = #line, column:
 }
 
 extension Modifier {
-    /// On the row or grid: one focus group that, with `restores`, goes back to its last focused card. Moving with the D-pad after an OK
-    /// means it opened nothing (a notice, say), so there is nothing to come back to, and focus isn't pulled to that card later.
+    /// On the row or grid: one focus group that, with `restores`, goes back to its last focused
+    /// card. Moving with the D-pad after an OK means it opened nothing (a notice, say), so there is
+    /// nothing to come back to, and focus isn't pulled to that card later.
     __consuming func shelfFocus(_ spot: ShelfSpot, restores: Bool = true) -> Modifier {
         let watched = onFocusChanged { state in spot.hasFocus = state.hasFocus }
             .onPreviewKeyEvent { event in
@@ -67,8 +69,8 @@ extension Modifier {
         return (restores ? watched.focusRestorer() : watched).focusGroup()
     }
 
-    /// On a card: remembers it. `requester` is `ShelfSpot.requester` on the card to go back to, and a spare one of the card's own on the
-    /// others, so the chain of modifiers keeps its shape.
+    /// On a card: remembers it. `requester` is `ShelfSpot.requester` on the card to go back to, and
+    /// a spare one of the card's own on the others, so the chain of modifiers keeps its shape.
     __consuming func cardFocus(
         _ spot: ShelfSpot,
         id: String,
@@ -82,8 +84,9 @@ extension Modifier {
     }
 }
 
-/// Focuses the card to go back to in a row, as the row comes on screen or gets a new `listState` while it has focus. `ids`: the row's cards
-/// in order; `loops`: they repeat round and round. Returns the list index of that card (`noCard`: none), for `cardFocus`.
+/// Focuses the card to go back to in a row, as the row comes on screen or gets a new `listState`
+/// while it has focus. `ids`: the row's cards in order; `loops`: they repeat round and round.
+/// Returns the list index of that card (`noCard`: none), for `cardFocus`.
 @Composable
 func rememberReturnCard(_ listState: LazyListState, _ spot: ShelfSpot, ids: [String], loops: Bool)
     -> Int

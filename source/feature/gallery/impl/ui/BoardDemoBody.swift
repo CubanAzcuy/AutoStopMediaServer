@@ -6,8 +6,8 @@ import SwiftMultiplatformRuntime
 /// Board width as a fraction of the screen: 2x to 2.75x the original fifth.
 private let boardSizes: [CGFloat] = [0.4, 0.45, 0.5, 0.55]
 
-/// The board demo with the rows in the middle and the board in the corner: the TV style, and what every form without its own version
-/// draws. Back is the remote's or the keyboard's here.
+/// The board demo with the rows in the middle and the board in the corner: the TV style, and what
+/// every form without its own version draws. Back is the remote's or the keyboard's here.
 @Composable
 func BoardDemoBody(
     state: MutableState<BoardDemoState>,
@@ -33,7 +33,8 @@ func BoardDemoBody(
                 }
             }
         }
-        // The loading board: bottom right, 32dp in, at the picked width (half the screen by default).
+        // The loading board: bottom right, 32dp in, at the picked width (half the screen by
+        // default).
         BoardShown(
             settings: state.value,
             hazeState: hazeState,

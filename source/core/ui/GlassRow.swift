@@ -4,9 +4,10 @@ import SwiftMultiplatformRuntime
 private let white = Color(0xFFFF_FFFF)
 private let black = Color(0xFF00_0000)
 
-/// A row or key to pick, inside a glass card or sheet (it doesn't blur again): faint at rest, white with black ink when focused, hovered or
-/// pressed. `content` gets the ink to draw with. At least `minHeight` high. `cornerRadius`, `restingAlpha` (how much ink fills it at rest),
-/// `liftedScale` and the paddings are for a key that isn't a row.
+/// A row or key to pick, inside a glass card or sheet (it doesn't blur again): faint at rest, white
+/// with black ink when focused, hovered or pressed. `content` gets the ink to draw with. At least
+/// `minHeight` high. `cornerRadius`, `restingAlpha` (how much ink fills it at rest), `liftedScale`
+/// and the paddings are for a key that isn't a row.
 @Composable
 public func HourGlassRow(
     onClick: @escaping () -> Void,

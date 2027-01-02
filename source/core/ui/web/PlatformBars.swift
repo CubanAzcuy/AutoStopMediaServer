@@ -1,9 +1,11 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// The browser: the app's own design everywhere, as on Linux. The signatures of `apple/PlatformBars.swift`.
+// The browser: the app's own design everywhere, as on Linux. The signatures of
+// `apple/PlatformBars.swift`.
 
-/// The app's ground is dark whatever the system says, so what the web package draws itself (a field's caret, a scroll bar) is dark too.
+/// The app's ground is dark whatever the system says, so what the web package draws itself (a
+/// field's caret, a scroll bar) is dark too.
 @Composable
 func PlatformTheme(content: @escaping () -> Void) {
     ComposeTheme(colorScheme: .dark, darkColorScheme: .dark, content: content)

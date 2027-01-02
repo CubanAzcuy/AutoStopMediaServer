@@ -15,9 +15,10 @@ public struct TabSlot: Equatable, Sendable {
     public var centre: Double { start + width / 2 }
 }
 
-/// The places of a tab bar's tabs, in the tabs' order, for the pill that slides between them. They may differ in width. A position is counted
-/// in tabs: 0 is the first one, 1.5 is half way from the second to the third. `x` runs from the left edge of the bar, so right to left the
-/// first tab is the one furthest right.
+/// The places of a tab bar's tabs, in the tabs' order, for the pill that slides between them. They
+/// may differ in width. A position is counted in tabs: 0 is the first one, 1.5 is half way from the
+/// second to the third. `x` runs from the left edge of the bar, so right to left the first tab is
+/// the one furthest right.
 public struct TabSlots: Equatable, Sendable {
     public var slots: [TabSlot]
     public var rightToLeft: Bool
@@ -56,7 +57,8 @@ public struct TabSlots: Equatable, Sendable {
             * (held - Double(lower))
     }
 
-    /// The pill's middle at `position`. Past an end it goes on by as much as the position does, in widths of the end tab.
+    /// The pill's middle at `position`. Past an end it goes on by as much as the position does, in
+    /// widths of the end tab.
     private func centre(at position: Double) -> Double {
         guard let first = slots.first, let final = slots.last else { return 0 }
         let last = Double(slots.count - 1)
@@ -72,7 +74,8 @@ public struct TabSlots: Equatable, Sendable {
         centre(at: position) - width(at: position) / 2
     }
 
-    /// The finger's place, counted in tabs. Past the middle of an end tab it gives a little and no more.
+    /// The finger's place, counted in tabs. Past the middle of an end tab it gives a little and no
+    /// more.
     public func position(of x: Double) -> Double {
         guard let first = slots.first, let final = slots.last else { return 0 }
         let along = direction * x

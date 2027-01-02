@@ -214,7 +214,8 @@ final class PlayerLogicTests: XCTestCase {
         XCTAssertNil(next(.p1080, room: 44_999_999))
         // The film's own picture needs its own bitrate; not known, it isn't gone back to.
         XCTAssertNil(next(.p1080, room: 900_000_000, film: nil))
-        // Never above where it stepped down from, and not at all without a step down for the network.
+        // Never above where it stepped down from, and not at all without a step down for the
+        // network.
         XCTAssertNil(next(.p720, ceiling: .p720, room: 900_000_000))
         XCTAssertEqual(next(.p480, ceiling: .p720, room: 900_000_000), .p720)
         XCTAssertNil(next(.p720, ceiling: nil, room: 900_000_000))

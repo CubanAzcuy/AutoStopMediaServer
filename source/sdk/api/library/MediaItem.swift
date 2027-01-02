@@ -1,5 +1,6 @@
-/// A movie, show or episode. Lists (home shelves, library pages, search) fill everything except `versions`, which is heavy (every file and its
-/// tracks); `LibraryApi.details` fills that too, for the details screen and playback.
+/// A movie, show or episode. Lists (home shelves, library pages, search) fill everything except
+/// `versions`, which is heavy (every file and its tracks); `LibraryApi.details` fills that too, for
+/// the details screen and playback.
 public struct MediaItem: Hashable, Sendable {
     public var id: String
     /// The title, in the server's display language.
@@ -7,8 +8,9 @@ public struct MediaItem: Hashable, Sendable {
     public var year: Int?
     public var type: ItemType
     public var libraryId: String?
-    /// The title A–Z lists sort by, without a leading "The / A / An" ("Batman" for "The Batman"): its first letter is the item's letter in an A–Z
-    /// index. The server's sort title when it has one.
+    /// The title A–Z lists sort by, without a leading "The / A / An" ("Batman" for "The Batman"):
+    /// its first letter is the item's letter in an A–Z index. The server's sort title when it has
+    /// one.
     public var sortName: String
     /// An episode's season (0 = specials). Nil for anything else.
     public var seasonNumber: Int?
@@ -38,7 +40,8 @@ public struct MediaItem: Hashable, Sendable {
     public var people: [Person]
     /// Chapters, in order. Only from `details`.
     public var chapters: [Chapter]
-    /// Trailers hosted elsewhere (YouTube links). Only from `details`; on-server trailers are extras.
+    /// Trailers hosted elsewhere (YouTube links). Only from `details`; on-server trailers are
+    /// extras.
     public var remoteTrailers: [RemoteTrailer]
     /// Its TMDB / IMDb / TVDB ids, for other services (Trakt).
     public var externalIds: ExternalIds
@@ -93,8 +96,8 @@ public struct MediaItem: Hashable, Sendable {
         self.externalIds = externalIds
     }
 
-    /// The best video across its versions: the highest resolution, HDR before SDR at the same one. Nil when there are no versions (a series, or a
-    /// list result without them).
+    /// The best video across its versions: the highest resolution, HDR before SDR at the same one.
+    /// Nil when there are no versions (a series, or a list result without them).
     public var bestVideo: VideoTrack? {
         versions.compactMap(\.video)
             .min { first, second in
@@ -105,12 +108,13 @@ public struct MediaItem: Hashable, Sendable {
     }
 }
 
-/// What the item is. `video`: any other video, a trailer, featurette or clip (an extra): it plays, but has no page and isn't in lists. Music,
-/// folders and collections are left out of results.
+/// What the item is. `video`: any other video, a trailer, featurette or clip (an extra): it plays,
+/// but has no page and isn't in lists. Music, folders and collections are left out of results.
 public enum ItemType: Hashable, Sendable { case movie, series, episode, video }
 
-/// Scores from the server's metadata, nil when it has none. `community`: the audience score, 0–10 (Jellyfin's community rating, Plex's audience
-/// rating). `critic`: the critics' score, 0–100 (Rotten Tomatoes style).
+/// Scores from the server's metadata, nil when it has none. `community`: the audience score, 0–10
+/// (Jellyfin's community rating, Plex's audience rating). `critic`: the critics' score, 0–100
+/// (Rotten Tomatoes style).
 public struct Ratings: Hashable, Sendable {
     public var community: Float?
     public var critic: Int?

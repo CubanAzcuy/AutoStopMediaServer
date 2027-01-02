@@ -2,7 +2,8 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// What the cards of the shelves and grids share: the picture that takes focus and clicks, and what is drawn on it.
+// What the cards of the shelves and grids share: the picture that takes focus and clicks, and what
+// is drawn on it.
 
 let posterShape = Shape.rounded(8)
 
@@ -12,13 +13,15 @@ let gridPosterShape = Shape.rounded(10)
 /// How faint a card that can't play now is (it still opens, to say why).
 private let unavailableAlpha: CGFloat = 0.3
 
-/// The background follows a lit or pressed card. A composable of its own: a press redraws only this, never the card under the finger.
+/// The background follows a lit or pressed card. A composable of its own: a press redraws only
+/// this, never the card under the finger.
 @Composable
 func FollowsInBackdrop(id: String, imageUrl: String?, source: MutableInteractionSource) {
     _ = Modifier.empty.showsInBackdrop(id: id, imageUrl: imageUrl, source: source)
 }
 
-/// A picture in `shape` that is a button: it grows a little and gets a solid white edge on focus and hover (none at rest), and shows a press.
+/// A picture in `shape` that is a button: it grows a little and gets a solid white edge on focus
+/// and hover (none at rest), and shows a press.
 @Composable
 func CardSurface(
     source: MutableInteractionSource,

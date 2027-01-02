@@ -50,7 +50,8 @@ final class LibraryRepositoryTests: XCTestCase {
         server.allAnswer = [bluey, zootopia, wanted, homeVideo, gentle]
         let library = setup.repository(server, as: childSession(maxAge: 10))
 
-        // Zootopia: PG (10) but Common Sense says 12. Wanted: R, but set to 10 by hand. Gentle: PG-13, Common Sense 7.
+        // Zootopia: PG (10) but Common Sense says 12. Wanted: R, but set to 10 by hand. Gentle:
+        // PG-13, Common Sense 7.
         let names = try await library.fetchAll(type: .movies).names()
         XCTAssertEqual(names, ["Bluey", "Wanted", "Gentle"])
     }

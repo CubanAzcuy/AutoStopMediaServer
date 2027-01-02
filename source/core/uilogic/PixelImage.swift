@@ -1,4 +1,5 @@
-/// A picture as plain numbers: 0xAARRGGBB, row by row. The blur and the colour sampling work on this, on every platform.
+/// A picture as plain numbers: 0xAARRGGBB, row by row. The blur and the colour sampling work on
+/// this, on every platform.
 public struct PixelImage: Equatable, Sendable {
     /// The most `blurred` spreads a pixel, in image pixels: already a plain colour wash.
     private static let maxBlurRadius = 512.0
@@ -36,7 +37,8 @@ public struct PixelImage: Equatable, Sendable {
         return PixelImage(width: newWidth, height: newHeight, pixels: result)
     }
 
-    /// Made smaller, keeping its shape, until neither side is longer than `longSide`; itself when it already is.
+    /// Made smaller, keeping its shape, until neither side is longer than `longSide`; itself when
+    /// it already is.
     public func shrunk(longSide: Int) -> PixelImage {
         let long = max(width, height)
         if long <= longSide { return self }
@@ -53,8 +55,9 @@ public struct PixelImage: Equatable, Sendable {
         )
     }
 
-    /// A blurred copy. `radius` is in this image's pixels. The image is first shrunk until the blur is about 3 pixels wide, then box blurred,
-    /// so the result is smaller and is drawn stretched with smooth filtering.
+    /// A blurred copy. `radius` is in this image's pixels. The image is first shrunk until the blur
+    /// is about 3 pixels wide, then box blurred, so the result is smaller and is drawn stretched
+    /// with smooth filtering.
     public func blurred(radius: Double) -> PixelImage {
         // Written this way round so NaN returns too.
         if !(radius >= 0.5) { return self }
@@ -78,7 +81,8 @@ public struct PixelImage: Equatable, Sendable {
         return PixelImage(width: width, height: height, pixels: result)
     }
 
-    /// One direction of the box blur, as a running sum: add the pixel entering the window, drop the one leaving.
+    /// One direction of the box blur, as a running sum: add the pixel entering the window, drop the
+    /// one leaving.
     private func blurLines(
         _ source: [UInt32],
         into target: inout [UInt32],
@@ -131,8 +135,9 @@ private struct ChannelSum {
 }
 
 extension PictureColors {
-    /// The 5 by 5 grid blended into a smooth picture: the colours without the picture. Each pixel mixes the four nearest grid colours with an
-    /// eased weight; plain scaling leaves visible seams when 5 by 5 is stretched this far.
+    /// The 5 by 5 grid blended into a smooth picture: the colours without the picture. Each pixel
+    /// mixes the four nearest grid colours with an eased weight; plain scaling leaves visible seams
+    /// when 5 by 5 is stretched this far.
     public func colorField(width: Int = 480, height: Int = 270) -> PixelImage {
         var pixels = [UInt32](repeating: 0, count: width * height)
         for pixelY in 0..<height {

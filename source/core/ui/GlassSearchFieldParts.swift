@@ -90,14 +90,15 @@ func SearchText(
             },
             modifier: Modifier.empty
                 .fillMaxWidth()
-                // With keys, only focusable while typing, so the D-pad never lands in it (and pops the keyboard) by accident.
-                // A finger or a mouse goes straight into it.
+                // With keys, only focusable while typing, so the D-pad never lands in it (and pops
+                // the keyboard) by accident. A finger or a mouse goes straight into it.
                 .focusProperties { $0.canFocus = editing.value || typed }
                 .focusRequester(editRequester)
                 .onFocusChanged { state in
                     if state.isFocused != editing.value { editing.value = state.isFocused }
                 }
-                // While typing with the keyboard hidden, Left at the start of the text goes to the mic.
+                // While typing with the keyboard hidden, Left at the start of the text goes to the
+                // mic.
                 .onPreviewKeyEvent { event in
                     if let micRequester,
                         event.type == .KeyDown && event.key == Key.DirectionLeft
@@ -110,9 +111,9 @@ func SearchText(
                 },
             textStyle: style,
             keyboardOptions: KeyboardOptions(imeAction: .search),
-            // Any confirm key submits (a TV keyboard sends Done or Go as often as Search), with the field's own text so the last
-            // letter typed is never missed. Then typing ends: the keyboard goes and focus is back on the field, where Down
-            // reaches the results.
+            // Any confirm key submits (a TV keyboard sends Done or Go as often as Search), with the
+            // field's own text so the last letter typed is never missed. Then typing ends: the
+            // keyboard goes and focus is back on the field, where Down reaches the results.
             keyboardActions: searchKeyboardActions {
                 onSubmit(edited.value.text)
                 keyboard?.hide()

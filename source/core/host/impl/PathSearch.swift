@@ -25,7 +25,8 @@ func isWebAddress(_ url: String) -> Bool {
         && !url.contains(where: { $0.isWhitespace || $0 == "\"" })
 }
 
-/// Starts `program` with `arguments` and does not wait for it; nothing it prints reaches the terminal. False when it could not start.
+/// Starts `program` with `arguments` and does not wait for it; nothing it prints reaches the
+/// terminal. False when it could not start.
 func startDetached(_ program: String, _ arguments: [String]) -> Bool {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: program)

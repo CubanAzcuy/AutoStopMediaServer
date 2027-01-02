@@ -6,8 +6,8 @@ private let currentWidth: CGFloat = 24
 private let spacing: CGFloat = 8
 private let changeMillis = 260
 
-/// Where you are in a short flow: one dot per step. Done steps are solid, the current one stretches into a pill, and steps still to come
-/// are faint. Not focusable; it only shows progress.
+/// Where you are in a short flow: one dot per step. Done steps are solid, the current one stretches
+/// into a pill, and steps still to come are faint. Not focusable; it only shows progress.
 @Composable
 public func StepDots(count: Int, current: Int, modifier: Modifier = .empty) {
     Row(

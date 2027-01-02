@@ -11,8 +11,9 @@ public let ownAgeRed = rgb(0xE5483B)
 private let gapStartDegrees: CGFloat = -25
 private let ringSweepDegrees: CGFloat = 315
 
-/// Common Sense Media's mark: a ring, open at the top right, with a check through the gap. `checkColor`: white on a dark background, dark
-/// on a light one. `ringColor`: their green, or `ownAgeRed` when the age shown is your own.
+/// Common Sense Media's mark: a ring, open at the top right, with a check through the gap.
+/// `checkColor`: white on a dark background, dark on a light one. `ringColor`: their green, or
+/// `ownAgeRed` when the age shown is your own.
 @Composable
 public func CommonSenseMark(
     modifier: Modifier = .empty,

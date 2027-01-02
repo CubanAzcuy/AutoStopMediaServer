@@ -1,7 +1,8 @@
 import SdkApi
 
-/// What the account last picked for a title: the version (`versionId`: the file, its quality), the audio (`audioId`, and `audioLanguage` to find
-/// it in another version) and subtitles (`subtitleId`; nil: off; `subtitleLanguage` likewise).
+/// What the account last picked for a title: the version (`versionId`: the file, its quality), the
+/// audio (`audioId`, and `audioLanguage` to find it in another version) and subtitles
+/// (`subtitleId`; nil: off; `subtitleLanguage` likewise).
 public struct ItemChoice: Equatable, Sendable {
     public var versionId: String?
     public var audioId: String?
@@ -24,15 +25,17 @@ public struct ItemChoice: Equatable, Sendable {
     }
 }
 
-/// The signed-in account's library: what the server has, as this account may see it. Presenters call this and nothing else for titles (the
-/// session's `LibraryApi` is the repository's own). Every list goes through the same rules, for every account:
+/// The signed-in account's library: what the server has, as this account may see it. Presenters
+/// call this and nothing else for titles (the session's `LibraryApi` is the repository's own).
+/// Every list goes through the same rules, for every account:
 /// - the age limit (none: everything is kept);
 /// - this account's own watching (a sub account's resume points are kept on this device);
 /// - the time left (an untimed account: everything fits);
 /// - favourites and picks, kept per account on this device.
 /// A sub account's titles also come without links out of the app (remote trailers).
 ///
-/// When a rule can't be checked (the saved library or the account's rows can't be read) the answer is an error, never an unfiltered list.
+/// When a rule can't be checked (the saved library or the account's rows can't be read) the answer
+/// is an error, never an unfiltered list.
 public protocol LibraryRepository: Sendable {
     /// Home's shelves, fetched together; all or nothing (see `Shelves`).
     func fetchHome() async -> ApiResult<Shelves>
@@ -63,14 +66,16 @@ public protocol LibraryRepository: Sendable {
     /// Every episode of the show `seriesId`, season by season.
     func episodes(seriesId: String) async -> ApiResult<[MediaItem]>
 
-    /// The episode after `episodeId`, or nil after the last (or when it isn't allowed, or doesn't fit the time left).
+    /// The episode after `episodeId`, or nil after the last (or when it isn't allowed, or doesn't
+    /// fit the time left).
     func nextEpisode(episodeId: String) async -> ApiResult<MediaItem?>
 
-    /// The episode before `episodeId`, or nil before the first (or when it isn't allowed). Not limited by time: the player checks the time when
-    /// the user asks for it.
+    /// The episode before `episodeId`, or nil before the first (or when it isn't allowed). Not
+    /// limited by time: the player checks the time when the user asks for it.
     func previousEpisode(episodeId: String) async -> ApiResult<MediaItem?>
 
-    /// The ways to play `itemId` on this box, best first (see `LibraryApi.possibleStreams`). None for a title over the account's age limit.
+    /// The ways to play `itemId` on this box, best first (see `LibraryApi.possibleStreams`). None
+    /// for a title over the account's age limit.
     func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?)
         async -> ApiResult<[PlaybackStream]>
 
@@ -80,11 +85,12 @@ public protocol LibraryRepository: Sendable {
     /// Adds it to (or removes it from) this account's favourites, on this device.
     func setFavorite(itemId: String, favorite: Bool) async -> ApiResult<Void>
 
-    /// Where playback is (the resume point, the watch clock). Sent in the background, not in the screen's task: the stopped report still goes as
-    /// the player closes.
+    /// Where playback is (the resume point, the watch clock). Sent in the background, not in the
+    /// screen's task: the stopped report still goes as the player closes.
     func reportPlayback(report: PlaybackReport)
 
-    /// Waits until every report asked for so far has gone to the server (or failed): for a command that ends right after playing.
+    /// Waits until every report asked for so far has gone to the server (or failed): for a command
+    /// that ends right after playing.
     func reportsFinished() async
 
     /// What this account last picked for `itemId`; nil if nothing yet.
@@ -92,7 +98,8 @@ public protocol LibraryRepository: Sendable {
 
     func saveChoice(itemId: String, choice: ItemChoice) async throws
 
-    /// Up to `limit` titles this account has watched more than once (on this device), most recent first.
+    /// Up to `limit` titles this account has watched more than once (on this device), most recent
+    /// first.
     func rewatched(limit: Int) async throws -> [MediaItem]
 
     /// The titles started in this sign-in (by id), from anywhere: the grid swaps them for new ones.

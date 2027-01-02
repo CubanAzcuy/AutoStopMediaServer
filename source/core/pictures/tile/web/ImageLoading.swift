@@ -1,5 +1,5 @@
-// The browser's stand-in for Tile's loader, with the names the shared screens use. The package's compiler flags read `import TileCore` as
-// this module.
+// The browser's stand-in for Tile's loader, with the names the shared screens use. The package's
+// compiler flags read `import TileCore` as this module.
 import CorePictures
 import CorePicturesWeb
 import SwiftMultiplatform

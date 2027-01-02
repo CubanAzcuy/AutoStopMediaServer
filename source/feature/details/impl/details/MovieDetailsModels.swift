@@ -6,12 +6,15 @@ import FeatureMainApi
 
 /// A movie's or show's details page, by section. Everything is ready to show.
 ///
-/// The screen shows one of: `itemInfo` (loaded), `error` (failed), or `loadingMessage` (loading). Loaded, from the top:
+/// The screen shows one of: `itemInfo` (loaded), `error` (failed), or `loadingMessage` (loading).
+/// Loaded, from the top:
 /// - `itemInfo`: title art, badges and facts, overview.
 /// - `playback`: what Play will use (version, audio, subtitles), as chips; picking one changes it.
-/// - `actions`: the buttons (Play / Resume, Restart, Trailer…) and a notice after one failed or didn't fit.
-/// - `shelves`: Episodes (a show), Cast & crew, Chapters (a movie), Extras, More like this; each with its kind of row. The page shows before
-///   all of them are there (`filling`); a show's come once its episodes have (`episodesLoading`), so that the episodes are first.
+/// - `actions`: the buttons (Play / Resume, Restart, Trailer…) and a notice after one failed or
+///   didn't fit.
+/// - `shelves`: Episodes (a show), Cast & crew, Chapters (a movie), Extras, More like this; each
+///   with its kind of row. The page shows before all of them are there (`filling`); a show's come
+///   once its episodes have (`episodesLoading`), so that the episodes are first.
 /// - `sheet`: the sheet open over the page, if any.
 public struct MovieDetailsState: UiState {
     public var loadingMessage: LoadingMessage?
@@ -39,8 +42,8 @@ public struct MovieDetailsState: UiState {
     }
 }
 
-/// The top of the page: the badges (rating, resolution, HDR), then `facts`: "1992 · 2h 10m · Western". The picture addresses are sized for
-/// where they're shown.
+/// The top of the page: the badges (rating, resolution, HDR), then `facts`: "1992 · 2h 10m ·
+/// Western". The picture addresses are sized for where they're shown.
 public struct MovieItemInfo: Hashable, Sendable {
     public var title: String
     public var backdropUrl: String?
@@ -67,8 +70,9 @@ public enum DetailsSheet: Hashable, Sendable {
     case mediaInfo
     /// Common Sense's breakdown.
     case commonSense(CommonSenseReview)
-    /// No review yet: linking its Common Sense page by hand. `address` (starts as the likeliest page), and `notice` once it's sent ("Looking it
-    /// up…") or when the address isn't a review page.
+    /// No review yet: linking its Common Sense page by hand. `address` (starts as the likeliest
+    /// page), and `notice` once it's sent ("Looking it up…") or when the address isn't a review
+    /// page.
     case linkPage(address: String, notice: String?)
 }
 
@@ -77,7 +81,8 @@ public enum DetailsAction: Hashable, Sendable {
     case play, restart, trailer, watched, favorite, mediaInfo
 }
 
-/// One button under the overview: what it does, its `label` ("Resume from 42:10"), and whether it's `on` (watched, a favourite).
+/// One button under the overview: what it does, its `label` ("Resume from 42:10"), and whether it's
+/// `on` (watched, a favourite).
 public struct DetailsButton: Hashable, Sendable {
     public var action: DetailsAction
     public var label: String

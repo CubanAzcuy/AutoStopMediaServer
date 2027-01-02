@@ -12,7 +12,8 @@ private let spotShape = Shape.rounded(4)
 /// How faint a letter no title starts with is (it still jumps, to the next letter that has some).
 private let emptyLetterAlpha: Float = 0.35
 
-/// Every spot in `letters`, top to bottom. OK on one calls `onJump` with the list index it starts at.
+/// Every spot in `letters`, top to bottom. OK on one calls `onJump` with the list index it starts
+/// at.
 @Composable
 public func LetterRail(
     _ letters: LetterIndex,
@@ -59,7 +60,8 @@ private func RailSpot(
             .background(lit ? Color(1, 1, 1) : Color(1, 1, 1, 0), in: spotShape),
         contentAlignment: .center,
     ) {
-        // Read while drawing: focus moving over the grid fades it, which would otherwise recompose all 27 letters every frame.
+        // Read while drawing: focus moving over the grid fades it, which would otherwise recompose
+        // all 27 letters every frame.
         BasicText(
             String(letter),
             style: LocalAppTypography.current.labelSmall,

@@ -3,8 +3,9 @@ import CoreTerminalUI
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-/// Search: the box at the bottom is what is searched for. Everything said here is the presenter's: what it is doing, what it found,
-/// what the model heard, why something can't play. Ask AI is a key only when the presenter offers it.
+/// Search: the box at the bottom is what is searched for. Everything said here is the presenter's:
+/// what it is doing, what it found, what the model heard, why something can't play. Ask AI is a key
+/// only when the presenter offers it.
 @Composable
 func SearchPanels(
     _ state: SearchState,
@@ -12,7 +13,8 @@ func SearchPanels(
     titles: TitleSlots,
     eventSink send: EventSink<SearchEvent>,
 ) {
-    // Typed, and the results for it are not here yet: Enter searches at once. With them here, or after moving in the list, Enter is the row's.
+    // Typed, and the results for it are not here yet: Enter searches at once. With them here, or
+    // after moving in the list, Enter is the row's.
     let typed = remember { mutableStateOf(false) }
     LaunchedEffect(state.results?.heading, state.results?.cards.map(\.id), state.error) { _ in
         typed.value = false

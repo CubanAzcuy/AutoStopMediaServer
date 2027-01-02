@@ -6,8 +6,9 @@ import SwiftMultiplatformTerminal
 private let episodesKeyLine =
     "esc back · ↑↓ episode · enter play · ^T other way · ^F favourite · ^W watched · ^D ^U page"
 
-/// A show's episodes as three panels and the key line: the episodes on the left, the selected episode's page on the right
-/// (`episodePage`), and a box that finds among the episodes. Escape or Left goes back to the list.
+/// A show's episodes as three panels and the key line: the episodes on the left, the selected
+/// episode's page on the right (`episodePage`), and a box that finds among the episodes. Escape or
+/// Left goes back to the list.
 @Composable
 func EpisodesPanels(
     state: MovieDetailsState,

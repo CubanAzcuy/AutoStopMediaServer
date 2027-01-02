@@ -12,11 +12,13 @@ import SwiftMultiplatformRuntime
 private let readFailed = "Couldn't read the saved accounts."
 private let changeFailed = "That didn't work. Try again."
 
-/// The signed-in owner's PIN and sub accounts. Each change is a few steps (one sheet at a time); signed in already, so the owner's PIN is only
-/// asked for to change it:
+/// The signed-in owner's PIN and sub accounts. Each change is a few steps (one sheet at a time);
+/// signed in already, so the owner's PIN is only asked for to change it:
 /// - Set PIN: type it, type it again. Change PIN: the current one first.
-/// - Add sub account (without a PIN of their own, the owner sets one first): a name, its PIN twice, its look, its time limit, then its age limit.
-/// - A sub account's line: change its look, its time limit or its age limit, or remove it (asked twice).
+/// - Add sub account (without a PIN of their own, the owner sets one first): a name, its PIN twice,
+///   its look, its time limit, then its age limit.
+/// - A sub account's line: change its look, its time limit or its age limit, or remove it (asked
+///   twice).
 /// Sub accounts saved with no owner PIN: the screen starts by asking for one.
 /// A forgotten PIN: remove the server and add it again (that clears its PINs and sub accounts).
 @Instantiable
@@ -190,7 +192,8 @@ public struct ParentalPresenter: Presenter, Instantiable {
         )
     }
 
-    /// A typed PIN or a picked option for the step `asked`, from asking the repository to what the screen shows next.
+    /// A typed PIN or a picked option for the step `asked`, from asking the repository to what the
+    /// screen shows next.
     @MainActor
     private func answer(
         _ event: ParentalEvent,
@@ -224,7 +227,8 @@ public struct ParentalPresenter: Presenter, Instantiable {
         progress.value = progress.value.copy { $0.isAnswering = false }
     }
 
-    /// Takes what came of answering `asked` into `progress`. A step that was cancelled meanwhile asks for nothing more.
+    /// Takes what came of answering `asked` into `progress`. A step that was cancelled meanwhile
+    /// asks for nothing more.
     @MainActor
     private func apply(
         _ result: ParentalAnswerResult,
@@ -317,7 +321,8 @@ public struct ParentalPresenter: Presenter, Instantiable {
         }
     }
 
-    /// Saves once the last step is answered. An index that isn't one of the step's options is ignored.
+    /// Saves once the last step is answered. An index that isn't one of the step's options is
+    /// ignored.
     private func answerOption(_ step: Step, index: Int, traktLinks: [String: TraktLink])
         async throws -> ParentalAnswerResult
     {

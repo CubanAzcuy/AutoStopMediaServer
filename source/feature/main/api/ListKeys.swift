@@ -1,7 +1,8 @@
 import SwiftMultiplatformRuntime
 
-/// The keyboard's letters, for the list in front under the shell (type-ahead). The shell hears every key press, wherever the focus is in it,
-/// and hands it here; the list that is showing says what to do with it.
+/// The keyboard's letters, for the list in front under the shell (type-ahead). The shell hears
+/// every key press, wherever the focus is in it, and hands it here; the list that is showing says
+/// what to do with it.
 public final class ListKeys {
     private var owner: AnyObject?
     private var handler: ((_ character: Character, _ command: Bool, _ otherModifier: Bool) -> Bool)?

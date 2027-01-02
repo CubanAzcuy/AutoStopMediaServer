@@ -1,18 +1,21 @@
 import CoreStorageApi
 import SdkApi
 
-/// A sub account's watching, kept on this device only (`items`, as `account`): it signs in as its parent, so the server's resume points and
-/// watched marks are the parent's. Playback isn't reported to the server (the parent's progress stays theirs); every title's watched state and
+/// A sub account's watching, kept on this device only (`items`, as `account`): it signs in as its
+/// parent, so the server's resume points and watched marks are the parent's. Playback isn't
+/// reported to the server (the parent's progress stays theirs); every title's watched state and
 /// resume point are this account's (none until it watches); Continue watching is its own.
 ///
-/// Watches are counted (for "watched more than once"): reaching `finishedFraction` of a title is a watch, at most once per title in a sign-in
-/// (this object lives as long as it), and not when it was started already past that point.
+/// Watches are counted (for "watched more than once"): reaching `finishedFraction` of a title is a
+/// watch, at most once per title in a sign-in (this object lives as long as it), and not when it
+/// was started already past that point.
 actor LocalWatching: Watching {
-    /// Watched this far through (of its length), it's watched, and counts as a watch (as Jellyfin does).
+    /// Watched this far through (of its length), it's watched, and counts as a watch (as Jellyfin
+    /// does).
     private static let finishedFraction = 0.9
 
-    /// Stopped before this, it doesn't count as started: nothing is saved, so an older resume point stays (a quick look, or "Start over" left at
-    /// once, doesn't lose your place).
+    /// Stopped before this, it doesn't count as started: nothing is saved, so an older resume point
+    /// stays (a quick look, or "Start over" left at once, doesn't lose your place).
     private static let startedMs: Int64 = 30_000
 
     /// Titles in Continue watching.

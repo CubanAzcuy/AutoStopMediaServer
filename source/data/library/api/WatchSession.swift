@@ -3,7 +3,8 @@ public enum WatchSession: Equatable, Sendable {
     /// Watching is allowed. `minutesLeft`: a timed account's minutes left; nil: no time limit.
     case active(minutesLeft: Int?)
 
-    /// A timed account's time is over, for `reason`: the "Time's up" popup shows until OK ends the session.
+    /// A timed account's time is over, for `reason`: the "Time's up" popup shows until OK ends the
+    /// session.
     case ended(EndReason)
 
     /// Every account that isn't timed: always this.

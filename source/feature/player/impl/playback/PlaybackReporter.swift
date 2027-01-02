@@ -1,9 +1,10 @@
 import DataLibraryApi
 import SdkApi
 
-/// What the server is told about playback: one play session at a time, started by the first `playing` of a stream and ended by `stop` (or by
-/// another stream taking its place). The repository sends the reports in the session's scope, so the last one goes as the screen does. The
-/// events in the reports passed in don't matter: each is set here.
+/// What the server is told about playback: one play session at a time, started by the first
+/// `playing` of a stream and ended by `stop` (or by another stream taking its place). The
+/// repository sends the reports in the session's scope, so the last one goes as the screen does.
+/// The events in the reports passed in don't matter: each is set here.
 final class PlaybackReporter {
     private let library: any LibraryRepository
     /// The play session as last reported; nil: none is open.

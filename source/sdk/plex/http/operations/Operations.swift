@@ -34,7 +34,8 @@ struct PlexAuthenticationOperations: Sendable {
 struct PlexResourcesOperations: Sendable {
     let api: PlexApiClient
 
-    /// GET plex.tv/api/v2/resources: every resource on the account; filter with `PlexResource.isServer`.
+    /// GET plex.tv/api/v2/resources: every resource on the account; filter with
+    /// `PlexResource.isServer`.
     func getResources() async throws -> PlexResponse<[PlexResource]> {
         try await api.fetch(
             HttpUrl("\(PLEX_TV_BASE)/api/v2/resources")
@@ -87,7 +88,8 @@ struct PlexLibraryOperations: Sendable {
         .map { $0.metadata }
     }
 
-    /// Everything in the section, read page by page; any page failing fails it all (see `readAllPages`).
+    /// Everything in the section, read page by page; any page failing fails it all (see
+    /// `readAllPages`).
     func getAllSectionItems(sectionKey: String, excludedRatings: [String] = []) async throws
         -> [PlexMetadata]
     {
@@ -189,7 +191,8 @@ struct PlexLibraryOperations: Sendable {
         )
     }
 
-    /// Ends the server stream made with `session=``session` (see transcodeUrl), and the work it was doing.
+    /// Ends the server stream made with `session=``session` (see transcodeUrl), and the work it was
+    /// doing.
     @discardableResult
     func stopTranscode(session: String) async throws -> PlexResponse<String> {
         try await api.fetchText(

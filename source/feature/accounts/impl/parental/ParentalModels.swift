@@ -1,9 +1,9 @@
 import CorePresenter
 import IntegrationsTraktApi
 
-/// Parental controls: `lines` (the PIN, each sub account, Add sub account), and whichever step of a change is showing: a PIN to type
-/// (`pinPrompt`), a name (`newName`) or a choice (`picker`: a mode, an age limit, or what to change). `notice`: what just happened
-/// ("PIN set").
+/// Parental controls: `lines` (the PIN, each sub account, Add sub account), and whichever step of a
+/// change is showing: a PIN to type (`pinPrompt`), a name (`newName`) or a choice (`picker`: a
+/// mode, an age limit, or what to change). `notice`: what just happened ("PIN set").
 public struct ParentalState: UiState {
     public var loading: Bool
     public var userName: String

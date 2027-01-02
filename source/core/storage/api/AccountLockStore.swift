@@ -9,8 +9,9 @@ public struct StoredPin: Codable, Hashable, Sendable {
     }
 }
 
-/// A sub account as saved: under `baseUrl` + `parentUserId`, its age limit (`maxAge`; nil: all), PIN hash, its `look` ("full", "simple" or "grid")
-/// and whether it's `timed` (what they mean is data/account's).
+/// A sub account as saved: under `baseUrl` + `parentUserId`, its age limit (`maxAge`; nil: all),
+/// PIN hash, its `look` ("full", "simple" or "grid") and whether it's `timed` (what they mean is
+/// data/account's).
 public struct StoredSubAccount: Codable, Hashable, Sendable {
     public var id: String
     public var baseUrl: String
@@ -48,8 +49,8 @@ public struct StoredSubAccount: Codable, Hashable, Sendable {
     }
 }
 
-/// PINs and sub accounts, as rows: no hashing and no rules (those are data/account's). Removing a server removes its rows
-/// (ServerStore.removeServer).
+/// PINs and sub accounts, as rows: no hashing and no rules (those are data/account's). Removing a
+/// server removes its rows (ServerStore.removeServer).
 public protocol AccountLockStore: Sendable {
     func savePin(baseUrl: String, userId: String, pin: StoredPin) async throws
 

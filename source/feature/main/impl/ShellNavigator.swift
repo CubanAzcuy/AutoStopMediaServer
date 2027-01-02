@@ -2,9 +2,10 @@ import CoreNavigation
 import FeatureMainApi
 import SwiftMultiplatformNavigation
 
-/// The navigator inside Main. Screens inside the shell (`inside`) go on the shell's own stack (`inner`), under the one bar; a title that is
-/// opened goes to `onOpenTitle`; anything else (Accounts, …) goes to the app's stack (`outer`), over or instead of Main. Presenters don't
-/// need to know which is which.
+/// The navigator inside Main. Screens inside the shell (`inside`) go on the shell's own stack
+/// (`inner`), under the one bar; a title that is opened goes to `onOpenTitle`; anything else
+/// (Accounts, …) goes to the app's stack (`outer`), over or instead of Main. Presenters don't need
+/// to know which is which.
 ///
 /// Back pops the shell's stack until only its first screen is left, then leaves Main.
 public final class ShellNavigator: Navigator {

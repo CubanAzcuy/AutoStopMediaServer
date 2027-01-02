@@ -33,8 +33,9 @@ import SwiftMultiplatformNavigation
 import SwiftMultiplatformNavigationUI
 import SwiftMultiplatformRuntime
 
-/// The whole app, the same on every platform: it puts the features together in the app's own look, over one background. `startingAt` is the
-/// screen it opens on, which only Linux's screenshots choose.
+/// The whole app, the same on every platform: it puts the features together in the app's own look,
+/// over one background. `startingAt` is the screen it opens on, which only Linux's screenshots
+/// choose.
 @Composable
 public func App(_ component: AppComponent, startingAt first: AnyNavKey = AnyNavKey(Start())) {
     HourGlassTheme {
@@ -66,8 +67,9 @@ private func SavedBoardStyle(component: AppComponent, content: @escaping () -> V
     }
 }
 
-/// A Common Sense sync the app was closed or left in the middle of carries on when its owner signs in and when the app comes back to the
-/// front (the Kotlin app's background worker did that). It never starts one.
+/// A Common Sense sync the app was closed or left in the middle of carries on when its owner signs
+/// in and when the app comes back to the front (the Kotlin app's background worker did that). It
+/// never starts one.
 @Composable
 private func CarriesOnCommonSenseSync(component: AppComponent) {
     let graph = rememberSignedIn(component.signInManager)
@@ -76,8 +78,9 @@ private func CarriesOnCommonSenseSync(component: AppComponent) {
     }
 }
 
-/// A screen that needs someone signed in. Restored after the app was stopped it comes back without a session: the last one is signed in
-/// again; when there is none, or the session ended while it showed, you pick on Accounts.
+/// A screen that needs someone signed in. Restored after the app was stopped it comes back without
+/// a session: the last one is signed in again; when there is none, or the session ended while it
+/// showed, you pick on Accounts.
 @Composable
 private func SignedInScreen(
     _ signInManager: any SignInManager,
@@ -95,9 +98,10 @@ private func SignedInScreen(
     }
 }
 
-/// A screen that can be the first one drawn: a browser that reloads the page, or is given its address, restores the stack without a
-/// session. The last one is signed in again; when there is none you pick on Accounts. A session that ended some other way while the
-/// screen showed is whoever ended it's to deal with, so one that came with a session is drawn as before.
+/// A screen that can be the first one drawn: a browser that reloads the page, or is given its
+/// address, restores the stack without a session. The last one is signed in again; when there is
+/// none you pick on Accounts. A session that ended some other way while the screen showed is
+/// whoever ended it's to deal with, so one that came with a session is drawn as before.
 @Composable
 private func RestoredScreen(
     _ signInManager: any SignInManager,
@@ -116,7 +120,8 @@ private func RestoredScreen(
     }
 }
 
-/// The settings show signed out too: the last session is only signed in again, if there is one to resume.
+/// The settings show signed out too: the last session is only signed in again, if there is one to
+/// resume.
 @Composable
 private func ResumingSession(_ signInManager: any SignInManager) {
     StartedEffect(0) {
@@ -124,7 +129,8 @@ private func ResumingSession(_ signInManager: any SignInManager) {
     }
 }
 
-/// The back stack over the background. Each screen on it has its own saved and retained state, which go when the screen does.
+/// The back stack over the background. Each screen on it has its own saved and retained state,
+/// which go when the screen does.
 @Composable
 private func AppScreens(component: AppComponent, first: AnyNavKey) {
     let keys = remember { savedKeys() }  // to read a saved back stack
@@ -155,8 +161,8 @@ private func AppScreens(component: AppComponent, first: AnyNavKey) {
     }
 }
 
-/// A server that rejects the token (401) ends the session under whatever screen shows, which would be left blank: pick a user on
-/// Accounts instead. (Kotlin's `AppNavigation`.)
+/// A server that rejects the token (401) ends the session under whatever screen shows, which would
+/// be left blank: pick a user on Accounts instead. (Kotlin's `AppNavigation`.)
 @Composable
 private func PicksAccountWhenRejected(_ signInManager: any SignInManager, navigator: any Navigator)
 {

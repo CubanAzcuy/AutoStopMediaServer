@@ -3,7 +3,8 @@ import SdkApi
 
 /// Browsing a Plex server, as `sessionProvider`'s user.
 public struct PlexLibraryApi: LibraryApi {
-    /// Items per Home row: more than a row loops from (MediaRowDefaults.LoopFrom), so none repeat on screen.
+    /// Items per Home row: more than a row loops from (MediaRowDefaults.LoopFrom), so none repeat
+    /// on screen.
     private static let homeRowSize = 20
 
     /// Plex's type number for episodes (in a show section's /all).
@@ -18,10 +19,12 @@ public struct PlexLibraryApi: LibraryApi {
     private let onUnauthorized: @Sendable () async -> Void
     /// The ratings Plex is asked to leave out (none without a ceiling).
     private let excluded: [String]
-    /// The browser this runs in, as Plex names it ("Chrome"): Plex picks what to convert to by that. Nil anywhere else.
+    /// The browser this runs in, as Plex names it ("Chrome"): Plex picks what to convert to by
+    /// that. Nil anywhere else.
     private let browserName: @Sendable () async -> String?
 
-    /// `ceiling`: lists only titles rated up to it (Plex leaves out the ratings above; unrated ones stay); nil: all.
+    /// `ceiling`: lists only titles rated up to it (Plex leaves out the ratings above; unrated ones
+    /// stay); nil: all.
     public init(
         client: PlexClient,
         sessionProvider: @escaping SessionProvider,
@@ -36,7 +39,8 @@ public struct PlexLibraryApi: LibraryApi {
         self.browserName = browserName
     }
 
-    /// `block` as the signed-in session, failures as errors (see PlexClient.run); a 401 calls `onUnauthorized`.
+    /// `block` as the signed-in session, failures as errors (see PlexClient.run); a 401 calls
+    /// `onUnauthorized`.
     private func run<Value: Sendable>(_ block: (Session) async throws -> Value) async -> ApiResult<
         Value
     > {
@@ -70,7 +74,8 @@ public struct PlexLibraryApi: LibraryApi {
         }
     }
 
-    /// Movies, shows and episodes only: Plex's search also finds clips (extras), which have no page.
+    /// Movies, shows and episodes only: Plex's search also finds clips (extras), which have no
+    /// page.
     public func search(query: String) async -> ApiResult<[MediaItem]> {
         await run { session in
             let found = try await client.server(session).searchApi.search(query: query, limit: 50)
@@ -81,7 +86,8 @@ public struct PlexLibraryApi: LibraryApi {
 
     public func details(itemId: String) async -> ApiResult<MediaItem> {
         await run { session in
-            // The single-item call has every field, its Media (versions) with their streams included.
+            // The single-item call has every field, its Media (versions) with their streams
+            // included.
             let item = try await client.server(session).libraryApi.getMetadata(ratingKey: itemId)
                 .content
             guard
@@ -269,8 +275,8 @@ public struct PlexLibraryApi: LibraryApi {
     }
 
     /// Plex's timeline: playing / paused while it runs, stopped at the end. A stopped server stream
-    /// (its `PlaybackStream.playSessionId` is the `session` its URL was made with) has its transcode
-    /// stopped too: Plex would keep it running.
+    /// (its `PlaybackStream.playSessionId` is the `session` its URL was made with) has its
+    /// transcode stopped too: Plex would keep it running.
     public func reportPlayback(report: PlaybackReport) async -> ApiResult<Void> {
         await run { session in
             let state = report.event == .stopped ? "stopped" : report.paused ? "paused" : "playing"
@@ -311,7 +317,8 @@ public struct PlexLibraryApi: LibraryApi {
         list.compactMap { client.toMediaItem($0, session: session, libraryId: libraryId) }
     }
 
-    /// What `read` gets from each section of the kind, all at once, in the sections' order. Any one failing fails it all.
+    /// What `read` gets from each section of the kind, all at once, in the sections' order. Any one
+    /// failing fails it all.
     private func fromEverySection(
         of type: LibraryType,
         session: Session,

@@ -7,7 +7,8 @@ import XCTest
 @testable import CoreOutsidePlayerMpv
 @testable import SharedApp
 
-/// The video drawn in the terminal: the same mpv with another output, the screen lent to it, and the same keys.
+/// The video drawn in the terminal: the same mpv with another output, the screen lent to it, and
+/// the same keys.
 @MainActor
 final class TerminalVideoTests: XCTestCase {
     private var folder = ""

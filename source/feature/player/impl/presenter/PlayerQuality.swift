@@ -10,9 +10,11 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-// Which of the server's streams plays: by the viewer's wish, by what the network, server and screen keep up with, or by hand.
+// Which of the server's streams plays: by the viewer's wish, by what the network, server and screen
+// keep up with, or by hand.
 extension PlayerPresenter {
-    /// The viewer picked a stream, or the one playing failed and this is the next. `error`: what the player says of it.
+    /// The viewer picked a stream, or the one playing failed and this is the next. `error`: what
+    /// the player says of it.
     func selectStream(_ index: Int, held: PlayerKept, player: PlaybackController?) {
         guard held.kept.value.streams.offered.indices.contains(index) else { return }
         if case .failed(let error)? = player?.engine.status {
@@ -43,8 +45,8 @@ extension PlayerPresenter {
         held.kept.value = next
     }
 
-    /// The network has room (`bps` carried lately, nothing stalling): on Auto, after a step down for the network, one rung back up,
-    /// gone over to without a pause.
+    /// The network has room (`bps` carried lately, nothing stalling): on Auto, after a step down
+    /// for the network, one rung back up, gone over to without a pause.
     func stepUp(_ bps: Int, held: PlayerKept) {
         var next = held.kept.value
         guard next.wish == .auto, let playing = next.streams.playing, let now = rung(of: playing)
@@ -100,8 +102,9 @@ extension PlayerPresenter {
         return true
     }
 
-    /// Has the server stop making the stream that is left, before it is asked for `next` (nil: none follows). In a task of its own: the
-    /// screen going, or another switch meanwhile, must not cut the asking off.
+    /// Has the server stop making the stream that is left, before it is asked for `next` (nil: none
+    /// follows). In a task of its own: the screen going, or another switch meanwhile, must not cut
+    /// the asking off.
     @discardableResult
     func endConversion(
         _ conversions: Conversions,

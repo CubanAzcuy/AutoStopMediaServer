@@ -5,11 +5,13 @@ import IntegrationsTraktApi
 import SafeDI
 import SdkApi
 
-/// `TraktAccounts` and `TraktSync`: each account's Trakt sign-in, kept in the store, its access token refreshed shortly before it runs out, and
-/// what it has watched asked again every `watchedFor`. Make one per app: `TraktAccounts` and `TraktSync` must be the same object.
+/// `TraktAccounts` and `TraktSync`: each account's Trakt sign-in, kept in the store, its access
+/// token refreshed shortly before it runs out, and what it has watched asked again every
+/// `watchedFor`. Make one per app: `TraktAccounts` and `TraktSync` must be the same object.
 @Instantiable(fulfillingAdditionalTypes: [TraktAccounts.self, TraktSync.self])
 public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
-    /// A token this close to running out is refreshed first. They last a day: much less than that, or every call would refresh.
+    /// A token this close to running out is refreshed first. They last a day: much less than that,
+    /// or every call would refresh.
     private static let refreshBeforeMillis: Int64 = 60 * 60 * 1000
 
     /// What an account has watched is asked again after this long.
@@ -18,7 +20,8 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
     /// Trakt didn't answer: not asked again before this.
     private static let retryAfter = Duration.seconds(60)
 
-    /// The longest a screen waits for what was watched the first time; it carries on in the background.
+    /// The longest a screen waits for what was watched the first time; it carries on in the
+    /// background.
     private static let longestWait = Duration.seconds(1)
 
     /// Added to the time between device-code polls each time Trakt says to slow down.
@@ -175,7 +178,8 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
 
     private func currentLink(_ account: AccountKey) async -> TraktLink {
         if !traktApi.configured { return .unavailable }
-        // In progress is read first: it's cleared only after the sign-in is saved, so what's saved is never older.
+        // In progress is read first: it's cleared only after the sign-in is saved, so what's saved
+        // is never older.
         if let inProgress = linking.value[account] { return inProgress }
         if let saved = await savedLink(account) { return .linked(username: saved.username) }
         return .notLinked
@@ -221,8 +225,8 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
         remember(account, media: media, watched: watched)
     }
 
-    /// Every list and page asks this first, so it hardly waits: what was heard last, even when it's old (a new answer is asked for in the
-    /// background), else `longestWait` at most.
+    /// Every list and page asks this first, so it hardly waits: what was heard last, even when it's
+    /// old (a new answer is asked for in the background), else `longestWait` at most.
     public func watched(account: AccountKey) async -> TraktWatched {
         let (known, load): (TraktWatched?, Task<TraktWatched, Never>?) = watchedState.withLock {
             state in
@@ -238,7 +242,8 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
         return await firstAnswer(of: load, within: Self.longestWait, clock: clock) ?? .nothing
     }
 
-    /// Asks Trakt and keeps the answer; when it fails, what was known, for `retryAfter`. Not linked: nothing is kept.
+    /// Asks Trakt and keeps the answer; when it fails, what was known, for `retryAfter`. Not
+    /// linked: nothing is kept.
     private func askWatched(_ account: AccountKey) async -> TraktWatched {
         let answer = await fetchWatched(account)
         return watchedState.withLock { state in
@@ -294,9 +299,10 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
 
     // MARK: - Tokens
 
-    /// `account`'s access token, refreshed first when it's about to run out; nil: not linked, or run out and the refresh failed. A refresh Trakt
-    /// refuses for good (access revoked) unlinks the account. It runs to its end even if the caller is cancelled: Trakt hands out each refresh
-    /// token once, so a new one must be saved.
+    /// `account`'s access token, refreshed first when it's about to run out; nil: not linked, or
+    /// run out and the refresh failed. A refresh Trakt refuses for good (access revoked) unlinks
+    /// the account. It runs to its end even if the caller is cancelled: Trakt hands out each
+    /// refresh token once, so a new one must be saved.
     private func accessToken(_ account: AccountKey) async -> String? {
         await Task {
             await tokens.lock()
@@ -329,7 +335,8 @@ public final class DefaultTrakt: TraktAccounts, TraktSync, Instantiable {
         return refreshed.accessToken
     }
 
-    /// Removes the sign-in whose `refreshToken` was refused, unless the account has been linked again since.
+    /// Removes the sign-in whose `refreshToken` was refused, unless the account has been linked
+    /// again since.
     private func forgetRevoked(_ account: AccountKey, refreshToken: String) async {
         log("access was revoked: unlinking")
         if await savedLink(account)?.refreshToken != refreshToken { return }

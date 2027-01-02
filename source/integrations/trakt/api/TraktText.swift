@@ -1,4 +1,5 @@
-/// The words for an account's Trakt link, for the settings row, Parental controls and the code panel.
+/// The words for an account's Trakt link, for the settings row, Parental controls and the code
+/// panel.
 public enum TraktText {
     public static let rowLabel = "Trakt"
 
@@ -35,7 +36,8 @@ public enum TraktText {
         url.hasPrefix("https://") ? String(url.dropFirst("https://".count)) : url
     }
 
-    /// The code panel: words, the code and its page. Its button cancels, or after it `failed` tries again.
+    /// The code panel: words, the code and its page. Its button cancels, or after it `failed` tries
+    /// again.
     public struct Panel: Hashable, Sendable {
         public var title: String
         public var message: String

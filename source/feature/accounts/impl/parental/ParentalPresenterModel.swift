@@ -69,7 +69,8 @@ enum ParentalAnswerResult {
 }
 
 extension ParentalProgress {
-    /// What's kept after an `event` that only changes what's asked for. The others (an answer, Back, the Trakt panel) change nothing here.
+    /// What's kept after an `event` that only changes what's asked for. The others (an answer,
+    /// Back, the Trakt panel) change nothing here.
     func after(_ event: ParentalEvent) -> ParentalProgress {
         var next = self
         let hasPin = saved.saved?.hasPin == true

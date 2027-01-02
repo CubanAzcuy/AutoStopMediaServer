@@ -5,15 +5,18 @@ import SdkPlex
 import SwiftMultiplatformHttp
 
 /// The APIs for a kind of server (Jellyfin or Plex), split by purpose:
-/// - `server`: reaching a server and signing in. No session. Jellyfin's also adopts `PasswordSignIn`.
-/// - `library`: bound to a session, read from the `SessionProvider` on every call. A 401 from any of its calls runs `onUnauthorized` (the session
-///   ends there).
+/// - `server`: reaching a server and signing in. No session. Jellyfin's also adopts
+///   `PasswordSignIn`.
+/// - `library`: bound to a session, read from the `SessionProvider` on every call. A 401 from any
+///   of its calls runs `onUnauthorized` (the session ends there).
 ///
-/// Screens before sign-in use `server`; signed-in screens use the session's `SessionGraph.library`. A protocol so tests can hand back fakes.
+/// Screens before sign-in use `server`; signed-in screens use the session's `SessionGraph.library`.
+/// A protocol so tests can hand back fakes.
 public protocol MediaApis: Sendable {
     func server(kind: ServerKind) -> any ServerApi
 
-    /// `ceiling`: ask the server only for titles rated up to it (a sub account's age limit); nil: everything.
+    /// `ceiling`: ask the server only for titles rated up to it (a sub account's age limit); nil:
+    /// everything.
     func library(
         kind: ServerKind,
         session: @escaping SessionProvider,

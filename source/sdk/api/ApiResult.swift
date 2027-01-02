@@ -1,5 +1,5 @@
-/// What every server API call (ServerApi, LibraryApi) returns: either `content` (it worked) or `error` (it didn't, and the `ApiError` says why).
-/// Calls never throw.
+/// What every server API call (ServerApi, LibraryApi) returns: either `content` (it worked) or
+/// `error` (it didn't, and the `ApiError` says why). Calls never throw.
 ///
 ///     switch await sdk.connect(address: address) {
 ///     case .content(let server): showServer(server)
@@ -51,14 +51,16 @@ public enum ApiResult<Value: Sendable>: Sendable {
         }
     }
 
-    /// Runs `action` when this failed because the server rejected the token (401), then returns this unchanged. The signed-in APIs use it to end
-    /// the session: `await call(…).onUnauthorized(onUnauthorized)`.
+    /// Runs `action` when this failed because the server rejected the token (401), then returns
+    /// this unchanged. The signed-in APIs use it to end the session: `await
+    /// call(…).onUnauthorized(onUnauthorized)`.
     public func onUnauthorized(_ action: () async -> Void) async -> ApiResult<Value> {
         if errorOrNil == .unauthorized { await action() }
         return self
     }
 
-    /// Runs the next call only if this one worked: `await sdk.connect(address: a).then { server in await sdk.startSignIn(server: server) }`.
+    /// Runs the next call only if this one worked: `await sdk.connect(address: a).then { server in
+    /// await sdk.startSignIn(server: server) }`.
     public func then<Next: Sendable>(_ next: (Value) async -> ApiResult<Next>) async -> ApiResult<
         Next
     > {

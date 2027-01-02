@@ -1,4 +1,5 @@
-// SHA-256 (FIPS 180-4), HMAC (RFC 2104) and PBKDF2 (RFC 8018) in plain Swift, so they are the same on Android, Linux and Apple.
+// SHA-256 (FIPS 180-4), HMAC (RFC 2104) and PBKDF2 (RFC 8018) in plain Swift, so they are the same
+// on Android, Linux and Apple.
 
 private let sha256BlockBytes = 64
 

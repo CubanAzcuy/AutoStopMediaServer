@@ -14,8 +14,8 @@ public struct TapeScan: Hashable, Sendable {
         self.speed = speed
     }
 
-    /// After pressing `pressed` while `current` runs: the same way steps up through `speeds` (past the last: nil, playing again); the other way
-    /// starts that way at the first speed.
+    /// After pressing `pressed` while `current` runs: the same way steps up through `speeds` (past
+    /// the last: nil, playing again); the other way starts that way at the first speed.
     public static func after(_ current: TapeScan?, _ pressed: TapeDirection) -> TapeScan? {
         guard let current, current.direction == pressed else {
             return TapeScan(pressed, speeds[0])

@@ -4,7 +4,8 @@ import SdkApi
 private let mostAnswers = 256
 private let mostServers = 32
 
-/// Finding a Jellyfin server and signing in: with Quick Connect (matching the Plex PIN flow) or with a name and password. Stateless.
+/// Finding a Jellyfin server and signing in: with Quick Connect (matching the Plex PIN flow) or
+/// with a name and password. Stateless.
 public struct JellyfinServerApi: ServerApi {
     private let client: JellyfinClient
     private let finder: any ServerFinder
@@ -17,7 +18,8 @@ public struct JellyfinServerApi: ServerApi {
 
     public var kind: ServerKind { .jellyfin }
 
-    /// Jellyfin servers on the local network, each once, as they answer. An answer that is no server's is passed over.
+    /// Jellyfin servers on the local network, each once, as they answer. An answer that is no
+    /// server's is passed over.
     public func discover(window: Duration) -> AsyncStream<ApiResult<DiscoveredServer>> {
         let finder = finder
         return AsyncStream { continuation in

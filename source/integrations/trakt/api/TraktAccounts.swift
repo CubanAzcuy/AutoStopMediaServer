@@ -20,13 +20,15 @@ public enum TraktLink: Equatable, Sendable {
     case failed(message: String)
 }
 
-/// Linking accounts to Trakt, on this TV. Every account links its own (a sub account's is linked by the owner, from Parental controls). Linking
-/// runs in the app's scope: it carries on if the panel that started it closes.
+/// Linking accounts to Trakt, on this TV. Every account links its own (a sub account's is linked by
+/// the owner, from Parental controls). Linking runs in the app's scope: it carries on if the panel
+/// that started it closes.
 public protocol TraktAccounts: Sendable {
     /// `account`'s link, and every change to it.
     func link(account: AccountKey) -> AsyncStream<TraktLink>
 
-    /// Starts linking `account`: `link` turns starting, then waiting with the code, then linked (or failed).
+    /// Starts linking `account`: `link` turns starting, then waiting with the code, then linked (or
+    /// failed).
     func startLinking(account: AccountKey)
 
     /// Stops waiting for the code to be entered; back to how it was.

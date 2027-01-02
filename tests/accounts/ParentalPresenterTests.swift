@@ -16,7 +16,8 @@ private typealias ParentalTester = FeatureShellFakes.PresenterTester<ParentalPre
 private let pinChangeWait = "That PIN isn't right. Try again."
 private let mismatch = "The two didn't match. Start again."
 
-/// Port of the Kotlin `ParentalPresenterTest`, over the real sub account repository and a store in memory.
+/// Port of the Kotlin `ParentalPresenterTest`, over the real sub account repository and a store in
+/// memory.
 @MainActor
 final class ParentalPresenterTests: XCTestCase {
     private let locks = ParentalLockStore()

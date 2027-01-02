@@ -165,7 +165,8 @@ struct FakeApis: MediaApis {
     ) -> any LibraryApi { UnusedLibraryApi() }
 }
 
-/// What a stream is asked for with: the sign-in, which must reach the player over its channel and be seen nowhere else.
+/// What a stream is asked for with: the sign-in, which must reach the player over its channel and
+/// be seen nowhere else.
 let streamHeader = "X-Made-Up-Token"
 let streamHeaderValue = "made-up-header-value-7731"
 
@@ -178,7 +179,8 @@ final class FakeLibrary: LibraryRepository, @unchecked Sendable {
     private var sent: [PlaybackReport] = []
     private var after: [String: MediaItem] = [:]
     private var before: [String: MediaItem] = [:]
-    /// Reports wait this long on their way, as a slow server would make them; `reportsFinished` waits for them.
+    /// Reports wait this long on their way, as a slow server would make them; `reportsFinished`
+    /// waits for them.
     var reportDelay: Duration = .zero
     var searchFails = false
     /// One address and its headers for every title, for a run against a real local server.
@@ -339,7 +341,8 @@ final class FakeLinks: LinkOpener, @unchecked Sendable {
     }
 }
 
-/// A computer whose folders are under a folder of the test's: the "desktop app's" among them, to see that it stays untouched.
+/// A computer whose folders are under a folder of the test's: the "desktop app's" among them, to
+/// see that it stays untouched.
 struct FakeFolders: DataFolders {
     let home: String
 
@@ -354,8 +357,8 @@ struct FakeFolders: DataFolders {
     func resolved(_ path: String) -> String { URL(fileURLWithPath: path).standardizedFileURL.path }
 }
 
-/// The app with its real stores, accounts and sign-in over a database in `folder`, and servers and a library that are not real.
-/// A second one over the same folder is the command started again.
+/// The app with its real stores, accounts and sign-in over a database in `folder`, and servers and
+/// a library that are not real. A second one over the same folder is the command started again.
 @MainActor
 final class World {
     let jellyfin: FakeJellyfin
@@ -502,7 +505,8 @@ extension World {
 }
 
 extension TerminalTest {
-    /// Lets the app work until `isIt` holds for what is on screen: its presenters wait for stores and servers off the main thread.
+    /// Lets the app work until `isIt` holds for what is on screen: its presenters wait for stores
+    /// and servers off the main thread.
     func until(
         _ what: String,
         file: StaticString = #filePath,

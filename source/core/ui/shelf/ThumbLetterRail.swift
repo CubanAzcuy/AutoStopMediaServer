@@ -2,22 +2,24 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// The A–Z rail for a finger, at the right edge of a phone's list: touch a letter or slide along it, and the list jumps there, with the letter
-// shown large beside the thumb.
+// The A–Z rail for a finger, at the right edge of a phone's list: touch a letter or slide along it,
+// and the list jumps there, with the letter shown large beside the thumb.
 
 /// The rail's width, which the list leaves free.
 public let thumbRailWidth: CGFloat = 24
 private let bubbleSize: CGFloat = 56
 private let railShape = Shape.rounded(12)
 
-/// What the gesture needs to know, as the screen last had it. Kept outside the composition: the finger reads it while moving.
+/// What the gesture needs to know, as the screen last had it. Kept outside the composition: the
+/// finger reads it while moving.
 private final class ThumbPlaces {
     var letters: LetterIndex = [:]
     var onJump: (Int) -> Void = { _ in }
     var last = -1
 }
 
-/// Every one of `railLetters`, spread over the height given. A touch or slide calls `onJump` with the list index that letter starts at.
+/// Every one of `railLetters`, spread over the height given. A touch or slide calls `onJump` with
+/// the list index that letter starts at.
 @Composable
 public func ThumbLetterRail(
     _ letters: LetterIndex,

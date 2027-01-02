@@ -157,7 +157,8 @@ struct PlexMedia: Decodable, Equatable, Sendable {
     }
 }
 
-/// One file of a `PlexMedia`. `key`: its path on the server, to stream it as it is ("/library/parts/…/file.mkv").
+/// One file of a `PlexMedia`. `key`: its path on the server, to stream it as it is
+/// ("/library/parts/…/file.mkv").
 struct PlexPart: Decodable, Equatable, Sendable {
     var key: String?
     @PlexDefault var stream: [PlexStream] = []
@@ -168,9 +169,9 @@ struct PlexPart: Decodable, Equatable, Sendable {
     }
 }
 
-/// streamType: 1 = video, 2 = audio, 3 = subtitle. `id` picks the track for playback.
-/// Dolby Vision: `doviPresent` with its profile / level, and `doviBlCompatId` says the base layer
-/// (1 / 6 = HDR10, 2 = SDR, 4 = HLG, 0 = none). `colorTrc`: "smpte2084" = PQ (HDR10), "arib-std-b67" = HLG.
+/// streamType: 1 = video, 2 = audio, 3 = subtitle. `id` picks the track for playback. Dolby Vision:
+/// `doviPresent` with its profile / level, and `doviBlCompatId` says the base layer (1 / 6 = HDR10,
+/// 2 = SDR, 4 = HLG, 0 = none). `colorTrc`: "smpte2084" = PQ (HDR10), "arib-std-b67" = HLG.
 struct PlexStream: Decodable, Equatable, Sendable {
     @PlexDefault var id: Int64 = 0
     @PlexDefault var streamType: Int = 0

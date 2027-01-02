@@ -15,8 +15,8 @@ public struct Screen<State: UiState, Event: UiEvent>: Hashable {
     }
 }
 
-/// Call it like a function; the event is handled before it returns. Two are equal when they are the same one (Swift can't compare closures), so a
-/// screen that didn't change isn't drawn again.
+/// Call it like a function; the event is handled before it returns. Two are equal when they are the
+/// same one (Swift can't compare closures), so a screen that didn't change isn't drawn again.
 public final class EventSink<Event>: Hashable {
     fileprivate(set) var onEvent: (Event) -> Void
 

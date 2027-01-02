@@ -1,8 +1,9 @@
 import CoreStorageApi
 import SdkApi
 
-/// Signing out forgets the server too: its users, their tokens and everything saved for it. A web page's storage can be read by any script
-/// on its origin and by whoever uses the browser next, so nothing is left there.
+/// Signing out forgets the server too: its users, their tokens and everything saved for it. A web
+/// page's storage can be read by any script on its origin and by whoever uses the browser next, so
+/// nothing is left there.
 public struct ForgetsSignedOutServer: SignOutCleanup {
     private let serverStore: any ServerStore
     /// Run when that left no server: whatever else the app keeps goes.

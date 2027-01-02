@@ -1,7 +1,8 @@
 import SwiftMultiplatformHttp
 
-/// The `Authorization` header Jellyfin knows a client by, as the Jellyfin Kotlin SDK's `AuthorizationHeaderBuilder` made it:
-/// `MediaBrowser Client="…", Version="…", DeviceId="…", Device="…", Token="…"`, the token left out before sign-in. The only place a token goes.
+/// The `Authorization` header Jellyfin knows a client by, as the Jellyfin Kotlin SDK's
+/// `AuthorizationHeaderBuilder` made it: `MediaBrowser Client="…", Version="…", DeviceId="…",
+/// Device="…", Token="…"`, the token left out before sign-in. The only place a token goes.
 struct AuthorizationHeader: Sendable {
     private static let scheme = "MediaBrowser"
 

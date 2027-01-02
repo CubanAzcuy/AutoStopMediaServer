@@ -1,7 +1,8 @@
 import SwiftMultiplatformNavigation
 
-/// The app's navigator, over the Navigation 3 back stack; each screen gets its own. Screens never touch the back stack.
-/// A detail screen is always the last and the only one of its kind, so that a wide window can show it beside the rest.
+/// The app's navigator, over the Navigation 3 back stack; each screen gets its own. Screens never
+/// touch the back stack. A detail screen is always the last and the only one of its kind, so that a
+/// wide window can show it beside the rest.
 public final class BackStackNavigator: Navigator {
     private let backStack: NavBackStack
     private let screen: AnyNavKey
@@ -27,7 +28,8 @@ public final class BackStackNavigator: Navigator {
         if isDetail(destination) {
             backStack.setKeys(lists + [destination])
         } else if lists.last != destination {
-            // A screen that is already open further down comes to the top: a key can be in the stack once only.
+            // A screen that is already open further down comes to the top: a key can be in the
+            // stack once only.
             backStack.setKeys(lists.filter { $0 != destination } + [destination] + details)
         }
     }

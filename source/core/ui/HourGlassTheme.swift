@@ -9,8 +9,9 @@ public let LocalLayoutStyle = compositionLocalOf { LayoutStyle.phone }
 /// The form a screen with a layout for each form draws (`screen-fallback.json`).
 public let LocalScreenForm = compositionLocalOf { ScreenForm.phone }
 
-/// What every screen of the app stands in: it works out the device, the window and what moves the app, and provides them with the glass
-/// colours and the typography. Screens ask these, never the platform.
+/// What every screen of the app stands in: it works out the device, the window and what moves the
+/// app, and provides them with the glass colours and the typography. Screens ask these, never the
+/// platform.
 @Composable
 public func HourGlassTheme(colors: GlassColors = GlassColors(), content: @escaping () -> Void) {
     let device = platformDeviceKind()
@@ -44,7 +45,8 @@ public func screenSidePadding() -> CGFloat {
 }
 
 extension Modifier {
-    /// Notes whether a finger or a mouse was used last. It only looks: it takes nothing from what is under it.
+    /// Notes whether a finger or a mouse was used last. It only looks: it takes nothing from what
+    /// is under it.
     __consuming func trackingPointer(_ lastPointer: MutableState<PointerKind?>) -> Modifier {
         pointerInput(true) { scope in
             try await scope.awaitPointerEventScope { events in

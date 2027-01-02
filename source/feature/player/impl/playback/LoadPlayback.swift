@@ -2,7 +2,8 @@ import DataLibraryApi
 import FeatureMainApi
 import SdkApi
 
-/// What the player opens with: the title, the `picks` it plays with, and the ways the server can stream them (or why none).
+/// What the player opens with: the title, the `picks` it plays with, and the ways the server can
+/// stream them (or why none).
 struct Playback: Sendable {
     var item: MediaItem
     var picks: Picks
@@ -19,8 +20,9 @@ struct Neighbours: Sendable {
 struct LoadPlayback: Sendable {
     let library: any LibraryRepository
 
-    /// The item (for its title and tracks) and where to stream it from, together. Opened without picks (from Home, the next episode…), the
-    /// account's last ones for the title are used, once its tracks are known.
+    /// The item (for its title and tracks) and where to stream it from, together. Opened without
+    /// picks (from Home, the next episode…), the account's last ones for the title are used, once
+    /// its tracks are known.
     func callAsFunction(_ key: TitlePlayer) async -> ApiResult<Playback> {
         let saved: ItemChoice? =
             key.versionId == nil ? (try? await library.choice(itemId: key.itemId)) ?? nil : nil
@@ -30,7 +32,8 @@ struct LoadPlayback: Sendable {
             subtitleId: key.subtitleId,
         )
         async let details = library.details(itemId: key.itemId)
-        // Asked for beside the title: with what was picked last, as it was; asked again only if the title's tracks say otherwise.
+        // Asked for beside the title: with what was picked last, as it was; asked again only if the
+        // title's tracks say otherwise.
         let guess =
             saved.map {
                 Picks(versionId: $0.versionId, audioId: $0.audioId, subtitleId: $0.subtitleId)

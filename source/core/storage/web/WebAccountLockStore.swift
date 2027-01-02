@@ -1,8 +1,8 @@
 import CoreStorageApi
 import SafeDI
 
-/// `AccountLockStore` in the browser. The PINs are hashed, but four digits are guessed at once from the hash: whoever can read this
-/// browser's storage has them (and the access tokens beside them).
+/// `AccountLockStore` in the browser. The PINs are hashed, but four digits are guessed at once from
+/// the hash: whoever can read this browser's storage has them (and the access tokens beside them).
 @Instantiable(fulfillingAdditionalTypes: [AccountLockStore.self])
 public final class WebAccountLockStore: AccountLockStore, Instantiable {
     /// A sub account's id in `AccountKey`: 'sub:<id>'.
@@ -10,7 +10,8 @@ public final class WebAccountLockStore: AccountLockStore, Instantiable {
 
     @Received let storageDatabase: StorageDatabase
 
-    /// The database notes when each row was written; nothing reads that, so `now` is only here to be made as the database's store is.
+    /// The database notes when each row was written; nothing reads that, so `now` is only here to
+    /// be made as the database's store is.
     public init(
         storageDatabase: StorageDatabase,
         now: @escaping @Sendable () -> Int64 = currentTimeMillis,

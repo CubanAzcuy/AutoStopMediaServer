@@ -1,8 +1,9 @@
 import CoreOutsidePlayerApi
 import Foundation
 
-/// One started mpv and the channel to it: starts it, sends lines (kept until the channel is open), hands every line it writes to the main
-/// thread, and takes it down again. No rule of playback is here.
+/// One started mpv and the channel to it: starts it, sends lines (kept until the channel is open),
+/// hands every line it writes to the main thread, and takes it down again. No rule of playback is
+/// here.
 final class MpvLink: @unchecked Sendable {
     /// How long mpv gets to open its channel, and between tries.
     private static let listensWithin: Duration = .seconds(10)
@@ -11,16 +12,18 @@ final class MpvLink: @unchecked Sendable {
     private static let quitsWithin: Duration = .seconds(2)
     private static let stopsWithin: Duration = .seconds(4)
 
-    /// What mpv is started with besides its channel. Its own keys and seek bar stay on. Without the user's mpv.conf and scripts, so that
-    /// nothing of theirs keeps a position of its own, hands the address to another program or writes it down. Decoding by the hardware is
-    /// off unless asked for: `auto-safe` uses it where mpv knows it works.
+    /// What mpv is started with besides its channel. Its own keys and seek bar stay on. Without the
+    /// user's mpv.conf and scripts, so that nothing of theirs keeps a position of its own, hands
+    /// the address to another program or writes it down. Decoding by the hardware is off unless
+    /// asked for: `auto-safe` uses it where mpv knows it works.
     static let options = [
         "--idle=yes", "--no-terminal", "--no-config", "--keep-open=yes", "--ytdl=no",
         "--save-position-on-quit=no",
         "--resume-playback=no", "--hwdec=auto-safe",
     ]
-    /// The same mpv drawing the video on the terminal in coloured half blocks. It reads no keys there (they are the command's) and writes
-    /// no messages of its own over the picture. The frames are read back from the hardware to draw them: `auto-copy-safe`.
+    /// The same mpv drawing the video on the terminal in coloured half blocks. It reads no keys
+    /// there (they are the command's) and writes no messages of its own over the picture. The
+    /// frames are read back from the hardware to draw them: `auto-copy-safe`.
     static let terminalOptions = [
         "--idle=yes", "--no-config", "--keep-open=yes", "--ytdl=no", "--save-position-on-quit=no",
         "--resume-playback=no",
@@ -32,9 +35,9 @@ final class MpvLink: @unchecked Sendable {
         picture == .thisTerminal ? terminalOptions : options
     }
 
-    /// What tells mpv where to listen, and what makes it end when the command is gone without stopping it: mpv quits when the one
-    /// client it is handed (the lifeline's file, which never says anything) closes. The channel the command talks over stays the
-    /// one mpv listens at.
+    /// What tells mpv where to listen, and what makes it end when the command is gone without
+    /// stopping it: mpv quits when the one client it is handed (the lifeline's file, which never
+    /// says anything) closes. The channel the command talks over stays the one mpv listens at.
     static func channelOptions(address: String, lifeline: PlayerLifeline) -> [String] {
         switch lifeline {
             case .file(let number):
@@ -61,9 +64,9 @@ final class MpvLink: @unchecked Sendable {
     /// The process, once started: for a test that looks at it.
     var started: (any PlayerProcess)? { lock.withLock { process } }
 
-    /// Starts `program` once every task of `after` is done (an mpv before it that is still leaving the terminal). `onLine`: each line
-    /// mpv writes; `onEnd`: the program is gone (`asked`: because of `close`), or `failure` says why it never played. Both on the main
-    /// thread.
+    /// Starts `program` once every task of `after` is done (an mpv before it that is still leaving
+    /// the terminal). `onLine`: each line mpv writes; `onEnd`: the program is gone (`asked`:
+    /// because of `close`), or `failure` says why it never played. Both on the main thread.
     func start(
         program: String,
         extraOptions: [String],
@@ -95,7 +98,8 @@ final class MpvLink: @unchecked Sendable {
             }
             guard let channel = await opened(made.0, made.1) else {
                 let asked = lock.withLock { closing }
-                // Also when it was asked to close: `close` may have looked before there was a program to stop.
+                // Also when it was asked to close: `close` may have looked before there was a
+                // program to stop.
                 made.1.stop()
                 if asked { channels.remove(made.0) }
                 await MainActor.run {
@@ -165,8 +169,8 @@ final class MpvLink: @unchecked Sendable {
         open?.send(line)
     }
 
-    /// Takes mpv down: `quitLine` asks it; if it is still there in a moment it is stopped. Returns when the program is gone and what was
-    /// made for its channel is removed.
+    /// Takes mpv down: `quitLine` asks it; if it is still there in a moment it is stopped. Returns
+    /// when the program is gone and what was made for its channel is removed.
     func close(quitLine: String) async {
         let (process, channel, place, reading):
             ((any PlayerProcess)?, (any PlayerChannel)?, ChannelPlace?, Task<Void, Never>?) =
@@ -187,7 +191,8 @@ final class MpvLink: @unchecked Sendable {
         if let place { channels.remove(place) }
     }
 
-    /// Looks again every few moments: waiting on the program's end itself could not be given up when the time is over.
+    /// Looks again every few moments: waiting on the program's end itself could not be given up
+    /// when the time is over.
     private func ends(_ process: any PlayerProcess, within limit: Duration) async -> Bool {
         let clock = ContinuousClock()
         let until = clock.now.advanced(by: limit)

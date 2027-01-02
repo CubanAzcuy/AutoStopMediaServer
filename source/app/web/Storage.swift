@@ -4,7 +4,8 @@ import SafeDI
 import SwiftMultiplatformKeyValue
 import SwiftMultiplatformKeyValueIndexedDB
 
-/// What every `localStorage` key of the app starts with, since other pages of the same origin share it.
+/// What every `localStorage` key of the app starts with, since other pages of the same origin share
+/// it.
 private let browserStoragePrefix = "gives.robert.hourglass."
 
 /// The stores' home in a browser: `localStorage` and IndexedDB, under the app's own name.

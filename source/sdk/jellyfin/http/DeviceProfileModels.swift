@@ -44,7 +44,8 @@ struct TranscodingProfile: Encodable, Sendable {
     var videoCodec: String
     var audioCodec: String
     var maxAudioChannels: String
-    /// Limits on what has to be encoded anew for the sake of the picture; a picture that is copied is left alone.
+    /// Limits on what has to be encoded anew for the sake of the picture; a picture that is copied
+    /// is left alone.
     var conditions: [ProfileCondition] = []
     /// When the profile counts at all.
     var applyConditions: [ProfileCondition] = []

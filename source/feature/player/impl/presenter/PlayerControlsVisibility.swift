@@ -10,7 +10,8 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-// The controls over the video and the notice in them: when they show and when they hide by themselves.
+// The controls over the video and the notice in them: when they show and when they hide by
+// themselves.
 extension PlayerPresenter {
     func clearsNotice(_ held: PlayerKept) {
         WhileSetEffect(held.notice.value) { _ in

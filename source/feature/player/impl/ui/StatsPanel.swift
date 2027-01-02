@@ -4,7 +4,8 @@ import FeaturePlayerApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// "Stats for nerds": a see-through panel at the top left over the video, read once a second. Only it is drawn again.
+// "Stats for nerds": a see-through panel at the top left over the video, read once a second. Only
+// it is drawn again.
 
 private let panelWidth: CGFloat = 420
 private let televisionPanelWidth: CGFloat = 640
@@ -26,8 +27,9 @@ func WatchStats(_ engine: any VideoEngine, _ watched: Bool) {
     LaunchedEffect(ObjectIdentifier(engine), watched) { _ in engine.setStatsWatched(watched) }
 }
 
-/// The panel, `top` from the top (below the title while that shows), inside the safe area. Nothing but its buttons takes a click;
-/// on a television it has none and takes no focus, and closes by the same row of the menu that opened it.
+/// The panel, `top` from the top (below the title while that shows), inside the safe area. Nothing
+/// but its buttons takes a click; on a television it has none and takes no focus, and closes by the
+/// same row of the menu that opened it.
 @Composable
 func StatsPanel(
     _ facts: StatsFacts,
@@ -44,7 +46,8 @@ func StatsPanel(
     let copied = remember { mutableStateOf("Copy") }
     let inside = remember { mutableStateOf(CGSize.zero) }
     let television = LocalDeviceKind.current == .tv
-    // From across a room: the theme's television sizes. Else small, and as wide as the video leaves.
+    // From across a room: the theme's television sizes. Else small, and as wide as the video
+    // leaves.
     let metrics = TextRole.bodyLarge.metrics(for: .tv)
     let textSize = television ? CGFloat(metrics.size) : statsTextSize
     let lineHeight = television ? CGFloat(metrics.lineHeight) : statsLineHeight

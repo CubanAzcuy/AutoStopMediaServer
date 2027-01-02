@@ -13,7 +13,8 @@ private let cassetteLip = rgb(0x050505)
 /// What a rental case's label is printed in.
 private let rentalInk = rgb(0x141414)
 
-/// A little shading: lighter at the top, scuffed darker at the bottom, like card stock. One for all spines: they are the same size.
+/// A little shading: lighter at the top, scuffed darker at the bottom, like card stock. One for all
+/// spines: they are the same size.
 private let cardStock = Brush.verticalGradient([
     Color(1, 1, 1, 0.08), Color(0, 0, 0, 0), Color(0, 0, 0, 0.22),
 ])
@@ -22,15 +23,16 @@ private let cardStock = Brush.verticalGradient([
 private let logoMaxWidth = 320
 private let logoMaxHeight = 120
 
-/// A spine in the movie's colours with its title art running down it, a picture window, its badges (rating, resolution, HDR) at
-/// the foot, and the black plastic of the cassette below. Every spine at the same `width` is the
-/// same size (about 5.6× as tall), so a shelf of them lines up.
+/// A spine in the movie's colours with its title art running down it, a picture window, its badges
+/// (rating, resolution, HDR) at the foot, and the black plastic of the cassette below. Every spine
+/// at the same `width` is the same size (about 5.6× as tall), so a shelf of them lines up.
 ///
-/// - `look.logoUrl`: the title art, turned on its side. Until it's loaded, or without it, `title` is written down the spine in the
-///   display font.
+/// - `look.logoUrl`: the title art, turned on its side. Until it's loaded, or without it, `title`
+///   is written down the spine in the display font.
 /// - `look.posterUrl`: the window's picture, cropped square.
-/// - `look.color`: the spine's colour, known up front. Nil: a rental case instead of waiting on the picture: a white label with the
-///   title and `look.category` printed down it and a barcode. Text turns black on light colours.
+/// - `look.color`: the spine's colour, known up front. Nil: a rental case instead of waiting on the
+///   picture: a white label with the title and `look.category` printed down it and a barcode. Text
+///   turns black on light colours.
 /// - `look.badges`: stacked at the foot.
 @Composable
 public func VhsSpine(
@@ -90,8 +92,8 @@ public func VhsSpine(
         ) {
             for badge in look.badges {
                 // 40% of the spine's width (16 on a 40 spine), for reading from the couch. A wide
-                // one ("TV-MA", "DV 7") shrinks to fit across the spine rather than being cut off. A resolution is two
-                // letters, which always fit: it isn't measured for that.
+                // one ("TV-MA", "DV 7") shrinks to fit across the spine rather than being cut off.
+                // A resolution is two letters, which always fit: it isn't measured for that.
                 key(badge) {
                     MediaBadgeView(
                         badge,
@@ -105,8 +107,9 @@ public func VhsSpine(
     }
 }
 
-/// A tape before it is filled in: the spine's box and colour, and the title down it where `VhsSpine` has it. No pictures, badges,
-/// barcode or drawing, and nothing in it is measured: every size comes from `width`.
+/// A tape before it is filled in: the spine's box and colour, and the title down it where
+/// `VhsSpine` has it. No pictures, badges, barcode or drawing, and nothing in it is measured: every
+/// size comes from `width`.
 @Composable
 public func VhsStub(_ title: String, look: SpineLook, width: CGFloat) {
     let ink =
@@ -115,14 +118,16 @@ public func VhsStub(_ title: String, look: SpineLook, width: CGFloat) {
     let pad = width * 0.1
     let shape = Shape.rounded(width * 0.04)
     let height = width * CGFloat(vhsSpineAspect)
-    // What `VhsSpine` has above the title (the window) and below it (a rental case's barcode, the badges, the foot).
+    // What `VhsSpine` has above the title (the window) and below it (a rental case's barcode, the
+    // badges, the foot).
     let above = (look.posterUrl == nil ? 0 : width - pad) + pad
     let badges = CGFloat(look.badges.count)
     let below =
         (look.color == nil ? width * 0.9 : 0) + pad * 2 + badges * width * 0.4 + max(badges - 1, 0)
         * width * 0.06 + width * 0.2 + pad
     let density = LocalDensity.current
-    // Each case's lettering as the whole tape has it (`RentalLabel`, `WrittenTitle`), so that nothing moves when it fills in.
+    // Each case's lettering as the whole tape has it (`RentalLabel`, `WrittenTitle`), so that
+    // nothing moves when it fills in.
     let size = density.toSp(
         width
             * (look.color == nil
@@ -167,7 +172,8 @@ public func VhsStub(_ title: String, look: SpineLook, width: CGFloat) {
     }
 }
 
-/// The title art turned on its side; the name in capitals while it loads, or if there is none, or it failed.
+/// The title art turned on its side; the name in capitals while it loads, or if there is none, or
+/// it failed.
 @Composable
 private func TitleDownSpine(_ title: String, logoUrl: String?, ink: Color, width: CGFloat) {
     if let logoUrl {
@@ -241,9 +247,10 @@ public func VhsMark(ink: Color = Color(1, 1, 1), height: CGFloat = 16, boxed: Bo
     }
 }
 
-/// The black plastic of the cassette below the box, with the notch the reels' door leaves. Drawn
-/// on a Spacer with drawWithCache: the shapes are worked out once per size, no Canvas node. Its size is said in numbers, so that
-/// on the web it is drawn along with the spine, without waiting for the page to measure it.
+/// The black plastic of the cassette below the box, with the notch the reels' door leaves. Drawn on
+/// a Spacer with drawWithCache: the shapes are worked out once per size, no Canvas node. Its size
+/// is said in numbers, so that on the web it is drawn along with the spine, without waiting for the
+/// page to measure it.
 @Composable
 private func CassetteFoot(width: CGFloat) {
     Spacer(

@@ -11,8 +11,8 @@ protocol Tape: AnyObject {
     func playNormally(paused: Bool)
 }
 
-/// Rewind and fast forward, like a tape's: fast forward plays faster; rewind (a player can't play backwards) pauses and steps the picture
-/// back every `tick`.
+/// Rewind and fast forward, like a tape's: fast forward plays faster; rewind (a player can't play
+/// backwards) pauses and steps the picture back every `tick`.
 final class TapeDeck {
     /// How often rewinding moves the picture back.
     static let tick = Duration.milliseconds(300)

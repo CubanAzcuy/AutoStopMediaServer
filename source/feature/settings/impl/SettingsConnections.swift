@@ -56,7 +56,8 @@ public protocol SettingsCommonSense: Sendable {
     func observeProgress() -> AsyncStream<CommonSenseProgress>
 }
 
-/// What Settings reaches outside this feature. A row is shown only when what it needs is here, so the app gives what it has.
+/// What Settings reaches outside this feature. A row is shown only when what it needs is here, so
+/// the app gives what it has.
 public protocol SettingsConnections: Sendable {
     var trakt: (any SettingsTrakt)? { get }
     var commonSense: (any SettingsCommonSense)? { get }

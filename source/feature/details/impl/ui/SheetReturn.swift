@@ -1,9 +1,11 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// Focus goes back to what opened a sheet, as a dialog's close does in Kotlin: the framework's own way back loses it on this page.
+// Focus goes back to what opened a sheet, as a dialog's close does in Kotlin: the framework's own
+// way back loses it on this page.
 
-/// Where the open sheet was opened from: the focus requester of a button, the description, or a row of them.
+/// Where the open sheet was opened from: the focus requester of a button, the description, or a row
+/// of them.
 final class SheetOpener {
     var requester: FocusRequester?
 
@@ -16,7 +18,8 @@ final class SheetOpener {
 
 private let returnFrames = 30
 
-/// Once no sheet is open (`open` false again), focus returns to what `opener` remembers. A row gives it to the child that had it.
+/// Once no sheet is open (`open` false again), focus returns to what `opener` remembers. A row
+/// gives it to the child that had it.
 @Composable
 func ReturnsFocus(_ opener: SheetOpener, open: Bool) {
     LaunchedEffect(open) { _ in

@@ -4,8 +4,8 @@ import SwiftMultiplatformRuntime
 /// The quiet squares around a code. Scanners need at least 1; 2 is safer from across a room.
 private let quietSquares = 2
 
-/// A `size` square QR code for `data`, dark on light (many phone scanners can't read it inverted). Text too long for a code is shown as
-/// text instead.
+/// A `size` square QR code for `data`, dark on light (many phone scanners can't read it inverted).
+/// Text too long for a code is shown as text instead.
 @Composable
 public func QrCode(
     _ data: String,

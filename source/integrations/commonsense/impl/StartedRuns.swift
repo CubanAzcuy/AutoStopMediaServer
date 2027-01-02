@@ -1,8 +1,8 @@
 import CoreBasics
 import IntegrationsCommonSenseApi
 
-/// Where the unfinished lookups are noted, by work name, so that a sync cut off (the app closed) carries on with its run instead of starting
-/// (and paying for) another.
+/// Where the unfinished lookups are noted, by work name, so that a sync cut off (the app closed)
+/// carries on with its run instead of starting (and paying for) another.
 public protocol CommonSenseRunStore: Sendable {
     func record(work: String) async -> String?
 
@@ -20,14 +20,16 @@ public actor InMemoryCommonSenseRunStore: CommonSenseRunStore {
     public func setRecord(_ record: String?, work: String) { records[work] = record }
 }
 
-/// A lookup under way: the run, how many titles or pages it was asked about, and whether it has been seen finished (one more check follows).
+/// A lookup under way: the run, how many titles or pages it was asked about, and whether it has
+/// been seen finished (one more check follows).
 struct LookupRun: Codable, Equatable {
     var lookup: CommonSenseLookup
     var asked: Int
     var sawFinished = false
 }
 
-/// Where a sync is: searching by title, gathering candidate pages for what the search missed, or reading those pages.
+/// Where a sync is: searching by title, gathering candidate pages for what the search missed, or
+/// reading those pages.
 enum SyncStage: Codable, Equatable {
     case titles(LookupRun)
     case candidates

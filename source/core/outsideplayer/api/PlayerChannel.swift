@@ -1,14 +1,17 @@
-/// Lines of text to a started player and back, over whatever this system has for it (a socket in a folder, a named pipe).
+/// Lines of text to a started player and back, over whatever this system has for it (a socket in a
+/// folder, a named pipe).
 public protocol PlayerChannel: AnyObject, Sendable {
-    /// One line; the line break is added. After `close`, or when the player is gone, it does nothing.
+    /// One line; the line break is added. After `close`, or when the player is gone, it does
+    /// nothing.
     func send(_ line: String)
-    /// Every line the player writes, in order. It finishes when the player closes its end or after `close`. To be read by one reader.
+    /// Every line the player writes, in order. It finishes when the player closes its end or after
+    /// `close`. To be read by one reader.
     var lines: AsyncStream<String> { get }
     func close()
 }
 
-/// Where a player listens: `address` is what the player is told to open; `folder` is made for it alone, private to this user, or nil
-/// where the system needs none.
+/// Where a player listens: `address` is what the player is told to open; `folder` is made for it
+/// alone, private to this user, or nil where the system needs none.
 public struct ChannelPlace: Hashable, Sendable {
     public var address: String
     public var folder: String?

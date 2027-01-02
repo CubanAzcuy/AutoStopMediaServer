@@ -15,13 +15,14 @@ private let reviewPagePrefixes = [
     "\(commonSenseSite)/movie-reviews/", "\(commonSenseSite)/tv-reviews/",
 ]
 
-/// The review page a title most likely has: its slug under movie-reviews or tv-reviews. A guess: Common Sense may use the US title, or add "-0"
-/// for a second film of the same name.
+/// The review page a title most likely has: its slug under movie-reviews or tv-reviews. A guess:
+/// Common Sense may use the US title, or add "-0" for a second film of the same name.
 public func commonSenseReviewUrl(_ title: String, show: Bool) -> String {
     "\(commonSenseSite)/\(show ? "tv-reviews" : "movie-reviews")/\(commonSenseSlug(title))"
 }
 
-/// Common Sense's slug for a title: lower case, no accents or apostrophes, "&" as "and", anything else between words as one "-".
+/// Common Sense's slug for a title: lower case, no accents or apostrophes, "&" as "and", anything
+/// else between words as one "-".
 public func commonSenseSlug(_ title: String) -> String {
     var unaccented = String.UnicodeScalarView()
     for scalar in title.decomposedStringWithCanonicalMapping.unicodeScalars
@@ -34,8 +35,8 @@ public func commonSenseSlug(_ title: String) -> String {
     return words.split { !slugCharacters.contains($0) }.joined(separator: "-")
 }
 
-/// The review page address `typed` means: "https://" and "www." added when left out, the query and a last "/" dropped. Nil when it isn't a
-/// Common Sense review page.
+/// The review page address `typed` means: "https://" and "www." added when left out, the query and
+/// a last "/" dropped. Nil when it isn't a Common Sense review page.
 public func normalizedReviewUrl(_ typed: String) -> String? {
     var address = Substring(typed.trimmingCharacters(in: .whitespacesAndNewlines))
     if let schemeEnd = address.range(of: "://") {
@@ -57,5 +58,6 @@ public func normalizedReviewUrl(_ typed: String) -> String? {
     return isReview ? url : nil
 }
 
-/// Whether `url` is a Common Sense review page (worth reading), as typed (see `normalizedReviewUrl`).
+/// Whether `url` is a Common Sense review page (worth reading), as typed (see
+/// `normalizedReviewUrl`).
 public func isCommonSenseReviewUrl(_ url: String) -> Bool { normalizedReviewUrl(url) != nil }

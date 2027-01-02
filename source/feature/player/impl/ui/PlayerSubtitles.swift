@@ -4,8 +4,8 @@ import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformVideo
 
-// The subtitles over the video, drawn here: text (SRT, ASS, WebVTT) as outlined white text at the bottom, pictures (PGS, DVD, DVB, where the
-// player hands them over) where the file places them.
+// The subtitles over the video, drawn here: text (SRT, ASS, WebVTT) as outlined white text at the
+// bottom, pictures (PGS, DVD, DVB, where the player hands them over) where the file places them.
 
 /// Sizes for a TV; in a window worked by touch or a mouse, for reading at arm's length.
 private let subtitleSize: CGFloat = 30
@@ -13,12 +13,14 @@ private let subtitleLineHeight: CGFloat = 38
 private let armsLength: CGFloat = 0.6
 /// Thickness of the black outline round the letters, so they read on any picture.
 private let outlineWidth: CGFloat = 6
-/// Between the subtitles and the top of the controls while those show, and how long the subtitles take to move up or back.
+/// Between the subtitles and the top of the controls while those show, and how long the subtitles
+/// take to move up or back.
 private let aboveControls: CGFloat = 8
 private let liftMillis = 200
 
-/// Whatever `engine` is showing as subtitles right now, over the whole screen; above the controls while those show (`controlsShown`), which
-/// take `controlsHeight` from the bottom of the safe area.
+/// Whatever `engine` is showing as subtitles right now, over the whole screen; above the controls
+/// while those show (`controlsShown`), which take `controlsHeight` from the bottom of the safe
+/// area.
 @Composable
 func PlayerSubtitles(
     engine: any VideoEngine,

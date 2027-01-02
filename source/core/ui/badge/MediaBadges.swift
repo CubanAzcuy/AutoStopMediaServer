@@ -91,8 +91,8 @@ public func AgeRatingBadge(_ rating: String, modifier: Modifier = .empty, height
 
 /// The video's HDR format: the format big and white on black, a rainbow strip, and its name small
 /// on grey below. HDR10 shows "HDR", HDR10+ "HDR10+", HLG "HLG", Dolby Vision "DV" and its profile
-/// ("DV 8"). Nothing for SDR. `showCaption`: the name line; off by default below 32, where it would be
-/// too small to read (then it's the format and the strip, the same height as the other badges).
+/// ("DV 8"). Nothing for SDR. `showCaption`: the name line; off by default below 32, where it would
+/// be too small to read (then it's the format and the strip, the same height as the other badges).
 @Composable
 public func DynamicRangeBadge(
     _ range: DynamicRange,
@@ -212,8 +212,8 @@ private func hdrBadgeCaption(_ range: DynamicRange) -> String {
     }
 }
 
-/// Badge text: one tight line, centred on its box (no font padding above or below). `size` ignores the
-/// user's font scale: badges are artwork, sized by their height.
+/// Badge text: one tight line, centred on its box (no font padding above or below). `size` ignores
+/// the user's font scale: badges are artwork, sized by their height.
 private func badgeText(
     _ size: TextUnit,
     _ weight: FontWeight,

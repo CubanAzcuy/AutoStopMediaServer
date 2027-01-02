@@ -1,7 +1,7 @@
 import DataAccountApi
 
-/// PINs as salted PBKDF2 hashes, so the database never holds one as typed. (Four digits are few: this keeps them out of sight, it can't make
-/// them strong.)
+/// PINs as salted PBKDF2 hashes, so the database never holds one as typed. (Four digits are few:
+/// this keeps them out of sight, it can't make them strong.)
 enum PinHasher {
     private static let iterations = 20_000
     private static let keyBytes = 32

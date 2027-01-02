@@ -14,7 +14,8 @@ let denAddress = "http://media.example"
 let den = ServerInfo(name: "Den", version: "1.0", baseUrl: denAddress)
 let ana = UserProfile(id: "user-1", name: "Ana", requiresPin: false)
 
-/// Fake server APIs: each call answers what the test set, and `holds` keeps an answer back until `release`.
+/// Fake server APIs: each call answers what the test set, and `holds` keeps an answer back until
+/// `release`.
 class FakeServer: ServerApi, @unchecked Sendable {
     let kind: ServerKind
     var connectError: ApiError?
@@ -36,7 +37,8 @@ class FakeServer: ServerApi, @unchecked Sendable {
 
     init(kind: ServerKind) { self.kind = kind }
 
-    // Declared here so that the subclasses can override them: a protocol's default would win otherwise.
+    // Declared here so that the subclasses can override them: a protocol's default would win
+    // otherwise.
     var signInFlow: SignInFlow { .addressFirst }
     func discover(window: Duration) -> AsyncStream<ApiResult<DiscoveredServer>> {
         AsyncStream { $0.finish() }
@@ -279,7 +281,8 @@ final class PresenterTester {
     }
 
     func settle() async throws { try await Task.sleep(for: .milliseconds(100)) }
-    /// Pauses until `changed` holds, then once more: on a busy machine one pause is not always enough. If it never holds, the assertion after says so.
+    /// Pauses until `changed` holds, then once more: on a busy machine one pause is not always
+    /// enough. If it never holds, the assertion after says so.
     func settle(until changed: () -> Bool) async throws {
         for _ in 0..<1000 where !changed() { try await Task.sleep(for: .milliseconds(5)) }
         try await settle()

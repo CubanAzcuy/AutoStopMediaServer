@@ -7,7 +7,8 @@ import SwiftMultiplatformRuntime
 private let highlightInk = Color(0xFF3A_1F86)
 private let cursorBlinkMillis = 450
 
-/// The boot log's sizes: the TV's for three metres, smaller in a hand so the longest line fits a narrow phone.
+/// The boot log's sizes: the TV's for three metres, smaller in a hand so the longest line fits a
+/// narrow phone.
 private struct BootSizes {
     var font: CGFloat
     var lineHeight: CGFloat
@@ -18,8 +19,9 @@ private struct BootSizes {
     static let hand = BootSizes(font: 13, lineHeight: 22, cursorWidth: 8, cursorHeight: 15)
 }
 
-/// The start screen: the boot log over the blurred background. Presentational only: `StartPresenter` drives the typing and decides where to
-/// go next. OK, Enter, a tap or a click is `StartEvent.skip`.
+/// The start screen: the boot log over the blurred background. Presentational only:
+/// `StartPresenter` drives the typing and decides where to go next. OK, Enter, a tap or a click is
+/// `StartEvent.skip`.
 @Composable
 public func StartScreen(screen: Screen<StartState, StartEvent>) {
     let state = screen.state
@@ -38,8 +40,8 @@ public func StartScreen(screen: Screen<StartState, StartEvent>) {
     }
 }
 
-/// What the start screen draws, given how far the log has got: `done` lines typed, plus `typed` characters of the next one (shown in the
-/// highlight bar with a blinking cursor).
+/// What the start screen draws, given how far the log has got: `done` lines typed, plus `typed`
+/// characters of the next one (shown in the highlight bar with a blinking cursor).
 @Composable
 private func BootScreen(lines: [String], done: Int, typed: Int, hazeState: HazeState) {
     let television = LocalDeviceKind.current == .tv
@@ -50,8 +52,8 @@ private func BootScreen(lines: [String], done: Int, typed: Int, hazeState: HazeS
             Modifier.empty.fillMaxSize().safeDrawingPadding(),
             contentAlignment: television ? .centerStart : .center,
         ) {
-            // Every line takes its space from the start (lines not reached yet are invisible), so the block stays put while the lines fill
-            // in top to bottom.
+            // Every line takes its space from the start (lines not reached yet are invisible), so
+            // the block stays put while the lines fill in top to bottom.
             Column(
                 television
                     ? Modifier.empty.padding(start: 96)
@@ -84,8 +86,9 @@ private func BootScreen(lines: [String], done: Int, typed: Int, hazeState: HazeS
     }
 }
 
-/// One log line, always the same height, so nothing moves as lines fill in. The line being typed is drawn inverted (purple text on a white
-/// bar) with a blinking block cursor: drawn, not a character, and only its alpha changes, in the draw phase.
+/// One log line, always the same height, so nothing moves as lines fill in. The line being typed is
+/// drawn inverted (purple text on a white bar) with a blinking block cursor: drawn, not a
+/// character, and only its alpha changes, in the draw phase.
 @Composable
 private func BootLine(
     _ text: String,

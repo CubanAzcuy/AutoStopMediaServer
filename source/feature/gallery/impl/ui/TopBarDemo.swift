@@ -12,9 +12,9 @@ struct TopBarDemoState: Equatable {
     var titleOnScroll = false
 }
 
-/// The real Scaffold and top bars, full screen, so their spacing can be checked on the TV. In the phone style, the phone's own bar:
-/// `TopBarDemoBody` is the one for the form now (the general one beside this file, the phone's in the folder `phone`; the build writes the
-/// chooser).
+/// The real Scaffold and top bars, full screen, so their spacing can be checked on the TV. In the
+/// phone style, the phone's own bar: `TopBarDemoBody` is the one for the form now (the general one
+/// beside this file, the phone's in the folder `phone`; the build writes the chooser).
 @Composable
 func TopBarDemo(onBack: @escaping () -> Void) {
     let state = remember { mutableStateOf(TopBarDemoState()) }

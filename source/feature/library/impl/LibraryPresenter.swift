@@ -8,7 +8,8 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// Loads every movie, or every show (`type`): the server's whole collection, A–Z. Kotlin's `MoviesPresenter` and `ShowsPresenter`.
+/// Loads every movie, or every show (`type`): the server's whole collection, A–Z. Kotlin's
+/// `MoviesPresenter` and `ShowsPresenter`.
 @Instantiable
 public struct LibraryPresenter: Presenter, Instantiable {
     @Forwarded private let type: LibraryType
@@ -48,8 +49,9 @@ public struct LibraryPresenter: Presenter, Instantiable {
             shownOf(collection.value, find: find.value)
         }
 
-        // Coming back to this tab keeps what it loaded, unless it failed (tried again) or something has been played since (loaded again behind
-        // the list, for the watched marks). A 401 has already ended the session by the time this sees it.
+        // Coming back to this tab keeps what it loaded, unless it failed (tried again) or something
+        // has been played since (loaded again behind the list, for the watched marks). A 401 has
+        // already ended the session by the time this sees it.
         if let graph {
             let repository = libraryProviders.library(for: graph).repository
             StartedEffect(LibraryLoad(session: ObjectIdentifier(graph), attempt: attempt.value)) {

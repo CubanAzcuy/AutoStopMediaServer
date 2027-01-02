@@ -11,7 +11,8 @@ private let alphabet: [Character] = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 /// The rail's spots, in order: `nonLetter` then A to Z.
 public let railLetters: [Character] = [nonLetter] + alphabet
 
-/// Where a rail spot jumps to: the list `index` to show. `hasItems`: false when no title starts with it.
+/// Where a rail spot jumps to: the list `index` to show. `hasItems`: false when no title starts
+/// with it.
 public struct LetterStart: Equatable, Sendable {
     public var index: Int
     public var hasItems: Bool
@@ -25,8 +26,9 @@ public struct LetterStart: Equatable, Sendable {
 /// Every one of `railLetters` and where it starts. Draw it in the order of `railLetters`.
 public typealias LetterIndex = [Character: LetterStart]
 
-/// Where each of `railLetters` starts in `sortNames` (already A–Z). `nonLetter` is always the top of the list. A letter no title starts with
-/// jumps to the next letter that has some (or the end of the list), so every spot on the rail goes somewhere.
+/// Where each of `railLetters` starts in `sortNames` (already A–Z). `nonLetter` is always the top
+/// of the list. A letter no title starts with jumps to the next letter that has some (or the end of
+/// the list), so every spot on the rail goes somewhere.
 public func letterIndexOf(_ sortNames: [String]) -> LetterIndex {
     var firstIndex: [Character: Int] = [:]
     for (index, sortName) in sortNames.enumerated() {
@@ -43,7 +45,8 @@ public func letterIndexOf(_ sortNames: [String]) -> LetterIndex {
     return letters
 }
 
-/// The letter `sortName` files under: its first letter without accents ("Élite" → E), or nil when it isn't A–Z.
+/// The letter `sortName` files under: its first letter without accents ("Élite" → E), or nil when
+/// it isn't A–Z.
 public func letterOf(_ sortName: String) -> Character? {
     guard let first = sortName.first,
         let plain = String(first).decomposedStringWithCanonicalMapping.unicodeScalars.first,

@@ -11,11 +11,12 @@ import SwiftMultiplatformRuntime
 /// The ages that can be set by hand.
 private let ownAges = Array(2...18)
 
-/// Common Sense for the owner's library: Sync now (in the background, following its progress), the titles a sync couldn't find, and every title.
-/// Picking any title offers:
-/// - its review's address, read in the background (taken whatever its year): the fix for a title that wasn't found, or was matched to the wrong
-///   review;
-/// - an age of your own, when you disagree (it wins over Common Sense and the rating), or going back to theirs.
+/// Common Sense for the owner's library: Sync now (in the background, following its progress), the
+/// titles a sync couldn't find, and every title. Picking any title offers:
+/// - its review's address, read in the background (taken whatever its year): the fix for a title
+///   that wasn't found, or was matched to the wrong review;
+/// - an age of your own, when you disagree (it wins over Common Sense and the rating), or going
+///   back to theirs.
 /// All of it is the owner's: for a sub account, what would change a rating does nothing.
 @Instantiable
 public struct CommonSensePresenter: Presenter, Instantiable {
@@ -175,8 +176,8 @@ public struct CommonSensePresenter: Presenter, Instantiable {
         }
     }
 
-    /// What the page keeps after news of the page being read. A failure or success from before this lookup was seen reading is an older one's:
-    /// ignored.
+    /// What the page keeps after news of the page being read. A failure or success from before this
+    /// lookup was seen reading is an older one's: ignored.
     private func heard(_ lookup: PageLookup, kept: CommonSenseKept) -> CommonSenseKept {
         guard var pending = kept.pendingPage else { return kept }
         var next = kept

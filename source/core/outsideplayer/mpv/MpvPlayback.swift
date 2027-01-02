@@ -1,13 +1,15 @@
 import FeaturePlayerApi
 
-/// One mpv's playback as far as mpv has told it, and the commands it is to get. A value with no mpv, channel or clock in it: whoever owns
-/// it sends the commands and hands in what comes back. The same split as the video library's `MpvSession` for libmpv.
+/// One mpv's playback as far as mpv has told it, and the commands it is to get. A value with no
+/// mpv, channel or clock in it: whoever owns it sends the commands and hands in what comes back.
+/// The same split as the video library's `MpvSession` for libmpv.
 struct MpvPlayback {
     /// What mpv is asked to tell whenever it changes.
     static let observed = [
         "pause", "eof-reached", "paused-for-cache", "time-pos", "duration", "track-list",
     ]
-    /// A `loadfile` answered by an mpv too old to say which playlist entry it made: the next file read is taken for it.
+    /// A `loadfile` answered by an mpv too old to say which playlist entry it made: the next file
+    /// read is taken for it.
     private static let anyEntry = -1
 
     private var lastId = 0
@@ -105,8 +107,8 @@ struct MpvPlayback {
         return commands
     }
 
-    /// Everything mpv is told to open `source`; the last is `loadfile`. The headers go as a property over the channel, never as an
-    /// argument of the program or a part of the address.
+    /// Everything mpv is told to open `source`; the last is `loadfile`. The headers go as a
+    /// property over the channel, never as an argument of the program or a part of the address.
     mutating func open(_ source: VideoSource) -> [MpvCommand] {
         wanted = nil
         fileRead = nil
@@ -120,7 +122,8 @@ struct MpvPlayback {
         starved = false
         paused = false
         playWhenReady = true
-        // Until mpv says where it is, it is where it was asked to start: never a moment at 0 for a report to pick up.
+        // Until mpv says where it is, it is where it was asked to start: never a moment at 0 for a
+        // report to pick up.
         time = Double(source.startPositionMs) / 1000
         length = 0
         listed = []
@@ -209,7 +212,8 @@ struct MpvPlayback {
     mutating func take(_ message: MpvMessage) -> [MpvCommand] {
         switch message {
             case .reply(let id, let error, let entry):
-                // A seek mpv refuses is never followed by `playback-restart`: it is still where it was.
+                // A seek mpv refuses is never followed by `playback-restart`: it is still where it
+                // was.
                 if id == seekId && error != nil { seekingTo = nil }
                 guard id == loadId else { return [] }
                 if let error {
@@ -242,8 +246,8 @@ struct MpvPlayback {
         }
     }
 
-    /// Once the wanted file is read: its subtitle file, and a seek that waited. The subtitle's title is its id, which is how the app's
-    /// track rules find it again.
+    /// Once the wanted file is read: its subtitle file, and a seek that waited. The subtitle's
+    /// title is its id, which is how the app's track rules find it again.
     private mutating func handOver() -> [MpvCommand] {
         guard isLoaded, !handedOver else { return [] }
         handedOver = true

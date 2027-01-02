@@ -1,8 +1,9 @@
 import Foundation
 import PackagePlugin
 
-/// Puts the Gemini API key for spoken search into the build: `gemini.apiKey=` in the repo's local.properties (as the Kotlin app reads it), else
-/// the GEMINI_API_KEY environment variable, else empty. The Swift file is written into the build folder (.build, never in the repo). The key
+/// Puts the Gemini API key for spoken search into the build: `gemini.apiKey=` in the repo's
+/// local.properties (as the Kotlin app reads it), else the GEMINI_API_KEY environment variable,
+/// else empty. The Swift file is written into the build folder (.build, never in the repo). The key
 /// is never printed. HG_NO_GEMINI_KEY=1 builds without it.
 @main
 struct GeminiKeyPlugin: BuildToolPlugin {

@@ -24,8 +24,9 @@ extension MediaVersion {
 }
 
 extension Optional where Wrapped == ItemChoice {
-    /// The picks for `versions` from the account's last `ItemChoice` (nil: the server's defaults). The version by id (else the first); audio by id,
-    /// else the same language, else the default; subtitles likewise, and off when they were last turned off.
+    /// The picks for `versions` from the account's last `ItemChoice` (nil: the server's defaults).
+    /// The version by id (else the first); audio by id, else the same language, else the default;
+    /// subtitles likewise, and off when they were last turned off.
     public func picksFor(_ versions: [MediaVersion]) -> Picks {
         guard let version = versions.first(where: { $0.id == self?.versionId }) ?? versions.first
         else {
@@ -60,7 +61,8 @@ extension ItemChoice {
     public func picksFor(_ versions: [MediaVersion]) -> Picks { Optional(self).picksFor(versions) }
 }
 
-/// The choice to remember for these picks: the ids, and the tracks' languages (for another version).
+/// The choice to remember for these picks: the ids, and the tracks' languages (for another
+/// version).
 public func choiceOf(
     _ versions: [MediaVersion],
     versionId: String?,

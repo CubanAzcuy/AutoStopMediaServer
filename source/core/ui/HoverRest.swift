@@ -1,10 +1,12 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// While a list scrolls under a pointer (a wheel, a trackpad) the cards going past don't take the hover: none widens, shows its title panel or
-// recolours the background. The one under the pointer once the scroll has settled does. Focus is not affected.
+// While a list scrolls under a pointer (a wheel, a trackpad) the cards going past don't take the
+// hover: none widens, shows its title panel or recolours the background. The one under the pointer
+// once the scroll has settled does. Focus is not affected.
 
-/// How long after a scroll ends the hover comes back: a mouse wheel's notches are each a scroll of their own.
+/// How long after a scroll ends the hover comes back: a mouse wheel's notches are each a scroll of
+/// their own.
 private let settleNanos: UInt64 = 150_000_000
 
 /// Whether a list here, or one around it, is scrolling.
@@ -20,13 +22,15 @@ final class ScrollMoving: @unchecked Sendable {
 
 let LocalScrollMoving = staticCompositionLocalOf { ScrollMoving?.none }
 
-/// Whether a hovered element has lit: kept through a scroll that starts with the pointer already on it. Not state: read as it is composed.
+/// Whether a hovered element has lit: kept through a scroll that starts with the pointer already on
+/// it. Not state: read as it is composed.
 final class HoverHeld {
     var lit = false
 }
 
-/// `content`, a list that scrolls, whose elements take no new hover while it does. `scrolling`: its state's `isScrollInProgress`, read away
-/// from composition; `list` is that state, so another one is watched afresh.
+/// `content`, a list that scrolls, whose elements take no new hover while it does. `scrolling`: its
+/// state's `isScrollInProgress`, read away from composition; `list` is that state, so another one
+/// is watched afresh.
 @Composable
 public func RestsHoverWhileScrolling(
     _ list: AnyObject,

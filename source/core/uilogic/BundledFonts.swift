@@ -1,5 +1,6 @@
-/// The font files in the repo's `fonts/` folder, which Apple platforms and Linux read; Android downloads its fonts instead. A variable
-/// file holds every weight of its family. From github.com/google/fonts, each under the SIL Open Font License (`OFL-*.txt` beside them).
+/// The font files in the repo's `fonts/` folder, which Apple platforms and Linux read; Android
+/// downloads its fonts instead. A variable file holds every weight of its family. From
+/// github.com/google/fonts, each under the SIL Open Font License (`OFL-*.txt` beside them).
 public enum BundledFonts {
     public static let folder = "fonts"
 

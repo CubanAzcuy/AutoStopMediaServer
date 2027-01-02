@@ -1,8 +1,9 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// The app's buttons, looking as the system's own. On an iPhone and an iPad they are the library's glass ones; on a Mac push buttons, and
-// glass only for the round ones, which are toolbar items there. An Apple TV keeps the app's own, which each function here gets as `own`.
+// The app's buttons, looking as the system's own. On an iPhone and an iPad they are the library's
+// glass ones; on a Mac push buttons, and glass only for the round ones, which are toolbar items
+// there. An Apple TV keeps the app's own, which each function here gets as `own`.
 // `android/PlatformButtons.swift` and `linux/PlatformButtons.swift` have the same signatures.
 
 #if os(iOS)
@@ -23,7 +24,8 @@ private var chipControlSize: ControlSize { .small }
 private var chipStyle: ButtonStyle { .glass }
 #endif
 
-/// A form's or a page's button: a Mac's push button, filled with the accent where it's the main one; elsewhere the glass one.
+/// A form's or a page's button: a Mac's push button, filled with the accent where it's the main
+/// one; elsewhere the glass one.
 func platformButtonStyle(prominent: Bool) -> ButtonStyle {
     #if targetEnvironment(macCatalyst)
     return prominent ? .borderedProminent : .bordered
@@ -76,7 +78,8 @@ func PlatformGlassButton(
     }
 }
 
-/// A button around an icon: the library's round glass one, which opens into a capsule with its `label` while focused.
+/// A button around an icon: the library's round glass one, which opens into a capsule with its
+/// `label` while focused.
 @Composable
 func PlatformCircleButton(
     _ label: String,

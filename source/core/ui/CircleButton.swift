@@ -1,8 +1,9 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// A button around an icon: the platform's own (`PlatformCircleButton`), else the library's `CircleGlassButton`. `label` is what a screen
-/// reader says, and shows beside the icon while focused. `prominent`: the screen's main one, tinted where the platform does that.
+/// A button around an icon: the platform's own (`PlatformCircleButton`), else the library's
+/// `CircleGlassButton`. `label` is what a screen reader says, and shows beside the icon while
+/// focused. `prominent`: the screen's main one, tinted where the platform does that.
 @Composable
 public func HourGlassCircleButton(
     label: String,

@@ -6,8 +6,8 @@ import SwiftMultiplatformRuntime
 private let colorFieldWidth = 192
 private let colorFieldHeight = 108
 
-/// The drawn scene in `palette`'s colours, filling the screen. It does not follow the title in focus: for screens about a server, not a
-/// title. A new palette fades in over the old one.
+/// The drawn scene in `palette`'s colours, filling the screen. It does not follow the title in
+/// focus: for screens about a server, not a title. A new palette fades in over the old one.
 @Composable
 public func GeometricBackground(
     palette: GeometricPalette = .purple,
@@ -17,9 +17,10 @@ public func GeometricBackground(
     FocusableSceneBackground(palette: palette, colors: nil, modifier: modifier, content: content)
 }
 
-/// The drawn scene until `colors` (a focused title's) are given, then their colour field. It is one `BackgroundImage` whose picture
-/// changes, so the screen on top is not rebuilt and keeps its focus. Both pictures are made away from the main thread; the one showing
-/// stays until the next is ready.
+/// The drawn scene until `colors` (a focused title's) are given, then their colour field. It is one
+/// `BackgroundImage` whose picture changes, so the screen on top is not rebuilt and keeps its
+/// focus. Both pictures are made away from the main thread; the one showing stays until the next is
+/// ready.
 @Composable
 public func FocusableSceneBackground(
     palette: GeometricPalette,

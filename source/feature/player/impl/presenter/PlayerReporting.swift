@@ -16,7 +16,8 @@ extension PlayerPresenter {
     func reportsPosition(_ scene: PlayerScene) {
         let held = scene.held
         let shownStream = held.kept.value.streams.playing
-        // Taken as composed, as the key is: the task runs a little later, when a value may already belong to the next key.
+        // Taken as composed, as the key is: the task runs a little later, when a value may already
+        // belong to the next key.
         let shownController = scene.controller.value
         let reportable = shownStream != nil && held.failure.value == nil && !held.ended.value
         let reportKey = AnyHashable([
@@ -35,7 +36,8 @@ extension PlayerPresenter {
         }
     }
 
-    /// What's playing and where it is, to report (the reporter says which event it is); nil before there's anything.
+    /// What's playing and where it is, to report (the reporter says which event it is); nil before
+    /// there's anything.
     func reportOf(_ kept: Kept, _ player: PlaybackController) -> PlaybackReport? {
         guard let title = kept.item, let playing = kept.streams.playing else { return nil }
         let picks = kept.streams.picks

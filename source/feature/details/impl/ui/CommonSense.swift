@@ -9,8 +9,9 @@ private let scale = 5
 
 private let factsShape = Shape.rounded(8)
 
-/// The facts line: the logos (TV-Y, 4K, HDR…), then once there's a review the Common Sense mark with its age ("✓ 6+") as the last logo, then
-/// the text ("2006 · Animation"). The line is focusable (a faint highlight, like the description): OK opens the breakdown, or with no review
+/// The facts line: the logos (TV-Y, 4K, HDR…), then once there's a review the Common Sense mark
+/// with its age ("✓ 6+") as the last logo, then the text ("2006 · Animation"). The line is
+/// focusable (a faint highlight, like the description): OK opens the breakdown, or with no review
 /// yet, the sheet for linking its Common Sense page by hand. Without one it's plain text.
 @Composable
 func FactsLine(
@@ -39,7 +40,8 @@ func FactsLine(
     )
 }
 
-/// The facts: logos, then the age badge (always last of the logos), then the text. Just drawn. A phone's is two lines if it has to be.
+/// The facts: logos, then the age badge (always last of the logos), then the text. Just drawn. A
+/// phone's is two lines if it has to be.
 @Composable
 func FactsRow(
     _ info: MovieItemInfo,
@@ -75,8 +77,9 @@ func FactsRow(
     }
 }
 
-/// The mark and the age the title suits from ("6+"): your own age when you've set one (the mark in red), else Common Sense's (green; just the
-/// mark when the review gives no age). Nothing without either.
+/// The mark and the age the title suits from ("6+"): your own age when you've set one (the mark in
+/// red), else Common Sense's (green; just the mark when the review gives no age). Nothing without
+/// either.
 @Composable
 func AgeBadge(_ review: CommonSenseReview?, ownAge: Int?, ink: Color) {
     if review != nil || ownAge != nil {
@@ -109,7 +112,8 @@ func CommonSenseSheet(_ review: CommonSenseReview, onDismiss: @escaping () -> Vo
             style: typography.titleMedium.copy(color: ink.copy(alpha: 0.85)),
         )
         Spacer(Modifier.empty.height(12))
-        // Focusable and scrolled by Up and Down: somewhere for focus to be, and the D-pad reaches the end.
+        // Focusable and scrolled by Up and Down: somewhere for focus to be, and the D-pad reaches
+        // the end.
         Column(
             Modifier.empty.fillMaxWidth().heightIn(max: height * 0.65).focusRequester(focus)
                 .dpadScrollable(scroll),
@@ -182,8 +186,8 @@ private func label(_ area: ContentArea) -> String {
     }
 }
 
-/// Linking the title's Common Sense page by hand (when the sync couldn't find it): the address, starting from the likeliest page, and Look up.
-/// Back closes.
+/// Linking the title's Common Sense page by hand (when the sync couldn't find it): the address,
+/// starting from the likeliest page, and Look up. Back closes.
 @Composable
 func LinkPageSheet(
     _ address: String,

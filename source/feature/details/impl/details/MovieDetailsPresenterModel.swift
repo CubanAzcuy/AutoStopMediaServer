@@ -12,7 +12,8 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// The sheet open over the page. Common Sense: its breakdown, or without a review yet, linking its page.
+/// The sheet open over the page. Common Sense: its breakdown, or without a review yet, linking its
+/// page.
 enum DetailsOpenSheet: Equatable { case overview, mediaInfo, commonSense }
 
 /// What the page keeps.
@@ -34,8 +35,8 @@ struct DetailsKept: Equatable {
     }
 }
 
-/// The last shelves made and the page they were made from: a long show's episodes are not mapped again for every sheet or rating. Used on
-/// the main thread.
+/// The last shelves made and the page they were made from: a long show's episodes are not mapped
+/// again for every sheet or rating. Used on the main thread.
 final class DetailsMadeShelves {
     private var page: DetailsPage?
     private var made: [DetailsShelfRow] = []
@@ -56,8 +57,8 @@ struct DetailsLoad: Hashable {
     var attempt: Int
 }
 
-/// Something to play: the `player` for it, how long it has to go (`length`; nil: unknown), and where the title stopped before (`resume`; nil:
-/// nowhere to go back from).
+/// Something to play: the `player` for it, how long it has to go (`length`; nil: unknown), and
+/// where the title stopped before (`resume`; nil: nowhere to go back from).
 struct DetailsStart {
     var player: TitlePlayer
     var length: Duration?
@@ -139,7 +140,8 @@ extension DetailsPage {
     /// The likeliest review page, to start the address from.
     var guessedPage: String { commonSenseReviewUrl(item.name, show: item.type == .series) }
 
-    /// The page's title: from the resume point unless `fromStart`. A show plays its first episode (not a special).
+    /// The page's title: from the resume point unless `fromStart`. A show plays its first episode
+    /// (not a special).
     func start(_ picks: Picks, fromStart: Bool) -> DetailsStart? {
         if item.type != .series {
             let from = fromStart ? nil : item.userData.resumePosition

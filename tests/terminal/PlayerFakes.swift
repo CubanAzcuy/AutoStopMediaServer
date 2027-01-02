@@ -6,8 +6,9 @@ import Foundation
 
 @testable import SharedApp
 
-/// An mpv that is not real: the program that would be started, and the other end of its channel. It answers a `loadfile` as mpv does
-/// (unless `refusesLoads`), ends on `quit`, and keeps every word it was started with and every line it was sent.
+/// An mpv that is not real: the program that would be started, and the other end of its channel. It
+/// answers a `loadfile` as mpv does (unless `refusesLoads`), ends on `quit`, and keeps every word
+/// it was started with and every line it was sent.
 final class FakeMpv: PlayerProcesses, PlayerChannels, @unchecked Sendable {
     private let lock = NSLock()
     private var runs: [FakeRun] = []
@@ -269,7 +270,8 @@ final class FakeModel: LanguageModel, @unchecked Sendable {
     }
 }
 
-/// A command line's words as text. JSONDecoder tells JSON's true from 1 on every platform; Linux's Foundation has no CFBoolean to ask.
+/// A command line's words as text. JSONDecoder tells JSON's true from 1 on every platform; Linux's
+/// Foundation has no CFBoolean to ask.
 private func commandWords(_ line: String) -> [String]? {
     guard let sent = try? JSONDecoder().decode(SentCommand.self, from: Data(line.utf8)) else {
         return nil

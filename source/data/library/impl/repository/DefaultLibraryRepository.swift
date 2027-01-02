@@ -3,14 +3,16 @@ import CoreStorageApi
 import DataLibraryApi
 import SdkApi
 
-/// `LibraryRepository`: asks the `server` once, then runs what comes back through the same steps for every account:
+/// `LibraryRepository`: asks the `server` once, then runs what comes back through the same steps
+/// for every account:
 /// 1. `age`: drop what's over the age limit;
 /// 2. `watching`: this account's resume points and watched marks;
-/// 3. `trakt`: watched on Trakt shows as watched (a linked account; playing and marking go there too);
+/// 3. `trakt`: watched on Trakt shows as watched (a linked account; playing and marking go there
+///    too);
 /// 4. `time`: drop what doesn't fit in the time left (after 2: what's left of a title counts).
-/// A sub account's titles also lose their links out of the app (no `outsideLinks`).
-/// Favourites, picks and rewatches are this account's, on this device (`items`, as `account`). The owner's full lists are saved for Common Sense
-/// (`catalogSaver`; nil for a sub account).
+/// A sub account's titles also lose their links out of the app (no `outsideLinks`). Favourites,
+/// picks and rewatches are this account's, on this device (`items`, as `account`). The owner's full
+/// lists are saved for Common Sense (`catalogSaver`; nil for a sub account).
 final class DefaultLibraryRepository: LibraryRepository {
     /// Random picks ask for this many times as many while a rule drops titles.
     private static let oversampleTimes = 3
@@ -160,7 +162,8 @@ final class DefaultLibraryRepository: LibraryRepository {
 
     // MARK: - One title
 
-    /// Opening a title counts as picking something (the idle clock starts again). Not time-limited: what's open can be seen.
+    /// Opening a title counts as picking something (the idle clock starts again). Not time-limited:
+    /// what's open can be seen.
     func details(itemId: String) async -> ApiResult<MediaItem> {
         clock.picked()
         switch await server.details(itemId: itemId) {
@@ -209,7 +212,8 @@ final class DefaultLibraryRepository: LibraryRepository {
         return await server.extras(itemId: itemId)
     }
 
-    /// Unlike the Kotlin app, an age-limited account's title is checked first: an id alone must not be enough to play it.
+    /// Unlike the Kotlin app, an age-limited account's title is checked first: an id alone must not
+    /// be enough to play it.
     func possibleStreams(itemId: String, versionId: String?, audioId: String?, subtitleId: String?)
         async -> ApiResult<[PlaybackStream]>
     {
@@ -299,7 +303,8 @@ final class DefaultLibraryRepository: LibraryRepository {
 
     // MARK: - The steps
 
-    /// `titles` as this account sees them: allowed for its age, with its own watching (and Trakt's), fitting its time.
+    /// `titles` as this account sees them: allowed for its age, with its own watching (and
+    /// Trakt's), fitting its time.
     private func shown(_ titles: [MediaItem]) async throws -> [MediaItem] {
         try await time.keep(try await seen(titles))
     }
@@ -327,13 +332,15 @@ final class DefaultLibraryRepository: LibraryRepository {
         }
     }
 
-    /// Titles by id (saved on this device), through the same steps; any the server no longer has are left out. Not a pick.
+    /// Titles by id (saved on this device), through the same steps; any the server no longer has
+    /// are left out. Not a pick.
     private func loadAll(_ ids: [String]) async throws -> [MediaItem] {
         try await shown(await lookUp(ids, atOnce: ids.count))
     }
 
-    /// The titles allowed by hand above the server's ceiling that `matches` and aren't in `listed` (the server leaves them out of its lists),
-    /// each asked for by id, which the ceiling doesn't limit. Nothing is asked when there are none.
+    /// The titles allowed by hand above the server's ceiling that `matches` and aren't in `listed`
+    /// (the server leaves them out of its lists), each asked for by id, which the ceiling doesn't
+    /// limit. Nothing is asked when there are none.
     private func allowedByHand(listed: [MediaItem], matches: (CatalogItem) -> Bool) async throws
         -> [MediaItem]
     {

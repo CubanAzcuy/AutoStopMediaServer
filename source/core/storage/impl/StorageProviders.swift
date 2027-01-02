@@ -5,10 +5,12 @@ import GRDBSq
 import SafeDI
 import SdkApi
 
-// Secrets: access tokens, Trakt tokens and PIN hashes are kept in this database, as the Kotlin app keeps them.
-// SwiftMultiplatformStorage's secret store would be the better place for the tokens later.
+// Secrets: access tokens, Trakt tokens and PIN hashes are kept in this database, as the Kotlin app
+// keeps them. SwiftMultiplatformStorage's secret store would be the better place for the tokens
+// later.
 
-/// Where the database is. The app says: its own extension of this makes it (`standard()` is the usual answer).
+/// Where the database is. The app says: its own extension of this makes it (`standard()` is the
+/// usual answer).
 public struct DatabaseFile: Sendable {
     public static let appName = "gives.robert.hourglass"
     public static let fileName = "hourglass.sqlite"
@@ -27,8 +29,8 @@ public struct DatabaseFile: Sendable {
     }
 }
 
-/// The database: one SQLite file and one connection pool for the whole process, with foreign keys on. Ask for a store (e.g. `ServerStore`)
-/// rather than the database itself.
+/// The database: one SQLite file and one connection pool for the whole process, with foreign keys
+/// on. Ask for a store (e.g. `ServerStore`) rather than the database itself.
 @Instantiable
 public final class StorageDatabase: Instantiable, Sendable {
     @Instantiated let databaseFile: DatabaseFile
@@ -61,8 +63,8 @@ public final class StorageDatabase: Instantiable, Sendable {
     }
 }
 
-/// Stores `ServerKind` as a fixed number. Not the case's place in the enum: reordering or adding kinds must never change what's already saved.
-/// Give a new kind the next unused code.
+/// Stores `ServerKind` as a fixed number. Not the case's place in the enum: reordering or adding
+/// kinds must never change what's already saved. Give a new kind the next unused code.
 enum ServerKindCode {
     static func decode(_ databaseValue: Int64) throws -> ServerKind {
         switch databaseValue {

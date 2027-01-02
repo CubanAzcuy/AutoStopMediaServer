@@ -10,8 +10,9 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// The player as one composition sees it: what it was opened with, what is kept for it, and the values read as it was composed (effects
-/// are keyed by those, and a task runs a little later, when a live value may already belong to the next key).
+/// The player as one composition sees it: what it was opened with, what is kept for it, and the
+/// values read as it was composed (effects are keyed by those, and a task runs a little later, when
+/// a live value may already belong to the next key).
 struct PlayerScene {
     let graph: SessionGraph
     let navigator: any Navigator
@@ -73,7 +74,8 @@ extension PlayerPresenter {
         }
     }
 
-    /// Signed out under the player (the server rejected the token): there is nothing to play it with.
+    /// Signed out under the player (the server rejected the token): there is nothing to play it
+    /// with.
     func leavesWhenSignedOut(_ scene: PlayerScene) {
         StartedEffect(1) {
             for await now in signInManager.observeSignedIn() {

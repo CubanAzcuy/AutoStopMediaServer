@@ -1,4 +1,5 @@
-/// A server that can also be signed in to with a user's name and password (Jellyfin). A screen asks the API it got for the kind of server:
+/// A server that can also be signed in to with a user's name and password (Jellyfin). A screen asks
+/// the API it got for the kind of server:
 ///
 ///     if let passwords = api as? any PasswordSignIn { … }
 public protocol PasswordSignIn: ServerApi {

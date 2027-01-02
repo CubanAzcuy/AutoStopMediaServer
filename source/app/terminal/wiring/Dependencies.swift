@@ -8,7 +8,8 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformHttp
 
-// How SafeDI makes what comes from elsewhere: `Dependencies.swift` as the other platforms have it, but for where the database is.
+// How SafeDI makes what comes from elsewhere: `Dependencies.swift` as the other platforms have it,
+// but for where the database is.
 
 /// The version the servers are told.
 private let appVersion = "0.1"
@@ -25,7 +26,8 @@ public struct AppHttp: HttpClient, Instantiable {
     }
 }
 
-/// The command can try every address, and keeps its saved sign-ins, as the other apps of their own do.
+/// The command can try every address, and keeps its saved sign-ins, as the other apps of their own
+/// do.
 @Instantiable(fulfillingAdditionalTypes: [ServerAddressRules.self])
 extension EveryServerAddress: Instantiable {
     public static func instantiate() -> EveryServerAddress { EveryServerAddress() }
@@ -56,11 +58,13 @@ extension DevicePlayback: Instantiable {
 
 @Instantiable
 extension DatabaseFile: Instantiable {
-    /// The terminal's own folder, never `DatabaseFile.standard()`: that is the desktop app's database.
+    /// The terminal's own folder, never `DatabaseFile.standard()`: that is the desktop app's
+    /// database.
     public static func instantiate() -> DatabaseFile { TerminalData.databaseFile }
 }
 
-// The keys of the outside services, written into the build by BuildKeysPlugin. A blank one turns its service off.
+// The keys of the outside services, written into the build by BuildKeysPlugin. A blank one turns
+// its service off.
 
 @Instantiable
 extension TraktKeys: Instantiable {

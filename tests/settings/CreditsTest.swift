@@ -1,8 +1,8 @@
 import FeatureSettingsImpl
 import XCTest
 
-/// The Kotlin `CreditsTest`, over the lists built into the app (there is no generated JSON to read here). The Kotlin screenshot tests and
-/// previews are not ported.
+/// The Kotlin `CreditsTest`, over the lists built into the app (there is no generated JSON to read
+/// here). The Kotlin screenshot tests and previews are not ported.
 final class CreditsTest: XCTestCase {
     func testOpenSourceIsSortedByNameIgnoringCase() {
         let names = openSourceCredits.map { $0.name.lowercased() }

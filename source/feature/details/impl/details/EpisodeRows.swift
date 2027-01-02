@@ -1,6 +1,7 @@
 import CoreUILogic
 
-/// One episode as a show's page lists it, with its place in that list: the presenter is told the place when the episode is played.
+/// One episode as a show's page lists it, with its place in that list: the presenter is told the
+/// place when the episode is played.
 public struct EpisodeRow: Hashable, Sendable {
     public var place: Int
     public var still: StillCardItem
@@ -19,8 +20,8 @@ public func episodesOf(_ state: MovieDetailsState) -> [EpisodeRow] {
     return stills.enumerated().map { EpisodeRow(place: $0.offset, still: $0.element) }
 }
 
-/// Those of `episodes` with `words` in the title or the numbers ("S1 · E2"), whatever the case; all of them for no words. Each keeps
-/// its place on the page.
+/// Those of `episodes` with `words` in the title or the numbers ("S1 · E2"), whatever the case; all
+/// of them for no words. Each keeps its place on the page.
 public func episodes(_ episodes: [EpisodeRow], matching words: String) -> [EpisodeRow] {
     let wanted = words.lowercased()
     if wanted.isEmpty { return episodes }

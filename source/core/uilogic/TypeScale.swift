@@ -74,7 +74,8 @@ extension TextRole {
         }
     }
 
-    /// The smallest size at arm's length: the platforms' usual sizes. 0.6 of the TV's alone would make body text 8 to 9 sp.
+    /// The smallest size at arm's length: the platforms' usual sizes. 0.6 of the TV's alone would
+    /// make body text 8 to 9 sp.
     private var handFloor: Double {
         switch self {
             case .displayLarge: 34

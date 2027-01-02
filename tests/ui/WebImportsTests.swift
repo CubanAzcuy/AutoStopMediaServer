@@ -1,8 +1,9 @@
 import Foundation
 import Testing
 
-/// The web build links FoundationEssentials only. One `import Foundation` in a file it compiles brings the whole library and ICU along: some
-/// 36 MB of the download. Shared code writes `import CoreBasics`, which gives each platform its own.
+/// The web build links FoundationEssentials only. One `import Foundation` in a file it compiles
+/// brings the whole library and ICU along: some 36 MB of the download. Shared code writes `import
+/// CoreBasics`, which gives each platform its own.
 struct WebImportsTests {
     /// Folders a web build leaves out, or where a platform has its own.
     private let notForTheWeb = [

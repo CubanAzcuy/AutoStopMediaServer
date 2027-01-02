@@ -6,11 +6,13 @@ import FeatureMainApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Presentational only (a `Screen` in: its state to draw, its sink for events): a movie's details page. Loading shows the departure board;
-/// once loaded, the backdrop at the top right, the header (title art, facts, overview, what will play, buttons) and the shelves; on a phone
-/// the backdrop across the top and the same parts down the screen. Sheets (full overview, media info, an option to pick) open over it in their
-/// own windows. `DetailsBody` and `TitleBack` are the ones for the form now (the general ones beside this file, the phone's in the folder
-/// `phone`; the build writes the choosers).
+/// Presentational only (a `Screen` in: its state to draw, its sink for events): a movie's details
+/// page. Loading shows the departure board; once loaded, the backdrop at the top right, the header
+/// (title art, facts, overview, what will play, buttons) and the shelves; on a phone the backdrop
+/// across the top and the same parts down the screen. Sheets (full overview, media info, an option
+/// to pick) open over it in their own windows. `DetailsBody` and `TitleBack` are the ones for the
+/// form now (the general ones beside this file, the phone's in the folder `phone`; the build writes
+/// the choosers).
 @Composable
 public func MovieDetailsScreen(screen: Screen<MovieDetailsState, MovieDetailsEvent>) {
     let hazeState = LocalHazeState.current

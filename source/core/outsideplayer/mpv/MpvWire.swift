@@ -68,7 +68,8 @@ enum MpvProperty: Equatable {
 
 /// What mpv says.
 enum MpvMessage: Equatable {
-    /// The answer to the command `id`. `error` nil: it was done. `entry`: the playlist entry a `loadfile` made.
+    /// The answer to the command `id`. `error` nil: it was done. `entry`: the playlist entry a
+    /// `loadfile` made.
     case reply(id: Int, error: String?, entry: Int?)
     /// `entry`: the playlist entry it is about; `reason` and `error`: why a file ended.
     case event(String, entry: Int?, reason: String?, error: String?)
@@ -97,8 +98,8 @@ func mpvMessage(_ line: String) -> MpvMessage? {
     return nil
 }
 
-/// The properties mpv sends as true or false. JSON's true is also a number to Foundation, and Linux's Foundation has no CFBoolean to
-/// tell the two apart, so a property is a flag by its name.
+/// The properties mpv sends as true or false. JSON's true is also a number to Foundation, and
+/// Linux's Foundation has no CFBoolean to tell the two apart, so a property is a flag by its name.
 private let mpvFlags: Set<String> = [
     "pause", "eof-reached", "paused-for-cache", "seeking", "mute", "idle-active", "core-idle",
 ]

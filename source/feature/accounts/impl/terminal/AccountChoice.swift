@@ -1,6 +1,7 @@
 import CoreTerminalUI
 
-/// One row of the accounts as a choice: a server to sign in to, a person on it, or a profile under a person.
+/// One row of the accounts as a choice: a server to sign in to, a person on it, or a profile under
+/// a person.
 func choiceOf(_ row: AccountRow) -> Choice {
     let server = "\(row.serverName) · \(nameOf(row.kind))"
     guard let user = row.user else {

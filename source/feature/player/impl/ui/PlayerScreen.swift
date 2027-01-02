@@ -6,10 +6,11 @@ import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformVideo
 
-/// Presentational only: the player. The video, and over it what's playing (top left), the clock and the controls (bottom).
+/// Presentational only: the player. The video, and over it what's playing (top left), the clock and
+/// the controls (bottom).
 ///
-/// The video is below the app's drawing and shows through it (see `VideoSurface`), so the screen is only black while there's no video
-/// (loading, error).
+/// The video is below the app's drawing and shows through it (see `VideoSurface`), so the screen is
+/// only black while there's no video (loading, error).
 @Composable
 public func PlayerScreen(
     screen: Screen<PlayerState, PlayerEvent>,
@@ -17,7 +18,8 @@ public func PlayerScreen(
     modifier: Modifier = .empty,
 ) {
     let state = screen.state
-    // The glass's blur source while there's no video (the board while loading). The video itself can't be blurred.
+    // The glass's blur source while there's no video (the board while loading). The video itself
+    // can't be blurred.
     let hazeState = remember { HazeState() }
     Box(modifier.fillMaxSize()) {
         if state.nowPlaying == nil {
@@ -97,7 +99,8 @@ private func PlayerContent(
                 onClose: { send.value(.statsShown(false)) },
             )
         }
-        // Under the controls and over the stats, always shown (the video's surface draws no subtitles itself).
+        // Under the controls and over the stats, always shown (the video's surface draws no
+        // subtitles itself).
         PlayerSubtitles(
             engine: engine,
             controlsShown: controls != .hidden,
@@ -113,7 +116,8 @@ private func PlayerContent(
                     .padding(screenSidePadding()),
             )
         }
-        // Only a fade: the controls are a layer over the whole picture, so growing in from a corner reads as a slide.
+        // Only a fade: the controls are a layer over the whole picture, so growing in from a corner
+        // reads as a slide.
         AnimatedVisibility(
             controls != .hidden,
             modifier: Modifier.empty.fillMaxSize(),

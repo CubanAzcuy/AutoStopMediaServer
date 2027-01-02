@@ -2,9 +2,9 @@ import CoreStorageApi
 import DataAccountApi
 import DataAccountImpl
 
-/// The app's accounts, with the wrong PIN tries kept over a restart of the command: read from the terminal's folder when this is
-/// made, and written after every try at a PIN, before the screen hears how it went. The counting and the waits are the app's own
-/// (`PinAttempts`).
+/// The app's accounts, with the wrong PIN tries kept over a restart of the command: read from the
+/// terminal's folder when this is made, and written after every try at a PIN, before the screen
+/// hears how it went. The counting and the waits are the app's own (`PinAttempts`).
 final class PinTriesKept: AccountRepository {
     private let repository: any AccountRepository
     private let attempts: PinAttempts

@@ -3,16 +3,19 @@ import SwiftMultiplatformRuntime
 
 /// The bar's height, without the status bar over it.
 private let topBarHeight: CGFloat = 52
-/// Longer than the cross-fade of a tab change, after which the new tab's list is the one `TopBarScroll` reads.
+/// Longer than the cross-fade of a tab change, after which the new tab's list is the one
+/// `TopBarScroll` reads.
 private let tabSettleNanos: UInt64 = 300_000_000
 /// Between the bar and the first of the content.
 private let topBarAir: CGFloat = 8
 
-/// On a Mac, whether a `GlassTopBar` is the platform's. Only the shell with the tabs says so: every screen with Back has the app's own bar
-/// there, in a window of any size, so that Back is at the one place it has in a wide window.
+/// On a Mac, whether a `GlassTopBar` is the platform's. Only the shell with the tabs says so: every
+/// screen with Back has the app's own bar there, in a window of any size, so that Back is at the
+/// one place it has in a wide window.
 public let LocalSystemTopBar = compositionLocalOf { false }
 
-/// The room content has to leave at its top for a `GlassTopBar` drawn over it: the status bar, the bar and a little air.
+/// The room content has to leave at its top for a `GlassTopBar` drawn over it: the status bar, the
+/// bar and a little air.
 @Composable
 public func glassTopBarHeight() -> CGFloat {
     platformTopBarHeight() ?? ownTopBarHeight()
@@ -25,8 +28,8 @@ private func ownTopBarHeight() -> CGFloat {
         + topBarAir
 }
 
-/// The phone style's bar at the top: the platform's own (`PlatformTopBar`), else `OwnTopBar`. The screen's outermost part takes
-/// `underPlatformTopBar()`.
+/// The phone style's bar at the top: the platform's own (`PlatformTopBar`), else `OwnTopBar`. The
+/// screen's outermost part takes `underPlatformTopBar()`.
 @Composable
 public func GlassTopBar(
     _ title: String,
@@ -54,10 +57,12 @@ private struct BarTitle: Hashable {
     let onScroll: Bool
 }
 
-/// The app's bar: a strip of glass over the status bar and the content that scrolls under it, the section's `title` at the
-/// start (cross-fading when it changes), after `start` (a back button) if any, and `end` (an avatar) at the end. Put it at the top of a `Box`, over the content, with the same
-/// `HazeState` as a `GlassTabBar`. Under a `LocalTopBarScroll` it is clear while the list is at its top, and the glass fades in as content
-/// scrolls under it. On a Mac it stands on the line of the window's buttons, right of them.
+/// The app's bar: a strip of glass over the status bar and the content that scrolls under it, the
+/// section's `title` at the start (cross-fading when it changes), after `start` (a back button) if
+/// any, and `end` (an avatar) at the end. Put it at the top of a `Box`, over the content, with the
+/// same `HazeState` as a `GlassTabBar`. Under a `LocalTopBarScroll` it is clear while the list is
+/// at its top, and the glass fades in as content scrolls under it. On a Mac it stands on the line
+/// of the window's buttons, right of them.
 @Composable
 private func OwnTopBar(
     _ title: String,
@@ -77,7 +82,8 @@ private func OwnTopBar(
     let ink = rememberOnBackgroundColor()
     // Read only while drawing.
     let amount: () -> Float = { scroll?.amount ?? 1 }
-    // A new title: until the new tab's list is the one under the bar, `amount` is still the old tab's, and its name would flash.
+    // A new title: until the new tab's list is the one under the bar, `amount` is still the old
+    // tab's, and its name would flash.
     let settled = remember(title) { mutableStateOf(false) }
     LaunchedEffect(title) { _ in
         try? await Task.sleep(nanoseconds: tabSettleNanos)
@@ -107,8 +113,9 @@ private func OwnTopBar(
         ) {
             Row(horizontalArrangement: .spacedBy(10), verticalAlignment: .center) {
                 start?()
-                // `titleOnScroll`: the name comes with the glass, as content goes under the bar. Each name keeps its own rule while
-                // the two cross-fade: one that was hidden must not show as it leaves.
+                // `titleOnScroll`: the name comes with the glass, as content goes under the bar.
+                // Each name keeps its own rule while the two cross-fade: one that was hidden must
+                // not show as it leaves.
                 Crossfade(
                     BarTitle(text: title, onScroll: titleOnScroll),
                     animationSpec: .tween(durationMillis: 220),
@@ -130,7 +137,8 @@ private func OwnTopBar(
                     )
                 }
             }
-            // A page's own name (a bar without a section's title), as its big title goes under the bar.
+            // A page's own name (a bar without a section's title), as its big title goes under the
+            // bar.
             if title.isEmpty { TopBarName(scroll, modifier: Modifier.empty.align(.center)) }
             if let end {
                 Box(Modifier.empty.align(.centerEnd)) { end() }

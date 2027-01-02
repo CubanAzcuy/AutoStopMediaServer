@@ -1,4 +1,5 @@
-/// The signed-in user's state for an item. `resumePosition`: where they stopped part-way through, nil if they haven't started (or finished it).
+/// The signed-in user's state for an item. `resumePosition`: where they stopped part-way through,
+/// nil if they haven't started (or finished it).
 public struct UserData: Hashable, Sendable {
     public var played: Bool
     public var isFavorite: Bool
@@ -51,8 +52,8 @@ public struct Chapter: Hashable, Sendable {
     }
 }
 
-/// A trailer hosted elsewhere (usually YouTube): a link to open, not a file on the server. Trailers that are files on the server come as
-/// `Extra`s of kind `ExtraKind.trailer`.
+/// A trailer hosted elsewhere (usually YouTube): a link to open, not a file on the server. Trailers
+/// that are files on the server come as `Extra`s of kind `ExtraKind.trailer`.
 public struct RemoteTrailer: Hashable, Sendable {
     public var url: String
     public var name: String?

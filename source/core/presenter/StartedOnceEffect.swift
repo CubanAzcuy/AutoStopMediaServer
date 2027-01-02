@@ -5,8 +5,9 @@ private final class FinishedWork {
     var key: AnyHashable?
 }
 
-/// Does `work` once for each screen: after it has finished, coming back to the screen doesn't run it again, until the screen is popped or `key`
-/// changes. Only a finished one counts: cut off half way (the screen was covered), it runs again next time. To load again on purpose, pass a kept
+/// Does `work` once for each screen: after it has finished, coming back to the screen doesn't run
+/// it again, until the screen is popped or `key` changes. Only a finished one counts: cut off half
+/// way (the screen was covered), it runs again next time. To load again on purpose, pass a kept
 /// counter as the key.
 public func StartedOnceEffect(
     _ key: AnyHashable = 0,

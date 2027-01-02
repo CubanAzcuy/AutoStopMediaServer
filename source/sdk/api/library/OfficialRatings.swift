@@ -1,5 +1,5 @@
-/// The age an MPAA or US TV rating stands for: the age from which it's meant to be fine without a parent. Nil for ratings that don't say (NR,
-/// Unrated, other countries' ratings).
+/// The age an MPAA or US TV rating stands for: the age from which it's meant to be fine without a
+/// parent. Nil for ratings that don't say (NR, Unrated, other countries' ratings).
 public func officialRatingAge(_ officialRating: String?) -> Int? {
     guard let officialRating else { return nil }
     var rating = officialRating.trimmed.uppercased()
@@ -17,8 +17,9 @@ public func officialRatingAge(_ officialRating: String?) -> Int? {
     }
 }
 
-/// What a server is asked to stay within for an age limit: the US ratings up to one step above `maxAge`. One step above because Common Sense (or
-/// your own age for a title) can call it younger than its rating (a PG-13 it says is fine at 10); the app then filters exactly. Titles with no US
+/// What a server is asked to stay within for an age limit: the US ratings up to one step above
+/// `maxAge`. One step above because Common Sense (or your own age for a title) can call it younger
+/// than its rating (a PG-13 it says is fine at 10); the app then filters exactly. Titles with no US
 /// rating aren't excluded (Common Sense, or a review linked by hand, may still allow them).
 public struct RatingCeiling: Hashable, Sendable, CustomStringConvertible {
     /// The age of the highest rating allowed.

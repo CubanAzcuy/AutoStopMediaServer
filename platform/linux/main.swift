@@ -2,7 +2,8 @@ import SharedApp
 import SwiftMultiplatform
 import SwiftMultiplatformFoundation
 
-// The window opens on the first screen; the tools draw all of them into pictures (source/app/linux/ShotScreens.swift).
+// The window opens on the first screen; the tools draw all of them into pictures
+// (source/app/linux/ShotScreens.swift).
 let component = AppComponent()
 ComposeLinux.main(
     title: "Hour Glass",

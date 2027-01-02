@@ -6,8 +6,9 @@ import SdkApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The titles, scrolling behind the shell's bars, and the ways to jump in them. The VHS wall with its rail; a keyboard's letters jump to
-/// the first title that starts with them: the TV style, and what every form without its own version draws.
+/// The titles, scrolling behind the shell's bars, and the ways to jump in them. The VHS wall with
+/// its rail; a keyboard's letters jump to the first title that starts with them: the TV style, and
+/// what every form without its own version draws.
 @Composable
 func LibraryGrid(
     cards: [ShelfCard],
@@ -27,7 +28,8 @@ func LibraryGrid(
     let finding = remember { mutableStateOf(false) }
     let owner = remember { KeyOwner() }
     owner.finding = finding
-    // The wide wall has no field of its own: the tray's Search is the search, and the rail and a keyboard's letters jump.
+    // The wide wall has no field of its own: the tray's Search is the search, and the rail and a
+    // keyboard's letters jump.
     owner.hasField = false
     owner.findRequester = findRequester
     owner.onEvent = onEvent

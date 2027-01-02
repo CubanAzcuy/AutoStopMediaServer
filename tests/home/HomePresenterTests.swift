@@ -197,7 +197,8 @@ final class HomePresenterTests: XCTestCase {
             libraryId: nil,
         )
         let clock = FakeWatchClock(left: .seconds(30 * 60))
-        // A full-look timed account: the usual rows, which can hold what doesn't fit; only playing asks.
+        // A full-look timed account: the usual rows, which can hold what doesn't fit; only playing
+        // asks.
         repository.home = .content(
             shelvesOf(
                 (.continueWatching, [timedItem("e-long", .episode, minutes: 120)]),
@@ -226,7 +227,8 @@ final class HomePresenterTests: XCTestCase {
         try await screen.settle()
         screen.show()
         try await screen.settle()
-        // The screen takes clicks again only after it was composed: on a busy machine the first can come too soon.
+        // The screen takes clicks again only after it was composed: on a busy machine the first can
+        // come too soon.
         for _ in 0..<50 where screen.navigator.calls.count < 2 {
             screen.send(.itemClicked("e1"))
             try await screen.settle()

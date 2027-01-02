@@ -5,12 +5,14 @@ import FeaturePlayerApi
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-/// An arrow that is held sends key after key and no "let go": the skips are over when none has come for this long.
+/// An arrow that is held sends key after key and no "let go": the skips are over when none has come
+/// for this long.
 private let skipRestsMillis = 400
 private let barCells = 40
 
-/// What is playing: its picks, state, place and length, and the keys. With the video drawn on the terminal the screen is the
-/// player's while this is here: nothing of it is seen then, and every key still works.
+/// What is playing: its picks, state, place and length, and the keys. With the video drawn on the
+/// terminal the screen is the player's while this is here: nothing of it is seen then, and every
+/// key still works.
 @Composable
 func NowPlayingPanel(
     _ nowPlaying: NowPlaying,

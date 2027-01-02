@@ -3,7 +3,8 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// A demo's page under its header, the first control focused: the TV style, and what every form without its own version draws.
+/// A demo's page under its header, the first control focused: the TV style, and what every form
+/// without its own version draws.
 @Composable
 func DemoPageBody(
     _ demo: Demo,

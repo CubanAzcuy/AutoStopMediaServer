@@ -4,7 +4,8 @@ import ScreenFallback
 // screen-fallback refresh  --package DIR      writes the list of replaced files into DIR/Package.swift
 // screen-fallback check    --package DIR      fails when that list is not what the sources say
 // screen-fallback choosers --package DIR --module NAME --folder DIR --output DIR [compiled files…]
-//                                             checks the same, and writes the module's form choosers; the plugin runs this
+//                                             checks the same, and writes the module's form
+//                                             choosers; the plugin runs this
 // The settings are DIR/screen-fallback.json.
 
 let usage =

@@ -2,8 +2,8 @@ import CoreStorageApi
 import SafeDI
 import SwiftMultiplatformKeyValue
 
-/// `CatalogStore` in the browser: a record per library (a user's movies, or shows), one per review and one of all their ages, and per server
-/// its links, candidates and hand-set ages.
+/// `CatalogStore` in the browser: a record per library (a user's movies, or shows), one per review
+/// and one of all their ages, and per server its links, candidates and hand-set ages.
 @Instantiable(fulfillingAdditionalTypes: [CatalogStore.self])
 public final class WebCatalogStore: CatalogStore, Instantiable {
     /// In the links, what was looked up and has no review.
@@ -11,7 +11,8 @@ public final class WebCatalogStore: CatalogStore, Instantiable {
 
     @Received let storageDatabase: StorageDatabase
 
-    /// The database notes when each row was written; nothing reads that, so `now` is only here to be made as the database's store is.
+    /// The database notes when each row was written; nothing reads that, so `now` is only here to
+    /// be made as the database's store is.
     public init(
         storageDatabase: StorageDatabase,
         now: @escaping @Sendable () -> Int64 = currentTimeMillis,
@@ -197,7 +198,8 @@ public final class WebCatalogStore: CatalogStore, Instantiable {
             }
     }
 
-    /// As the database gives a review back: each content area once, in the order Common Sense lists them.
+    /// As the database gives a review back: each content area once, in the order Common Sense lists
+    /// them.
     private static func asKept(_ review: CommonSenseReview) -> CommonSenseReview {
         var kept = review
         kept.contentAreas = ContentArea.allCases.compactMap { area in

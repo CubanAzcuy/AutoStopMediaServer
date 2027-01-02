@@ -14,9 +14,10 @@ private let pause: Duration = .milliseconds(400)
 /// Shortest search.
 private let minLength = 2
 
-/// The grid look's search: as you type (after a short pause), what matches, as posters: movies and episodes as they are, a show as its episodes
-/// (so OK always plays). Only what can play now (the age limit and, timed, the time left, as everywhere). OK plays it in place of this screen,
-/// so when it's done (or Back) it's the grid again.
+/// The grid look's search: as you type (after a short pause), what matches, as posters: movies and
+/// episodes as they are, a show as its episodes (so OK always plays). Only what can play now (the
+/// age limit and, timed, the time left, as everywhere). OK plays it in place of this screen, so
+/// when it's done (or Back) it's the grid again.
 @Instantiable
 public struct GridSearchPresenter: Presenter, Instantiable {
     @Received private let signInManager: any SignInManager

@@ -1,4 +1,5 @@
-/// What else goes when an owner signs out by choice. Each platform's start says which (`source/app/<platform>`).
+/// What else goes when an owner signs out by choice. Each platform's start says which
+/// (`source/app/<platform>`).
 public protocol SignOutCleanup: Sendable {
     func ownerSignedOut(baseUrl: String) async
 }

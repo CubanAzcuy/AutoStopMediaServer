@@ -3,7 +3,8 @@ import CoreTerminalUI
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-/// A key with no screen here. The navigator never opens one, so this shows only if the command is started at one.
+/// A key with no screen here. The navigator never opens one, so this shows only if the command is
+/// started at one.
 @Composable
 func NoScreen(navigator: any Navigator, canLeave: Bool) {
     Column(Modifier.fillMaxSize()) {

@@ -2,7 +2,8 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// What a screen shows before its content: loading, or why it couldn't load. Every screen picks one of three the same way, from its state:
+// What a screen shows before its content: loading, or why it couldn't load. Every screen picks one
+// of three the same way, from its state:
 //
 //     if let content { Content(content) }
 //     else if let error { ScreenError(error) }

@@ -29,7 +29,8 @@ struct SignInSteps: Sendable {
         }
     }
 
-    /// Another user on a `saved` server: Jellyfin connects to it; Plex signs in to the account, then connects to it.
+    /// Another user on a `saved` server: Jellyfin connects to it; Plex signs in to the account,
+    /// then connects to it.
     func addUser(to saved: SavedServer) -> Step {
         switch mediaApis.server(kind: saved.kind).signInFlow {
             case .addressFirst:
@@ -118,8 +119,9 @@ struct SignInSteps: Sendable {
 
     // MARK: The work
 
-    /// Does `step`'s work and returns the step after it; nil when it waits for the user. `addingTo`: the saved server a user is being added to.
-    /// `onFound`: a server answered, while discovering.
+    /// Does `step`'s work and returns the step after it; nil when it waits for the user.
+    /// `addingTo`: the saved server a user is being added to. `onFound`: a server answered, while
+    /// discovering.
     @MainActor
     func next(
         _ step: Step,
@@ -214,7 +216,8 @@ struct SignInSteps: Sendable {
         }
     }
 
-    /// Searches the network until the search window is over. No answers (or a failed search): the address field.
+    /// Searches the network until the search window is over. No answers (or a failed search): the
+    /// address field.
     @MainActor
     private func discover(_ kind: ServerKind, onFound: (DiscoveredServer) -> Void) async -> Step {
         var found: [DiscoveredServer] = []
@@ -231,7 +234,8 @@ struct SignInSteps: Sendable {
             : .pickServer(kind, servers: found, account: nil)
     }
 
-    /// Checks the address and starts sign-in on it; a failure goes back to the address with the reason.
+    /// Checks the address and starts sign-in on it; a failure goes back to the address with the
+    /// reason.
     private func connect(
         _ kind: ServerKind,
         address: String,
@@ -253,7 +257,8 @@ struct SignInSteps: Sendable {
                     account: account,
                 )
         }
-        // Plex, already signed in to the account: that sign-in works on the server too, so no second code.
+        // Plex, already signed in to the account: that sign-in works on the server too, so no
+        // second code.
         if let account {
             var session = account.session
             session.baseUrl = server.baseUrl
@@ -282,7 +287,8 @@ struct SignInSteps: Sendable {
             : .password(kind, server: server, name: "", password: "", error: nil)
     }
 
-    /// Connects the next ticked server. One that fails doesn't stop the rest; if none connected, back to the list, ticks kept.
+    /// Connects the next ticked server. One that fails doesn't stop the rest; if none connected,
+    /// back to the list, ticks kept.
     private func connectNext(
         _ kind: ServerKind,
         account: PlexAccount,
@@ -325,8 +331,9 @@ struct SignInSteps: Sendable {
         )
     }
 
-    /// Saves every connected server. Each sign-in becomes the active one as it is saved, so they go in from last to first: the first in the
-    /// list ends up signed in (and the saved servers, last used first, keep the list's order). `shown`: what stays on screen if all went well.
+    /// Saves every connected server. Each sign-in becomes the active one as it is saved, so they go
+    /// in from last to first: the first in the list ends up signed in (and the saved servers, last
+    /// used first, keep the list's order). `shown`: what stays on screen if all went well.
     private func save(
         _ kind: ServerKind,
         account: PlexAccount,
@@ -435,7 +442,8 @@ struct SignInSteps: Sendable {
         }
     }
 
-    /// The account's servers: the one a user is being added to, or the only one, goes straight through; several show the list, all ticked.
+    /// The account's servers: the one a user is being added to, or the only one, goes straight
+    /// through; several show the list, all ticked.
     private func listAccountServers(_ kind: ServerKind, session: Session, addingTo: String?) async
         -> Step
     {
@@ -483,7 +491,8 @@ struct SignInSteps: Sendable {
 
     // MARK: What a step looks like, and where Back goes
 
-    /// What the screen shows for `step`. `found`: the servers that have answered so far, while discovering.
+    /// What the screen shows for `step`. `found`: the servers that have answered so far, while
+    /// discovering.
     func panel(_ step: Step, found: [DiscoveredServer] = []) -> ServerAddPanel {
         switch step {
             case .chooseType: return .chooseType

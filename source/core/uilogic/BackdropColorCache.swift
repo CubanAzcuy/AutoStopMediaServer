@@ -1,5 +1,6 @@
-/// Each picture's colours once worked out, by a key that says which picture (its address). Past `max` pictures the one used longest ago
-/// is dropped. Use it from the main thread, where the backdrop reads it.
+/// Each picture's colours once worked out, by a key that says which picture (its address). Past
+/// `max` pictures the one used longest ago is dropped. Use it from the main thread, where the
+/// backdrop reads it.
 public final class BackdropColorCache {
     private let max: Int
     private var colors: [String: PictureColors] = [:]

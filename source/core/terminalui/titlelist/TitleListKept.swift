@@ -1,8 +1,9 @@
 import CoreUILogic
 import SwiftMultiplatformRuntime
 
-/// What one list of titles keeps while its screen is on the stack, also while the player covers it: the selected row, the show that is
-/// open in place of the list with its episode rows, and a store for each title's page, so that every page keeps its own things.
+/// What one list of titles keeps while its screen is on the stack, also while the player covers it:
+/// the selected row, the show that is open in place of the list with its episode rows, and a store
+/// for each title's page, so that every page keeps its own things.
 public final class TitleListKept: ViewModel {
     /// How many titles' pages are kept; the one looked at longest ago goes first.
     private let titlesKept = 24

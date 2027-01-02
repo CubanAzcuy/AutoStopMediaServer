@@ -6,10 +6,11 @@ import FeatureMainApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Presentational only: an age-limited account's overview. The backdrop, then, low on the left: the title art, the facts with the age badge,
-/// the description, the buttons (Play first, focused). OK on the description opens all of it. A phone has it down the screen:
-/// `OverviewContent` and `TitleBack` are the ones for the form now (the general ones beside this file, the phone's in the folder `phone`;
-/// the build writes the choosers).
+/// Presentational only: an age-limited account's overview. The backdrop, then, low on the left: the
+/// title art, the facts with the age badge, the description, the buttons (Play first, focused). OK
+/// on the description opens all of it. A phone has it down the screen: `OverviewContent` and
+/// `TitleBack` are the ones for the form now (the general ones beside this file, the phone's in the
+/// folder `phone`; the build writes the choosers).
 @Composable
 public func TitleOverviewScreen(screen: Screen<TitleOverviewState, TitleOverviewEvent>) {
     let hazeState = LocalHazeState.current

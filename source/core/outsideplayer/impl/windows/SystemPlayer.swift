@@ -3,15 +3,17 @@ import Foundation
 import SafeDI
 import WinSDK
 
-// A player started and talked to as Windows has it: Foundation's `Process` and a named pipe. The same types are in the folders of the
-// other systems; the build takes one folder. Written for Windows and not yet built there.
+// A player started and talked to as Windows has it: Foundation's `Process` and a named pipe. The
+// same types are in the folders of the other systems; the build takes one folder. Written for
+// Windows and not yet built there.
 
 /// How long a player asked to end gets before it is made to.
 private let patience: TimeInterval = 2
-/// The lifeline: a job that Windows ends every program of when its last handle closes. The command holds the only handle and never
-/// closes it, so Windows does when the command is gone, however it went. Nil when Windows gave no such job: then nothing ends such a
-/// player. Like the rest of this file, never compiled or run yet.
-/// A handle is a pointer to the compiler; this one is set once and only handed to Windows.
+/// The lifeline: a job that Windows ends every program of when its last handle closes. The command
+/// holds the only handle and never closes it, so Windows does when the command is gone, however it
+/// went. Nil when Windows gave no such job: then nothing ends such a player. Like the rest of this
+/// file, never compiled or run yet. A handle is a pointer to the compiler; this one is set once and
+/// only handed to Windows.
 nonisolated(unsafe) private let playersJob: HANDLE? = makePlayersJob()
 
 private func makePlayersJob() -> HANDLE? {
@@ -26,7 +28,8 @@ private func makePlayersJob() -> HANDLE? {
     return job
 }
 
-/// Puts a started player in the job. False when Windows refuses: that player is then not ended with the command.
+/// Puts a started player in the job. False when Windows refuses: that player is then not ended with
+/// the command.
 @discardableResult
 private func joinPlayersJob(processId: Int32) -> Bool {
     guard let playersJob,
@@ -67,9 +70,10 @@ public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
 
     public var lifeline: PlayerLifeline { playersJob == nil ? .none : .system }
 
-    /// A window program has no console, so the console's Ctrl-C is not sent to it. For this terminal the player writes to the console
-    /// the command is on (`CONOUT$`: not to where the command's own output goes, which may be a file); the command reads its keys
-    /// without the console's Ctrl-C handling, so that key is the command's.
+    /// A window program has no console, so the console's Ctrl-C is not sent to it. For this
+    /// terminal the player writes to the console the command is on (`CONOUT$`: not to where the
+    /// command's own output goes, which may be a file); the command reads its keys without the
+    /// console's Ctrl-C handling, so that key is the command's.
     public func start(program: String, arguments: [String], picture: PlayerPicture) throws
         -> any PlayerProcess
     {
@@ -84,7 +88,8 @@ public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
         process.standardError = FileHandle.nullDevice
         let started = StartedPlayer(process: process)
         do { try process.run() } catch { throw PlayerNotStarted(program: program) }
-        // From here on Windows ends it with the command. A command killed in the moment before this line leaves it playing.
+        // From here on Windows ends it with the command. A command killed in the moment before this
+        // line leaves it playing.
         joinPlayersJob(processId: process.processIdentifier)
         return started
     }
@@ -133,7 +138,8 @@ final class PipeChannel: PlayerChannel, @unchecked Sendable {
 public struct SystemPlayerChannels: PlayerChannels, Instantiable {
     public init() {}
 
-    /// A pipe's name is its place; only its name keeps others out, so it is one nobody can guess. No folder.
+    /// A pipe's name is its place; only its name keeps others out, so it is one nobody can guess.
+    /// No folder.
     public func makePlace() throws -> ChannelPlace {
         ChannelPlace(address: "\\\\.\\pipe\\" + unguessableName(), folder: nil)
     }

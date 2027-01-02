@@ -1,7 +1,8 @@
 import CoreStorageApi
 import SafeDI
 
-/// `AccountItemStore` in the browser: a record per account for its favourites, its picks and its progress.
+/// `AccountItemStore` in the browser: a record per account for its favourites, its picks and its
+/// progress.
 @Instantiable(fulfillingAdditionalTypes: [AccountItemStore.self])
 public final class WebAccountItemStore: AccountItemStore, Instantiable {
     @Received let storageDatabase: StorageDatabase

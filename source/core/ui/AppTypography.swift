@@ -1,8 +1,9 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// How one category of text looks. Everything but `font` adjusts the category's styles: `weight` nil keeps each style's own, `sizeDelta` is
-/// sp added to every size, `letterSpacing` extra em on top of the font's own, `lineHeightDelta` sp added to every line height.
+/// How one category of text looks. Everything but `font` adjusts the category's styles: `weight`
+/// nil keeps each style's own, `sizeDelta` is sp added to every size, `letterSpacing` extra em on
+/// top of the font's own, `lineHeightDelta` sp added to every line height.
 public struct TextSpec: Equatable {
     public var font: FontFamily
     public var weight: FontWeight?
@@ -49,7 +50,8 @@ public struct AppTypography: Equatable {
         bodyLarge, bodyMedium, bodySmall, labelLarge, labelMedium, labelSmall: TextStyle
 }
 
-/// TV sizes on a television; about 0.6 of them, but never under the platforms' usual sizes, elsewhere.
+/// TV sizes on a television; about 0.6 of them, but never under the platforms' usual sizes,
+/// elsewhere.
 public func appTypography(
     device: DeviceKind,
     title: TextSpec = AppTextStyles.title,

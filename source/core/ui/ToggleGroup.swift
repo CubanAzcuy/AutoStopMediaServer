@@ -20,8 +20,9 @@ private let toggleCorner: CGFloat = 14
 /// The room the tray keeps at each side.
 let traySideRoom: CGFloat = 16
 
-/// One of a few tabs: the platform's segmented control (`PlatformSegmented`), else the app's glass tray (`OwnToggleGroup`), which alone
-/// takes `modifier` and `solidBlur`. `inTray`: it stands where the search field opens, and takes that much height.
+/// One of a few tabs: the platform's segmented control (`PlatformSegmented`), else the app's glass
+/// tray (`OwnToggleGroup`), which alone takes `modifier` and `solidBlur`. `inTray`: it stands where
+/// the search field opens, and takes that much height.
 @Composable
 public func ToggleGroup(
     _ toggles: [Toggle],
@@ -50,11 +51,12 @@ public func ToggleGroup(
     }
 }
 
-/// A glass tray of tabs; one is selected, with a pill behind it that slides to the tab picked and can be dragged to another with a finger or
-/// a mouse (`slidingPill`). Focus moves along them without selecting. In a compact window the tray fills the width and the tabs
-/// share it; in a wider one too narrow for them they scroll.
-/// `requestInitialFocus`: focus the selected tab as the group appears, for a group that's the first thing to focus. `solidBlur`: for a tray
-/// that content scrolls under, so its text doesn't show through.
+/// A glass tray of tabs; one is selected, with a pill behind it that slides to the tab picked and
+/// can be dragged to another with a finger or a mouse (`slidingPill`). Focus moves along them
+/// without selecting. In a compact window the tray fills the width and the tabs share it; in a
+/// wider one too narrow for them they scroll. `requestInitialFocus`: focus the selected tab as the
+/// group appears, for a group that's the first thing to focus. `solidBlur`: for a tray that content
+/// scrolls under, so its text doesn't show through.
 @Composable
 private func OwnToggleGroup(
     _ toggles: [Toggle],
@@ -64,7 +66,8 @@ private func OwnToggleGroup(
     requestInitialFocus: Bool,
     solidBlur: Bool,
 ) {
-    // One requester per tab, always attached: adding or removing one on selection moves the focus a tab along.
+    // One requester per tab, always attached: adding or removing one on selection moves the focus a
+    // tab along.
     let requesters = remember(toggles.count) { FocusRequester.createRefs(toggles.count) }
     let selectedIndex = max(toggles.firstIndex { $0.selected } ?? 0, 0)
     let groupFocused = remember { mutableStateOf(false) }
@@ -101,7 +104,8 @@ private func OwnToggleGroup(
             $0.scaleX = CGFloat(scale.value)
             $0.scaleY = CGFloat(scale.value)
         }
-        // Clear at each side in the TV style, so a lifted end tab and the tray's shadow have room; a phone's tray fills its column.
+        // Clear at each side in the TV style, so a lifted end tab and the tray's shadow have room;
+        // a phone's tray fills its column.
         .padding(horizontal: compact ? 0 : traySideRoom, vertical: 4)
         .shadow(3, shape: trayShape, clip: false)
         .clip(trayShape)

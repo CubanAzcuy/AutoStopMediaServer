@@ -2,7 +2,8 @@ import CoreUI
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Copying the sign-in code, where the platform offers it: each platform's folder in `ui` answers `platformCodeCopier()`.
+/// Copying the sign-in code, where the platform offers it: each platform's folder in `ui` answers
+/// `platformCodeCopier()`.
 protocol CodeCopier {
     /// Lets the code, shown a box to a character, be selected and copied as the one text `code`.
     func selectable(_ code: String) -> Modifier
@@ -10,7 +11,8 @@ protocol CodeCopier {
     func copy(_ code: String, done: @escaping (Bool) -> Void)
 }
 
-/// "Copy code", which says for two seconds that it did, or that the code has to be selected by hand.
+/// "Copy code", which says for two seconds that it did, or that the code has to be selected by
+/// hand.
 @Composable
 func CopyCodeButton(code: String, copier: any CodeCopier, hazeState: HazeState) {
     let copied = remember { mutableStateOf(Bool?.none) }

@@ -2,8 +2,8 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// A row's swipe ends on a card: at the `centre`, else with its leading edge at the row's start. `firm`: only a real flick moves on a
-/// card; a gentler one settles on the card nearest.
+/// A row's swipe ends on a card: at the `centre`, else with its leading edge at the row's start.
+/// `firm`: only a real flick moves on a card; a gentler one settles on the card nearest.
 @Composable
 func rememberRowSnap(_ listState: LazyListState, centre: Bool = false, firm: Bool = false)
     -> FlingBehavior

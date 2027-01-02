@@ -1,8 +1,9 @@
-/// One way to play an item: `url` to hand the player, with `headers` to send on every request (this app's identity and the token, so the token
-/// isn't in the URL or the logs).
+/// One way to play an item: `url` to hand the player, with `headers` to send on every request (this
+/// app's identity and the token, so the token isn't in the URL or the logs).
 ///
 /// - `method`: what the server does to the file (nothing, repackage it, re-encode it).
-/// - `format`: how the player loads it: a plain file or an HLS playlist (ExoPlayer needs to know: HLS uses its HLS media source).
+/// - `format`: how the player loads it: a plain file or an HLS playlist (ExoPlayer needs to know:
+///   HLS uses its HLS media source).
 /// - `container`: the file's container ("mkv", "mp4"), or the HLS segments' ("mp4" = fMP4, "ts").
 /// - `playSessionId`: the server's id for this playback, to report progress against (Jellyfin).
 public struct PlaybackStream: Hashable, Sendable {
@@ -14,7 +15,8 @@ public struct PlaybackStream: Hashable, Sendable {
     public var playSessionId: String?
     /// Everything in it encoded anew, for when the other stream doesn't play.
     public var converted = false
-    /// A converted stream made smaller, for a server or a network that can't keep up: "1080p, 8 Mbps".
+    /// A converted stream made smaller, for a server or a network that can't keep up: "1080p, 8
+    /// Mbps".
     public var quality: String?
     /// The most lines such a smaller stream has (1080, 720, 480); nil for the others.
     public var height: Int?

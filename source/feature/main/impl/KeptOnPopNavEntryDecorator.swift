@@ -1,7 +1,8 @@
 import SwiftMultiplatformNavigation
 
-/// `inner`, without its clearing: an entry that leaves the stack keeps its state for when it is back. For the shell's tabs, of which there
-/// are few; what `inner` keeps goes when the shell's content for this sign-in does.
+/// `inner`, without its clearing: an entry that leaves the stack keeps its state for when it is
+/// back. For the shell's tabs, of which there are few; what `inner` keeps goes when the shell's
+/// content for this sign-in does.
 public final class KeptOnPopNavEntryDecorator: NavEntryDecorator {
     private let inner: any NavEntryDecorator
 

@@ -10,12 +10,13 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// The player: loads the item (title, versions and their tracks) and the ways the server can stream the picked version. Keeps the picks
-/// (version, audio, subtitles, which stream); changing one asks the server again. Playback itself is the video player's (the
-/// `PlaybackController`).
+/// The player: loads the item (title, versions and their tracks) and the ways the server can stream
+/// the picked version. Keeps the picks (version, audio, subtitles, which stream); changing one asks
+/// the server again. Playback itself is the video player's (the `PlaybackController`).
 ///
-/// It also tells the server where playback is, for as long as the screen shows (see `PlaybackReporter`), hides the controls, and keeps a
-/// timed account from moving on to an episode it has no time for, or from going back once it's low on time (`TimeGrace.canRewind`).
+/// It also tells the server where playback is, for as long as the screen shows (see
+/// `PlaybackReporter`), hides the controls, and keeps a timed account from moving on to an episode
+/// it has no time for, or from going back once it's low on time (`TimeGrace.canRewind`).
 @Instantiable
 public struct PlayerPresenter: Presenter, Instantiable {
     @Forwarded let launch: PlayerLaunch

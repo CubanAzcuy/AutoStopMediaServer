@@ -99,7 +99,8 @@ final class EpisodesTests: XCTestCase {
         screen.press(.escape)
         await screen.untilShows("╭─ Shows · 1 ─")
         XCTAssertTrue(screen.frameShowingInverse.contains("│sev[ ]"), screen.frameShowingInverse)
-        // Right goes in only with an empty box, where the arrow has nothing to move in; Left comes back out.
+        // Right goes in only with an empty box, where the arrow has nothing to move in; Left comes
+        // back out.
         screen.press(.backspace, .backspace, .backspace)
         await screen.untilShows("type to find a title")
         await screen.untilShows("╭─ Shows · 2 ─")

@@ -17,9 +17,10 @@ struct PlayerKeyActions {
     var pause: () -> Void
 }
 
-/// The remote or keyboard over the video. With the buttons hidden: LEFT / RIGHT seek and show the time, OK (Space, Enter) toggles and shows
-/// the buttons, UP / DOWN show them. With them up, keys move and press them as usual, each keeping them up a while longer, and UP / DOWN hide
-/// them. Media keys always work. Takes focus while the buttons are hidden, so keys don't get lost.
+/// The remote or keyboard over the video. With the buttons hidden: LEFT / RIGHT seek and show the
+/// time, OK (Space, Enter) toggles and shows the buttons, UP / DOWN show them. With them up, keys
+/// move and press them as usual, each keeping them up a while longer, and UP / DOWN hide them.
+/// Media keys always work. Takes focus while the buttons are hidden, so keys don't get lost.
 @Composable
 func playbackKeys(_ controls: ControlsShown, actions: PlayerKeyActions) -> Modifier {
     let root = remember { FocusRequester() }

@@ -3,8 +3,8 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// The top of a title's page, shared by the details page and the age-limited overview: the backdrop, title art, a few lines of the description,
-// the buttons, and the whole description.
+// The top of a title's page, shared by the details page and the age-limited overview: the backdrop,
+// title art, a few lines of the description, the buttons, and the whole description.
 
 private let overviewShape = Shape.rounded(8)
 
@@ -20,7 +20,8 @@ func TitleBackdrop(_ url: String?, modifier: Modifier = .empty) {
 }
 
 extension Modifier {
-    /// Fades the picture out towards its left and bottom edges (draws it, then cuts it with two gradients).
+    /// Fades the picture out towards its left and bottom edges (draws it, then cuts it with two
+    /// gradients).
     __consuming func fadeEdges() -> Modifier {
         graphicsLayer(compositingStrategy: .offscreen)
             .drawWithCache { cache in
@@ -39,7 +40,8 @@ extension Modifier {
             }
     }
 
-    /// Fades the picture out towards its bottom edge only (the phone's backdrop, as wide as the screen).
+    /// Fades the picture out towards its bottom edge only (the phone's backdrop, as wide as the
+    /// screen).
     __consuming func fadeBottom() -> Modifier {
         graphicsLayer(compositingStrategy: .offscreen)
             .drawWithCache { cache in
@@ -110,8 +112,8 @@ func TitleDescription(
     )
 }
 
-/// The buttons, in a row. The first (Play) takes focus when the page appears: after a frame, since the row sits in a lazy list and isn't laid
-/// out yet when it's first composed.
+/// The buttons, in a row. The first (Play) takes focus when the page appears: after a frame, since
+/// the row sits in a lazy list and isn't laid out yet when it's first composed.
 @Composable
 func ActionButtons(
     _ buttons: [DetailsButton],

@@ -2,7 +2,8 @@ import CoreHostApi
 import Foundation
 import SafeDI
 
-// This computer, as Linux has it. The same types are in the folders of the other systems; the build takes one folder.
+// This computer, as Linux has it. The same types are in the folders of the other systems; the build
+// takes one folder.
 
 @Instantiable(fulfillingAdditionalTypes: [DataFolders.self])
 public struct SystemDataFolders: DataFolders, Instantiable {

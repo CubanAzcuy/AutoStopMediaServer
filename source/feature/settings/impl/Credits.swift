@@ -1,8 +1,10 @@
-// Art and software the app uses that someone else made. Add an entry here for every image, icon, sound or library that needs credit.
-// The license texts are in LicenseTexts.swift; what only one platform's build has is in that platform's folder.
+// Art and software the app uses that someone else made. Add an entry here for every image, icon,
+// sound or library that needs credit. The license texts are in LicenseTexts.swift; what only one
+// platform's build has is in that platform's folder.
 
-/// One line on the Attributions page. `detail` is a short second line (author, license name). `url` is shown as text, since links can't
-/// be opened on a TV. `notice` is the license or attribution text shown beside the list.
+/// One line on the Attributions page. `detail` is a short second line (author, license name). `url`
+/// is shown as text, since links can't be opened on a TV. `notice` is the license or attribution
+/// text shown beside the list.
 public struct Credit: Hashable, Sendable {
     public var name: String
     public var detail: String

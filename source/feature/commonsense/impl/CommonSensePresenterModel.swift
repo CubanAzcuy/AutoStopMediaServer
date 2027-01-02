@@ -21,7 +21,8 @@ enum CommonSenseSheet: Equatable {
     }
 }
 
-/// A page linked by hand that's being read (`request` counts the asks); `seenReading`: it has been seen going, so how it ends is this one's.
+/// A page linked by hand that's being read (`request` counts the asks); `seenReading`: it has been
+/// seen going, so how it ends is this one's.
 struct CommonSensePendingPage: Equatable {
     var itemId: String
     var request: Int
@@ -47,7 +48,8 @@ extension CommonSenseKept {
         return titles?.first { $0.itemId == itemId }
     }
 
-    /// What's kept after an `event` that changes the page. The others (sync, an age, Back) change nothing here.
+    /// What's kept after an `event` that changes the page. The others (sync, an age, Back) change
+    /// nothing here.
     func after(_ event: CommonSenseEvent) -> CommonSenseKept {
         var next = self
         switch event {

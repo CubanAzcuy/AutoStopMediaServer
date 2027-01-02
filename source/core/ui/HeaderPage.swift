@@ -1,8 +1,9 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// A page under a `ScreenHeader` that scrolls as a whole, header included, under a `BackBar`. TV: at the start, as the Kotlin screens.
-/// Elsewhere a column of `columnWidth` in the middle. `inPhoneStyle`: Back also in the phone style, for a page with no phone version.
+/// A page under a `ScreenHeader` that scrolls as a whole, header included, under a `BackBar`. TV:
+/// at the start, as the Kotlin screens. Elsewhere a column of `columnWidth` in the middle.
+/// `inPhoneStyle`: Back also in the phone style, for a page with no phone version.
 @Composable
 public func HeaderPage(
     _ title: String,
@@ -20,7 +21,8 @@ public func HeaderPage(
         television
         ? Modifier.empty : Modifier.empty.widthIn(max: columnWidth + side * 2).fillMaxWidth()
     let alignment: Alignment = television ? .topStart : .topCenter
-    // With a bar the page scrolls under it, up to the window's top; without one it stops below the status bar.
+    // With a bar the page scrolls under it, up to the window's top; without one it stops below the
+    // status bar.
     let page =
         onBack == nil
         ? Modifier.empty.fillMaxSize().safeDrawingPadding().verticalScroll(scroll)

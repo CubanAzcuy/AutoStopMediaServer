@@ -3,10 +3,11 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The frame of a title's page: `content` fills the window as the page's glass source, clear of the insets at the sides, and Back stands
-/// over it, as `TitleBack` has it for the form now: a phone's bar, or else a `BackBar`, whose glass comes as the content's list goes under
-/// it. `backFirst`: Back is before the content in the focus order (not for a phone's bar).
-/// `title`: the title's name, which the bar shows once `TitleArt` has scrolled under it.
+/// The frame of a title's page: `content` fills the window as the page's glass source, clear of the
+/// insets at the sides, and Back stands over it, as `TitleBack` has it for the form now: a phone's
+/// bar, or else a `BackBar`, whose glass comes as the content's list goes under it. `backFirst`:
+/// Back is before the content in the focus order (not for a phone's bar). `title`: the title's
+/// name, which the bar shows once `TitleArt` has scrolled under it.
 @Composable
 func TitlePage(
     hazeState: HazeState,

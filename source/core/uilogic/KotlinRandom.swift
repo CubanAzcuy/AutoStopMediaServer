@@ -1,5 +1,5 @@
-/// Kotlin's `Random(seed)` (its xorwow generator) and what of it the drawn scene uses, so that a seed gives the same picture here as
-/// in the Kotlin app.
+/// Kotlin's `Random(seed)` (its xorwow generator) and what of it the drawn scene uses, so that a
+/// seed gives the same picture here as in the Kotlin app.
 public struct KotlinRandom: Sendable {
     private var x: UInt32
     private var y: UInt32

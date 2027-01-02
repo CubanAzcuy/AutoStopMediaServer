@@ -1,6 +1,8 @@
-/// Which server addresses can be reached from where the app runs. Each platform's start says which (`source/app/<platform>`).
+/// Which server addresses can be reached from where the app runs. Each platform's start says which
+/// (`source/app/<platform>`).
 public protocol ServerAddressRules: Sendable {
-    /// Why `address` (a whole one, with its scheme) can't be reached, in words for the screen; nil when it can be tried.
+    /// Why `address` (a whole one, with its scheme) can't be reached, in words for the screen; nil
+    /// when it can be tried.
     func refusal(for address: String) -> String?
 
     /// Why connecting to an address failed with `error`, in words for the screen.
@@ -18,7 +20,8 @@ public struct EveryServerAddress: ServerAddressRules {
     public func refusal(for address: String) -> String? { nil }
 }
 
-/// A page may call less: one loaded over https can't call an http:// server, and the browser says no more than that the call failed.
+/// A page may call less: one loaded over https can't call an http:// server, and the browser says
+/// no more than that the call failed.
 public struct PageServerAddresses: ServerAddressRules {
     private let isHttpsPage: Bool
     private let redirectCause: String
@@ -35,7 +38,8 @@ public struct PageServerAddresses: ServerAddressRules {
             "This page is https, and a browser won't let it call an http:// server. Type the server's https:// address, or open this app over http."
     }
 
-    /// A page follows no redirect with a login, and isn't told of every one: some look like a server that can't be reached.
+    /// A page follows no redirect with a login, and isn't told of every one: some look like a
+    /// server that can't be reached.
     public func explanation(of error: ApiError) -> String {
         guard case .unreachable(let address, let cause) = error else { return error.message }
         if cause == redirectCause {

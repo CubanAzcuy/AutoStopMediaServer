@@ -7,14 +7,16 @@ import SwiftMultiplatformVideo
 /// Two clicks closer together than this are a double click.
 private let doubleClickMs: Int64 = 300
 
-/// What a pointer on the picture does. A mouse: moving shows the controls until it rests, a click pauses or plays, a double click
-/// is full screen. A finger: a tap shows the controls, and another hides them.
+/// What a pointer on the picture does. A mouse: moving shows the controls until it rests, a click
+/// pauses or plays, a double click is full screen. A finger: a tap shows the controls, and another
+/// hides them.
 @Composable
 func PictureInput(_ engine: any VideoEngine, shown: Bool, send: @escaping (PlayerEvent) -> Void) {
     let player = (engine as? LibraryVideoEngine)?.player
     let wasShown = rememberUpdatedState(shown)
     let sent = rememberUpdatedState(send)
-    // Read through this: only a change of what the mouse is doing is of interest, not the rest of the player's state.
+    // Read through this: only a change of what the mouse is doing is of interest, not the rest of
+    // the player's state.
     let pointer = remember(ObjectIdentifier(engine)) {
         derivedStateOf { player?.snapshot.value.pointer ?? .none }
     }

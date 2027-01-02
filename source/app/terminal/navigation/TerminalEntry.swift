@@ -11,8 +11,9 @@ import FeatureStartImpl
 import SwiftMultiplatformNavigation
 import SwiftMultiplatformRuntime
 
-/// A navigation key as its feature's route, with what that route needs of the app. `canLeave`: there is a screen under this one.
-/// To add a screen: write its route in its feature's `terminal` folder, add its case here, and take its key out of `noticeInsteadOf`.
+/// A navigation key as its feature's route, with what that route needs of the app. `canLeave`:
+/// there is a screen under this one. To add a screen: write its route in its feature's `terminal`
+/// folder, add its case here, and take its key out of `noticeInsteadOf`.
 @Composable
 func TerminalEntry(
     _ wiring: TerminalWiring,

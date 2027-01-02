@@ -9,7 +9,8 @@ import SdkSession
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Links out of the app, through the system's handler. It only knows web addresses: the system doesn't say whether an app took one.
+/// Links out of the app, through the system's handler. It only knows web addresses: the system
+/// doesn't say whether an app took one.
 private struct UriHandlerLinks: ExternalLinks {
     let handler: any UriHandler
 
@@ -21,9 +22,10 @@ private struct UriHandlerLinks: ExternalLinks {
     }
 }
 
-/// A title's page, over its own background in the server's colours. An account with a simpler app (simple or grid look) gets the overview:
-/// only the top of the page, nothing to wander off into. Everyone else gets the details page. (Kotlin's `MovieDetails` and `TitleOverview`
-/// routes: here one key, `TitleDetails`, opens both.)
+/// A title's page, over its own background in the server's colours. An account with a simpler app
+/// (simple or grid look) gets the overview: only the top of the page, nothing to wander off into.
+/// Everyone else gets the details page. (Kotlin's `MovieDetails` and `TitleOverview` routes: here
+/// one key, `TitleDetails`, opens both.)
 @Composable
 public func TitleDetailsRoute(
     _ details: Instantiator<MovieDetailsPresenter>,
@@ -36,7 +38,8 @@ public func TitleDetailsRoute(
     let uriHandler = LocalUriHandler.current
     let arguments = DetailsArguments(itemId: itemId, links: UriHandlerLinks(handler: uriHandler))
     let palette: GeometricPalette = graph?.active.kind == .plex ? .plex : .purple
-    // The background and the page both reach up under the platform's top bar: the background alone would leave a plain band there.
+    // The background and the page both reach up under the platform's top bar: the background alone
+    // would leave a plain band there.
     BackdropBackground(palette: palette, modifier: underPlatformTopBar()) { hazeState in
         CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
             PlatformAccent(palette: palette) {

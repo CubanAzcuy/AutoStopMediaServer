@@ -13,7 +13,8 @@ final class VhsTests: XCTestCase {
         XCTAssertTrue(spineTakesBlackInk(color: nil))
     }
 
-    /// The expected bars are what Kotlin's barcode draws (java.util.Random on the title's hash, a unit of 1).
+    /// The expected bars are what Kotlin's barcode draws (java.util.Random on the title's hash, a
+    /// unit of 1).
     func testTheBarcodeIsTheKotlinApps() {
         XCTAssertEqual(
             barcodeBars(seed: "Batman", height: 60),

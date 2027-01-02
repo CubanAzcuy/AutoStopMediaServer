@@ -22,16 +22,18 @@ struct AccountsPicked: Hashable {
 
 /// What still has to be asked before signing in, or before adding a server.
 enum AccountsAsking: Hashable {
-    /// `wrong`: the last try was; `lockedFor`: and there were too many, so none is taken for that long. `forParent`: the account has no PIN,
-    /// so it's a parent's that's asked for.
+    /// `wrong`: the last try was; `lockedFor`: and there were too many, so none is taken for that
+    /// long. `forParent`: the account has no PIN, so it's a parent's that's asked for.
     case pin(AccountsPicked, wrong: Bool, lockedFor: Duration? = nil, forParent: Bool = false)
     /// The `pin` was right; how long may it watch?
     case time(AccountsPicked, pin: String?)
-    /// A parent's PIN, before the add flow opens (for the saved server at `baseUrl`; nil: a new one).
+    /// A parent's PIN, before the add flow opens (for the saved server at `baseUrl`; nil: a new
+    /// one).
     case addServer(baseUrl: String?, wrong: Bool, lockedFor: Duration? = nil)
 }
 
-/// What is being asked of the repository. One at a time; `number` tells a second try with the same PIN from the first.
+/// What is being asked of the repository. One at a time; `number` tells a second try with the same
+/// PIN from the first.
 struct AccountsRequest: Hashable {
     enum Job: Hashable {
         case signIn(AccountsPicked, pin: String?, allowance: Duration?, forParent: Bool)
@@ -59,7 +61,8 @@ enum AccountsSavedAccounts: Hashable {
     var servers: [ServerAccounts] { if case .loaded(let servers) = self { servers } else { [] } }
 }
 
-/// What taps and PINs change: what is asked of the user and of the repository, and why the last try failed.
+/// What taps and PINs change: what is asked of the user and of the repository, and why the last try
+/// failed.
 struct AccountsModel: Equatable {
     var asking: AccountsAsking?
     var request: AccountsRequest?
@@ -67,7 +70,8 @@ struct AccountsModel: Equatable {
 }
 
 extension AccountsModel {
-    /// The model after `event`, with `servers` as saved. Back leaves the screen and changes nothing here.
+    /// The model after `event`, with `servers` as saved. Back leaves the screen and changes nothing
+    /// here.
     func after(_ event: AccountsEvent, servers: [ServerAccounts]) -> AccountsModel {
         var next = self
         switch event {

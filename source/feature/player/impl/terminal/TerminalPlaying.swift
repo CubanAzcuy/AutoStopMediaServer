@@ -6,8 +6,8 @@ import SwiftMultiplatformNavigation
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-/// What the terminal plays with, and what has to be finished before the command ends: the player closed, and the last report (where it
-/// stopped) with the server.
+/// What the terminal plays with, and what has to be finished before the command ends: the player
+/// closed, and the last report (where it stopped) with the server.
 public final class TerminalPlaying: @unchecked Sendable {
     /// What makes the video engines: the player that is another program.
     public let engines: any VideoEngineFactory & OutsidePlayers
@@ -53,8 +53,9 @@ public final class TerminalPlaying: @unchecked Sendable {
         terminal.lendScreen()
     }
 
-    /// The player's screen is done with the terminal's screen. It is taken back once the player of `engine`, if it was let go of, has left
-    /// it (it leaves the alternate screen as it ends, which would take the app's screen with it), and no other player has it.
+    /// The player's screen is done with the terminal's screen. It is taken back once the player of
+    /// `engine`, if it was let go of, has left it (it leaves the alternate screen as it ends, which
+    /// would take the app's screen with it), and no other player has it.
     func giveBack(_ terminal: Terminal, from engine: any OutsidePlayer) {
         // After this turn: by then whatever is leaving the screen has let go of its engine.
         Task { @MainActor in
@@ -66,7 +67,8 @@ public final class TerminalPlaying: @unchecked Sendable {
 
     // MARK: Playing
 
-    /// Why `key` can't open now, for the navigator: playing with no player installed. Nil when it can.
+    /// Why `key` can't open now, for the navigator: playing with no player installed. Nil when it
+    /// can.
     public func refusal(_ key: any NavKey) -> String? { key is TitlePlayer ? engines.missing : nil }
 
     /// The player's screen opened. Main thread.

@@ -1,5 +1,6 @@
-/// A server on the signed-in account (`SignInFlow.accountFirst`). `owned`: the user's own rather than shared with them. `addresses` (best first)
-/// and `accessToken` are what connecting uses; screens only need `name`.
+/// A server on the signed-in account (`SignInFlow.accountFirst`). `owned`: the user's own rather
+/// than shared with them. `addresses` (best first) and `accessToken` are what connecting uses;
+/// screens only need `name`.
 public struct AccountServer: Hashable, Sendable {
     public var id: String
     public var name: String

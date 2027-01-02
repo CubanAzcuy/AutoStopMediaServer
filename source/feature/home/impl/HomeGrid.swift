@@ -1,14 +1,15 @@
 import SdkApi
 
-/// The poster grid's `size` titles. Only movies and episodes that can play now (`fits`: in the time left, for a timed account) and whose length
-/// is known.
-/// - Where from: `favoriteShare` of them favourites; of the rest, `rewatchedShare` watched more than once; the rest at random. A source that
-///   runs short leaves its places to random.
+/// The poster grid's `size` titles. Only movies and episodes that can play now (`fits`: in the time
+/// left, for a timed account) and whose length is known.
+/// - Where from: `favoriteShare` of them favourites; of the rest, `rewatchedShare` watched more
+///   than once; the rest at random. A source that runs short leaves its places to random.
 /// - What: about half movies, half TV; movies stop at half, TV fills whatever's left.
 /// - Each pick is the longest that fits (the most out of the time), from its source.
 /// - Not enough of anything: whatever fits fills the rest.
-/// Coming back from playing: the titles in `keep` stay, and only the gaps (what was watched, what no longer fits) get new ones; nothing in
-/// `exclude` comes back. The result is one list, shortest first.
+/// Coming back from playing: the titles in `keep` stay, and only the gaps (what was watched, what
+/// no longer fits) get new ones; nothing in `exclude` comes back. The result is one list, shortest
+/// first.
 enum HomeGrid {
     static let size = 25
     private static let favoriteShare = 0.25

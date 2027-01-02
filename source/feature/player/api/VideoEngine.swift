@@ -1,5 +1,6 @@
-/// What the player asks of whatever plays the video: the video library's engine in the app, a fake in tests. All calls are for the main
-/// thread. Its reads are state: a composable that reads one is composed again when it changes.
+/// What the player asks of whatever plays the video: the video library's engine in the app, a fake
+/// in tests. All calls are for the main thread. Its reads are state: a composable that reads one is
+/// composed again when it changes.
 public protocol VideoEngine: AnyObject {
     /// Where it is, in ms. Before a source is ready: where it was asked to start.
     var positionMs: Int64 { get }
@@ -9,14 +10,16 @@ public protocol VideoEngine: AnyObject {
     var needsTap: Bool { get }
     /// A web page only: what is wrong with how the stream plays; nil: nothing, or it doesn't say.
     var trouble: StreamTrouble? { get }
-    /// A web page only: bits a second the network has carried lately with nothing stalling, room to ask for more; nil: not said.
+    /// A web page only: bits a second the network has carried lately with nothing stalling, room to
+    /// ask for more; nil: not said.
     var roomBps: Int? { get }
     /// What the stream is doing, while `setStatsWatched` is on; nil where the player doesn't say.
     var stats: StreamStats? { get }
     /// Whether the stats are read now. Off, nothing is polled for them.
     func setStatsWatched(_ on: Bool)
     var status: VideoStatus { get }
-    /// False once paused (by the app, or by the system: a call, pulled headphones), true once playing or asked to.
+    /// False once paused (by the app, or by the system: a call, pulled headphones), true once
+    /// playing or asked to.
     var playWhenReady: Bool { get }
     /// The tracks in what is playing; empty until it knows.
     var tracks: [VideoEngineTrack] { get }
@@ -24,8 +27,8 @@ public protocol VideoEngine: AnyObject {
     var subtitleText: String { get }
     /// Stops what is playing and starts `source`, playing.
     func open(_ source: VideoSource)
-    /// Goes over to `source` where the video is, without a pause where the player can (a web page loads it out of sight first);
-    /// elsewhere it opens it.
+    /// Goes over to `source` where the video is, without a pause where the player can (a web page
+    /// loads it out of sight first); elsewhere it opens it.
     func switchTo(_ source: VideoSource)
     func play()
     func pause()
@@ -56,24 +59,27 @@ extension VideoEngine {
 /// Makes one engine for each showing of the player: it holds a video decoder.
 public protocol VideoEngineFactory: AnyObject, Sendable {
     func makeEngine(options: VideoEngineOptions) -> any VideoEngine
-    /// Whether picture subtitles (PGS, DVD, DVB) in a file played as it is are seen; false: the server has to put them in the video.
+    /// Whether picture subtitles (PGS, DVD, DVB) in a file played as it is are seen; false: the
+    /// server has to put them in the video.
     var drawsPictureSubtitles: Bool { get }
-    /// Whether a PGS track can be loaded as a file beside the video (`SidecarSubtitle`) and drawn over it, where the player
-    /// doesn't see the ones inside.
+    /// Whether a PGS track can be loaded as a file beside the video (`SidecarSubtitle`) and drawn
+    /// over it, where the player doesn't see the ones inside.
     var drawsPgsFiles: Bool { get }
-    /// Whether the login goes with a file played as it is; false (a web page): such a file is offered only where the server
-    /// gives it without one (Jellyfin does) and says this browser plays it, and a subtitle file is loaded beside the server's
-    /// stream too.
+    /// Whether the login goes with a file played as it is; false (a web page): such a file is
+    /// offered only where the server gives it without one (Jellyfin does) and says this browser
+    /// plays it, and a subtitle file is loaded beside the server's stream too.
     var sendsLoginWithFiles: Bool { get }
-    /// Whether another sound track can be picked in a file that is playing; false: the server is asked again.
+    /// Whether another sound track can be picked in a file that is playing; false: the server is
+    /// asked again.
     var switchesFileSound: Bool { get }
     /// What is shown when the video's server can't be reached.
     var unansweredText: String { get }
     /// The quality picked for a server, as `saveQuality` kept it on this device.
     func savedQuality(server: String) -> String?
     func saveQuality(_ code: String, server: String)
-    /// Whether the player goes on while the app is hidden: true in a web page and a Mac window, which stay open behind others; false in
-    /// a phone or TV app sent to the background, which closes its player then.
+    /// Whether the player goes on while the app is hidden: true in a web page and a Mac window,
+    /// which stay open behind others; false in a phone or TV app sent to the background, which
+    /// closes its player then.
     var keepsPlayingWhileHidden: Bool { get }
 }
 
@@ -90,7 +96,8 @@ extension VideoEngineFactory {
 
 /// What the player asks of an engine when one is made.
 public struct VideoEngineOptions: Hashable, Sendable {
-    /// The system's media keys, voice and "now playing" drive the player directly, past the app's own rules.
+    /// The system's media keys, voice and "now playing" drive the player directly, past the app's
+    /// own rules.
     public var mediaSession: Bool
     /// False: nothing outside the app goes back in the video.
     public var sessionGoesBack: Bool
@@ -101,7 +108,8 @@ public struct VideoEngineOptions: Hashable, Sendable {
     }
 }
 
-/// What to play: `url` with the `headers` to send on every request (they carry the token, so it is in no address).
+/// What to play: `url` with the `headers` to send on every request (they carry the token, so it is
+/// in no address).
 public struct VideoSource: Equatable, Sendable {
     public var url: String
     public var headers: [String: String]
@@ -127,7 +135,8 @@ public struct VideoSource: Equatable, Sendable {
     }
 }
 
-/// A subtitle file the player loads next to the video. `id` tells its track apart from those in the file.
+/// A subtitle file the player loads next to the video. `id` tells its track apart from those in the
+/// file.
 public struct SidecarSubtitle: Hashable, Sendable {
     /// What every `id` starts with.
     public static let idPrefix = "sidecar-"
@@ -196,10 +205,11 @@ public struct StreamStats: Hashable, Sendable {
     }
 }
 
-/// Playback stopped by itself: where in the video, for how long (nil: it still is), how much was loaded ahead a few seconds
-/// before, and what it waited for.
+/// Playback stopped by itself: where in the video, for how long (nil: it still is), how much was
+/// loaded ahead a few seconds before, and what it waited for.
 public struct StreamPause: Hashable, Sendable {
-    /// `data`: the next part hadn't arrived, and the player can't tell whether the server or the network was slow.
+    /// `data`: the next part hadn't arrived, and the player can't tell whether the server or the
+    /// network was slow.
     public enum Cause: String, Hashable, Sendable { case server, network, decoder, data }
 
     public var atSeconds: Double
@@ -218,7 +228,8 @@ public struct StreamPause: Hashable, Sendable {
 /// Where playback stands.
 public enum VideoStatus: Hashable, Sendable {
     case idle, buffering, playing, paused, ended
-    /// Why: the player's error code ("ERROR_CODE_IO_BAD_HTTP_STATUS") or its words. Never shown or logged as it is: it may name the server.
+    /// Why: the player's error code ("ERROR_CODE_IO_BAD_HTTP_STATUS") or its words. Never shown or
+    /// logged as it is: it may name the server.
     case failed(String)
 }
 
@@ -231,7 +242,8 @@ public struct VideoEngineTrack: Hashable, Sendable {
     /// As the player says it ("en", "eng"); empty when it doesn't.
     public var language: String
     public var isSelected: Bool
-    /// FFmpeg's name for the format ("eac3", "hdmv_pgs_subtitle"); empty when the player doesn't say.
+    /// FFmpeg's name for the format ("eac3", "hdmv_pgs_subtitle"); empty when the player doesn't
+    /// say.
     public var codec: String
     /// 0 when it isn't known.
     public var channels: Int

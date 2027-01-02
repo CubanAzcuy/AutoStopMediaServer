@@ -69,8 +69,8 @@ private struct CounterPresenter: Presenter {
     }
 }
 
-/// A screen without a screen: `cover` puts another screen on top and `show` takes it away. `stop` and a new one with the same owner is a screen
-/// that left the composition and came back.
+/// A screen without a screen: `cover` puts another screen on top and `show` takes it away. `stop`
+/// and a new one with the same owner is a screen that left the composition and came back.
 @MainActor
 private final class Entry {
     private let lifecycle = Lifecycle(initial: .resumed)
@@ -100,7 +100,8 @@ private final class Entry {
 
 private func settle() async throws { try await Task.sleep(for: .milliseconds(100)) }
 
-/// Pauses until `changed` holds, then once more: on a busy machine one pause is not always enough. If it never holds, the assertion after says so.
+/// Pauses until `changed` holds, then once more: on a busy machine one pause is not always enough.
+/// If it never holds, the assertion after says so.
 @MainActor
 private func settle(until changed: () -> Bool) async throws {
     for _ in 0..<1000 where !changed() { try await Task.sleep(for: .milliseconds(5)) }

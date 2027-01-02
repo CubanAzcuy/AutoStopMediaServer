@@ -1,7 +1,7 @@
 import SdkApi
 
-/// The tasks that live as long as the signed-in user's session: `SignInManager` cancels them when they sign out, switch account or the server
-/// rejects them.
+/// The tasks that live as long as the signed-in user's session: `SignInManager` cancels them when
+/// they sign out, switch account or the server rejects them.
 public final class SessionCoroutineScope: Sendable {
     private struct Running: Equatable, Sendable {
         var tasks: [Int: Task<Void, Never>] = [:]

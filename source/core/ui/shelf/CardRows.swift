@@ -95,8 +95,8 @@ public func ShelfTitle(_ title: String, sideGap: CGFloat? = nil, modifier: Modif
     )
 }
 
-/// The rows' frame: a title, then `items` in a row; the focused card stops near the leading edge. `card` calls `opened` on an OK that leaves
-/// the screen (`opensScreen`).
+/// The rows' frame: a title, then `items` in a row; the focused card stops near the leading edge.
+/// `card` calls `opened` on an OK that leaves the screen (`opensScreen`).
 @Composable
 private func CaptionedRow<Item: Identifiable & Hashable>(
     _ title: String,
@@ -133,7 +133,8 @@ private func CaptionedRow<Item: Identifiable & Hashable>(
                         // A swipe ends with a card's leading edge under the title.
                         flingBehavior: rememberRowSnap(listState),
                     ) { list in
-                        // One kind of card per row, so one content type: cards are reused as it scrolls.
+                        // One kind of card per row, so one content type: cards are reused as it
+                        // scrolls.
                         list.itemsIndexed(
                             shown,
                             key: { _, item in item.id },
@@ -150,7 +151,8 @@ private func CaptionedRow<Item: Identifiable & Hashable>(
     }
 }
 
-/// A picture in `shape`, focusable (grows a little, white edge), with a title and subtitle under it.
+/// A picture in `shape`, focusable (grows a little, white edge), with a title and subtitle under
+/// it.
 @Composable
 private func CaptionedCard(
     id: String,

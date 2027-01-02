@@ -4,8 +4,9 @@ import FeaturePlayerApi
 import Foundation
 import SwiftMultiplatformRuntime
 
-/// A video engine that is mpv, in a window of its own or drawing on the terminal, told what to do over its control channel. The thin part: it owns the link and
-/// passes commands and lines between it and `MpvPlayback`, which has the rules. Main thread only, as every `VideoEngine`.
+/// A video engine that is mpv, in a window of its own or drawing on the terminal, told what to do
+/// over its control channel. The thin part: it owns the link and passes commands and lines between
+/// it and `MpvPlayback`, which has the rules. Main thread only, as every `VideoEngine`.
 public final class MpvEngine: VideoEngine, OutsidePlayer, @unchecked Sendable {
     /// The place is told this often at most: mpv says it with every frame.
     private static let positionStepMs: Int64 = 250
@@ -26,8 +27,8 @@ public final class MpvEngine: VideoEngine, OutsidePlayer, @unchecked Sendable {
     /// Let go of: mpv is being taken down, or is gone.
     public var isReleased: Bool { released }
 
-    /// `after`: what must be done before mpv starts. `onRelease`: the work of taking mpv down, for whoever must wait for it before the
-    /// command ends.
+    /// `after`: what must be done before mpv starts. `onRelease`: the work of taking mpv down, for
+    /// whoever must wait for it before the command ends.
     public init(
         program: String,
         extraOptions: [String],

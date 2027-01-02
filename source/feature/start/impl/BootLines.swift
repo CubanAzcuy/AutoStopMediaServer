@@ -1,7 +1,7 @@
 import CoreUILogic
 
-/// The boot log's lines: the shared loading phrases (`LoadingPhrases`, in English), written as terminal lines, a different six each launch,
-/// then a fixed last line.
+/// The boot log's lines: the shared loading phrases (`LoadingPhrases`, in English), written as
+/// terminal lines, a different six each launch, then a fixed last line.
 public enum BootLines {
     public static let last = "// READY."
 

@@ -2,7 +2,8 @@ import FeaturePlayerApi
 import SdkApi
 import SwiftMultiplatformRuntime
 
-/// One showing's video player: what is opened on the engine, and the tape's moves on it. Made and released by the `PlaybackController`.
+/// One showing's video player: what is opened on the engine, and the tape's moves on it. Made and
+/// released by the `PlaybackController`.
 final class VideoPlayer: Tape {
     /// Fast forward this fast or faster plays no sound (like a tape).
     private static let silentFromSpeed: Float = 3
@@ -14,17 +15,19 @@ final class VideoPlayer: Tape {
     private var loadedSubtitle: String?
     /// The source last opened, to open again after an error.
     private var source: VideoSource?
-    /// How many sources have been opened. State: a failure of one is not the failure of the one before, even when the two read
-    /// the same and nothing was seen in between.
+    /// How many sources have been opened. State: a failure of one is not the failure of the one
+    /// before, even when the two read the same and nothing was seen in between.
     let opened = mutableStateOf(0)
     private var count = 0
 
     init(engine: any VideoEngine) { self.engine = engine }
 
-    /// Plays `stream`: from `startMs` the first time (the resume point, a chapter), from where it was when switching streams (e.g. falling back
-    /// to the server's transcode). `startPaused` only counts the first time. `subtitle` is a subtitle file to load with it: one not loaded yet
-    /// reloads the same stream where it is, playing or paused as it was. Without one, what's loaded stays (it's just not selected).
-    /// `smoothly`: a switch goes over without a pause where the engine can, the stream playing going on until the new one is ready.
+    /// Plays `stream`: from `startMs` the first time (the resume point, a chapter), from where it
+    /// was when switching streams (e.g. falling back to the server's transcode). `startPaused` only
+    /// counts the first time. `subtitle` is a subtitle file to load with it: one not loaded yet
+    /// reloads the same stream where it is, playing or paused as it was. Without one, what's loaded
+    /// stays (it's just not selected). `smoothly`: a switch goes over without a pause where the
+    /// engine can, the stream playing going on until the new one is ready.
     func play(
         _ stream: PlaybackStream,
         startMs: Int64,
@@ -94,7 +97,8 @@ final class VideoPlayer: Tape {
         if paused { engine.pause() } else { playUnlessEnded() }
     }
 
-    /// `play` on an ended video starts it over, which stopping the tape must not (Media3's `playWhenReady` doesn't).
+    /// `play` on an ended video starts it over, which stopping the tape must not (Media3's
+    /// `playWhenReady` doesn't).
     private func playUnlessEnded() {
         if engine.status != .ended { engine.play() }
     }

@@ -6,16 +6,16 @@ private let audio = 2
 
 private let subtitle = 3
 
-/// One Plex Media (a file / edition) → `MediaVersion`. The version id is the media id; track ids are
-/// Plex stream ids (what playback's audioStreamID / subtitleStreamID take). A multi-part file
+/// One Plex Media (a file / edition) → `MediaVersion`. The version id is the media id; track ids
+/// are Plex stream ids (what playback's audioStreamID / subtitleStreamID take). A multi-part file
 /// (CD1, CD2) plays its first part only, so its tracks are that part's. `fileUrl` makes a stream's
 /// key (a separate subtitle file's download path) into a full URL.
 extension PlexMedia {
     func toMediaVersion(fileUrl: (String) -> String?) -> MediaVersion {
         let streams = part.first?.stream ?? []
         // Lists (on deck, recently added, a library page) send each Media without its streams: then
-        // the video is made from the Media's own size, so resolution still shows (HDR needs streams,
-        // so it reads as SDR until `details`).
+        // the video is made from the Media's own size, so resolution still shows (HDR needs
+        // streams, so it reads as SDR until `details`).
         let videoTrack =
             streams.first { $0.streamType == video }?.toVideoTrack(self) ?? sizeOnlyVideo()
         return MediaVersion(
@@ -31,7 +31,8 @@ extension PlexMedia {
         )
     }
 
-    /// A video track from the Media alone (no stream): its size, or its resolution label ("4k", "1080").
+    /// A video track from the Media alone (no stream): its size, or its resolution label ("4k",
+    /// "1080").
     private func sizeOnlyVideo() -> VideoTrack? {
         var resolution = Resolution.from(width: width, height: height)
         if resolution == .unknown {

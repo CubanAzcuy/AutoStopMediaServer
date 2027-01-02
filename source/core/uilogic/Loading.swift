@@ -10,7 +10,8 @@ public enum Destination: CaseIterable, Sendable {
 /// The server whose colour a loading screen takes. A colour itself doesn't belong in state.
 public enum LoadingAccent: Equatable, Sendable { case jellyfin, plex }
 
-/// What a screen says while it loads, made by the presenter: where it is heading, the lines it flips through and its accent.
+/// What a screen says while it loads, made by the presenter: where it is heading, the lines it
+/// flips through and its accent.
 public struct LoadingMessage: Hashable, Sendable {
     public let destination: String
     public let phrases: [String]
@@ -32,7 +33,8 @@ public protocol LoadingPhrases: Sendable {
 }
 
 extension LoadingPhrases {
-    /// The loading words for a screen heading to `destination`. The same input gives the same message, so states compare equal.
+    /// The loading words for a screen heading to `destination`. The same input gives the same
+    /// message, so states compare equal.
     public func message(
         _ destination: Destination,
         accent: LoadingAccent,

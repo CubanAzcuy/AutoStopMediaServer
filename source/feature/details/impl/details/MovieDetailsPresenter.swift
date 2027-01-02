@@ -27,11 +27,13 @@ public struct DetailsArguments {
 /// A length no time left can hold, for one that isn't known.
 private let endless: Duration = .seconds(Int64(Int32.max))
 
-/// A movie's or a show's details page: loads the item (with its versions, people and chapters), its extras and similar titles together (and a
-/// show's episodes), showing the page as soon as the item is there; keeps which version / audio / subtitles are picked, and runs the buttons. Play opens the player (a show: its first
-/// episode); Trailer and extras play in the player, a YouTube trailer opens in the YouTube app. A timed account only starts what fits in the
-/// time left, and gets "Time's up" here too; once rewind is off (`rewindRefusal`) it can't start a title before its resume point. Only the
-/// owner links a title's Common Sense page.
+/// A movie's or a show's details page: loads the item (with its versions, people and chapters), its
+/// extras and similar titles together (and a show's episodes), showing the page as soon as the item
+/// is there; keeps which version / audio / subtitles are picked, and runs the buttons. Play opens
+/// the player (a show: its first episode); Trailer and extras play in the player, a YouTube trailer
+/// opens in the YouTube app. A timed account only starts what fits in the time left, and gets
+/// "Time's up" here too; once rewind is off (`rewindRefusal`) it can't start a title before its
+/// resume point. Only the owner links a title's Common Sense page.
 @Instantiable
 public struct MovieDetailsPresenter: Presenter, Instantiable {
     @Forwarded private let arguments: DetailsArguments
@@ -80,8 +82,8 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         // Linking a review by hand changes its age for every profile: the owner's only.
         let canLinkReview = if case .owner = graph?.active { true } else { false }
 
-        // The first time, the whole page. Coming back keeps it, and asks again only for what the player may have changed (the resume point,
-        // watched).
+        // The first time, the whole page. Coming back keeps it, and asks again only for what the
+        // player may have changed (the resume point, watched).
         if let graph, let library {
             StartedEffect(
                 DetailsLoad(
@@ -233,7 +235,8 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
                     library.watchClock,
                     minutesLeft: minutesLeft,
                 )
-            // An on-server trailer first (it plays in our player), else the first linked one (YouTube's app).
+            // An on-server trailer first (it plays in our player), else the first linked one
+            // (YouTube's app).
             case .trailer:
                 if let local = page.extras.first(where: { $0.kind == .trailer }) {
                     kept.value.notice = startIfItFits(
@@ -339,7 +342,8 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         kept.value.error = failure.message
     }
 
-    /// The page as its item arrives. Over one already shown, that one's parts stay until they come again, and so do the picks.
+    /// The page as its item arrives. Over one already shown, that one's parts stay until they come
+    /// again, and so do the picks.
     private func show(_ page: DetailsPage, kept: MutableState<DetailsKept>, tracks: TrackPicks) {
         var next = kept.value
         var shown = page
@@ -404,7 +408,8 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         }
     }
 
-    /// Plays `start` if it fits in the time left and doesn't go back while rewind is off; if not, returns why.
+    /// Plays `start` if it fits in the time left and doesn't go back while rewind is off; if not,
+    /// returns why.
     private func startIfItFits(
         _ start: DetailsStart,
         _ navigator: any Navigator,

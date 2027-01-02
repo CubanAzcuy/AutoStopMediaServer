@@ -13,7 +13,8 @@ struct LinkJob: Sendable {
     let task: Task<Void, Never>
 }
 
-/// What has been watched, by account: what was heard, and what is being asked now (everyone who needs it waits for the same answer).
+/// What has been watched, by account: what was heard, and what is being asked now (everyone who
+/// needs it waits for the same answer).
 struct WatchedState: Sendable {
     var cache: [AccountKey: Cached] = [:]
     var loads: [AccountKey: Task<TraktWatched, Never>] = [:]

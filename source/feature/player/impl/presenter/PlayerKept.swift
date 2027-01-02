@@ -10,8 +10,9 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// The ways to play `picks`, best first, and which one plays: the best, unless another was chosen. `picks` are what these streams (and the
-/// tracks in them) play, which is behind what's picked while the server is being asked again.
+/// The ways to play `picks`, best first, and which one plays: the best, unless another was chosen.
+/// `picks` are what these streams (and the tracks in them) play, which is behind what's picked
+/// while the server is being asked again.
 struct Streams: Hashable {
     var offered: [PlaybackStream] = []
     var selected = 0
@@ -30,7 +31,8 @@ struct Streams: Hashable {
     }
 }
 
-/// New `picks` being asked about, after `setting` changed; `switched`: the file playing already shows them.
+/// New `picks` being asked about, after `setting` changed; `switched`: the file playing already
+/// shows them.
 struct Asking: Hashable {
     var picks: Picks
     var setting: PlaybackSetting
@@ -45,7 +47,8 @@ struct Asking: Hashable {
     }
 }
 
-/// The controls over the video; each key that wants them counts in `presses`, which restarts their hiding.
+/// The controls over the video; each key that wants them counts in `presses`, which restarts their
+/// hiding.
 struct Controls: Hashable {
     var shown = ControlsShown.hidden
     var presses = 0
@@ -55,7 +58,8 @@ struct OpenedSession {
     var graph: SessionGraph?
 }
 
-/// What the server answered: the title, why it can't play, the ways to play it and the episodes around it.
+/// What the server answered: the title, why it can't play, the ways to play it and the episodes
+/// around it.
 struct Kept {
     var item: MediaItem?
     var error: String?
@@ -67,20 +71,23 @@ struct Kept {
     var answerMs: Int?
     /// The quality steps taken by themselves and the retries after errors, for the stats.
     var steps: [String] = []
-    /// Auto stepped down once for the server: a slow server is mostly slow at reading the film (a 4K HEVC decode, HDR made SDR,
-    /// subtitles drawn in), which a smaller picture hardly changes, so it doesn't step again.
+    /// Auto stepped down once for the server: a slow server is mostly slow at reading the film (a
+    /// 4K HEVC decode, HDR made SDR, subtitles drawn in), which a smaller picture hardly changes,
+    /// so it doesn't step again.
     var steppedForServer = false
-    /// The best rung auto played before stepping down for the network: it steps back up as far as that, no further.
+    /// The best rung auto played before stepping down for the network: it steps back up as far as
+    /// that, no further.
     var networkCeiling: Rung?
-    /// The stream selected now is to be gone over to without a pause (a step back up): the one playing goes on until the new one
-    /// is ready. Any other selection opens at once.
+    /// The stream selected now is to be gone over to without a pause (a step back up): the one
+    /// playing goes on until the new one is ready. Any other selection opens at once.
     var switchSmoothly = false
 }
 
 /// The values kept while the player is on the back stack.
 struct PlayerKept {
     var kept: MutableState<Kept>
-    /// Changed picks being asked about: a transcode bakes in the audio and subtitles, another version is another file.
+    /// Changed picks being asked about: a transcode bakes in the audio and subtitles, another
+    /// version is another file.
     var asking: MutableState<Asking?>
     /// Played to the end: leaves in a moment, unless the playback panel is open.
     var ended: MutableState<Bool>

@@ -1,16 +1,19 @@
 import SafeDI
 
-/// Short messages that come and go by themselves. A presenter is given one and fires it, as it does with the navigator:
+/// Short messages that come and go by themselves. A presenter is given one and fires it, as it does
+/// with the navigator:
 ///
 ///     toaster.show("added to history")
 ///
-/// Nothing of it is in a screen's state, so there is nothing to take away afterwards. There is one for the app, and `ToastHost` at its root shows what
-/// comes, whichever screen is open by then. Main thread only.
+/// Nothing of it is in a screen's state, so there is nothing to take away afterwards. There is one
+/// for the app, and `ToastHost` at its root shows what comes, whichever screen is open by then.
+/// Main thread only.
 @Instantiable
 public final class Toaster: Instantiable {
     private var host: (id: Int, show: (String) -> Void)?
     private var hosts = 0
-    /// Fired while there is no host, as when Android makes the activity again. Only the last one: older news is no news.
+    /// Fired while there is no host, as when Android makes the activity again. Only the last one:
+    /// older news is no news.
     private var waiting: String?
 
     public init() {}

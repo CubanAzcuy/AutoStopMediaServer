@@ -1,4 +1,5 @@
-/// Values by key up to `maxCost` in all (bytes, say): past it the ones used longest ago are dropped. Android's `LruCache`.
+/// Values by key up to `maxCost` in all (bytes, say): past it the ones used longest ago are
+/// dropped. Android's `LruCache`.
 public struct SizedCache<Value> {
     private let maxCost: Int
     private var entries: [String: (value: Value, cost: Int)] = [:]

@@ -4,8 +4,9 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Presentational only: the PIN and sub-account lines, and the sheet for the step showing. `ParentalPage` is the one for the form now (the
-/// general one beside this file, the phone's in the folder `phone`; the build writes the chooser).
+/// Presentational only: the PIN and sub-account lines, and the sheet for the step showing.
+/// `ParentalPage` is the one for the form now (the general one beside this file, the phone's in the
+/// folder `phone`; the build writes the chooser).
 @Composable
 public func ParentalScreen(screen: Screen<ParentalState, ParentalEvent>) {
     let state = screen.state

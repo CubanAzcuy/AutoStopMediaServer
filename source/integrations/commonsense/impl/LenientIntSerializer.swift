@@ -1,6 +1,7 @@
 import CoreBasics
 
-/// A number the actor may send loosely: 4, 4.5 (rounded) or "4". Anything else ("N/A", an object) is no number.
+/// A number the actor may send loosely: 4, 4.5 (rounded) or "4". Anything else ("N/A", an object)
+/// is no number.
 struct LenientInt: Decodable {
     var value: Int?
 

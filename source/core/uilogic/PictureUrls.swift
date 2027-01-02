@@ -1,12 +1,13 @@
-// A server's picture address asked for at the size it is shown at: a poster cell is about 110 points wide on a phone, and the server's
-// own picture can be many times that, to be downloaded, decoded and uploaded while scrolling.
+// A server's picture address asked for at the size it is shown at: a poster cell is about 110
+// points wide on a phone, and the server's own picture can be many times that, to be downloaded,
+// decoded and uploaded while scrolling.
 
 /// The largest a picture is shown, in pixels.
 public struct PictureSize: Equatable, Sendable {
     public var width: Int
     public var height: Int
-    /// The server must keep the picture's see-through parts (a logo), and may not cut it: the picture fits inside the size. Otherwise it
-    /// covers the size, as the card crops it.
+    /// The server must keep the picture's see-through parts (a logo), and may not cut it: the
+    /// picture fits inside the size. Otherwise it covers the size, as the card crops it.
     public var fitsInside: Bool
 
     public init(width: Int, height: Int, fitsInside: Bool = false) {
@@ -25,8 +26,9 @@ public struct PictureSize: Equatable, Sendable {
     public static let logo = PictureSize(width: 400, height: 200, fitsInside: true)
 }
 
-/// `url` asking for no more than `size`. Jellyfin's picture addresses (`/Items/{id}/Images/…`) take the size as more of their query;
-/// Plex's pictures (`/library/metadata/…`) go through its photo transcoder. Any other address is returned as it is.
+/// `url` asking for no more than `size`. Jellyfin's picture addresses (`/Items/{id}/Images/…`) take
+/// the size as more of their query; Plex's pictures (`/library/metadata/…`) go through its photo
+/// transcoder. Any other address is returned as it is.
 public func sizedPictureUrl(_ url: String?, _ size: PictureSize) -> String? {
     guard let url else { return nil }
     let parts = url.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)

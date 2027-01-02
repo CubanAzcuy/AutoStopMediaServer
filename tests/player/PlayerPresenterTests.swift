@@ -133,7 +133,8 @@ final class PlayerPresenterTests: XCTestCase {
         screen.current.nowPlaying!
     }
 
-    /// Sends the event and pauses; where the test asserts what the event changes, `changed` says what to wait for first.
+    /// Sends the event and pauses; where the test asserts what the event changes, `changed` says
+    /// what to wait for first.
     private func send(
         _ screen: PresenterTester<PlayerPresenter>,
         _ event: PlayerEvent,
@@ -253,7 +254,8 @@ final class PlayerPresenterTests: XCTestCase {
         )
         XCTAssertEqual(now(screen).stream, p1080)
 
-        // Never above where it was before the network: the file itself came first, but its bitrate isn't known.
+        // Never above where it was before the network: the file itself came first, but its bitrate
+        // isn't known.
         try await send(screen, .streamRoom(900_000_000))
         XCTAssertEqual(engine.switched.count, 1)
         XCTAssertEqual(engine.opened.count, 3)
@@ -714,7 +716,8 @@ final class PlayerPresenterTests: XCTestCase {
         try await playing(screen)
         engine.positionMs = 60_000
         try await send(screen, .skip(forward: true), until: { engine.seeks.count == 1 })
-        // A keyframe short of where it was asked: the next step still counts from the place asked for.
+        // A keyframe short of where it was asked: the next step still counts from the place asked
+        // for.
         engine.positionMs = 62_000
         try await send(screen, .skip(forward: true), until: { engine.seeks.count == 2 })
         try await send(screen, .skipEnded, until: { engine.seeks.count == 3 })
@@ -757,7 +760,8 @@ final class PlayerPresenterTests: XCTestCase {
         XCTAssertEqual(engine.opened.count, 1)
     }
 
-    /// A web page: it draws a PGS file's own pictures, and asks the server for nothing to be burned in.
+    /// A web page: it draws a PGS file's own pictures, and asks the server for nothing to be burned
+    /// in.
     private func web() -> MediaItem {
         engines.drawsPictureSubtitles = false
         engines.drawsPgsFiles = true

@@ -149,7 +149,8 @@ final class ServerStoreTests: XCTestCase {
         } catch {}
     }
 
-    /// The cascade trap: a user (or server) saved again must be updated in place, or their library goes.
+    /// The cascade trap: a user (or server) saved again must be updated in place, or their library
+    /// goes.
     func testSigningInAgainKeepsTheSavedLibrary() async throws {
         let stores = try TestStores()
         let owner = LibraryOwner(baseUrl: den, userId: "1")

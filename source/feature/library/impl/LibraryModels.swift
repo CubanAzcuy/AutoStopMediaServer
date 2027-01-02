@@ -5,7 +5,8 @@ import FeatureMainApi
 /// The Movies or the Shows tab: every one of the user's titles of that kind, A–Z.
 public struct LibraryState: UiState {
     public var stage: LibraryStage
-    /// What's in the find field: the titles shown are those that match it, best first ("" shows all, A–Z).
+    /// What's in the find field: the titles shown are those that match it, best first ("" shows
+    /// all, A–Z).
     public var find: String
     /// Where type-ahead last landed; nil before the first.
     public var jump: LibraryJump?
@@ -17,7 +18,8 @@ public struct LibraryState: UiState {
     }
 }
 
-/// Letters typed on a keyboard name the card at `index` of the list shown. `number` tells one jump from the next.
+/// Letters typed on a keyboard name the card at `index` of the list shown. `number` tells one jump
+/// from the next.
 public struct LibraryJump: Hashable, Sendable {
     public var index: Int
     public var number: Int
@@ -33,8 +35,8 @@ public enum LibraryStage: Equatable, Sendable {
     case loading(LoadingMessage)
     /// Why it failed.
     case failed(String)
-    /// The titles (none: an empty library, or nothing matches `find`). `letters`: where each letter of the A–Z rail starts in `cards`; empty
-    /// while finding, when the cards aren't A–Z.
+    /// The titles (none: an empty library, or nothing matches `find`). `letters`: where each letter
+    /// of the A–Z rail starts in `cards`; empty while finding, when the cards aren't A–Z.
     case loaded(cards: [ShelfCard], letters: LetterIndex)
 }
 

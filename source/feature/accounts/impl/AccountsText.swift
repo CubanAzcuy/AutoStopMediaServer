@@ -1,7 +1,8 @@
 import DataAccountApi
 import SdkApi
 
-/// The words the accounts list needs, the same as the Parental screens will use (Kotlin's `ParentalText`).
+/// The words the accounts list needs, the same as the Parental screens will use (Kotlin's
+/// `ParentalText`).
 enum AccountsText {
     static func ageLabel(_ maxAge: Int?) -> String {
         maxAge.map { "Up to age \($0)" } ?? "All ages"

@@ -1,14 +1,17 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// The man on the sofa of the Kotlin app's `man_on_sofa.xml`, the same paths and colours, in the same order, in smaller units.
+// The man on the sofa of the Kotlin app's `man_on_sofa.xml`, the same paths and colours, in the
+// same order, in smaller units.
 
-/// The size the paths are kept in: about what they are shown at. The library makes a picture of each path in the path's own units, so in those of
-/// the file (45000 wide) the pictures are too big for its cache, and all of them were made again for every frame.
+/// The size the paths are kept in: about what they are shown at. The library makes a picture of
+/// each path in the path's own units, so in those of the file (45000 wide) the pictures are too big
+/// for its cache, and all of them were made again for every frame.
 private let sofaWidth: CGFloat = 400
 private let sofaHeight: CGFloat = sofaWidth * 3522.48 / 6000
 
-/// A man on a sofa with the remote: as wide as its modifier makes it. Decoration: nothing for a screen reader to announce.
+/// A man on a sofa with the remote: as wide as its modifier makes it. Decoration: nothing for a
+/// screen reader to announce.
 @Composable
 public func ManOnSofa(modifier: Modifier = .empty) {
     let layers = remember {

@@ -5,14 +5,16 @@ import SwiftMultiplatformRuntime
 /// How faint the show's poster is behind an episode's still.
 private let showPosterAlpha: CGFloat = 0.35
 
-/// Cards across the window, every one the same size (2:3, the width shared out) with its title under it, in the order given and never
-/// moving: one that can't play now is faded, not taken out. A movie is its poster; an episode (`stillUrl`), its own still across the middle
-/// of its show's faded poster. The length sits in the corner.
+/// Cards across the window, every one the same size (2:3, the width shared out) with its title
+/// under it, in the order given and never moving: one that can't play now is faded, not taken out.
+/// A movie is its poster; an episode (`stillUrl`), its own still across the middle of its show's
+/// faded poster. The length sits in the corner.
 ///
-/// `contentPadding` nil: the screen's sides, 24 above and 48 below; pass more to leave room for a `TabBar` or a `GlassTabBar`.
-/// `focusFirst` nil: the first card takes focus when the grid appears on TV only (off where something else has it, like a search field).
-/// Back from a card's screen, focus is on that card again, or on the one now in its place when it has gone. `header`: a full-width line above
-/// the cards. `state`: to scroll it, as a `LetterRail` does.
+/// `contentPadding` nil: the screen's sides, 24 above and 48 below; pass more to leave room for a
+/// `TabBar` or a `GlassTabBar`. `focusFirst` nil: the first card takes focus when the grid appears
+/// on TV only (off where something else has it, like a search field). Back from a card's screen,
+/// focus is on that card again, or on the one now in its place when it has gone. `header`: a
+/// full-width line above the cards. `state`: to scroll it, as a `LetterRail` does.
 @Composable
 public func PosterGrid(
     _ items: [ShelfCard],
@@ -86,8 +88,9 @@ public func PosterGrid(
     }
 }
 
-/// Moves focus to a card when the grid should: as it first appears (`focusFirst`), back from a card's screen, and when the card that had
-/// focus is gone. Returns that card's id, for `cardFocus`. `headers`: grid items before the first card.
+/// Moves focus to a card when the grid should: as it first appears (`focusFirst`), back from a
+/// card's screen, and when the card that had focus is gone. Returns that card's id, for
+/// `cardFocus`. `headers`: grid items before the first card.
 @Composable
 private func rememberReturnTile(
     _ gridState: LazyGridState,

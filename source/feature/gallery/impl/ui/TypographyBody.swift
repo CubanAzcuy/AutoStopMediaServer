@@ -6,8 +6,8 @@ import SwiftMultiplatformRuntime
 /// The menu's width.
 private let menuWidth: CGFloat = 270
 
-/// The playground with the menu at the side and the sample beside it: the TV style, and what every form without its own version draws.
-/// Back is the remote's or the keyboard's here.
+/// The playground with the menu at the side and the sample beside it: the TV style, and what every
+/// form without its own version draws. Back is the remote's or the keyboard's here.
 @Composable
 func TypographyBody(
     state: MutableState<TypographyState>,

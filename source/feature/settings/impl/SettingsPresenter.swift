@@ -11,7 +11,8 @@ import SdkSession
 import SwiftMultiplatformNavigation
 import SwiftMultiplatformRuntime
 
-/// The settings screen: the signed-in account's settings (the Kotlin shell's settings panel), or, signed out, only what needs no account.
+/// The settings screen: the signed-in account's settings (the Kotlin shell's settings panel), or,
+/// signed out, only what needs no account.
 @Instantiable
 public struct SettingsPresenter: Presenter, Instantiable {
     @Received private let signInManager: any SignInManager
@@ -34,7 +35,8 @@ public struct SettingsPresenter: Presenter, Instantiable {
         let graph = rememberSignedIn(signInManager)
         let active = graph?.active
         let session = graph.map { ObjectIdentifier($0) }
-        // This account, for its Trakt link; only the owner's own is managed here (a sub account's is in Parental controls).
+        // This account, for its Trakt link; only the owner's own is managed here (a sub account's
+        // is in Parental controls).
         let account = active.flatMap {
             isOwner($0) ? AccountKey(baseUrl: $0.baseUrl, accountId: $0.accountId) : nil
         }

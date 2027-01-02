@@ -2,8 +2,8 @@ import CoreUI
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// Search's own working view: where the results will appear, three dots breathing in turn and what it's doing ("Searching for “dune”…"). Small
-// and in place, not a full loading board.
+// Search's own working view: where the results will appear, three dots breathing in turn and what
+// it's doing ("Searching for “dune”…"). Small and in place, not a full loading board.
 
 private let dotSize: CGFloat = 10
 /// How long one dot takes to brighten, and how far apart the three start.

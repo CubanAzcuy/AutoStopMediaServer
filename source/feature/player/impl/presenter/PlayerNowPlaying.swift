@@ -63,7 +63,8 @@ extension PlayerPresenter {
         return shown
     }
 
-    /// The title, the picks as the details page's chips word them, the settings, and where the tracks are.
+    /// The title, the picks as the details page's chips word them, the settings, and where the
+    /// tracks are.
     func nowPlayingOf(
         _ item: MediaItem,
         _ streams: Streams,
@@ -79,7 +80,8 @@ extension PlayerPresenter {
             audioId: picks.audioId,
             subtitleId: picks.subtitleId,
         )
-        // Said, not left to be wondered about: a separate subtitle file that can't go over a directly played one.
+        // Said, not left to be wondered about: a separate subtitle file that can't go over a
+        // directly played one.
         let notShown = playing.method == .directPlay && hasUnloadableSubtitles(item, picks)
         var subtitles = choices[.subtitles]?.selected?.short
         if subtitles != nil && picks.subtitleId == nil { subtitles = "Subtitles off" }
@@ -93,8 +95,9 @@ extension PlayerPresenter {
         // The tracks to play in the file are the ones these streams were asked for.
         let inFile = streams.picks
         let version = versionOf(item, inFile)
-        // The picked tracks' places among the file's own (subtitles in separate files aren't in the file). The player's list may leave some
-        // out, so it is matched by what each track is (see `matchTracks`).
+        // The picked tracks' places among the file's own (subtitles in separate files aren't in the
+        // file). The player's list may leave some out, so it is matched by what each track is (see
+        // `matchTracks`).
         let audioPosition = version?.audio.firstIndex { $0.id == inFile.audioId }
         let embedded = (version?.subtitles ?? []).filter { !$0.isExternal }
         return NowPlaying(

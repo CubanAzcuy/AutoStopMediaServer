@@ -1,4 +1,5 @@
-// HG_STORES=web: the tests name the database's stores, and get the web's. Only for that test build, never part of the app.
+// HG_STORES=web: the tests name the database's stores, and get the web's. Only for that test build,
+// never part of the app.
 public typealias SqlServerStore = WebServerStore
 public typealias SqlAccountItemStore = WebAccountItemStore
 public typealias SqlAccountLockStore = WebAccountLockStore

@@ -3,8 +3,9 @@ import CoreUILogic
 import FeaturePlayerApi
 import SdkApi
 
-/// The player. The screen shows one of: `nowPlaying` (ready to play), `error` (failed), or `loadingMessage` (loading). The position and
-/// whether it plays are the video player's own (the screen reads them), so nothing here changes while it plays.
+/// The player. The screen shows one of: `nowPlaying` (ready to play), `error` (failed), or
+/// `loadingMessage` (loading). The position and whether it plays are the video player's own (the
+/// screen reads them), so nothing here changes while it plays.
 public struct PlayerState: UiState {
     public var loadingMessage: LoadingMessage?
     public var error: String?
@@ -25,11 +26,13 @@ public struct PlayerState: UiState {
     }
 }
 
-/// What a mouse does over the picture: `moving` shows the controls and holds them, `still` hides them (not while paused or with the panel open), `gone` lets go of them,
-/// to hide after their usual time.
+/// What a mouse does over the picture: `moving` shows the controls and holds them, `still` hides
+/// them (not while paused or with the panel open), `gone` lets go of them, to hide after their
+/// usual time.
 public enum PointerState: Hashable, Sendable { case moving, still, gone }
 
-/// What's over the video: nothing, the title and the time (while seeking), or those and the buttons.
+/// What's over the video: nothing, the title and the time (while seeking), or those and the
+/// buttons.
 public enum ControlsShown: Int, Comparable, Hashable, Sendable {
     case hidden, timeline, all
 
@@ -50,13 +53,15 @@ public struct PlayerHandle: Hashable, Sendable {
     public func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(controller)) }
 }
 
-/// What's playing, fixed once loaded: `title`, `picks` ("4K HDR10 (HEVC) · English (DTS 5.1) · Subtitles off"), and its length, `duration`
-/// ("2:10:00"). The position isn't here: the clock reads it from the player, so only the clock redraws as it plays.
+/// What's playing, fixed once loaded: `title`, `picks` ("4K HDR10 (HEVC) · English (DTS 5.1) ·
+/// Subtitles off"), and its length, `duration` ("2:10:00"). The position isn't here: the clock
+/// reads it from the player, so only the clock redraws as it plays.
 public struct NowPlaying: Hashable, Sendable {
     public var title: String
     public var picks: String
     public var duration: String?
-    /// What the player plays: the URL and the headers to send with it (the token). Starts at `startMs`.
+    /// What the player plays: the URL and the headers to send with it (the token). Starts at
+    /// `startMs`.
     public var stream: PlaybackStream
     public var startMs: Int64
     /// Its length in ms (for the timeline); nil if the server doesn't say.
@@ -67,31 +72,38 @@ public struct NowPlaying: Hashable, Sendable {
     public var streamOptions: [StreamOption]
     /// Version, audio and subtitles, for the player's settings panel.
     public var settings: PlaybackChoices
-    /// Where the picked tracks are inside the file, for a directly played file (the server sends every track; the player picks): the audio
-    /// track's place among the file's audio tracks, the subtitles' among its subtitle tracks (nil: not in the file, e.g. a separate file).
+    /// Where the picked tracks are inside the file, for a directly played file (the server sends
+    /// every track; the player picks): the audio track's place among the file's audio tracks, the
+    /// subtitles' among its subtitle tracks (nil: not in the file, e.g. a separate file).
     public var audioPosition: Int?
     public var subtitlePosition: Int?
-    /// What the server says of each of the file's audio tracks and of its subtitle tracks, in those places.
+    /// What the server says of each of the file's audio tracks and of its subtitle tracks, in those
+    /// places.
     public var fileAudio: [FileTrack] = []
     public var fileSubtitles: [FileTrack] = []
     /// Subtitles off: the player shows none.
     public var subtitlesOff: Bool
-    /// The picked subtitles kept in their own file, added to a directly played stream; nil otherwise.
+    /// The picked subtitles kept in their own file, added to a directly played stream; nil
+    /// otherwise.
     public var sidecarSubtitle: SidecarSubtitle?
-    /// There's an episode after (before) this one that may be played: next (previous) chapter plays it.
+    /// There's an episode after (before) this one that may be played: next (previous) chapter plays
+    /// it.
     public var hasNextEpisode = false
     public var hasPreviousEpisode = false
-    /// Going back is allowed: off for a timed account that's low on time (the rewind and previous buttons go).
+    /// Going back is allowed: off for a timed account that's low on time (the rewind and previous
+    /// buttons go).
     public var rewindAllowed = true
     /// Rewinding or fast forwarding, like a tape (shown as "▶▶ 3×"); nil when playing normally.
     public var scan: TapeScan?
     /// What the sign shows while the video is waited for.
     public var waitMessage: LoadingMessage?
-    /// The quality picked, and whether the stream playing is converted; nil: there is nothing to choose.
+    /// The quality picked, and whether the stream playing is converted; nil: there is nothing to
+    /// choose.
     public var quality: QualityShown?
     /// What the stats panel is made from; nil while it is closed.
     public var stats: StatsFacts?
-    /// The video player (the presenter makes and closes it): the screen draws it and reads where it is.
+    /// The video player (the presenter makes and closes it): the screen draws it and reads where it
+    /// is.
     public var player: PlayerHandle
     /// It played to the end: the screen goes black with the controls up, then leaves.
     public var ended = false
@@ -142,7 +154,8 @@ public enum PlayerEvent: UiEvent {
     /// A movie's previous / next chapter button.
     case previousChapter
     case nextChapter
-    /// The play / pause button or key: stops the tape, starts again after the end, else pauses or plays.
+    /// The play / pause button or key: stops the tape, starts again after the end, else pauses or
+    /// plays.
     case playPause
     /// Rewind or fast forward pressed: the next speed that way (see `TapeScan.after`).
     case tapePressed(TapeDirection)

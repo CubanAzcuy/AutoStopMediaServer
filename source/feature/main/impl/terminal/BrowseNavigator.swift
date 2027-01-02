@@ -2,8 +2,9 @@ import CoreNavigation
 import FeatureMainApi
 import SwiftMultiplatformNavigation
 
-/// The navigator under the signed-in screen, as the app's `ShellNavigator` is: a tab changes the list, a title is selected in it (its page is
-/// always beside the list), and anything else goes to the app's own stack.
+/// The navigator under the signed-in screen, as the app's `ShellNavigator` is: a tab changes the
+/// list, a title is selected in it (its page is always beside the list), and anything else goes to
+/// the app's own stack.
 final class BrowseNavigator: Navigator {
     private let kept: MainKept
     private let outer: any Navigator

@@ -1,8 +1,10 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// A screen title with an optional smaller `hint` under it, at the top left. `top`: the space above it (less for a screen that needs the
-/// height). Under a bar, the bar shows the title once it has scrolled under it. `back`: for a screen that can be left, the room over the title for its Back (`BackButtonRoom`).
+/// A screen title with an optional smaller `hint` under it, at the top left. `top`: the space above
+/// it (less for a screen that needs the height). Under a bar, the bar shows the title once it has
+/// scrolled under it. `back`: for a screen that can be left, the room over the title for its Back
+/// (`BackButtonRoom`).
 @Composable
 public func ScreenHeader(
     _ title: String,
@@ -27,7 +29,8 @@ public func ScreenHeader(
     let scroll = LocalTopBarScroll.current
     SideEffect { scroll?.pageTitle = title }
     Column(modifier.padding(start: start, top: line == nil ? above : 0, end: side), spacing: 4) {
-        // On a Mac, Back stands on the line of the window's buttons; what is asked for above that line comes after it.
+        // On a Mac, Back stands on the line of the window's buttons; what is asked for above that
+        // line comes after it.
         HeaderBackSlot(columnStart: start, content: back)
         if let line, above > line { Spacer(Modifier.empty.height(above - line)) }
         BasicText(

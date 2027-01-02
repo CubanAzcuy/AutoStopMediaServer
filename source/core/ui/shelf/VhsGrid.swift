@@ -4,9 +4,10 @@ import SwiftMultiplatformRuntime
 
 // A wall of VHS tapes, spine out: every item the same size, row after row, A–Z as given.
 
-/// `items` as VHS spines on shelves, filling the width (as many to a row as fit). OK or a tap on a spine calls `onClick` with it;
-/// focusing it recolours the background like other cards. `state` scrolls it (the letter rail jumps with it). `contentPadding` nil:
-/// the screen's side at the start, 16 above and 48 below.
+/// `items` as VHS spines on shelves, filling the width (as many to a row as fit). OK or a tap on a
+/// spine calls `onClick` with it; focusing it recolours the background like other cards. `state`
+/// scrolls it (the letter rail jumps with it). `contentPadding` nil: the screen's side at the
+/// start, 16 above and 48 below.
 @Composable
 public func VhsGrid(
     _ items: [ShelfCard],
@@ -34,7 +35,8 @@ public func VhsGrid(
     let gridState = state ?? ownState
     let shown = remember(items) { items.oncePerTitle() }
     let spot = rememberShelfSpot()
-    // The tape to go back to, read once as the wall comes on screen; after that, the one type-ahead named.
+    // The tape to go back to, read once as the wall comes on screen; after that, the one type-ahead
+    // named.
     let returnId = remember { mutableStateOf(spot.openedId) }
     // The last type-ahead jump made, so coming back doesn't make it again.
     let jumped = rememberSaveable { mutableStateOf(jumpNumber) }
@@ -102,8 +104,9 @@ public func VhsGrid(
     }
 }
 
-/// One tape: its spine (title art, poster window, badges), focusable like a card. Focused or under the pointer it grows a little and
-/// gets a white edge. Where walls use stubs, it is one until `filler` says otherwise, and whole from then on.
+/// One tape: its spine (title art, poster window, badges), focusable like a card. Focused or under
+/// the pointer it grows a little and gets a white edge. Where walls use stubs, it is one until
+/// `filler` says otherwise, and whole from then on.
 @Composable
 private func VhsCard(
     _ item: ShelfCard,

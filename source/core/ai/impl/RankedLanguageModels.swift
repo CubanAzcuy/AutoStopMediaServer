@@ -2,15 +2,17 @@ import CoreAiApi
 import SafeDI
 import SdkApi
 
-/// One of the models the app can ask, ranked: `RankedLanguageModels` asks the highest `priority` that `canAnswer` first, and the next when it
-/// fails. A new one (the model on the box) goes into the list in `RankedLanguageModels.init(geminiModel:)`.
+/// One of the models the app can ask, ranked: `RankedLanguageModels` asks the highest `priority`
+/// that `canAnswer` first, and the next when it fails. A new one (the model on the box) goes into
+/// the list in `RankedLanguageModels.init(geminiModel:)`.
 public protocol RankedLanguageModel: LanguageModel {
     /// Higher is asked first.
     var priority: Int { get }
 }
 
-/// The app's `LanguageModel`: every `RankedLanguageModel` it has, best first. The first that `canAnswer` answers; if it fails (offline, an error,
-/// no or a blank answer) the next one is asked. The one that downloads (the model on the box) is what `status` follows and what the app
+/// The app's `LanguageModel`: every `RankedLanguageModel` it has, best first. The first that
+/// `canAnswer` answers; if it fails (offline, an error, no or a blank answer) the next one is
+/// asked. The one that downloads (the model on the box) is what `status` follows and what the app
 /// downloads. Where Kotlin gets the models as a set from Metro, they are listed here.
 @Instantiable
 public final class RankedLanguageModels: LanguageModel, Instantiable {

@@ -3,9 +3,10 @@ import CoreTerminalUI
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-/// The signed-in screen: the tabs and who is signed in at the top, then the list of the tab that shows (`list`, which ends with the
-/// key line), and the keys that hold everywhere under the tabs. A profile with the simple or the grid look has only Home in the app
-/// (`homeOnly`): here that is the one list it opens on, and the other tabs are not named.
+/// The signed-in screen: the tabs and who is signed in at the top, then the list of the tab that
+/// shows (`list`, which ends with the key line), and the keys that hold everywhere under the tabs.
+/// A profile with the simple or the grid look has only Home in the app (`homeOnly`): here that is
+/// the one list it opens on, and the other tabs are not named.
 @Composable
 func MainScreen(
     _ state: MainState,

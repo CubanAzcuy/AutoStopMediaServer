@@ -2,10 +2,12 @@ import CoreBasics
 import SdkApi
 import SwiftMultiplatformKeyValue
 
-// The web app's stores: a web page has no database. Everything is in IndexedDB, where one transaction keeps a change to several records whole
-// and lets no other tab in between (a page over plain http has no Web Locks to do that with). Only this browser's id, which is read without
-// waiting, and the board's style are in `localStorage`. Both are readable by any script on the app's origin, access tokens included, so the
-// page's Content-Security-Policy lets no script but the app's own run.
+// The web app's stores: a web page has no database. Everything is in IndexedDB, where one
+// transaction keeps a change to several records whole and lets no other tab in between (a page over
+// plain http has no Web Locks to do that with). Only this browser's id, which is read without
+// waiting, and the board's style are in `localStorage`. Both are readable by any script on the
+// app's origin, access tokens included, so the page's Content-Security-Policy lets no script but
+// the app's own run.
 
 /// Where the browser keeps it: `path` is the name of the IndexedDB database.
 public struct DatabaseFile: Sendable {
@@ -32,7 +34,8 @@ enum SmallValue: String, CaseIterable {
 /// The records that are one list or table for the whole app.
 enum SharedRecord: String {
     case servers, users, pins, subAccounts, traktLinks, reports
-    /// The age each review recommends, by its address: a library's ages are one read, not one per title.
+    /// The age each review recommends, by its address: a library's ages are one read, not one per
+    /// title.
     case reviewAges
     var key: [String] { [rawValue] }
 }
@@ -159,7 +162,8 @@ public final class StorageDatabase: @unchecked Sendable {
         try await write([Self.removal(key)])
     }
 
-    /// Makes all of `changes` or none, also when the page is closed half way. No two of them may touch the same record.
+    /// Makes all of `changes` or none, also when the page is closed half way. No two of them may
+    /// touch the same record.
     func write(_ changes: [RecordChange]) async throws {
         try await records.transact(changes)
         noteRecordChange()
@@ -187,7 +191,8 @@ public final class StorageDatabase: @unchecked Sendable {
         .remove(prefix: name(key))
     }
 
-    /// Each part ends with a separator no address or id has, so removing a key removes only what is under it.
+    /// Each part ends with a separator no address or id has, so removing a key removes only what is
+    /// under it.
     private static func name(_ key: [String]) -> String {
         key.map { $0 + "\u{1F}" }.joined()
     }
@@ -210,7 +215,8 @@ public final class StorageDatabase: @unchecked Sendable {
         changes.update { $0 = ($0 + 1) % 1_000_000 }
     }
 
-    /// What `read` gives now, and again after each change that makes it different. Only the newest is kept for a slow reader.
+    /// What `read` gives now, and again after each change that makes it different. Only the newest
+    /// is kept for a slow reader.
     func observedValues<Value: Equatable & Sendable>(
         _ read: @escaping @Sendable () async throws -> Value
     ) -> AsyncStream<Value> {

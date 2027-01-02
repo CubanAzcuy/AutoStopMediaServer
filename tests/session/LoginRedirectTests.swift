@@ -5,7 +5,8 @@ import SdkSession
 import SwiftMultiplatformHttp
 import XCTest
 
-/// A server on 127.0.0.1 that answers with the logins it was sent, and sends "/away" on to another name of itself, "/here" to the same.
+/// A server on 127.0.0.1 that answers with the logins it was sent, and sends "/away" on to another
+/// name of itself, "/here" to the same.
 private final class RedirectingServer: @unchecked Sendable {
     let port: UInt16
     private let listening: Int32

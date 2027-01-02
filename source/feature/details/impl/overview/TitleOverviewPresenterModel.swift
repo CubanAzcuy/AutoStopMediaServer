@@ -9,7 +9,8 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// The title, why it couldn't be loaded the last time (the one shown before stays), and why the last OK on Play didn't play it (`notice`).
+/// The title, why it couldn't be loaded the last time (the one shown before stays), and why the
+/// last OK on Play didn't play it (`notice`).
 struct OverviewKept: Equatable {
     var title: OverviewTitle?
     var error: String?

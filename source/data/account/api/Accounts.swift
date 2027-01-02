@@ -1,8 +1,8 @@
 import CoreStorageApi
 import SdkApi
 
-/// A sub account under a saved user: its own PIN, titles up to `maxAge` (nil: all ages), its `look`, and whether it has a time limit (`timed`: a
-/// time is picked at each sign-in).
+/// A sub account under a saved user: its own PIN, titles up to `maxAge` (nil: all ages), its
+/// `look`, and whether it has a time limit (`timed`: a time is picked at each sign-in).
 public struct SubAccount: Hashable, Sendable {
     public var id: String
     public var name: String
@@ -64,12 +64,13 @@ public enum SignInResult: Hashable, Sendable {
     /// A timed sub account, PIN right: ask how long, then sign in with it.
     case timeNeeded
 
-    /// A user with no PIN, on a TV with child profiles: ask for a parent's PIN, then sign in with it.
+    /// A user with no PIN, on a TV with child profiles: ask for a parent's PIN, then sign in with
+    /// it.
     case parentPinNeeded
 }
 
-/// Whether what only a parent may do can go on. Once any saved user has a sub account, this TV has child profiles, and a parent's PIN is the PIN
-/// of any saved user who has sub accounts.
+/// Whether what only a parent may do can go on. Once any saved user has a sub account, this TV has
+/// child profiles, and a parent's PIN is the PIN of any saved user who has sub accounts.
 public enum ParentPinCheck: Hashable, Sendable {
     /// It's a parent's PIN, or this TV has no child profiles and none is needed.
     case passed
@@ -83,14 +84,16 @@ public enum ParentPinCheck: Hashable, Sendable {
     case lockedOut(wait: Duration)
 }
 
-/// Every account saved on this TV, and signing in to one: a saved user, or one of their sub accounts. App-wide (before anyone's signed in).
+/// Every account saved on this TV, and signing in to one: a saved user, or one of their sub
+/// accounts. App-wide (before anyone's signed in).
 public protocol AccountRepository: Sendable {
     /// Every saved server in saved order, its users, and each user's sub accounts.
     func accounts() async throws -> [ServerAccounts]
 
-    /// Signs in as `user` on `server`, or as their `subAccount`, with the saved token (the server isn't asked). A user with a PIN, and every sub
-    /// account, needs the right `pin`; a timed sub account also needs the time it may watch for (`allowance`). While this TV has child profiles,
-    /// a user with no PIN needs a parent's `pin` (`SignInResult.parentPinNeeded`).
+    /// Signs in as `user` on `server`, or as their `subAccount`, with the saved token (the server
+    /// isn't asked). A user with a PIN, and every sub account, needs the right `pin`; a timed sub
+    /// account also needs the time it may watch for (`allowance`). While this TV has child
+    /// profiles, a user with no PIN needs a parent's `pin` (`SignInResult.parentPinNeeded`).
     func signIn(
         server: SavedServer,
         user: SavedUser,
@@ -99,8 +102,9 @@ public protocol AccountRepository: Sendable {
         allowance: Duration?,
     ) async throws -> SignInResult
 
-    /// Checks `pin` as a parent's, before something a child mustn't do (adding a server, or signing in as `signingInAs`, who has no PIN). Wrong
-    /// tries are counted and locked out like any PIN's: against `signingInAs` when given.
+    /// Checks `pin` as a parent's, before something a child mustn't do (adding a server, or signing
+    /// in as `signingInAs`, who has no PIN). Wrong tries are counted and locked out like any PIN's:
+    /// against `signingInAs` when given.
     func checkParentPin(_ pin: String?, signingInAs: SavedUser?) async throws -> ParentPinCheck
 }
 
@@ -138,14 +142,16 @@ public enum SubAccountError: Error, Hashable, Sendable {
     case notOwnersSubAccount
 }
 
-/// The signed-in owner's PIN and sub accounts: the server and user come from the session, so only what was typed is passed. Only the primary
-/// account owner manages these (`canManage`); in a sub account's session every change fails (`SubAccountError.notOwner`).
+/// The signed-in owner's PIN and sub accounts: the server and user come from the session, so only
+/// what was typed is passed. Only the primary account owner manages these (`canManage`); in a sub
+/// account's session every change fails (`SubAccountError.notOwner`).
 public protocol SubAccountRepository: Sendable {
     var canManage: Bool { get }
 
     func hasPin() async throws -> Bool
 
-    /// Whether `pin` is the owner's (true when they have none). False while `pinLockedFor` says to wait.
+    /// Whether `pin` is the owner's (true when they have none). False while `pinLockedFor` says to
+    /// wait.
     func checkPin(_ pin: String) async throws -> Bool
 
     /// How long the owner's PIN isn't taken, after too many wrong tries; nil: it's taken now.
@@ -157,7 +163,8 @@ public protocol SubAccountRepository: Sendable {
     /// Oldest first.
     func subAccounts() async throws -> [SubAccount]
 
-    /// A new sub account with its own `pin`, showing titles up to `maxAge` (nil: all), with `look`, timed or not. The owner needs a PIN first.
+    /// A new sub account with its own `pin`, showing titles up to `maxAge` (nil: all), with `look`,
+    /// timed or not. The owner needs a PIN first.
     func addSubAccount(name: String, pin: String, maxAge: Int?, look: SubAccountLook, timed: Bool)
         async throws -> SubAccount
 

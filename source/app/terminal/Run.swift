@@ -26,7 +26,8 @@ public func runHourGlass() -> Never {
         let made = remember { makeWiring(dataFolder: options["data"], video: options["video"]) }
         switch made {
             case .success(let wiring):
-                // The command ends only when the player is closed and the server knows where it stopped.
+                // The command ends only when the player is closed and the server knows where it
+                // stopped.
                 LaunchedEffect(0) { _ in terminal.beforeExit { await wiring.playing.finished() } }
                 if terminal.isInteractive {
                     HourGlassTerminal(wiring)

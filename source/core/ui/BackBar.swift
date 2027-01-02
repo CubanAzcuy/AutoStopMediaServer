@@ -2,9 +2,10 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The header of a screen with Back: `BarGlass` and, on it, `CornerBackButton`; then `over`, for what else stands on the glass. Nothing
-/// where Back isn't shown. Put it over the content: composed before it with `zIndex(1)`, it is first in the focus order too.
-/// `glassHeight`: for a header taller than the bar.
+/// The header of a screen with Back: `BarGlass` and, on it, `CornerBackButton`; then `over`, for
+/// what else stands on the glass. Nothing where Back isn't shown. Put it over the content: composed
+/// before it with `zIndex(1)`, it is first in the focus order too. `glassHeight`: for a header
+/// taller than the bar.
 @Composable
 public func BackBar(
     hazeState: HazeState,
@@ -27,9 +28,10 @@ public func BackBar(
     }
 }
 
-/// The glass behind a top bar, from the window's top to the bar's foot: clear while the page is at its top, coming as content goes under
-/// it. The content says how far it has scrolled (`TopBarFollows…`, under `ProvideTopBarScroll`) and is a source of `hazeState`.
-/// It takes no touches, so a Mac window is still dragged by it.
+/// The glass behind a top bar, from the window's top to the bar's foot: clear while the page is at
+/// its top, coming as content goes under it. The content says how far it has scrolled
+/// (`TopBarFollows…`, under `ProvideTopBarScroll`) and is a source of `hazeState`. It takes no
+/// touches, so a Mac window is still dragged by it.
 @Composable
 public func BarGlass(hazeState: HazeState, height: CGFloat? = nil) {
     let colors = LocalGlassColors.current
@@ -69,9 +71,9 @@ public func ProvideTopBarScroll(content: @escaping () -> Void) {
     CompositionLocalProvider(LocalTopBarScroll.provides(scroll)) { content() }
 }
 
-/// A screen with a `BackBar` over it: `content` is what the bar's glass blurs, its lists saying how far they are scrolled
-/// (`TopBarFollows…`). `onBack` nil: there is nowhere to go back to, and no bar. `backFirst`: Back is before the content in the focus
-/// order.
+/// A screen with a `BackBar` over it: `content` is what the bar's glass blurs, its lists saying how
+/// far they are scrolled (`TopBarFollows…`). `onBack` nil: there is nowhere to go back to, and no
+/// bar. `backFirst`: Back is before the content in the focus order.
 @Composable
 public func BackPage(
     hazeState: HazeState,

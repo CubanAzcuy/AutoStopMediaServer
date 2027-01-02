@@ -1,5 +1,6 @@
-/// What an Android device says of itself, as `MediaCodecList`, the screen and the sound outputs do: MIME types, and the profile and level
-/// numbers of `MediaCodecInfo.CodecProfileLevel`. The app fills it from the video library's `DeviceMedia`.
+/// What an Android device says of itself, as `MediaCodecList`, the screen and the sound outputs do:
+/// MIME types, and the profile and level numbers of `MediaCodecInfo.CodecProfileLevel`. The app
+/// fills it from the video library's `DeviceMedia`.
 public struct DeviceFormats: Equatable, Sendable {
     public struct Decoder: Equatable, Sendable {
         public struct ProfileLevel: Equatable, Sendable {
@@ -36,7 +37,8 @@ public struct DeviceFormats: Equatable, Sendable {
     }
 
     public var decoders: [Decoder]
-    /// Sound the HDMI output takes undecoded, as MIME types; empty while headphones or Bluetooth have the sound.
+    /// Sound the HDMI output takes undecoded, as MIME types; empty while headphones or Bluetooth
+    /// have the sound.
     public var passThrough: Set<String>
     /// What the screen shows now.
     public var hdrTypes: Set<JellyfinHdrType>
@@ -77,8 +79,8 @@ private let passThroughCodecNames = [
 ]
 
 extension JellyfinCapabilities {
-    /// As the Kotlin app reads a box (`JellyfinDeviceProfile.kt`): per video codec the most capable decoder, HEVC, AV1 and VP9 only in
-    /// hardware.
+    /// As the Kotlin app reads a box (`JellyfinDeviceProfile.kt`): per video codec the most capable
+    /// decoder, HEVC, AV1 and VP9 only in hardware.
     public init(_ formats: DeviceFormats) {
         var video: [(codec: String, decoder: DeviceFormats.Decoder)] = []
         var audio: [String] = []
@@ -133,7 +135,8 @@ private func jellyfinDecoder(_ codec: String, _ decoder: DeviceFormats.Decoder)
     )
 }
 
-/// Jellyfin's name for an Android codec profile (the numbers are `MediaCodecInfo.CodecProfileLevel`'s).
+/// Jellyfin's name for an Android codec profile (the numbers are
+/// `MediaCodecInfo.CodecProfileLevel`'s).
 private func jellyfinProfile(_ codec: String, _ profile: Int) -> String? {
     switch (codec, profile) {
         case ("h264", 0x01), ("h264", 0x10000): "baseline"

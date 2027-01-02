@@ -15,8 +15,9 @@ private func swiftFiles(under folder: URL) -> [URL] {
     return found.sorted { $0.path < $1.path }
 }
 
-/// The names of the screens that have a version for a form among `compiled`: `<form>/Name<Form>.swift`, or the same in a platform's
-/// folder under the form's. The tool writes a file for each, and the build has to be told their names beforehand.
+/// The names of the screens that have a version for a form among `compiled`:
+/// `<form>/Name<Form>.swift`, or the same in a platform's folder under the form's. The tool writes
+/// a file for each, and the build has to be told their names beforehand.
 private func screensWithForms(among compiled: [URL], settings: URL) throws -> [String] {
     struct Group: Decodable { var forms: [String] }
     struct Settings: Decodable {
@@ -42,8 +43,9 @@ private func screensWithForms(among compiled: [URL], settings: URL) throws -> [S
     return names.sorted()
 }
 
-/// For one module: checks that the package's list of replaced files is current, and writes the module's form choosers. The command runs
-/// again whenever a Swift file of the module is added, removed or changed, so a new version of a screen is never passed over.
+/// For one module: checks that the package's list of replaced files is current, and writes the
+/// module's form choosers. The command runs again whenever a Swift file of the module is added,
+/// removed or changed, so a new version of a screen is never passed over.
 @main
 struct ScreenFallbackPlugin: BuildToolPlugin {
     func createBuildCommands(context: PluginContext, target: Target) async throws -> [Command] {

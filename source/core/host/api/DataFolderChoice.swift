@@ -1,5 +1,5 @@
-/// The folder the terminal app keeps its data in: the one asked for (`--data FOLDER`), or the usual place for `appName`. It is never the
-/// folder of `desktopAppName`, nor one inside it.
+/// The folder the terminal app keeps its data in: the one asked for (`--data FOLDER`), or the usual
+/// place for `appName`. It is never the folder of `desktopAppName`, nor one inside it.
 public struct DataFolderChoice: Equatable, Sendable {
     public enum Refused: Error, Equatable, CustomStringConvertible {
         /// The folder is the desktop app's own.

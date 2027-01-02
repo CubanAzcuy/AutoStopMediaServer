@@ -1,8 +1,9 @@
 import Foundation
 
-// The list of replaced files is written into the package's `Package.swift`, between two marked lines. A manifest that looks for the files
-// itself is not enough: SwiftPM and Xcode keep a manifest's result for as long as its text and the environment stay the same, so a new
-// file would go unnoticed. Text that changes cannot.
+// The list of replaced files is written into the package's `Package.swift`, between two marked
+// lines. A manifest that looks for the files itself is not enough: SwiftPM and Xcode keep a
+// manifest's result for as long as its text and the environment stay the same, so a new file would
+// go unnoticed. Text that changes cannot.
 
 public let blockStart =
     "// screen-fallback:begin  Written by `screen-fallback refresh`: the files a more specific file replaces, by platform."
@@ -47,7 +48,8 @@ public func refreshed(manifest: String, replaced: [String: [String]], file: Stri
     return manifest[range] == block ? nil : manifest.replacingCharacters(in: range, with: block)
 }
 
-/// What a package's sources say is replaced: every root's files, as paths from the package's folder.
+/// What a package's sources say is replaced: every root's files, as paths from the package's
+/// folder.
 public func replacedFiles(package: String, settings: Settings) -> [String: [String]] {
     replacedFiles(
         in: settings.roots.flatMap { root in

@@ -32,16 +32,20 @@ private enum Settling {
     case endedEarly
 }
 
-/// The Common Sense sync: one pass, cancellable, carried on from what the store holds when it was cut off. The lookups run on Apify. In phases:
+/// The Common Sense sync: one pass, cancellable, carried on from what the store holds when it was
+/// cut off. The lookups run on Apify. In phases:
 ///
-/// 1. **Titles:** one search for every title never looked up; a check every `checkEvery` saves the reviews found so far (they show at once).
-/// 2. **Pages** (the backup): for the titles the search missed, candidate review pages (the language model's suggestions and guesses from the
-///    title, see `CandidatePages`) are gathered (each saved as it's found), then read in one run; a page is kept when its year and kind fit the
-///    title. What's still missing then is marked not found (never asked about again; it can be linked by hand).
+/// 1. **Titles:** one search for every title never looked up; a check every `checkEvery` saves the
+///    reviews found so far (they show at once).
+/// 2. **Pages** (the backup): for the titles the search missed, candidate review pages (the
+///    language model's suggestions and guesses from the title, see `CandidatePages`) are gathered
+///    (each saved as it's found), then read in one run; a page is kept when its year and kind fit
+///    the title. What's still missing then is marked not found (never asked about again; it can be
+///    linked by hand).
 /// 3. **Page** (by hand, `readPage`): one page the user chose for one title, taken as it is.
 ///
-/// A lookup that has finished gets one more check `checkEvery` later before anything is marked (the results list lags the run's status). One
-/// that ends early marks nothing: the next sync retries.
+/// A lookup that has finished gets one more check `checkEvery` later before anything is marked (the
+/// results list lags the run's status). One that ends early marks nothing: the next sync retries.
 public struct CommonSenseWorker: Sendable {
     private let catalog: any CatalogStore
     private let commonSense: any CommonSenseApi
@@ -82,8 +86,9 @@ public struct CommonSenseWorker: Sendable {
         await runs.read(Self.uniqueName(owner), as: SavedSync.self) != nil
     }
 
-    /// Looks up `owner`'s titles never looked up (the library must be saved), or carries on the sync that was cut off. `progress` gets the
-    /// titles rated so far of the total. Throws `CancellationError`, keeping its place, or why it stopped.
+    /// Looks up `owner`'s titles never looked up (the library must be saved), or carries on the
+    /// sync that was cut off. `progress` gets the titles rated so far of the total. Throws
+    /// `CancellationError`, keeping its place, or why it stopped.
     public func sync(
         owner: LibraryOwner,
         progress: @Sendable (_ rated: Int, _ total: Int) -> Void = { _, _ in },
@@ -148,8 +153,9 @@ public struct CommonSenseWorker: Sendable {
         }
     }
 
-    /// Runs `step` up to `maxAttempts` times, waiting longer each time. When it gives up, `work`'s record goes, unless the network was the
-    /// trouble: the run is paid for, and the next `resume` or `start` carries on with it (the Kotlin app's work waits for a network).
+    /// Runs `step` up to `maxAttempts` times, waiting longer each time. When it gives up, `work`'s
+    /// record goes, unless the network was the trouble: the run is paid for, and the next `resume`
+    /// or `start` carries on with it (the Kotlin app's work waits for a network).
     private func attempting<Value: Sendable>(
         forgetting work: String,
         _ step: @Sendable () async throws -> Value,
@@ -230,7 +236,8 @@ public struct CommonSenseWorker: Sendable {
 
     // MARK: - 2. Pages: the backup
 
-    /// Gathers candidate pages for the missed titles, saving after each one, then starts the run that reads them all.
+    /// Gathers candidate pages for the missed titles, saving after each one, then starts the run
+    /// that reads them all.
     private func findCandidates(_ owner: LibraryOwner, saved: SavedSync) async throws -> SyncStep {
         // Beyond the cap: not tried this time; left unmarked, so the next sync tries them.
         let trying = Array(try await catalog.notLookedUp(owner: owner).prefix(maxBackupTitles))
@@ -314,8 +321,8 @@ public struct CommonSenseWorker: Sendable {
         return String(trimmed)
     }
 
-    /// After a check: check again while the lookup runs; once it has finished (or has everything), stop it and check once more; on that one,
-    /// settled.
+    /// After a check: check again while the lookup runs; once it has finished (or has everything),
+    /// stop it and check once more; on that one, settled.
     private func settling(_ run: LookupRun, progress: LookupProgress) async -> Settling {
         let allIn = progress.matches.count >= run.asked
         let finished = progress.state == .finished || allIn

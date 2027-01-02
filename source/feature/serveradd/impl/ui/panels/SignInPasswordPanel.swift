@@ -2,7 +2,8 @@ import CoreUI
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Jellyfin by name and password. Enter in the name goes on to the password, Enter there signs in. `panel.error` is shown under the fields.
+/// Jellyfin by name and password. Enter in the name goes on to the password, Enter there signs in.
+/// `panel.error` is shown under the fields.
 @Composable
 func SignInPasswordPanel(
     panel: SignInPasswordPanelState,

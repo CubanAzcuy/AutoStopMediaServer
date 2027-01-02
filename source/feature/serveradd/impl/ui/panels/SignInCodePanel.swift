@@ -3,8 +3,9 @@ import SdkApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The code to approve: Quick Connect on Jellyfin, plex.tv/link for Plex. The presenter polls until it's approved. With an error the code can't
-/// be used any more, and a new one can be asked for. `url`, when set, is the page to enter the code on, shown as a QR code.
+/// The code to approve: Quick Connect on Jellyfin, plex.tv/link for Plex. The presenter polls until
+/// it's approved. With an error the code can't be used any more, and a new one can be asked for.
+/// `url`, when set, is the page to enter the code on, shown as a QR code.
 @Composable
 func SignInCodePanel(
     panel: SignInCodePanelState,

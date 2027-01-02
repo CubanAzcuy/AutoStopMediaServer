@@ -61,10 +61,11 @@ public final class SqlServerStore: ServerStore, Instantiable {
         }
     }
 
-    /// Removes the server and everything saved under its address: its users and their libraries (cascade), their PINs and sub accounts, every
-    /// account's favourites, picks, progress and Trakt link, the hand-set ages, Common Sense links and candidates, and ending reports. (The
-    /// reviews themselves are shared between servers and stay.) Removing one user keeps all but their library: a rejected token removes the
-    /// user, and signing in again should find the rest.
+    /// Removes the server and everything saved under its address: its users and their libraries
+    /// (cascade), their PINs and sub accounts, every account's favourites, picks, progress and
+    /// Trakt link, the hand-set ages, Common Sense links and candidates, and ending reports. (The
+    /// reviews themselves are shared between servers and stay.) Removing one user keeps all but
+    /// their library: a rejected token removes the user, and signing in again should find the rest.
     public func removeServer(baseUrl: String) async throws {
         try await storageDatabase.writer.write { db in
             try SavedServerQueries.delete(db, base_url: baseUrl)

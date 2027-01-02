@@ -7,8 +7,9 @@ import XCTest
 @testable import CoreOutsidePlayerMpv
 @testable import SharedApp
 
-/// A command killed outright stops nothing, so a real mpv has to end by itself. The command that is killed is this test program
-/// started a second time, running only `testTheCommandThatIsKilled`. Skipped where there is no mpv. Written for Mac and Linux.
+/// A command killed outright stops nothing, so a real mpv has to end by itself. The command that is
+/// killed is this test program started a second time, running only `testTheCommandThatIsKilled`.
+/// Skipped where there is no mpv. Written for Mac and Linux.
 @MainActor
 final class RealMpvLifelineTests: XCTestCase {
     /// Set for the second program: the file it writes mpv's process number to.
@@ -33,7 +34,8 @@ final class RealMpvLifelineTests: XCTestCase {
         )
     }
 
-    /// No test of its own: the command that gets killed. It starts mpv as the app does, says which process that is, and never ends.
+    /// No test of its own: the command that gets killed. It starts mpv as the app does, says which
+    /// process that is, and never ends.
     func testTheCommandThatIsKilled() async throws {
         guard let report = ProcessInfo.processInfo.environment[Self.reportVariable] else {
             throw XCTSkip("only started by the test below")
@@ -60,7 +62,8 @@ final class RealMpvLifelineTests: XCTestCase {
             FileManager.default.fileExists(atPath: report)
         }
         let mpv = try XCTUnwrap(Int32(try String(contentsOfFile: report, encoding: .utf8)))
-        // Left behind by a command that could not tidy up: its mpv if the test fails, and the folder of its channel.
+        // Left behind by a command that could not tidy up: its mpv if the test fails, and the
+        // folder of its channel.
         let arguments = try shell("/bin/ps", ["-o", "args=", "-p", "\(mpv)"])
         defer {
             kill(mpv, SIGKILL)

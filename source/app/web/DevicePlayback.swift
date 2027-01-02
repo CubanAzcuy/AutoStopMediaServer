@@ -3,8 +3,9 @@ import SdkJellyfin
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// What a browser is told to the server as: what Jellyfin's own web client would tell it (see `browserProfile`), so a file the
-/// browser takes is played as it is, and the rest is repackaged or converted. Here only the browser is asked.
+/// What a browser is told to the server as: what Jellyfin's own web client would tell it (see
+/// `browserProfile`), so a file the browser takes is played as it is, and the rest is repackaged or
+/// converted. Here only the browser is asked.
 func platformDevicePlayback() -> DevicePlayback {
     DevicePlayback { .browser(await askedBrowser()) }
 }

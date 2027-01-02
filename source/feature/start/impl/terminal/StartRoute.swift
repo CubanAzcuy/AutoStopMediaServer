@@ -4,7 +4,8 @@ import SafeDI
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-/// The start: the saved-session check, without the boot animation. The presenter goes on to adding a server, the accounts or the library.
+/// The start: the saved-session check, without the boot animation. The presenter goes on to adding
+/// a server, the accounts or the library.
 @Composable
 public func StartRoute(_ presenter: Instantiator<StartPresenter>, navigator: any Navigator) {
     let screen = rememberPresenter { presenter.instantiate() }.present(navigator: navigator)

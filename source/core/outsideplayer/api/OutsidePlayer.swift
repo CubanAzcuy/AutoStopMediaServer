@@ -1,4 +1,5 @@
-/// What a screen can ask of a playing player that is another program, besides what every video engine answers.
+/// What a screen can ask of a playing player that is another program, besides what every video
+/// engine answers.
 public protocol OutsidePlayer: AnyObject {
     /// Where it shows the video.
     var picture: PlayerPicture { get }
@@ -10,8 +11,8 @@ public protocol OutsidePlayer: AnyObject {
     var isReleased: Bool { get }
 }
 
-/// The players that are other programs, as the app starts them: where the next one shows its video, whether there is one to start at
-/// all, and when those let go of are gone.
+/// The players that are other programs, as the app starts them: where the next one shows its video,
+/// whether there is one to start at all, and when those let go of are gone.
 public protocol OutsidePlayers: AnyObject, Sendable {
     /// Where the next player shows its video.
     var picture: PlayerPicture { get set }

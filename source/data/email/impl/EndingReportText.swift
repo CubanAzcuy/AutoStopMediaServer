@@ -2,7 +2,8 @@ import CoreBasics
 import CoreStorageApi
 import SdkApi
 
-/// The email for `report`, from a server of `kind` (nil: the server's gone), reported at `whenReported`.
+/// The email for `report`, from a server of `kind` (nil: the server's gone), reported at
+/// `whenReported`.
 func endingReportBody(_ report: StoredEndingReport, kind: ServerKind?, whenReported: String)
     -> String
 {
@@ -21,8 +22,8 @@ func endingReportBody(_ report: StoredEndingReport, kind: ServerKind?, whenRepor
     .compactMap { $0 }.joined(separator: "\n")
 }
 
-/// The title's page in the server's web app; nil when there's no right link to give. Plex's needs the server's machine id, which isn't saved,
-/// so Plex gets none.
+/// The title's page in the server's web app; nil when there's no right link to give. Plex's needs
+/// the server's machine id, which isn't saved, so Plex gets none.
 func webLinkOf(_ kind: ServerKind?, baseUrl: String, itemId: String) -> String? {
     switch kind {
         case .jellyfin:

@@ -113,12 +113,13 @@ private func textSpec(_ style: TypeStyle) -> TextSpec {
 
 /// Typography playground with a two-level menu and a live sample.
 ///
-/// Level 1 lists All and the five categories with their current settings; OK opens one.
-/// Level 2 has the category's size, weight, letter spacing and line height (LEFT/RIGHT change them), then its font list (focus previews a
-/// font, OK picks it). BACK returns to level 1. "All" sets one font for every category. The code for the result is shown under the sample.
+/// Level 1 lists All and the five categories with their current settings; OK opens one. Level 2 has
+/// the category's size, weight, letter spacing and line height (LEFT/RIGHT change them), then its
+/// font list (focus previews a font, OK picks it). BACK returns to level 1. "All" sets one font for
+/// every category. The code for the result is shown under the sample.
 ///
-/// `TypographyBody` is the one for the form now (the general one beside this file, the phone's in the folder `phone`; the build writes the
-/// chooser).
+/// `TypographyBody` is the one for the form now (the general one beside this file, the phone's in
+/// the folder `phone`; the build writes the chooser).
 @Composable
 func TypographyDemo(onBack: @escaping () -> Void) {
     let state = remember { mutableStateOf(TypographyState(styles: startingStyles())) }
@@ -221,8 +222,8 @@ private func CategoryMenu(state: MutableState<TypographyState>, hazeState: HazeS
     LaunchedEffect(true) { _ in _ = await focus.requestWhenReady() }
 }
 
-/// Level 2: one category's adjusters, then its fonts. `category` nil means "All": fonts only. Focusing a font previews it; OK picks it.
-/// Focusing an adjuster ends the preview.
+/// Level 2: one category's adjusters, then its fonts. `category` nil means "All": fonts only.
+/// Focusing a font previews it; OK picks it. Focusing an adjuster ends the preview.
 @Composable
 private func CategoryEditor(
     state: MutableState<TypographyState>,
@@ -396,7 +397,8 @@ private func MenuRow(
     }
 }
 
-/// A level 2 adjuster: label and value; while focused, LEFT/RIGHT step the value by -1/+1. A finger or a mouse presses the arrows.
+/// A level 2 adjuster: label and value; while focused, LEFT/RIGHT step the value by -1/+1. A finger
+/// or a mouse presses the arrows.
 @Composable
 private func AdjustRow(
     label: String,

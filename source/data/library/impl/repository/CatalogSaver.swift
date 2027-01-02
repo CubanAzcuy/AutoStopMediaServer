@@ -1,8 +1,9 @@
 import CoreStorageApi
 import SdkApi
 
-/// Saves the owner's whole movie and show lists, as `owner`'s library: Common Sense looks them up, and sub accounts read their ages and lengths
-/// from it. Only the owner's loads are saved (a sub account sees a filtered list).
+/// Saves the owner's whole movie and show lists, as `owner`'s library: Common Sense looks them up,
+/// and sub accounts read their ages and lengths from it. Only the owner's loads are saved (a sub
+/// account sees a filtered list).
 struct CatalogSaver: Sendable {
     let catalog: any CatalogStore
     let owner: LibraryOwner

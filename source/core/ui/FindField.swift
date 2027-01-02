@@ -3,8 +3,9 @@ import SwiftMultiplatformRuntime
 
 private let fieldShape = Shape.rounded(14)
 
-/// The find field that floats over a list, on glass: a magnifier, the words, and a button that clears them. A tap opens the keyboard; its search
-/// key calls `onSubmit` and puts it away. `requester`: to move to it from the keyboard (Ctrl or Cmd with F).
+/// The find field that floats over a list, on glass: a magnifier, the words, and a button that
+/// clears them. A tap opens the keyboard; its search key calls `onSubmit` and puts it away.
+/// `requester`: to move to it from the keyboard (Ctrl or Cmd with F).
 @Composable
 public func FindField(
     value: String,

@@ -1,13 +1,15 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// The app's own glass button. The library has a `GlassButton` too, which only answers focus; this one also lights under a pointer and a
-// finger, takes the app's type and draws the SHIELD's glass, so it has a name of its own.
+// The app's own glass button. The library has a `GlassButton` too, which only answers focus; this
+// one also lights under a pointer and a finger, takes the app's type and draws the SHIELD's glass,
+// so it has a name of its own.
 
 private let buttonShape = Shape.rounded(14)
 
-/// A standalone glass button: the platform's own (`PlatformGlassButton`), else the app's, where focus, hover and press lift it and
-/// brighten its edge. An optional `icon` sits before the label. `prominent`: the screen's main one, tinted where the platform does that.
+/// A standalone glass button: the platform's own (`PlatformGlassButton`), else the app's, where
+/// focus, hover and press lift it and brighten its edge. An optional `icon` sits before the label.
+/// `prominent`: the screen's main one, tinted where the platform does that.
 @Composable
 public func HourGlassButton(
     _ label: String,
@@ -69,7 +71,8 @@ private func OwnGlassButton(
                 $0.scaleX = CGFloat(lift.value)
                 $0.scaleY = CGFloat(lift.value)
                 $0.alpha = enabled ? 1 : 0.5
-                // The shadow is part of this layer, lit or not: a modifier that comes and goes would rebuild the click under a finger.
+                // The shadow is part of this layer, lit or not: a modifier that comes and goes
+                // would rebuild the click under a finger.
                 $0.shadowElevation = lit ? 6 : 0
                 $0.shape = buttonShape
                 $0.clip = false

@@ -5,8 +5,9 @@ import SafeDI
 import SdkApi
 import SdkSession
 
-/// The session's `LibraryRepository`, over the session's `LibraryApi` (a 401 from any call ends the session). Every account gets the same rules;
-/// what differs is settings: the age limit (or none), the time (or none), whose watching (the server's for the owner, this device's for a sub
+/// The session's `LibraryRepository`, over the session's `LibraryApi` (a 401 from any call ends the
+/// session). Every account gets the same rules; what differs is settings: the age limit (or none),
+/// the time (or none), whose watching (the server's for the owner, this device's for a sub
 /// account), whether it's linked to Trakt, and whether its lists are saved (the owner's).
 @Instantiable(fulfillingAdditionalTypes: [LibraryProviders.self])
 public final class DefaultLibraryProviders: LibraryProviders, Instantiable {
@@ -54,7 +55,8 @@ public final class DefaultLibraryProviders: LibraryProviders, Instantiable {
         let active = graph.active
         let server = graph.library
         let ageLimit = active.ageLimit
-        // The ages and lengths come from the owner's saved library (a sub account's is its parent's).
+        // The ages and lengths come from the owner's saved library (a sub account's is its
+        // parent's).
         let owner = LibraryOwner(baseUrl: active.baseUrl, userId: active.user?.id ?? "")
         let account = AccountKey(baseUrl: active.baseUrl, accountId: active.accountId)
         let saved = SavedCatalog(catalog: catalogStore, owner: owner)

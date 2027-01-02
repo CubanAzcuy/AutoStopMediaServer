@@ -4,7 +4,8 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The titles in the phone style: under a bar with Back, the find field and the filter first in the list, the thumb's A–Z rail at the right.
+/// The titles in the phone style: under a bar with Back, the find field and the filter first in the
+/// list, the thumb's A–Z rail at the right.
 @Composable
 func CommonSenseListPhone(
     _ state: CommonSenseState,
@@ -23,7 +24,8 @@ func CommonSenseListPhone(
     }
     ProvideTopBarScroll {
         TopBarFollowsList(listState)
-        // The page starts under the platform's bar, where it has one: this takes it back up, so the title stands once.
+        // The page starts under the platform's bar, where it has one: this takes it back up, so the
+        // title stands once.
         Box(underPlatformTopBar().fillMaxSize()) {
             Box(
                 Modifier.empty.fillMaxSize().glassSource(hazeState, zIndex: 1)

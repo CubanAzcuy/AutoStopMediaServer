@@ -18,7 +18,8 @@ public struct PlexClient: Sendable {
         plex.createApi(baseUrl: session.baseUrl, accessToken: session.accessToken)
     }
 
-    /// Runs one Plex call and turns any failure into an `ApiError`. `address` is named in "unreachable" errors.
+    /// Runs one Plex call and turns any failure into an `ApiError`. `address` is named in
+    /// "unreachable" errors.
     func call<Value: Sendable>(_ address: String?, _ block: () async throws -> Value) async
         -> ApiResult<Value>
     {
@@ -29,9 +30,9 @@ public struct PlexClient: Sendable {
         }
     }
 
-    /// `block` as `sessions`'s current session, any failure as an `ApiError` (see `call`). `address`
-    /// is named in "unreachable" errors: the session's server unless the call goes elsewhere
-    /// (plex.tv).
+    /// `block` as `sessions`'s current session, any failure as an `ApiError` (see `call`).
+    /// `address` is named in "unreachable" errors: the session's server unless the call goes
+    /// elsewhere (plex.tv).
     func run<Value: Sendable>(
         _ sessions: SessionProvider,
         address: String? = nil,
@@ -72,8 +73,8 @@ public struct PlexClient: Sendable {
     }
 
     /// Plex item → `MediaItem`; nil for kinds we don't show (music, photos, collections…), so lists
-    /// use `compactMap`. Versions come from its Media list, which only the full item (`details`) has
-    /// with streams.
+    /// use `compactMap`. Versions come from its Media list, which only the full item (`details`)
+    /// has with streams.
     func toMediaItem(_ metadata: PlexMetadata, session: Session, libraryId: String?) -> MediaItem? {
         guard let itemType = toItemType(metadata.type), !metadata.ratingKey.isBlank else {
             return nil
@@ -132,7 +133,8 @@ public struct PlexClient: Sendable {
     /// An extra (Plex metadata with an extraType) → `Extra`; nil without an id.
     func toExtra(_ metadata: PlexMetadata, session: Session) -> Extra? {
         if metadata.ratingKey.isBlank { return nil }
-        // Its own thumb is a frame from the video: the card's picture (the backdrop is the movie's).
+        // Its own thumb is a frame from the video: the card's picture (the backdrop is the
+        // movie's).
         var artwork = toArtwork(metadata, session: session)
         artwork.thumb = artwork.poster ?? artwork.thumb
         let kind: ExtraKind =

@@ -2,12 +2,14 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// Scaffold and top app bars with the same names and shape as phone Material 3, for the TV style. Differences from Material 3:
+// Scaffold and top app bars with the same names and shape as phone Material 3, for the TV style.
+// Differences from Material 3:
 // - The bar sits inside the TV-safe area (`TvSafeArea`); there are no scroll behaviours.
 // - The bar is `TopAppBarDefaults.height` tall, the toggle group's full height, so tabs fit in it.
 // - It draws nothing behind itself: the page's glass background shows through.
 // - On a Mac a bar stands on the line of the window's buttons, right of them (`windowButtonsLine`).
-// In a window worked by touch or a mouse the sides are the window's (`screenSidePadding`) and the bar stays clear of the status bar.
+// In a window worked by touch or a mouse the sides are the window's (`screenSidePadding`) and the
+// bar stays clear of the status bar.
 
 /// The TV overscan-safe margins: keep content and controls inside these.
 public enum TvSafeArea {
@@ -17,7 +19,8 @@ public enum TvSafeArea {
 }
 
 public enum TopAppBarDefaults {
-    /// The bar's own height, under the space above it. Matches ToggleGroup (44 of glass and 4 of padding each side).
+    /// The bar's own height, under the space above it. Matches ToggleGroup (44 of glass and 4 of
+    /// padding each side).
     public static let height: CGFloat = 52
     /// Space between the bar's actions.
     public static let actionSpacing: CGFloat = 12
@@ -31,8 +34,9 @@ private enum ScaffoldSlot: Hashable { case topBar, content }
 
 /// Lays out `topBar` over `content`, like phone Material 3's Scaffold.
 ///
-/// `content` fills the whole screen and gets the insets that keep it clear of the bar and inside the TV-safe area; apply them
-/// (`Modifier.padding`), or ignore the top one to let a list scroll under the glass bar. With no top bar, the insets are just the safe area.
+/// `content` fills the whole screen and gets the insets that keep it clear of the bar and inside
+/// the TV-safe area; apply them (`Modifier.padding`), or ignore the top one to let a list scroll
+/// under the glass bar. With no top bar, the insets are just the safe area.
 @Composable
 public func Scaffold(
     modifier: Modifier = .empty,
@@ -62,8 +66,9 @@ public func Scaffold(
     }
 }
 
-/// A top bar with three optional slots: `title` at the start (after an optional `navigationIcon`), `center` in the middle, and `actions` at
-/// the end. All default to empty, so use only what the screen needs.
+/// A top bar with three optional slots: `title` at the start (after an optional `navigationIcon`),
+/// `center` in the middle, and `actions` at the end. All default to empty, so use only what the
+/// screen needs.
 @Composable
 public func TopAppBar(
     modifier: Modifier = .empty,
@@ -85,8 +90,8 @@ public func TopAppBar(
     }
 }
 
-/// A top bar with `center` in the middle (any content, e.g. the main tabs) and `actions` at the end, like phone Material 3's
-/// CenterAlignedTopAppBar. Every slot defaults to empty.
+/// A top bar with `center` in the middle (any content, e.g. the main tabs) and `actions` at the
+/// end, like phone Material 3's CenterAlignedTopAppBar. Every slot defaults to empty.
 @Composable
 public func CenterAlignedTopAppBar(
     modifier: Modifier = .empty,
@@ -122,7 +127,8 @@ public func SettingsAction(
     }
 }
 
-/// Where a top bar's contents stand. `CornerBackButton` uses it too, so Back is at one place with a bar or without.
+/// Where a top bar's contents stand. `CornerBackButton` uses it too, so Back is at one place with a
+/// bar or without.
 @Composable
 func BarFrame(modifier: Modifier, content: @escaping () -> Void) {
     let side = screenSidePadding()
@@ -147,7 +153,8 @@ func BarFrame(modifier: Modifier, content: @escaping () -> Void) {
                 .fillMaxWidth()
                 .windowInsetsPadding(.statusBars)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(.horizontal))
-                // Below a Mac window's buttons: only what the status bar inset hasn't taken already.
+                // Below a Mac window's buttons: only what the status bar inset hasn't taken
+                // already.
                 .windowInsetsPadding(WindowInsets(top: windowButtonsInset().top))
                 .padding(start: side, top: TopAppBarDefaults.topPadding, end: side)
                 .height(TopAppBarDefaults.height)

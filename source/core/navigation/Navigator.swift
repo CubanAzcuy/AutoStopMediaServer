@@ -1,11 +1,13 @@
 import SwiftMultiplatformNavigation
 
-/// Moves between screens. A presenter gets one in `present(navigator:)` and calls it when an event means "go somewhere".
-/// Where to go is a key from a feature's `api` module, so a feature can open another without knowing how it is made. Main thread only.
+/// Moves between screens. A presenter gets one in `present(navigator:)` and calls it when an event
+/// means "go somewhere". Where to go is a key from a feature's `api` module, so a feature can open
+/// another without knowing how it is made. Main thread only.
 public protocol Navigator: AnyObject {
     /// Opens `destination`. Back returns to this screen.
     func push(_ destination: any NavKey)
-    /// Opens `destination` only where it fits beside this screen, as on an iPad. On a phone it does nothing.
+    /// Opens `destination` only where it fits beside this screen, as on an iPad. On a phone it does
+    /// nothing.
     func showBeside(_ destination: any NavKey)
     /// Replaces everything: `root` at the bottom, `above` on top of it in order.
     func goTo(_ root: any NavKey, above: [any NavKey])

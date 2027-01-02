@@ -31,8 +31,9 @@ import SdkSession
 import SwiftMultiplatformHttp
 import SwiftMultiplatformRuntime
 
-/// The root of the app's dependencies: what is here, everything below can receive. SafeDI writes `init()`, which makes them all, and the build
-/// fails when something is missing. Each platform's start makes one.
+/// The root of the app's dependencies: what is here, everything below can receive. SafeDI writes
+/// `init()`, which makes them all, and the build fails when something is missing. Each platform's
+/// start makes one.
 @Instantiable(isRoot: true)
 public final class AppComponent: Instantiable {
     @Instantiated let appIdentity: AppIdentity
@@ -91,7 +92,8 @@ public final class AppComponent: Instantiable {
     @Instantiated let playerPresenter: Instantiator<PlayerPresenter>
     @Instantiated let musicPresenter: Instantiator<MusicPresenter>
 
-    // The bad ending reports, emailed through Gmail when the build has an address and an app password.
+    // The bad ending reports, emailed through Gmail when the build has an address and an app
+    // password.
     @Instantiated let emailKeys: EmailKeys
     @Instantiated(fulfilledByType: "SecureMailConnector") let mailConnector: any MailConnector
     @Instantiated(fulfilledByType: "GmailSender") let emailSender: any EmailSender
@@ -112,7 +114,8 @@ public final class AppComponent: Instantiable {
     @Instantiated let settingsPresenter: Instantiator<SettingsPresenter>
     @Instantiated let parentalPresenter: Instantiator<ParentalPresenter>
 
-    /// Holds what the screens on the back stack keep (`rememberRetained`). It is here because the app lives longer than an Android activity.
+    /// Holds what the screens on the back stack keep (`rememberRetained`). It is here because the
+    /// app lives longer than an Android activity.
     let retained = SimpleViewModelStoreOwner()
 
     public init(

@@ -1,5 +1,6 @@
-/// A sign-in in progress. `code` is shown to the user; `url` is where they enter it (e.g. for a QR code), or nil. `pollId` is opaque.
-/// `serverUrl` is the server being signed in to (polling goes there), or nil for an account sign-in.
+/// A sign-in in progress. `code` is shown to the user; `url` is where they enter it (e.g. for a QR
+/// code), or nil. `pollId` is opaque. `serverUrl` is the server being signed in to (polling goes
+/// there), or nil for an account sign-in.
 public struct SignInChallenge: Hashable, Sendable {
     public var code: String
     public var pollId: String

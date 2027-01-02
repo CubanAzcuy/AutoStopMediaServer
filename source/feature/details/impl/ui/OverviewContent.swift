@@ -9,7 +9,8 @@ import SwiftMultiplatformRuntime
 /// How much of the width the description takes.
 private let descriptionWidth: CGFloat = 0.55
 
-/// The overview low on the left over the backdrop: the TV style, and what every form without its own version draws.
+/// The overview low on the left over the backdrop: the TV style, and what every form without its
+/// own version draws.
 @Composable
 func OverviewContent(
     _ info: MovieItemInfo,

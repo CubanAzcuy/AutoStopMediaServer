@@ -1,19 +1,21 @@
-/// One version of a screen for a form: the file, and the platform whose own it is (nil: every platform's).
+/// One version of a screen for a form: the file, and the platform whose own it is (nil: every
+/// platform's).
 struct FormVersion: Equatable {
     var form: String
     var file: String
     var platform: String?
 }
 
-/// A screen that has a version for at least one form: `folder/Name.swift` is the general one, if it is there.
+/// A screen that has a version for at least one form: `folder/Name.swift` is the general one, if it
+/// is there.
 struct FormedScreen: Equatable {
     var folder: String
     var name: String
     var versions: [FormVersion]
 }
 
-/// The screens with form versions among `files`: `D/<form>/Name<Form>.swift` and `D/<form>/<platform>/Name<Form>.swift` are versions of
-/// the screen `Name` in `D`.
+/// The screens with form versions among `files`: `D/<form>/Name<Form>.swift` and
+/// `D/<form>/<platform>/Name<Form>.swift` are versions of the screen `Name` in `D`.
 func formedScreens(in files: [String], settings: Settings) -> [FormedScreen] {
     var screens: [String: FormedScreen] = [:]
     for file in files {
@@ -38,10 +40,14 @@ func formedScreens(in files: [String], settings: Settings) -> [FormedScreen] {
     return screens.values.sorted { joined($0.folder, $0.name) < joined($1.folder, $1.name) }
 }
 
-/// The files of `files` that are not compiled on each platform, because a more specific file replaces them there:
-///   `D/<platform>/X.swift` replaces `D/X.swift`                the platform's own version of a file
-///   a form version of `X` in `D` that the platform compiles     replaces the general `D/X.swift` (and the platform's own general):
-///                                                               the chooser calls a copy of it, as `XGeneral`
+/// The files of `files` that are not compiled on each platform, because a more specific file
+/// replaces them there:
+///   `D/<platform>/X.swift` replaces `D/X.swift`                the platform's own version of a
+///   file
+///   a form version of `X` in `D` that the platform compiles     replaces the general `D/X.swift`
+///   (and the platform's own general):
+///                                                               the chooser calls a copy of it, as
+///                                                               `XGeneral`
 /// Sorted, by platform; a platform with none is left out.
 public func replacedFiles(in files: [String], settings: Settings) -> [String: [String]] {
     let all = Set(files)

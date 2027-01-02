@@ -3,9 +3,10 @@ import SwiftMultiplatformRuntime
 
 // The servers' marks, as the Kotlin app's `ic_jellyfin.xml` and `ic_plex.xml` draw them.
 //
-// The Jellyfin mark is part of the Jellyfin project (https://jellyfin.media), all copyright the Jellyfin contributors, licensed under
-// CC BY-SA 4.0 (http://creativecommons.org/licenses/by-sa/4.0/). The Plex chevron identifies the Plex server option; Plex and its logo are
-// trademarks of Plex, Inc.
+// The Jellyfin mark is part of the Jellyfin project (https://jellyfin.media), all copyright the
+// Jellyfin contributors, licensed under CC BY-SA 4.0
+// (http://creativecommons.org/licenses/by-sa/4.0/). The Plex chevron identifies the Plex server
+// option; Plex and its logo are trademarks of Plex, Inc.
 
 private let jellyfinViewport = CGSize(width: 512, height: 512)
 private let jellyfinInner =

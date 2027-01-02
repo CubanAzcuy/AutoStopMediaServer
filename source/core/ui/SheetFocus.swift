@@ -1,8 +1,9 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// Focus goes back to the control a sheet was opened from. The framework's own way back only knows where focus was when a key arrived
-// behind the sheet's window, and a sheet that asks for focus itself leaves it nothing.
+// Focus goes back to the control a sheet was opened from. The framework's own way back only knows
+// where focus was when a key arrived behind the sheet's window, and a sheet that asks for focus
+// itself leaves it nothing.
 
 /// The control that has focus, of those a sheet can be opened from; and the sheets open over it.
 private final class SheetFocus {

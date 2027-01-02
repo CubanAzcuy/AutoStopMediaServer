@@ -4,7 +4,8 @@ import SdkApi
 // A title as the card the screens draw.
 
 extension MediaItem {
-    /// What's left of this to watch (all of it, when it's not started); nil when its length isn't known.
+    /// What's left of this to watch (all of it, when it's not started); nil when its length isn't
+    /// known.
     public var lengthLeft: Duration? {
         runtime.map { length in max(length - (userData.resumePosition ?? .zero), .zero) }
     }
@@ -30,7 +31,8 @@ extension MediaItem {
     }
 }
 
-/// `item` as a card on a shelf, or in the spotlight. Its pictures are asked for no larger than they are shown.
+/// `item` as a card on a shelf, or in the spotlight. Its pictures are asked for no larger than they
+/// are shown.
 public func shelfCardOf(_ item: MediaItem) -> ShelfCard {
     let facts = factsBesideBadgesOf(item)
     return ShelfCard(

@@ -7,7 +7,8 @@ private let tickSize: CGFloat = 24
 private let black = Color(0xFF00_0000)
 private let white = Color(0xFFFF_FFFF)
 
-/// The servers to pick one from: those that answered, on one glass card. `onEnterAddress` to type one instead.
+/// The servers to pick one from: those that answered, on one glass card. `onEnterAddress` to type
+/// one instead.
 @Composable
 func ServersFoundPanel(
     kind: ServerKind,
@@ -50,7 +51,8 @@ func ServersFoundPanel(
     }
 }
 
-/// The Plex account's servers, any number of them to connect: each row ticks on and off, and the button under them connects the ticked ones.
+/// The Plex account's servers, any number of them to connect: each row ticks on and off, and the
+/// button under them connects the ticked ones.
 @Composable
 func AccountServersPanel(
     kind: ServerKind,
@@ -105,7 +107,8 @@ func AccountServersPanel(
     }
 }
 
-/// One of the account's servers: its tick, then its name and address. White with black ink when focused.
+/// One of the account's servers: its tick, then its name and address. White with black ink when
+/// focused.
 @Composable
 private func TickedServerRow(
     server: DiscoveredServer,

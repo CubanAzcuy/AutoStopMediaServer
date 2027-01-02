@@ -1,6 +1,7 @@
 import SwiftMultiplatformNavigation
 
-// Where a tab sends a title that was opened: the shell hands these to the app, which opens the title's page or the player over it.
+// Where a tab sends a title that was opened: the shell hands these to the app, which opens the
+// title's page or the player over it.
 
 /// A title's page (Kotlin's `MovieDetails`, and the simple look's overview).
 public struct TitleDetails: NavKey {
@@ -8,8 +9,9 @@ public struct TitleDetails: NavKey {
     public init(itemId: String) { self.itemId = itemId }
 }
 
-/// A title playing from `startMs` (Kotlin's `Player`), with the version and tracks picked on its page (nil: the server's defaults).
-/// `fromDetails`: opened from a title's page, so the player goes back there.
+/// A title playing from `startMs` (Kotlin's `Player`), with the version and tracks picked on its
+/// page (nil: the server's defaults). `fromDetails`: opened from a title's page, so the player goes
+/// back there.
 public struct TitlePlayer: NavKey {
     public var itemId: String
     public var startMs: Int64

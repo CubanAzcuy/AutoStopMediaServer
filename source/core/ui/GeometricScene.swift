@@ -9,15 +9,17 @@ private let launchSeed = Int32.random(in: Int32.min...Int32.max)
 /// The seed the drawn background uses.
 public let LocalBackgroundSeed = staticCompositionLocalOf { launchSeed }
 
-/// The picture's sides in pixels: 1080p, as the Kotlin app draws it, turned on its side in a tall window.
+/// The picture's sides in pixels: 1080p, as the Kotlin app draws it, turned on its side in a tall
+/// window.
 let sceneLongSide = 1920
 let sceneShortSide = 1080
-/// Line weights are in dp of a long side of this many, so they match a 1080p TV at any picture size. The painters in Swift use it;
-/// Android's steps have it from `scenePaintLongSideDp`.
+/// Line weights are in dp of a long side of this many, so they match a 1080p TV at any picture
+/// size. The painters in Swift use it; Android's steps have it from `scenePaintLongSideDp`.
 let sceneLongSideDp = CGFloat(scenePaintLongSideDp)
 
-/// The generated pictures made last, one per seed, palette and way up, shared by every screen. Each is drawn away from the main thread
-/// (about 250 ms on a SHIELD), with what glass needs of it; the lists here are used on the main thread only.
+/// The generated pictures made last, one per seed, palette and way up, shared by every screen. Each
+/// is drawn away from the main thread (about 250 ms on a SHIELD), with what glass needs of it; the
+/// lists here are used on the main thread only.
 public enum GeometricImages {
     /// About 8 MB each: the one showing and two more.
     private static let kept = 3

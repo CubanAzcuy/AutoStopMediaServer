@@ -3,8 +3,9 @@ import SdkApi
 import XCTest
 
 final class StateHolderThreadTests: XCTestCase {
-    /// A reader is cancelled on one thread while the value changes on another. If the holder yields under its lock, the two wait for each other:
-    /// the time limit then fails the test in place of letting it hang.
+    /// A reader is cancelled on one thread while the value changes on another. If the holder yields
+    /// under its lock, the two wait for each other: the time limit then fails the test in place of
+    /// letting it hang.
     func testCancellingReadersWhileTheValueChangesNeverLocks() {
         let ended = expectation(description: "every round ended")
         DispatchQueue.global()

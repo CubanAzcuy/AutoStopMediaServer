@@ -6,13 +6,16 @@ import CoreBasics
 //   3. lines          a band of thin parallel diagonals, plus a few long lines across
 //   4. shapes         rings, filled circles, polygons and rounded squares, faint
 //   5. constellation  dots joined to their nearest neighbours
-// Everything is placed in fractions of the screen, so it fits any size. Same seed, same picture. CoreUI draws it.
+// Everything is placed in fractions of the screen, so it fits any size. Same seed, same picture.
+// CoreUI draws it.
 
-/// The colours of a generated picture, 0xRRGGBB. `base`: the gradient underneath, exactly 3 colours (so every palette draws the same
-/// layout); `shuffleBase` mixes their order per seed, off keeps them in order. `shapes`: glows, lines and shapes pick from these evenly,
-/// so a colour's share is its count. `stars`: the constellation dots, the first three times out of four.
+/// The colours of a generated picture, 0xRRGGBB. `base`: the gradient underneath, exactly 3 colours
+/// (so every palette draws the same layout); `shuffleBase` mixes their order per seed, off keeps
+/// them in order. `shapes`: glows, lines and shapes pick from these evenly, so a colour's share is
+/// its count. `stars`: the constellation dots, the first three times out of four.
 public struct ScenePalette: Equatable, Hashable, Sendable {
-    /// Dark purples, mostly purple shapes with blue as an accent. The app's default, and Jellyfin's.
+    /// Dark purples, mostly purple shapes with blue as an accent. The app's default, and
+    /// Jellyfin's.
     public static let purple = ScenePalette(
         base: [0x1A0B33, 0x250F4A, 0x140A3A],
         shapes: [0x7B3FE4, 0x8E44F0, 0x9D5CFF, 0xB66DFF, 0x6A3BD8, 0x5B4BFF, 0x4A5BFF, 0x3A7BFF],
@@ -162,7 +165,8 @@ public struct GeometricScene: Equatable, Sendable {
         let links = links(&random, stars)
 
         let angle = random.nextFloat() * 360
-        // Shuffle even when it isn't used, so every palette uses the same random values (same layout).
+        // Shuffle even when it isn't used, so every palette uses the same random values (same
+        // layout).
         let shuffled = random.shuffled(palette.base)
         let starColor = random.nextInt(4) == 0 ? palette.otherStar : palette.star
         return GeometricScene(

@@ -154,7 +154,8 @@ final class PresenterTester<P: Presenter> {
 
     var current: P.State { presenter.currentValue.state }
     func settle() async throws { try await Task.sleep(for: .milliseconds(100)) }
-    /// Pauses until `changed` holds, then once more: on a busy machine one pause is not always enough. If it never holds, the assertion after says so.
+    /// Pauses until `changed` holds, then once more: on a busy machine one pause is not always
+    /// enough. If it never holds, the assertion after says so.
     func settle(until changed: () -> Bool) async throws {
         for _ in 0..<1000 where !changed() { try await Task.sleep(for: .milliseconds(5)) }
         try await settle()

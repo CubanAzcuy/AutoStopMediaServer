@@ -5,9 +5,10 @@ private let lineShape = Shape.rounded(12)
 private let nameWidth: CGFloat = 110
 private let lockSize: CGFloat = 14
 
-/// One line: an optional `name` column ("AUDIO"), the `value` and its `detail` under it, and a check when `picked` or a › when `onClick`
-/// opens more. Not focusable without `onClick`. Focused, it turns solid white with black text, so the selection is plain. Fonts by the
-/// typography table: the value in the buttons font, the rest in the metadata font.
+/// One line: an optional `name` column ("AUDIO"), the `value` and its `detail` under it, and a
+/// check when `picked` or a › when `onClick` opens more. Not focusable without `onClick`. Focused,
+/// it turns solid white with black text, so the selection is plain. Fonts by the typography table:
+/// the value in the buttons font, the rest in the metadata font.
 @Composable
 public func ChoiceLine(
     name: String?,

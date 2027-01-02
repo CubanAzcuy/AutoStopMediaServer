@@ -8,7 +8,8 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// What the last load came to. `sortNames`: the cards' as they're ordered; `loaded`: the how-many-th list this is.
+/// What the last load came to. `sortNames`: the cards' as they're ordered; `loaded`: the
+/// how-many-th list this is.
 enum LibraryCollection: Equatable {
     case loaded(cards: [ShelfCard], sortNames: [String], letters: LetterIndex, number: Int)
     case failed(String)

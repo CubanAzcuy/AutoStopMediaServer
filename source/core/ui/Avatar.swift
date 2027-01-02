@@ -1,11 +1,13 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The colour behind a user's initial when they have no picture: the same user always gets the same one.
+/// The colour behind a user's initial when they have no picture: the same user always gets the same
+/// one.
 public func avatarColorFor(_ userId: String) -> Color { Color(avatarColorARGB(for: userId)) }
 
-/// A user in a circle: their initial on their colour, and their picture over it (a picture that is missing or fails leaves the initial). With `onClick` it is a button that lifts and gets a white ring on
-/// focus, hover and press.
+/// A user in a circle: their initial on their colour, and their picture over it (a picture that is
+/// missing or fails leaves the initial). With `onClick` it is a button that lifts and gets a white
+/// ring on focus, hover and press.
 @Composable
 public func Avatar(
     userId: String,

@@ -2,9 +2,9 @@ import CoreStorageApi
 import DataAccountImpl
 import Foundation
 
-/// The wrong PIN tries, in a file in the terminal's own folder beside the database: the command is stopped and started at will, and a
-/// count kept in memory would start over each time. A wait is saved as the time of day it ends at, so it runs on while the command
-/// is not running.
+/// The wrong PIN tries, in a file in the terminal's own folder beside the database: the command is
+/// stopped and started at will, and a count kept in memory would start over each time. A wait is
+/// saved as the time of day it ends at, so it runs on while the command is not running.
 struct PinTriesFile: Sendable {
     /// One account's tries as the file has them.
     private struct Entry: Codable {
@@ -29,7 +29,8 @@ struct PinTriesFile: Sendable {
         self.nowMillis = nowMillis
     }
 
-    /// What was saved, with each wait as what is left of it now. Nothing when there is no file, or it can't be read.
+    /// What was saved, with each wait as what is left of it now. Nothing when there is no file, or
+    /// it can't be read.
     func read() -> [PinFailures] {
         guard let data = FileManager.default.contents(atPath: path),
             let entries = try? JSONDecoder().decode([Entry].self, from: data)
@@ -45,8 +46,9 @@ struct PinTriesFile: Sendable {
         }
     }
 
-    /// Replaces the file, for its owner only. With no tries left to keep, the file goes. A file that can't be written is not an
-    /// error for the screen: the tries are then counted until the command ends, as before.
+    /// Replaces the file, for its owner only. With no tries left to keep, the file goes. A file
+    /// that can't be written is not an error for the screen: the tries are then counted until the
+    /// command ends, as before.
     func write(_ failures: [PinFailures]) {
         if failures.isEmpty {
             try? FileManager.default.removeItem(atPath: path)

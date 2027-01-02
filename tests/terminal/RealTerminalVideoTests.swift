@@ -10,9 +10,10 @@ import XCTest
 @testable import SharedApp
 @testable import SwiftMultiplatformTerminal
 
-/// The whole terminal app on a real terminal with a real mpv drawing the video in it; only the server is not real. Not part of the usual
-/// run: it must be started in a pseudo-terminal by a driver that presses the keys, with HG_REAL_TTY_URL (a local clip's address),
-/// HG_REAL_TTY_HEADER ("Name: value") and HG_REAL_TTY_LOG (a file for what the engine said, ten times a second).
+/// The whole terminal app on a real terminal with a real mpv drawing the video in it; only the
+/// server is not real. Not part of the usual run: it must be started in a pseudo-terminal by a
+/// driver that presses the keys, with HG_REAL_TTY_URL (a local clip's address), HG_REAL_TTY_HEADER
+/// ("Name: value") and HG_REAL_TTY_LOG (a file for what the engine said, ten times a second).
 @MainActor
 final class RealTerminalVideoTests: XCTestCase {
     func testTheAppPlaysInARealTerminalAndGetsItsScreenBack() async throws {

@@ -13,8 +13,8 @@ private let sampleTitles = [
     "Harvest Moon",
 ]
 
-/// Cards with every state a shelf shows: progress, watched, a length pill and one that can't play now. `prefix` keeps the ids of two rows
-/// apart.
+/// Cards with every state a shelf shows: progress, watched, a length pill and one that can't play
+/// now. `prefix` keeps the ids of two rows apart.
 public func gallerySampleCards(_ prefix: String) -> [ShelfCard] {
     sampleTitles.enumerated()
         .map { index, title in

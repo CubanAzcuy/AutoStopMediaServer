@@ -1,6 +1,7 @@
 import SwiftMultiplatformRuntime
 
-/// One short line for the user, at the bottom of every screen, gone after a few seconds. Never anything typed into a masked field.
+/// One short line for the user, at the bottom of every screen, gone after a few seconds. Never
+/// anything typed into a masked field.
 public final class TerminalNotices {
     private let shown = mutableStateOf("")
     private let count = mutableStateOf(0)

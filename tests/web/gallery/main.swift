@@ -1,4 +1,5 @@
-// The component gallery (`feature/gallery`) as a web page: the list of demos, and the one that is open.
+// The component gallery (`feature/gallery`) as a web page: the list of demos, and the one that is
+// open.
 import CoreNavigation
 import CoreUI
 import FeatureGalleryApi

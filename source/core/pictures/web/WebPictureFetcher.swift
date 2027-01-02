@@ -7,8 +7,9 @@ public struct PictureUnavailable: Error {
     public var status: Int
 }
 
-/// `fetch`, so that the headers go with the request, and an object URL to show what came. The bytes stay in the browser, and a picture
-/// drawn from an object URL can have its pixels read, which one from another server's address can't.
+/// `fetch`, so that the headers go with the request, and an object URL to show what came. The bytes
+/// stay in the browser, and a picture drawn from an object URL can have its pixels read, which one
+/// from another server's address can't.
 public final class WebPictureFetcher: PictureFetcher {
     public init() {}
 
@@ -22,7 +23,8 @@ public final class WebPictureFetcher: PictureFetcher {
         let headers = JSObject.global.Headers.function!.new()
         for (name, value) in source.headers { _ = try? headers.throwing.append!(name, value) }
         options.headers = .object(headers)
-        // A browser takes headers of the app's own along on a redirect, to whichever server it names: one with headers is not followed.
+        // A browser takes headers of the app's own along on a redirect, to whichever server it
+        // names: one with headers is not followed.
         options.redirect = source.headers.isEmpty ? "follow" : "error"
         // One thread: the task's cancellation and this function are never at work at the same time.
         nonisolated(unsafe) let abort = controller

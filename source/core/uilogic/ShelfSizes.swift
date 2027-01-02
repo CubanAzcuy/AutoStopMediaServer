@@ -9,13 +9,14 @@ public struct CardSize: Equatable, Sendable {
     }
 }
 
-/// A spotlight card in a window in the TV style: how much of the window's width it takes, and its narrowest and widest.
+/// A spotlight card in a window in the TV style: how much of the window's width it takes, and its
+/// narrowest and widest.
 private let spotlightWindowShare = 0.5
 private let spotlightNarrowest = 411.0
 private let spotlightWidest = 760.0
 
-/// A looping row loops round from this many items. Fewer, and each card is there once: looping a short row shows the same few cards again
-/// within the screen.
+/// A looping row loops round from this many items. Fewer, and each card is there once: looping a
+/// short row shows the same few cards again within the screen.
 public let shelfLoopFrom = 11
 
 /// The narrowest a poster of a grid gets in a window that isn't compact.
@@ -29,7 +30,8 @@ public func shelfLoops(device: DeviceKind, count: Int) -> Bool {
 /// A shelf's poster, 2:3.
 public func posterCardSize(device: DeviceKind, window: WindowClass) -> CardSize {
     if device == .tv { return CardSize(width: 80, height: 120) }
-    // 0.6 of the TV's 80 by 120 would be too small to touch or read: a window uses the phone's size, or a little more.
+    // 0.6 of the TV's 80 by 120 would be too small to touch or read: a window uses the phone's
+    // size, or a little more.
     return layoutStyle(device: device, window: window) == .phone
         ? CardSize(width: 110, height: 165) : CardSize(width: 120, height: 180)
 }
@@ -44,8 +46,9 @@ public func wideCardSize(device: DeviceKind, window: WindowClass) -> CardSize {
 /// A face on a cast and crew row.
 public func personCardSize(device: DeviceKind) -> Double { device == .tv ? 100 : 76 }
 
-/// A spotlight card: 685 by 400 on TV, and in the phone style as wide as the content between the sides. In a window in the TV style it is half
-/// the window wide in the TV's shape, so a large window gets a large card: never under 0.6 of the TV's, nor over 760 wide.
+/// A spotlight card: 685 by 400 on TV, and in the phone style as wide as the content between the
+/// sides. In a window in the TV style it is half the window wide in the TV's shape, so a large
+/// window gets a large card: never under 0.6 of the TV's, nor over 760 wide.
 public func spotlightCardSize(device: DeviceKind, window: WindowClass, windowWidth: Double)
     -> CardSize
 {
@@ -67,7 +70,8 @@ public func posterGridGap(device: DeviceKind, window: WindowClass) -> Double {
     return layoutStyle(device: device, window: window) == .phone ? 10 : 16
 }
 
-/// How many posters go across a grid: 5 on TV, 3 in the phone style, else as many of at least 150 as fit between the sides.
+/// How many posters go across a grid: 5 on TV, 3 in the phone style, else as many of at least 150
+/// as fit between the sides.
 public func posterGridColumns(device: DeviceKind, window: WindowClass, windowWidth: Double) -> Int {
     if device == .tv { return 5 }
     if layoutStyle(device: device, window: window) == .phone { return 3 }

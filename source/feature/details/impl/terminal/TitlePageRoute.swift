@@ -7,8 +7,9 @@ import SafeDI
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-/// A title's page beside a list: the presenter the app's own page has, drawn as text. `links`: the title's links out of the app.
-/// `otherPictureLabel`: what ^T would do now. `keys`: told how to play this title and whether it has episodes; nil for an episode's page.
+/// A title's page beside a list: the presenter the app's own page has, drawn as text. `links`: the
+/// title's links out of the app. `otherPictureLabel`: what ^T would do now. `keys`: told how to
+/// play this title and whether it has episodes; nil for an episode's page.
 @Composable
 public func TitlePageRoute(
     _ details: Instantiator<MovieDetailsPresenter>,

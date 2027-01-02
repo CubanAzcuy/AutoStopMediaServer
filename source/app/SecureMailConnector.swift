@@ -2,7 +2,8 @@ import DataEmailImpl
 import SafeDI
 import SwiftMultiplatformHttp
 
-/// Opens the connection to the mail server over TLS, with the server's certificate checked against its name (`SecureSocket`).
+/// Opens the connection to the mail server over TLS, with the server's certificate checked against
+/// its name (`SecureSocket`).
 @Instantiable(fulfillingAdditionalTypes: [MailConnector.self])
 public struct SecureMailConnector: MailConnector, Instantiable {
     public var available: Bool { true }

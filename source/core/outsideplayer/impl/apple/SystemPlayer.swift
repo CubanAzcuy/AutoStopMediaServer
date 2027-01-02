@@ -3,8 +3,8 @@ import Darwin
 import Foundation
 import SafeDI
 
-// A player started and talked to as macOS has it: `posix_spawn` and a Unix-domain socket. The same types are in the folders of the other
-// systems; the build takes one folder.
+// A player started and talked to as macOS has it: `posix_spawn` and a Unix-domain socket. The same
+// types are in the folders of the other systems; the build takes one folder.
 
 /// How long a player asked to end gets before it is made to.
 private let patience: TimeInterval = 2
@@ -12,11 +12,13 @@ private let patience: TimeInterval = 2
 private let longestSocketPath = 100
 /// The number a started player has the lifeline's file at.
 private let lifelineFile: Int32 = 3
-/// Both ends of the lifeline are kept above this number in the command, so that neither is the number the player gets.
+/// Both ends of the lifeline are kept above this number in the command, so that neither is the
+/// number the player gets.
 private let lowestKeptFile: Int32 = 10
-/// The lifeline: a pipe nothing is ever written to. The command keeps the writing end for as long as it lives and hands it to no
-/// program it starts; every started player gets the reading end, which is at its end the moment the command is gone, however it
-/// went. Nil when the system gave no pipe: then nothing ends such a player.
+/// The lifeline: a pipe nothing is ever written to. The command keeps the writing end for as long
+/// as it lives and hands it to no program it starts; every started player gets the reading end,
+/// which is at its end the moment the command is gone, however it went. Nil when the system gave no
+/// pipe: then nothing ends such a player.
 private let lifelinePipe: (reading: Int32, writing: Int32)? = makeLifeline()
 
 private func makeLifeline() -> (reading: Int32, writing: Int32)? {
@@ -26,7 +28,8 @@ private func makeLifeline() -> (reading: Int32, writing: Int32)? {
         Darwin.close(ends[0])
         Darwin.close(ends[1])
     }
-    // Copies that close in every program started from here. The player's own copy is made as it starts, and stays open there.
+    // Copies that close in every program started from here. The player's own copy is made as it
+    // starts, and stays open there.
     let reading = fcntl(ends[0], F_DUPFD_CLOEXEC, lowestKeptFile)
     let writing = fcntl(ends[1], F_DUPFD_CLOEXEC, lowestKeptFile)
     guard reading >= 0, writing >= 0 else {
@@ -74,11 +77,13 @@ public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
 
     public var lifeline: PlayerLifeline { lifelinePipe == nil ? .none : .file(lifelineFile) }
 
-    /// With every signal as a new program has it (the command ignores some for itself), and nothing of the terminal to read.
-    /// For a window of its own: in a process group of its own, so that a Ctrl-C or a hang-up meant for the terminal's command is not also
-    /// the player's, and with nothing of the terminal to write. For this terminal: writing to the terminal the command is on (not to
-    /// where the command's own output goes, which may be a file), and left in the command's group, which is the one the terminal tells
-    /// of a new size. The command reads its keys one by one there, so Ctrl-C is a key of the command's and no signal to either.
+    /// With every signal as a new program has it (the command ignores some for itself), and nothing
+    /// of the terminal to read. For a window of its own: in a process group of its own, so that a
+    /// Ctrl-C or a hang-up meant for the terminal's command is not also the player's, and with
+    /// nothing of the terminal to write. For this terminal: writing to the terminal the command is
+    /// on (not to where the command's own output goes, which may be a file), and left in the
+    /// command's group, which is the one the terminal tells of a new size. The command reads its
+    /// keys one by one there, so Ctrl-C is a key of the command's and no signal to either.
     public func start(program: String, arguments: [String], picture: PlayerPicture) throws
         -> any PlayerProcess
     {
@@ -110,7 +115,8 @@ public struct SystemPlayerProcesses: PlayerProcesses, Instantiable {
             0,
         )
         posix_spawn_file_actions_addopen(&files, 2, "/dev/null", O_WRONLY, 0)
-        // The lifeline's reading end, open in the player at the number it is told. The writing end stays the command's alone.
+        // The lifeline's reading end, open in the player at the number it is told. The writing end
+        // stays the command's alone.
         if let lifelinePipe {
             posix_spawn_file_actions_adddup2(&files, lifelinePipe.reading, lifelineFile)
         }
@@ -151,7 +157,8 @@ final class SocketChannel: PlayerChannel, @unchecked Sendable {
                 for line in cutter.take(Data(buffer[0..<count])) { found.yield(line) }
             }
             found.finish()
-            // Closed here and nowhere else, so that the number is not another file's by the time this thread reads again.
+            // Closed here and nowhere else, so that the number is not another file's by the time
+            // this thread reads again.
             Darwin.close(socket)
         }
     }
@@ -185,8 +192,9 @@ final class SocketChannel: PlayerChannel, @unchecked Sendable {
 public struct SystemPlayerChannels: PlayerChannels, Instantiable {
     public init() {}
 
-    /// A folder only this user can open, with the socket's name in it. The system's own temporary folder is this user's already; `/tmp` is
-    /// only for when that one's path is too long for a socket.
+    /// A folder only this user can open, with the socket's name in it. The system's own temporary
+    /// folder is this user's already; `/tmp` is only for when that one's path is too long for a
+    /// socket.
     public func makePlace() throws -> ChannelPlace {
         let name = unguessableName()
         var folder = (NSTemporaryDirectory() as NSString).appendingPathComponent(name)

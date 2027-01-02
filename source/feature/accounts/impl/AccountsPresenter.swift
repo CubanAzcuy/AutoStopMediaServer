@@ -22,10 +22,11 @@ private let signInFailed = "That didn't work. Try again."
 private let timeOptions = [15, 30, 45, 60, 90, 105, 120, 180]
     .map { TimeOption(label: AccountsText.timeLabel($0), minutes: $0) }
 
-/// Every saved account in one list (server, then user, then that user's sub accounts), the one in use marked. Picking one signs it in with
-/// the saved token and opens Home; a user with a PIN, and every sub account, asks for its PIN first. A server with no one saved, or Add
-/// server, opens the add flow. While the TV has child profiles, a user with no PIN and the add flow ask for a parent's PIN first. It's shown
-/// signed in (to switch account) and signed out (at start).
+/// Every saved account in one list (server, then user, then that user's sub accounts), the one in
+/// use marked. Picking one signs it in with the saved token and opens Home; a user with a PIN, and
+/// every sub account, asks for its PIN first. A server with no one saved, or Add server, opens the
+/// add flow. While the TV has child profiles, a user with no PIN and the add flow ask for a
+/// parent's PIN first. It's shown signed in (to switch account) and signed out (at start).
 @Instantiable
 public struct AccountsPresenter: Presenter, Instantiable {
     @Received private let accountRepository: any AccountRepository
@@ -44,7 +45,8 @@ public struct AccountsPresenter: Presenter, Instantiable {
 
     @Composable
     public func present(navigator: any Navigator) -> Screen<AccountsState, AccountsEvent> {
-        // The saved servers in their saved order, each with its users (tokens stay in here) and their sub accounts.
+        // The saved servers in their saved order, each with its users (tokens stay in here) and
+        // their sub accounts.
         let saved = rememberRetained { mutableStateOf(AccountsSavedAccounts.loading) }
         let asking = rememberRetained { mutableStateOf(AccountsAsking?.none) }
         let request = rememberRetained { mutableStateOf(AccountsRequest?.none) }

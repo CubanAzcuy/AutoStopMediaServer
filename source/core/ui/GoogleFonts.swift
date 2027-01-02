@@ -1,8 +1,9 @@
 import SwiftMultiplatform
 
-/// Google Fonts. On Android they are downloaded while the app runs, by its font provider; until one arrives text shows in the default
-/// font. Apple platforms and Linux read the files in the repo's `fonts/` folder (`BundledFonts`). The typography uses five, and only
-/// those are bundled; the others are for Settings, Typography, and show in the default font there.
+/// Google Fonts. On Android they are downloaded while the app runs, by its font provider; until one
+/// arrives text shows in the default font. Apple platforms and Linux read the files in the repo's
+/// `fonts/` folder (`BundledFonts`). The typography uses five, and only those are bundled; the
+/// others are for Settings, Typography, and show in the default font there.
 public enum GoogleFonts {
     public static let Spectral = family("Spectral", .Normal, .Medium, .Bold)
     public static let Orbitron = family("Orbitron", .Normal, .Medium, .Bold)
@@ -17,7 +18,8 @@ public enum GoogleFonts {
     public static let Archivo = family("Archivo", .Normal, .Medium, .Bold)
     public static let RobotoSlab = family("Roboto Slab", .Thin, .Normal, .Medium, .Bold)
 
-    // Heavy display faces, between Bebas Neue and Bowlby One SC. The first three come in one weight only.
+    // Heavy display faces, between Bebas Neue and Bowlby One SC. The first three come in one weight
+    // only.
     public static let AlfaSlabOne = family("Alfa Slab One", .Normal)
     public static let Anton = family("Anton", .Normal)
     public static let PaytoneOne = family("Paytone One", .Normal)

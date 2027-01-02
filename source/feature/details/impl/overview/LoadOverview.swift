@@ -23,8 +23,8 @@ struct LoadOverview: Sendable {
         }
     }
 
-    /// The one part-way through, else the first not watched after the last one watched, else the first not watched at all, else the first.
-    /// Specials come last.
+    /// The one part-way through, else the first not watched after the last one watched, else the
+    /// first not watched at all, else the first. Specials come last.
     private func nextEpisodeOf(_ seriesId: String) async -> MediaItem? {
         let listed = await library.episodes(seriesId: seriesId).contentOrNil ?? []
         let episodes =

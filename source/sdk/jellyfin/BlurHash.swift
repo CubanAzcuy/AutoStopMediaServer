@@ -6,7 +6,8 @@ private let base83 = Array(
 )
 
 extension String {
-    /// The average colour of the picture this blurhash describes (0xRRGGBB), or nil if it's malformed.
+    /// The average colour of the picture this blurhash describes (0xRRGGBB), or nil if it's
+    /// malformed.
     func blurHashAverage() -> Int? {
         let characters = Array(self)
         guard characters.count >= 6 else { return nil }

@@ -4,8 +4,9 @@ import DataLibraryApi
 import FeatureAccountsApi
 import SwiftMultiplatformRuntime
 
-/// A timed account's time, for a presenter: whether it's `timed` at all, its `minutesLeft` (nil: not timed), why it's up (`timeUp`; nil while
-/// it isn't), and `confirmTimeUp` for OK on "Time's up".
+/// A timed account's time, for a presenter: whether it's `timed` at all, its `minutesLeft` (nil:
+/// not timed), why it's up (`timeUp`; nil while it isn't), and `confirmTimeUp` for OK on "Time's
+/// up".
 public struct WatchTime {
     public let timed: Bool
     public let minutesLeft: Int?
@@ -13,8 +14,8 @@ public struct WatchTime {
     public let confirmTimeUp: () -> Void
 }
 
-/// Follows `clock` (that of the session `session`; nil: none yet) while the screen is shown. OK on "Time's up" ends the session and goes to
-/// Accounts.
+/// Follows `clock` (that of the session `session`; nil: none yet) while the screen is shown. OK on
+/// "Time's up" ends the session and goes to Accounts.
 @Composable
 public func rememberWatchTime(
     _ clock: (any WatchClock)?,

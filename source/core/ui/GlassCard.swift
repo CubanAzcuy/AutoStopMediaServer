@@ -3,11 +3,14 @@ import SwiftMultiplatformRuntime
 
 public let GlassCardShape = Shape.rounded(28)
 
-/// A glass card with its content in a column. Fields and buttons inside should not blur again, like `HourGlassTextField`.
+/// A glass card with its content in a column. Fields and buttons inside should not blur again, like
+/// `HourGlassTextField`.
 ///
-/// `tintAlpha` is how much colour sits over the blur (nil: 0.16 on dark backgrounds, 0.3 on light). `tint` replaces that; for a panel of
-/// text over a photo use `LocalGlassColors.current.shade(0.55)`, which keeps white text readable. `contentPadding` nil: 28, 20 in a
-/// compact window. With `onClick` the card is a button and lights on focus, hover and press.
+/// `tintAlpha` is how much colour sits over the blur (nil: 0.16 on dark backgrounds, 0.3 on light).
+/// `tint` replaces that; for a panel of text over a photo use
+/// `LocalGlassColors.current.shade(0.55)`, which keeps white text readable. `contentPadding` nil:
+/// 28, 20 in a compact window. With `onClick` the card is a button and lights on focus, hover and
+/// press.
 @Composable
 public func HourGlassCard(
     hazeState: HazeState,

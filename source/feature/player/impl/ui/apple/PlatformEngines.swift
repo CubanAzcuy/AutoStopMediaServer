@@ -8,7 +8,8 @@ final class PlatformEngines: VideoEngineFactory, @unchecked Sendable {
     /// AetherEngine hands subtitle pictures over and the library draws them.
     var drawsPictureSubtitles: Bool { true }
     #if targetEnvironment(macCatalyst)
-    /// A Mac window behind others or in the Dock keeps playing; an iPhone, iPad or Apple TV sent to the background closes the player.
+    /// A Mac window behind others or in the Dock keeps playing; an iPhone, iPad or Apple TV sent to
+    /// the background closes the player.
     var keepsPlayingWhileHidden: Bool { true }
     #endif
 

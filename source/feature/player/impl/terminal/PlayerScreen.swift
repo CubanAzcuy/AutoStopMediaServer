@@ -3,8 +3,8 @@ import CoreTerminalUI
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-/// The player's screen: the title, where it is, and the keys; or, with the video drawn on the terminal, only the keys. Every key goes
-/// through the presenter, so its rules hold.
+/// The player's screen: the title, where it is, and the keys; or, with the video drawn on the
+/// terminal, only the keys. Every key goes through the presenter, so its rules hold.
 @Composable
 func PlayerScreen(
     _ state: PlayerState,

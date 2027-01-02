@@ -3,7 +3,8 @@ import SdkApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// What the screen makes of each panel: its title, its place among the steps and how one gives way to the next.
+// What the screen makes of each panel: its title, its place among the steps and how one gives way
+// to the next.
 
 func serverAddDevice(_ device: DeviceKind) -> ServerAddDevice {
     switch device {
@@ -62,7 +63,8 @@ func isSearching(_ panel: ServerAddPanel) -> Bool {
     return false
 }
 
-/// How far along the steps a panel is: a later one comes in from the right, an earlier one from the left.
+/// How far along the steps a panel is: a later one comes in from the right, an earlier one from the
+/// left.
 private func panelDepth(_ panel: ServerAddPanel) -> Int {
     switch panel {
         case .chooseType: 0
@@ -73,8 +75,9 @@ private func panelDepth(_ panel: ServerAddPanel) -> Int {
     }
 }
 
-/// One step to the next: the old panel slides a little aside and fades while the new one slides in from the side it comes from, and the
-/// space they take changes smoothly, so what is under them (Back) glides, not jumps.
+/// One step to the next: the old panel slides a little aside and fades while the new one slides in
+/// from the side it comes from, and the space they take changes smoothly, so what is under them
+/// (Back) glides, not jumps.
 func panelTransition(from initial: ServerAddPanel, to target: ServerAddPanel) -> ContentTransform {
     let forward: CGFloat = panelDepth(target) >= panelDepth(initial) ? 1 : -1
     let move = AnimationSpec.tween(durationMillis: 320)

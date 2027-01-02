@@ -1,8 +1,8 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Something to read and accept: `title`, `message`, then one choice the width of the sheet, `okLabel` (focused for a remote or a
-/// keyboard). Back and a tap outside are OK too.
+/// Something to read and accept: `title`, `message`, then one choice the width of the sheet,
+/// `okLabel` (focused for a remote or a keyboard). Back and a tap outside are OK too.
 @Composable
 public func NoticeSheet(
     title: String,

@@ -3,8 +3,9 @@ import DataLibraryApi
 import SdkApi
 import SdkSession
 
-/// `WatchClock` for the session: counts time while playing (from the player's reports), and checks every `checkEvery` whether the time's up (and
-/// nothing's playing) or it's been idle too long. Its checks stop once this session isn't the signed-in one.
+/// `WatchClock` for the session: counts time while playing (from the player's reports), and checks
+/// every `checkEvery` whether the time's up (and nothing's playing) or it's been idle too long. Its
+/// checks stop once this session isn't the signed-in one.
 final class DefaultWatchClock: WatchClock {
     /// What's been counted so far.
     private struct Progress: Sendable {
@@ -95,7 +96,8 @@ final class DefaultWatchClock: WatchClock {
         Task { [signInManager] in await signInManager.signOut(notice: why) }
     }
 
-    /// Counts the time since the last report while playing; a stop ends the counting (and, out of time, the session).
+    /// Counts the time since the last report while playing; a stop ends the counting (and, out of
+    /// time, the session).
     func played(_ report: PlaybackReport) {
         guard let allowance else { return }
         let now = libraryClock.uptime()

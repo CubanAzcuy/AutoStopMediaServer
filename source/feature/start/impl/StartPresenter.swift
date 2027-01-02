@@ -11,8 +11,8 @@ import SwiftMultiplatformRuntime
 /// How often the typing is updated: about once a frame.
 private let frame = Duration.milliseconds(16)
 
-/// Runs the boot animation and the `StartupCheck` at the same time, and only sets `StartState.destination` when BOTH are done, so whichever
-/// is slower decides.
+/// Runs the boot animation and the `StartupCheck` at the same time, and only sets
+/// `StartState.destination` when BOTH are done, so whichever is slower decides.
 ///
 ///     animation  ███████████████████████░░░░   (~2.5 s, or until skip)
 ///     checks     ██████░░░░░░░░░░░░░░░░░░░░░   (fast: the animation decides)
@@ -47,7 +47,8 @@ public struct StartPresenter: Presenter, Instantiable {
             let decided = await boot(lines, skip: skip, typed: typed)
             guard !Task.isCancelled else { return }
             destination.value = decided
-            // Replaces the stack, so Back can't return to the boot screen. Home means the check already started the session.
+            // Replaces the stack, so Back can't return to the boot screen. Home means the check
+            // already started the session.
             switch decided {
                 case .addServer: navigator.goTo(ServerAdd())
                 case .accounts: navigator.goTo(Accounts())
@@ -87,9 +88,9 @@ public struct StartPresenter: Presenter, Instantiable {
         do { return try await startupCheck.destination() } catch { return .addServer }
     }
 
-    /// Plays the log by the clock: each tick works out where the log should be after the time passed, so a slow device skips characters
-    /// instead of stretching the animation. Ends after the whole timeline (every line, its pause, then the end pause), or at once when
-    /// skipped.
+    /// Plays the log by the clock: each tick works out where the log should be after the time
+    /// passed, so a slow device skips characters instead of stretching the animation. Ends after
+    /// the whole timeline (every line, its pause, then the end pause), or at once when skipped.
     @MainActor
     private func typeOut(
         _ lines: [String],

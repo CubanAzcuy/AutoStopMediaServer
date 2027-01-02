@@ -3,16 +3,18 @@ import SafeDI
 import SdkApi
 import SwiftMultiplatformHttp
 
-/// Google's Gemini 3.5 Flash-Lite in the cloud (`GeminiApi`): fast (about a second) and knows its films, where a model small enough for a TV box
-/// doesn't. Ranked first (`priority`); it can answer when this build has an API key (local.properties `gemini.apiKey`, or `GEMINI_API_KEY`
-/// while building). Only the instruction is sent.
+/// Google's Gemini 3.5 Flash-Lite in the cloud (`GeminiApi`): fast (about a second) and knows its
+/// films, where a model small enough for a TV box doesn't. Ranked first (`priority`); it can answer
+/// when this build has an API key (local.properties `gemini.apiKey`, or `GEMINI_API_KEY` while
+/// building). Only the instruction is sent.
 @Instantiable
 public struct GeminiModel: RankedLanguageModel, Instantiable {
     @Received private let http: any HttpClient
     private let apiKey: String
     private let endpoint: String
 
-    /// The key is the one built into the app (`builtGeminiKey`, written while building; empty without one).
+    /// The key is the one built into the app (`builtGeminiKey`, written while building; empty
+    /// without one).
     public init(http: any HttpClient) {
         self.init(http: http, apiKey: builtGeminiKey, endpoint: geminiEndpoint)
     }

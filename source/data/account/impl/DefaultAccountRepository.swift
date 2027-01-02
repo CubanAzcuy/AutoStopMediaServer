@@ -4,7 +4,8 @@ import SafeDI
 import SdkApi
 import SdkSession
 
-/// `AccountRepository` on the saved servers and the PIN rows; PINs checked with `PinHasher`, guesses slowed by `PinAttempts`.
+/// `AccountRepository` on the saved servers and the PIN rows; PINs checked with `PinHasher`,
+/// guesses slowed by `PinAttempts`.
 @Instantiable(fulfillingAdditionalTypes: [AccountRepository.self])
 public final class DefaultAccountRepository: AccountRepository, Instantiable {
     /// Whose wrong tries a parent's PIN counts against when nobody is being signed in.
@@ -145,7 +146,8 @@ public final class DefaultAccountRepository: AccountRepository, Instantiable {
         }
     }
 
-    /// The saved users, on any saved server, who have sub accounts. None: this TV has no child profiles.
+    /// The saved users, on any saved server, who have sub accounts. None: this TV has no child
+    /// profiles.
     private func parents() async throws -> [SavedUser] {
         var parents: [SavedUser] = []
         for server in try await serverStore.servers() {

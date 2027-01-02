@@ -1,9 +1,11 @@
 import CoreBasics
 
-// The drawn scene as a list of drawing steps in pixels, for Android's painter (`ScenePainter.java`), which draws it away from the main
-// thread. The same shapes, sizes and order as `CoreUI`'s canvas drawing.
+// The drawn scene as a list of drawing steps in pixels, for Android's painter
+// (`ScenePainter.java`), which draws it away from the main thread. The same shapes, sizes and order
+// as `CoreUI`'s canvas drawing.
 
-/// Line weights are in dp of a long side of this many, so they match a 1080p TV at any picture size.
+/// Line weights are in dp of a long side of this many, so they match a 1080p TV at any picture
+/// size.
 public let scenePaintLongSideDp: Float = 1440
 
 /// A ring's outline, in dp.
@@ -92,7 +94,8 @@ private struct ScenePaintScript {
         )
     }
 
-    /// A line as a box along it, `lineWidth` dp across; a round end reaches half that past its point.
+    /// A line as a box along it, `lineWidth` dp across; a round end reaches half that past its
+    /// point.
     mutating func line(
         from: ScenePoint,
         to: ScenePoint,

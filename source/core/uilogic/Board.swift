@@ -1,7 +1,7 @@
 // The departure board's words, sizes and flips. CoreUI draws it.
 
-/// How the board draws its changing text: orange and red LED dot-matrix letters on a black panel, or off-white letters on dark
-/// split-flap tiles, like the old flip boards.
+/// How the board draws its changing text: orange and red LED dot-matrix letters on a black panel,
+/// or off-white letters on dark split-flap tiles, like the old flip boards.
 public enum BoardStyle: CaseIterable, Equatable, Sendable {
     case led, flap
 
@@ -19,13 +19,15 @@ public enum BoardStyle: CaseIterable, Equatable, Sendable {
     }
 }
 
-/// The board's outer frame: light grey, like the watch, or translucent glass over whatever is behind it.
+/// The board's outer frame: light grey, like the watch, or translucent glass over whatever is
+/// behind it.
 public enum BoardFrame: Equatable, Sendable { case solid, glass }
 
 /// How the platform number ("1") is drawn, in the accent colour.
 public enum BadgeStyle: Equatable, Sendable { case filled, outline, plain }
 
-/// The board's fixed words in one language, and whether the text needs `wideCells` (full-width tiles for Japanese).
+/// The board's fixed words in one language, and whether the text needs `wideCells` (full-width
+/// tiles for Japanese).
 public struct BoardText: Equatable, Sendable {
     public static let japanese = BoardText(
         header: "発車ごあんない",
@@ -49,7 +51,8 @@ public struct BoardText: Equatable, Sendable {
     }
 }
 
-/// How big a board may get: a cap on its width. It scales from its width and never grows past the cap.
+/// How big a board may get: a cap on its width. It scales from its width and never grows past the
+/// cap.
 public enum BoardSize: Equatable, Sendable {
     case small, medium, large, fill
 
@@ -63,20 +66,23 @@ public enum BoardSize: Equatable, Sendable {
     }
 }
 
-/// How the board's tiles fit a width. Everything is sized in design units: 1 unit is 1 dp at the design width.
+/// How the board's tiles fit a width. Everything is sized in design units: 1 unit is 1 dp at the
+/// design width.
 public struct BoardLayout: Equatable, Sendable {
     public static let designWidth = 760.0
 
     /// Board dp for one design unit.
     public let scale: Double
-    /// The board, trimmed to a whole number of tiles, so no sliver of empty panel is left at the end of a row.
+    /// The board, trimmed to a whole number of tiles, so no sliver of empty panel is left at the
+    /// end of a row.
     public let width: Double
     /// Tiles on the message's row.
     public let rowCells: Int
     /// What's left of the first row after the label.
     public let destinationCells: Int
 
-    /// `fontScale`: the system's text size; `labelCells`: the characters of the destination's label.
+    /// `fontScale`: the system's text size; `labelCells`: the characters of the destination's
+    /// label.
     public init(
         width available: Double,
         style: BoardStyle,
@@ -100,8 +106,9 @@ public struct BoardLayout: Equatable, Sendable {
             ? max(Int((pitch * Double(cells - labelCells) - 3 * scale + gap + 0.5) / pitch), 1) : 1
     }
 
-    /// How wide one tile is for letters `letterSize` tall: every tile the same, like a real board's even tiles. Full width for Japanese,
-    /// narrower for Latin letters; LED dots sit a little tighter.
+    /// How wide one tile is for letters `letterSize` tall: every tile the same, like a real board's
+    /// even tiles. Full width for Japanese, narrower for Latin letters; LED dots sit a little
+    /// tighter.
     public static func cellWidth(letterSize: Double, led: Bool, wide: Bool) -> Double {
         if wide { return letterSize * (led ? 1.02 : 1.12) }
         return letterSize * (led ? 0.6 : 0.72)
@@ -128,13 +135,15 @@ public enum Flaps {
         return characters + Array(repeating: " ", count: max(count, 0) - characters.count)
     }
 
-    /// What the random characters between `from` and `to` are drawn from: kana when either is Japanese.
+    /// What the random characters between `from` and `to` are drawn from: kana when either is
+    /// Japanese.
     public static func pool(from: Character, to: Character) -> [Character] {
         let japanese = [from, to].contains { ($0.unicodeScalars.first?.value ?? 0) >= 0x2E80 }
         return japanese ? kana : latin
     }
 
-    /// What a cell shows, flip after flip, on its way from `from` to `to`; nothing when it doesn't change. `pick` chooses one of so many.
+    /// What a cell shows, flip after flip, on its way from `from` to `to`; nothing when it doesn't
+    /// change. `pick` chooses one of so many.
     public static func sequence(
         from: Character,
         to: Character,

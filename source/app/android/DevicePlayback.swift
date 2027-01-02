@@ -7,7 +7,8 @@ import SwiftMultiplatformVideo
 /// Android's application, which `DeviceMedia` asks; set once the app shows. Main thread only.
 @MainActor private var application: JavaObject?
 
-/// Read on every playback, as the Kotlin app does: a cable or headphones change the screen and the sound.
+/// Read on every playback, as the Kotlin app does: a cable or headphones change the screen and the
+/// sound.
 func platformDevicePlayback() -> DevicePlayback {
     DevicePlayback { await readCapabilities() }
 }

@@ -1,8 +1,9 @@
 import CoreUILogic
 import SwiftMultiplatform
 
-// The drawn scene as a picture, painted by `ScenePainter.java` (in the Android app) on its own thread: on a SHIELD it takes about 250 ms,
-// and the library's canvas into a picture only works on the main thread.
+// The drawn scene as a picture, painted by `ScenePainter.java` (in the Android app) on its own
+// thread: on a SHIELD it takes about 250 ms, and the library's canvas into a picture only works on
+// the main thread.
 
 private let painterClass = "gives.robert.hourglass.ScenePainter"
 

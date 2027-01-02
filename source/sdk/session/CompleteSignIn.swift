@@ -2,8 +2,9 @@ import CoreStorageApi
 import SafeDI
 import SdkApi
 
-/// The end of every sign-in: what has to be saved, then the session. Once started it finishes, even if the screen is left half way (the calling
-/// task is cancelled), so nobody is saved without being signed in.
+/// The end of every sign-in: what has to be saved, then the session. Once started it finishes, even
+/// if the screen is left half way (the calling task is cancelled), so nobody is saved without being
+/// signed in.
 @Instantiable
 public struct CompleteSignIn: Instantiable, Sendable {
     @Received let serverStore: any ServerStore

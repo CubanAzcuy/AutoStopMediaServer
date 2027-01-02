@@ -2,7 +2,8 @@ import CoreNavigation
 import FeatureGalleryApi
 import SwiftMultiplatformRuntime
 
-/// The gallery (`ComponentGallery`), opening each demo through `navigator`. No presenter: it shows no data.
+/// The gallery (`ComponentGallery`), opening each demo through `navigator`. No presenter: it shows
+/// no data.
 @Composable
 public func ComponentGalleryRoute(navigator: any Navigator) {
     ComponentGalleryScreen(

@@ -1,4 +1,5 @@
-/// An http(s) address's scheme, host and port. Nil for anything that could be read two ways (user info, backslashes, spaces).
+/// An http(s) address's scheme, host and port. Nil for anything that could be read two ways (user
+/// info, backslashes, spaces).
 struct ServerOrigin: Equatable, Sendable {
     var scheme: String
     var host: String

@@ -2,7 +2,8 @@
 public struct EmailKeys: Equatable, Sendable {
     /// The Kotlin build's `reports.email` in local.properties, or `REPORTS_EMAIL`.
     public var address: String
-    /// The Kotlin build's `reports.gmailAppPassword` in local.properties, or `REPORTS_GMAIL_APP_PASSWORD`.
+    /// The Kotlin build's `reports.gmailAppPassword` in local.properties, or
+    /// `REPORTS_GMAIL_APP_PASSWORD`.
     public var appPassword: String
 
     public init(address: String = "", appPassword: String = "") {

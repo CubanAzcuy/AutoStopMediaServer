@@ -6,7 +6,8 @@ import XCTest
 
 private let address = "owner@mail.example"
 private let password = "abcd efgh ijkl mnop"
-/// base64 of "\0owner@mail.example\0abcdefghijklmnop", written out so the test doesn't work it out as the sender does.
+/// base64 of "\0owner@mail.example\0abcdefghijklmnop", written out so the test doesn't work it out
+/// as the sender does.
 private let credentials = "AG93bmVyQG1haWwuZXhhbXBsZQBhYmNkZWZnaGlqa2xtbm9w"
 private let accepted = [
     "220 ready", "250 hello", "235 in", "250 from", "250 to", "354 go on", "250 taken", "221 bye",

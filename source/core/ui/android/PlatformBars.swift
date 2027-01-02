@@ -1,7 +1,8 @@
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// Android, Android TV: the app's own design everywhere. The signatures of `apple/PlatformBars.swift`.
+// Android, Android TV: the app's own design everywhere. The signatures of
+// `apple/PlatformBars.swift`.
 
 @Composable
 func PlatformTheme(content: @escaping () -> Void) {

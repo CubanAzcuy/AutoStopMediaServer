@@ -3,8 +3,9 @@ import CoreStorageApi
 import IntegrationsCommonSenseApi
 import SdkApi
 
-/// The syncs and page reads under way, app-wide (the Kotlin app hands them to WorkManager): they belong to the library's owner, not to the
-/// screen or the session, so they carry on across switching accounts. One sync at a time per owner, one page read per title.
+/// The syncs and page reads under way, app-wide (the Kotlin app hands them to WorkManager): they
+/// belong to the library's owner, not to the screen or the session, so they carry on across
+/// switching accounts. One sync at a time per owner, one page read per title.
 final class CommonSenseWorkQueue: Sendable {
     private struct Sync: Sendable {
         var progress = StateHolder(SyncProgress.idle)
@@ -48,7 +49,8 @@ final class CommonSenseWorkQueue: Sendable {
         state.withLock { $0.syncEntry(owner).progress }
     }
 
-    /// Starts a sync, unless one is running. `load` gets the library saved first and says why it couldn't.
+    /// Starts a sync, unless one is running. `load` gets the library saved first and says why it
+    /// couldn't.
     func start(_ owner: LibraryOwner, load: @escaping @Sendable () async -> String?) {
         state.withLock { state in
             var sync = state.syncEntry(owner)

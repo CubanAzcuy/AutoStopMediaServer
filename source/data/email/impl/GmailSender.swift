@@ -8,7 +8,8 @@ private let gmailPort = 465
 /// How much of a refusal is kept.
 private let replyKept = 80
 
-/// Sends a plain-text email from the address to itself through Gmail's SMTP server, signed in with an app password. Throws when Gmail says no.
+/// Sends a plain-text email from the address to itself through Gmail's SMTP server, signed in with
+/// an app password. Throws when Gmail says no.
 @Instantiable(fulfillingAdditionalTypes: [EmailSender.self])
 public struct GmailSender: EmailSender, Instantiable {
     @Received private let emailKeys: EmailKeys
@@ -68,8 +69,8 @@ public struct GmailSender: EmailSender, Instantiable {
         try? await step("QUIT", expecting: 221, on: connection)
     }
 
-    /// Sends `line` (unless nil) and reads the reply; throws unless its code is `code`. `secrets` are cut out of a refusal, should a server
-    /// say them back.
+    /// Sends `line` (unless nil) and reads the reply; throws unless its code is `code`. `secrets`
+    /// are cut out of a refusal, should a server say them back.
     private func step(
         _ line: String?,
         expecting code: Int,
@@ -105,13 +106,14 @@ extension GmailSender: CustomStringConvertible, CustomDebugStringConvertible, Cu
     public var customMirror: Mirror { Mirror(self, children: []) }
 }
 
-/// What `AUTH PLAIN` takes: base64 of the address and the password, each after a zero byte. Google shows app passwords with spaces, which
-/// aren't part of them.
+/// What `AUTH PLAIN` takes: base64 of the address and the password, each after a zero byte. Google
+/// shows app passwords with spaces, which aren't part of them.
 func plainCredentials(address: String, password: String) -> String {
     base64("\u{0}\(address)\u{0}\(withoutSpaces(password))")
 }
 
-/// What follows `DATA`: the headers, the body and the "." that ends it. The connection adds the last CRLF.
+/// What follows `DATA`: the headers, the body and the "." that ends it. The connection adds the
+/// last CRLF.
 func smtpMessage(address: String, subject: String, body: String) -> String {
     let headers = [
         "From: Hour Glass TV <\(address)>",

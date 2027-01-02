@@ -5,9 +5,10 @@ import FeatureMainApi
 import SafeDI
 import SwiftMultiplatformRuntime
 
-/// Signed in: the tabs, and under them the list that shows. `list`: draws one tab's list, which is another feature's: it is given the
-/// tab, what a list is told by this screen, and the navigator under this screen (a tab changes the list here, a title is selected in
-/// it, anything else goes to `navigator`).
+/// Signed in: the tabs, and under them the list that shows. `list`: draws one tab's list, which is
+/// another feature's: it is given the tab, what a list is told by this screen, and the navigator
+/// under this screen (a tab changes the list here, a title is selected in it, anything else goes to
+/// `navigator`).
 @Composable
 public func MainRoute(
     _ presenters: Instantiator<MainPresenter>,

@@ -1,5 +1,6 @@
-// What the server sends and is sent: only the fields the app reads, keys as Jellyfin writes them. Every answer's field may be left out. Values
-// that are enums in the server's API stay strings, so a new one can't break a whole reply.
+// What the server sends and is sent: only the fields the app reads, keys as Jellyfin writes them.
+// Every answer's field may be left out. Values that are enums in the server's API stay strings, so
+// a new one can't break a whole reply.
 
 struct PublicSystemInfo: Decodable, Sendable {
     var serverName: String?

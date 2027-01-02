@@ -4,8 +4,8 @@ import CoreTerminalUI
 import SafeDI
 import SwiftMultiplatformRuntime
 
-/// Search across movies and shows, as a list of titles. `place`: what the screen around the list tells it. `titles`: a title's page
-/// and an opened show, drawn by their own feature.
+/// Search across movies and shows, as a list of titles. `place`: what the screen around the list
+/// tells it. `titles`: a title's page and an opened show, drawn by their own feature.
 @Composable
 public func SearchRoute(
     _ presenter: Instantiator<SearchPresenter>,

@@ -3,7 +3,8 @@ import CoreUILogic
 import Foundation
 import SwiftMultiplatform
 
-// The drawn scene as a picture, with Core Graphics. Android and Linux draw the same in `GeometricSceneCanvas.swift`.
+// The drawn scene as a picture, with Core Graphics. Android and Linux draw the same in
+// `GeometricSceneCanvas.swift`.
 
 /// `scene` drawn `width` by `height` pixels.
 func geometricPicture(_ scene: GeometricScene, width: Int, height: Int) -> ImageBitmap? {

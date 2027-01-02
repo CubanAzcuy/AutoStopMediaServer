@@ -3,7 +3,8 @@ import DataLibraryApi
 import SafeDI
 import SwiftMultiplatformHttp
 
-/// Trakt client: device-code sign-in (the TV shows a code, the user approves it on their phone), scrobbling, and watch history.
+/// Trakt client: device-code sign-in (the TV shows a code, the user approves it on their phone),
+/// scrobbling, and watch history.
 @Instantiable(fulfillingAdditionalTypes: [TraktApi.self])
 public struct TraktClient: TraktApi, Instantiable {
     private static let base = "https://api.trakt.tv"
@@ -47,8 +48,8 @@ public struct TraktClient: TraktApi, Instantiable {
         }
     }
 
-    /// Step 2: poll every `TraktDeviceCode.intervalSeconds`. Returns nil while the user has not approved yet. Throws `TraktException` if the code
-    /// was denied or expired.
+    /// Step 2: poll every `TraktDeviceCode.intervalSeconds`. Returns nil while the user has not
+    /// approved yet. Throws `TraktException` if the code was denied or expired.
     public func pollDeviceAuth(code: TraktDeviceCode) async throws -> TraktTokens? {
         try await call {
             let body = DeviceTokenRequest(
@@ -293,7 +294,8 @@ public struct TraktClient: TraktApi, Instantiable {
         return HistoryBody(movies: movies, shows: showRefs)
     }
 
-    /// Any failure as a `TraktException` (a cancelled task stays cancelled). The words name no address and hold no token.
+    /// Any failure as a `TraktException` (a cancelled task stays cancelled). The words name no
+    /// address and hold no token.
     private func call<Value>(_ block: () async throws -> Value) async throws -> Value {
         do {
             return try await block()

@@ -24,8 +24,9 @@ func itemInfoOf(_ item: MediaItem) -> MovieItemInfo {
     )
 }
 
-/// Play (or Resume), Restart (always: from the start, whatever the server remembers), Trailer, Watched, Favourite, Media info; the ones that
-/// apply. A show: Play its first episode, no Restart or Media info (the episodes have the files).
+/// Play (or Resume), Restart (always: from the start, whatever the server remembers), Trailer,
+/// Watched, Favourite, Media info; the ones that apply. A show: Play its first episode, no Restart
+/// or Media info (the episodes have the files).
 func buttonsOf(_ page: DetailsPage, favoritesSupported: Bool) -> [DetailsButton] {
     let item = page.item
     let series = item.type == .series
@@ -39,7 +40,8 @@ func buttonsOf(_ page: DetailsPage, favoritesSupported: Bool) -> [DetailsButton]
     var buttons: [DetailsButton] = []
     if let resume {
         buttons.append(DetailsButton(.play, "Resume from \(clock(resume))"))
-        // A show's Play is there while its episodes load, so that it keeps its place and the focus; it does nothing until they have.
+        // A show's Play is there while its episodes load, so that it keeps its place and the focus;
+        // it does nothing until they have.
     } else if !series || first != nil || page.pending.contains(.episodes) {
         buttons.append(DetailsButton(.play, playLabel))
     }

@@ -1,6 +1,7 @@
 import SwiftMultiplatform
 
-// Pictures as `ImageBitmap`s. The work itself is on plain pixels (`PixelImage`), the same on every platform.
+// Pictures as `ImageBitmap`s. The work itself is on plain pixels (`PixelImage`), the same on every
+// platform.
 
 extension Color {
     public init(_ rgb: RGBColor) {
@@ -16,7 +17,8 @@ extension ImageBitmap {
         return PixelImage(width: width, height: height, pixels: pixels)
     }
 
-    /// The image's colours. Glass and text use them: a dark picture gets light glass, a light picture dark glass.
+    /// The image's colours. Glass and text use them: a dark picture gets light glass, a light
+    /// picture dark glass.
     public func sampleColors() -> PictureColors { pixelImage().sampleColors() }
 
     /// This image's colours blended into a smooth 16:9 picture.

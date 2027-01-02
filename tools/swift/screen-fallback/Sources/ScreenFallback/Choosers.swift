@@ -4,8 +4,9 @@ import Foundation
 public struct Written: Equatable {
     /// The choosers, in one file.
     public var choosers: String
-    /// For each screen with form versions, `NameGeneral.generated.swift`: the copy of its general screen, or a line saying it has none.
-    /// A file each, so that what is private in one general screen stays apart from the next.
+    /// For each screen with form versions, `NameGeneral.generated.swift`: the copy of its general
+    /// screen, or a line saying it has none. A file each, so that what is private in one general
+    /// screen stays apart from the next.
     public var generals: [String: String]
 }
 
@@ -13,10 +14,11 @@ public let choosersFileName = "ScreenFallback.generated.swift"
 
 public func generalFileName(of screen: String) -> String { screen + "General.generated.swift" }
 
-/// Every screen of the module that has form versions gets a chooser with the screen's own name, which calls the version for the form
-/// now. A form without a version falls back as the settings say, and at last to the general screen, which is copied as `NameGeneral`
-/// (its own file is not compiled: `replacedFiles`).
-/// `compiled`: the module's files that the build compiles, as paths from `folder`. `module`: its name.
+/// Every screen of the module that has form versions gets a chooser with the screen's own name,
+/// which calls the version for the form now. A form without a version falls back as the settings
+/// say, and at last to the general screen, which is copied as `NameGeneral` (its own file is not
+/// compiled: `replacedFiles`). `compiled`: the module's files that the build compiles, as paths
+/// from `folder`. `module`: its name.
 public func choosers(module: String, folder: String, compiled: [String], settings: Settings) throws
     -> Written
 {
@@ -164,7 +166,8 @@ private func stale(_ path: String) -> FallbackProblem {
     )
 }
 
-/// The general screen's file, which the chooser falls back to: the platform's own if it has one. Nil when there is none.
+/// The general screen's file, which the chooser falls back to: the platform's own if it has one.
+/// Nil when there is none.
 private func generalFile(
     of screen: FormedScreen,
     compiled: Set<String>,

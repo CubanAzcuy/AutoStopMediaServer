@@ -2,18 +2,21 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// How to use: a screen under a `GlassTopBar` calls `TopBarFollowsList(its LazyListState)`
-// (or `…Grid`, `…Column` for a `ScrollState`) next to its list; a `PosterGrid` does it itself.
-// Whoever draws the bar provides `LocalTopBarScroll.provides(remember { TopBarScroll() })` over both; with none, the bar is always glass.
-// A page with a big title that scrolls away also sets `pageTitle` and puts `topBarTitleSource` on that title: the bar then shows the name.
-// The list that appeared last wins, so a tab change shows the new tab's, and each tab's kept scroll position gives its own value.
+// How to use: a screen under a `GlassTopBar` calls `TopBarFollowsList(its LazyListState)` (or
+// `…Grid`, `…Column` for a `ScrollState`) next to its list; a `PosterGrid` does it itself. Whoever
+// draws the bar provides `LocalTopBarScroll.provides(remember { TopBarScroll() })` over both; with
+// none, the bar is always glass. A page with a big title that scrolls away also sets `pageTitle`
+// and puts `topBarTitleSource` on that title: the bar then shows the name. The list that appeared
+// last wins, so a tab change shows the new tab's, and each tab's kept scroll position gives its own
+// value.
 
 /// Back and the air after it.
 private let nameSideRoom: CGFloat = 52
 
 public let LocalTopBarScroll = compositionLocalOf { TopBarScroll?.none }
 
-/// What has scrolled under the top bar. Read `amount` only while drawing: it follows the scroll without recomposing anything.
+/// What has scrolled under the top bar. Read `amount` only while drawing: it follows the scroll
+/// without recomposing anything.
 public final class TopBarScroll {
     private let lists = mutableStateOf([TopBarList]())
     private let name = mutableStateOf(String?.none)
@@ -103,7 +106,8 @@ private func TopBarRegisters(
 }
 
 extension Modifier {
-    /// On a page's big title: tells `scroll` how far up it is, for the bar to show the page's name once it is under the bar.
+    /// On a page's big title: tells `scroll` how far up it is, for the bar to show the page's name
+    /// once it is under the bar.
     public __consuming func topBarTitleSource(_ scroll: TopBarScroll?) -> Modifier {
         onGloballyPositioned { coordinates in
             scroll?.titleEnds(at: Double(coordinates.positionInWindow.y + coordinates.size.height))
@@ -118,8 +122,9 @@ extension Modifier {
     }
 }
 
-/// The page's name in the middle of a bar, one line, coming as the page's big title goes under the bar. Put it in the box that holds the
-/// bar's Back: it leaves room for it at each side, and on a Mac stands in the middle of the window.
+/// The page's name in the middle of a bar, one line, coming as the page's big title goes under the
+/// bar. Put it in the box that holds the bar's Back: it leaves room for it at each side, and on a
+/// Mac stands in the middle of the window.
 @Composable
 func TopBarName(_ scroll: TopBarScroll?, modifier: Modifier) {
     let colors = LocalGlassColors.current

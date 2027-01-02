@@ -4,8 +4,9 @@ import SwiftMultiplatformRuntime
 public let GlassPillShape = Shape.rounded(14)
 
 extension Modifier {
-    /// The glass pill behind a selectable item (tray tabs, segments, chips). Selected: a soft pill with a brighter edge, also when focused.
-    /// Focused: a fainter fill, no edge. Neither: nothing. Focus never changes the selection; only a click does.
+    /// The glass pill behind a selectable item (tray tabs, segments, chips). Selected: a soft pill
+    /// with a brighter edge, also when focused. Focused: a fainter fill, no edge. Neither: nothing.
+    /// Focus never changes the selection; only a click does.
     public __consuming func glassPill(
         _ hazeState: HazeState,
         selected: Bool,

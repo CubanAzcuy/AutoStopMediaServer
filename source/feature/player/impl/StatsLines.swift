@@ -1,9 +1,11 @@
 import FeaturePlayerApi
 import SdkApi
 
-// The "stats for nerds" lines: what is known, one fact group a line, nothing that names the server, the account or the film.
+// The "stats for nerds" lines: what is known, one fact group a line, nothing that names the server,
+// the account or the film.
 
-/// What the player knows of the film and of how it came to play: fixed until the stream or the picks change.
+/// What the player knows of the film and of how it came to play: fixed until the stream or the
+/// picks change.
 public struct StatsFacts: Hashable, Sendable {
     public var stream: PlaybackStream
     public var version: MediaVersion?
@@ -212,15 +214,16 @@ private func startLine(_ facts: StatsFacts, _ stats: StreamStats?) -> String? {
     return parts.isEmpty ? nil : "Start: " + parts.joined(separator: ", ")
 }
 
-/// The lines by how much they matter, told by how they begin. What begins like none of these (the steps taken) matters least.
+/// The lines by how much they matter, told by how they begin. What begins like none of these (the
+/// steps taken) matters least.
 private let mostImportantFirst = [
     "Playing", "Buffer", "Pauses", "Connection", "Frames", "Decoder", "Load errors", "Received",
     "File", "  at ",
     "Sound", "Last segment", "Likely", "Open requests", "Shown at", "Start", "▁▂▃▄▅▆▇█",
 ]
 
-/// What of `lines` fits `rows` rows of `columns` characters, the most important, in the order they were; a long line wraps. Among
-/// lines that matter the same (pauses, steps) the newest are kept.
+/// What of `lines` fits `rows` rows of `columns` characters, the most important, in the order they
+/// were; a long line wraps. Among lines that matter the same (pauses, steps) the newest are kept.
 func statsThatFit(_ lines: [String], rows: Int, columns: Int) -> [String] {
     let ranked = lines.enumerated()
         .map { index, line in
@@ -240,8 +243,8 @@ func statsThatFit(_ lines: [String], rows: Int, columns: Int) -> [String] {
     return lines.indices.filter { kept.contains($0) }.map { lines[$0] }
 }
 
-/// A short name the server or the browser gave (a codec, a container); anything that could be an address, a path or a key is
-/// left out.
+/// A short name the server or the browser gave (a codec, a container); anything that could be an
+/// address, a path or a key is left out.
 private func plain(_ word: String?) -> String? {
     guard let word, !word.isEmpty, word.count <= 40,
         word.allSatisfy({ $0.isLetter || $0.isNumber || " .,-_+".contains($0) })

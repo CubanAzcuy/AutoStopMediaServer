@@ -6,7 +6,8 @@ import SdkApi
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The titles in the phone style: posters three across, the find field over them and the A–Z rail at the right. `jump` is the TV style's.
+/// The titles in the phone style: posters three across, the find field over them and the A–Z rail
+/// at the right. `jump` is the TV style's.
 @Composable
 func LibraryGridPhone(
     cards: [ShelfCard],

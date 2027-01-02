@@ -3,7 +3,8 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// The drawn parts: both servers' backgrounds, the departure board in both styles, the marks and the man on the sofa.
+/// The drawn parts: both servers' backgrounds, the departure board in both styles, the marks and
+/// the man on the sofa.
 @Composable
 func ScenesDemo(onBack: @escaping () -> Void) {
     let plex = remember { mutableStateOf(false) }

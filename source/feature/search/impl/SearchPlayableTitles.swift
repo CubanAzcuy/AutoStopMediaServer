@@ -9,8 +9,8 @@ private let showsOpened = 5
 /// Shows whose episodes are asked for at once.
 private let episodeLoadsAtOnce = 3
 
-/// What the grid's search finds: movies and episodes as they are, a show as its episodes (so OK always plays), each once, and only what can play
-/// now (the age limit and, timed, the time left).
+/// What the grid's search finds: movies and episodes as they are, a show as its episodes (so OK
+/// always plays), each once, and only what can play now (the age limit and, timed, the time left).
 public struct SearchPlayableTitles: Sendable {
     private let library: any LibraryRepository
     /// A timed account's time: only what fits is found.
@@ -35,7 +35,8 @@ public struct SearchPlayableTitles: Sendable {
         }
     }
 
-    /// Each of `items` itself, or a show's episodes, in the order of `items`, `episodeLoadsAtOnce` shows at a time.
+    /// Each of `items` itself, or a show's episodes, in the order of `items`, `episodeLoadsAtOnce`
+    /// shows at a time.
     private func playable(_ items: [MediaItem]) async -> [MediaItem] {
         var slots = items.map { $0.type == .movie || $0.type == .episode ? [$0] : [] }
         let shows = items.indices.filter { items[$0].type == .series }

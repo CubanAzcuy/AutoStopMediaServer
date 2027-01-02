@@ -7,7 +7,8 @@ private let sections: [(label: String, icon: CircleIcon)] = [
     ("Home", .home), ("Movies", .movies), ("Shows", .shows),
 ]
 
-/// The signed-in app's shape with made-up titles: the tabs at the bottom of a phone and at the top elsewhere, over the content.
+/// The signed-in app's shape with made-up titles: the tabs at the bottom of a phone and at the top
+/// elsewhere, over the content.
 @Composable
 func TabBarsDemo(onBack: @escaping () -> Void) {
     let section = remember { mutableStateOf(0) }

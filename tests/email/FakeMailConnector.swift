@@ -2,7 +2,8 @@ import Foundation
 
 @testable import DataEmailImpl
 
-/// A mail server that answers with `replies`, one for each line read, then closes. Keeps every line written to it.
+/// A mail server that answers with `replies`, one for each line read, then closes. Keeps every line
+/// written to it.
 final class FakeMailConnection: MailConnection, @unchecked Sendable {
     private let lock = NSLock()
     private var replies: [String]

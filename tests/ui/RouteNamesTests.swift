@@ -1,10 +1,12 @@
 import Foundation
 import Testing
 
-/// Every screen has a short name in the browser's address (`app/web/RouteNames.swift`): a new key without one would show its type's long
-/// name there. Read from the sources, as the names exist only in the browser's build.
+/// Every screen has a short name in the browser's address (`app/web/RouteNames.swift`): a new key
+/// without one would show its type's long name there. Read from the sources, as the names exist
+/// only in the browser's build.
 struct RouteNamesTests {
-    /// The keys of the shell's own stack: the address names them by the shell's tab, never by these.
+    /// The keys of the shell's own stack: the address names them by the shell's tab, never by
+    /// these.
     private let insideTheShell: Set<String> = ["Home", "Movies", "Shows", "Search"]
 
     @Test func everyScreenHasAShortName() throws {

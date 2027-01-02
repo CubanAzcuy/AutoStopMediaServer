@@ -6,7 +6,8 @@ import SwiftMultiplatformRuntime
 private let buttonWidth: CGFloat = 200
 private let markSize: CGFloat = 28
 
-/// Jellyfin or Plex. Focus calls `onHovered` (for the background), OK `onPicked`. Jellyfin starts focused.
+/// Jellyfin or Plex. Focus calls `onHovered` (for the background), OK `onPicked`. Jellyfin starts
+/// focused.
 @Composable
 func ChooseTypePanel(
     hazeState: HazeState,

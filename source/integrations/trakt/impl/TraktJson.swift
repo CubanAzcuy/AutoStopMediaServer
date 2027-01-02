@@ -1,4 +1,5 @@
-// Trakt's JSON (snake_case). Nils are left out when sent: an app without a client secret (new Trakt apps get none) sends only its client id.
+// Trakt's JSON (snake_case). Nils are left out when sent: an app without a client secret (new Trakt
+// apps get none) sends only its client id.
 
 struct DeviceCodeRequest: Encodable {
     let clientId: String

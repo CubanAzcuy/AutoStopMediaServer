@@ -1,7 +1,8 @@
 import _StringProcessing
 
-/// Why a server API call failed. Same cases for every server (Jellyfin, Plex), so screens handle errors once. `message` is a plain English
-/// description, fine for logs or a fallback. `cause` is what the underlying error said, for logs.
+/// Why a server API call failed. Same cases for every server (Jellyfin, Plex), so screens handle
+/// errors once. `message` is a plain English description, fine for logs or a fallback. `cause` is
+/// what the underlying error said, for logs.
 public enum ApiError: Error, Hashable, Sendable {
     // --- before reaching the server ---
 
@@ -70,8 +71,9 @@ public enum ApiError: Error, Hashable, Sendable {
         }
     }
 
-    /// The error for a parsing exception (or an `ApiError` that was thrown). Nil when it is neither. This module knows no HTTP client, so a server
-    /// client maps its client's own errors first: a time-out to `.timeout`, and a network failure's words to `fromNetworkMessage`.
+    /// The error for a parsing exception (or an `ApiError` that was thrown). Nil when it is
+    /// neither. This module knows no HTTP client, so a server client maps its client's own errors
+    /// first: a time-out to `.timeout`, and a network failure's words to `fromNetworkMessage`.
     public static func fromNetwork(_ error: any Error) -> ApiError? {
         if let apiError = error as? ApiError { return apiError }
         if error is DecodingError { return .invalidResponse(cause: String(describing: error)) }

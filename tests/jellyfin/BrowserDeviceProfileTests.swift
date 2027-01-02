@@ -50,8 +50,8 @@ private struct MadeFile {
     var tag = ""
 }
 
-/// What Jellyfin does with a profile, cut down to what these files need: the file as it is, else the picture copied into the
-/// stream, else converted. Not the server's own code.
+/// What Jellyfin does with a profile, cut down to what these files need: the file as it is, else
+/// the picture copied into the stream, else converted. Not the server's own code.
 private func way(_ file: MadeFile, _ profile: DeviceProfile) -> String {
     let meets = profile.codecProfiles.filter { $0.type == "Video" && $0.codec == file.video }
         .flatMap(\.conditions)
@@ -73,7 +73,8 @@ private func way(_ file: MadeFile, _ profile: DeviceProfile) -> String {
                 && $0.audioCodec.split(separator: ",").contains(Substring(file.audio))
         } && meets.allSatisfy { holds($0, range: file.range) }
     if asItIs { return "Direct" }
-    // The server copies Dolby Vision that lies over HDR10 for a player of HDR10 (`CanStreamCopyVideo`).
+    // The server copies Dolby Vision that lies over HDR10 for a player of HDR10
+    // (`CanStreamCopyVideo`).
     let carried = file.range == "DOVIWithHDR10" ? "HDR10" : file.range
     let copied =
         profile.transcodingProfiles.contains {
@@ -113,8 +114,8 @@ final class BrowserDeviceProfileTests: XCTestCase {
         XCTAssertEqual([edge.edge, edge.chrome], [true, false])
     }
 
-    /// Each file, and how it reaches Chrome and Safari. The profile is jellyfin-web's, so its website goes the same way, but
-    /// for what is noted.
+    /// Each file, and how it reaches Chrome and Safari. The profile is jellyfin-web's, so its
+    /// website goes the same way, but for what is noted.
     func testWhereKnownFilesGo() {
         let files: [(MadeFile, chrome: String, safari: String)] = [
             // The container, the picture and the sound are all taken.
@@ -122,7 +123,8 @@ final class BrowserDeviceProfileTests: XCTestCase {
                 MadeFile(name: "H.264 AAC mp4", container: "mp4", video: "h264", audio: "aac"),
                 "Direct", "Direct",
             ),
-            // Chrome takes Matroska but no AC3: the picture is copied, the sound converted. Safari takes no Matroska.
+            // Chrome takes Matroska but no AC3: the picture is copied, the sound converted. Safari
+            // takes no Matroska.
             (
                 MadeFile(name: "H.264 AC3 mkv", container: "mkv", video: "h264", audio: "ac3"),
                 "Repackaged", "Repackaged",

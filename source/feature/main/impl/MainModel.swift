@@ -7,7 +7,8 @@ enum Leaving: Equatable {
 
 /// What the presenter keeps between events.
 struct MainModel: Equatable {
-    /// The tab showing. It mirrors the tabs' stack (via `tabShown`), so it's right however that changed.
+    /// The tab showing. It mirrors the tabs' stack (via `tabShown`), so it's right however that
+    /// changed.
     var selected: MainTab
     /// The last tab that isn't Search: where closing the search field goes back to.
     var lastTab: MainTab
@@ -41,13 +42,14 @@ enum MainStep: Equatable {
     case openAccounts
     case openSettings
     case search(String, submitted: Bool)
-    /// A timed account said it is sure: its time ends, and then it goes to the accounts or is signed out by that.
+    /// A timed account said it is sure: its time ends, and then it goes to the accounts or is
+    /// signed out by that.
     case endTime(thenToAccounts: Bool)
 }
 
 extension MainModel {
-    /// The model after `event`, and what is to be done outside it. The tabs' stack changing comes back as `tabShown`, so picking a tab
-    /// only asks for it.
+    /// The model after `event`, and what is to be done outside it. The tabs' stack changing comes
+    /// back as `tabShown`, so picking a tab only asks for it.
     func after(_ event: MainEvent, account: MainAccountFacts) -> (model: MainModel, step: MainStep?)
     {
         var next = self

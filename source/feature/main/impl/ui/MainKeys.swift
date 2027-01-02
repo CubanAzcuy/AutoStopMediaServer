@@ -3,7 +3,8 @@ import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
 extension Modifier {
-    /// The keys of the whole screen: says when a keyboard is in use (`keysUsed`), offers letters to the list in front, and hears Escape.
+    /// The keys of the whole screen: says when a keyboard is in use (`keysUsed`), offers letters to
+    /// the list in front, and hears Escape.
     __consuming func mainKeys(
         keysUsed: MutableState<Bool>,
         listKeys: ListKeys,
@@ -14,7 +15,8 @@ extension Modifier {
             noteKeys(event, in: keysUsed)
             return heard(event, by: listKeys)
         }
-        // A keyboard's Escape: left to the focus it only steps out of the group that has it, and is used up.
+        // A keyboard's Escape: left to the focus it only steps out of the group that has it, and is
+        // used up.
         .onKeyEvent { event in
             guard onTop, event.key == Key.Escape else { return false }
             if event.type == .keyDown { onEscape() }
@@ -29,13 +31,15 @@ func down(_ event: KeyEvent, to content: FocusRequester) -> Bool {
     event.type == .keyDown && event.key == Key.DirectionDown && content.requestFocus()
 }
 
-/// A keyboard's key, not the Back key itself (a phone's or a tablet's Back button sends that), says keys are in use.
+/// A keyboard's key, not the Back key itself (a phone's or a tablet's Back button sends that), says
+/// keys are in use.
 private func noteKeys(_ event: KeyEvent, in keysUsed: MutableState<Bool>) {
     if event.type == .keyDown && event.key != Key.Back && !keysUsed.value { keysUsed.value = true }
 }
 
 extension Modifier {
-    /// A touch or a click says they aren't any more. It only looks: it takes nothing from what is under it.
+    /// A touch or a click says they aren't any more. It only looks: it takes nothing from what is
+    /// under it.
     fileprivate __consuming func noteTouches(_ keysUsed: MutableState<Bool>) -> Modifier {
         pointerInput(true) { scope in
             try await scope.awaitPointerEventScope { events in

@@ -1,6 +1,8 @@
-// A wall of VHS tapes, spine out: its sizes, and the sums behind a spine's colours and its rental case.
+// A wall of VHS tapes, spine out: its sizes, and the sums behind a spine's colours and its rental
+// case.
 
-/// A spine's width on a TV and on a phone; a spine is about 5.6× as tall. The other sizes of a spine and of the wall go with its width.
+/// A spine's width on a TV and on a phone; a spine is about 5.6× as tall. The other sizes of a
+/// spine and of the wall go with its width.
 public let vhsCouchSpineWidth = 40.0
 /// How much larger the tapes are in a computer or tablet window, which is looked at from closer.
 public let vhsDeskScale = 1.5
@@ -16,8 +18,8 @@ public let railSpotWidth = 24.0
 public let railSpotHeight = 16.0
 public let railHeight = Double(railLetters.count) * railSpotHeight
 
-/// How wide the wall's spines are: larger in a window on a computer or tablet (not a TV, its shorter side at least as wide as a medium
-/// window).
+/// How wide the wall's spines are: larger in a window on a computer or tablet (not a TV, its
+/// shorter side at least as wide as a medium window).
 public func vhsSpineWidth(device: DeviceKind, windowWidth: Double, windowHeight: Double) -> Double {
     let roomy = device != .tv && min(windowWidth, windowHeight) >= WindowClass.mediumLowerBound
     return roomy ? vhsCouchSpineWidth * vhsDeskScale : vhsCouchSpineWidth
@@ -47,8 +49,8 @@ public struct BarcodeBar: Equatable, Sendable {
     }
 }
 
-/// The bars of a barcode `height` tall, of varying thickness, the same for the same `seed` (the title) every time, and the same as the
-/// Kotlin app's: Java's `Random` on the string's Java hash.
+/// The bars of a barcode `height` tall, of varying thickness, the same for the same `seed` (the
+/// title) every time, and the same as the Kotlin app's: Java's `Random` on the string's Java hash.
 public func barcodeBars(seed: String, height: Double) -> [BarcodeBar] {
     var random = JavaRandom(seed: Int64(javaHash(seed)))
     let unit = height / 60

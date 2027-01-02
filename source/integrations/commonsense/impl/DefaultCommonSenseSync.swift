@@ -4,11 +4,13 @@ import IntegrationsCommonSenseApi
 import SdkApi
 import SdkSession
 
-/// `CommonSenseSync` for the signed-in user. Starting it loads their movies and shows (the LibraryRepository saves the owner's lists), then does
-/// the slow part, the Common Sense lookups, in the background (`CommonSenseWorker`): ratings appear as they're saved, and `progress` follows.
+/// `CommonSenseSync` for the signed-in user. Starting it loads their movies and shows (the
+/// LibraryRepository saves the owner's lists), then does the slow part, the Common Sense lookups,
+/// in the background (`CommonSenseWorker`): ratings appear as they're saved, and `progress`
+/// follows.
 ///
-/// Only the owner changes ratings (a sub account shares the owner's server user, so anything it saved would count for everyone): for a sub
-/// account, `start`, `resume` and `linkPage` do nothing.
+/// Only the owner changes ratings (a sub account shares the owner's server user, so anything it
+/// saved would count for everyone): for a sub account, `start`, `resume` and `linkPage` do nothing.
 struct DefaultCommonSenseSync: CommonSenseSync {
     let library: any LibraryRepository
     /// Who's signed in, where.
@@ -59,21 +61,25 @@ struct DefaultCommonSenseSync: CommonSenseSync {
     }
 }
 
-/// A movie's year may differ by this much: Common Sense gives the US release (anime, foreign films).
+/// A movie's year may differ by this much: Common Sense gives the US release (anime, foreign
+/// films).
 private let movieYearSlack = 2
 
 extension CommonSenseMatch {
-    /// Whether this review, found by searching for `query`, is `item`'s: the same title, and it `fits`.
+    /// Whether this review, found by searching for `query`, is `item`'s: the same title, and it
+    /// `fits`.
     func isFor(_ item: CatalogItem) -> Bool {
         query.lowercased() == item.title.lowercased() && review.fits(item)
     }
 }
 
 extension CommonSenseReview {
-    /// Whether the review's year and kind fit `item` (any title: a page found for it may use another, like its US title):
+    /// Whether the review's year and kind fit `item` (any title: a page found for it may use
+    /// another, like its US title):
     /// - a show: any year (Common Sense dates a show by its US run: Dragon Ball 1986 is its 1995).
-    /// - a movie: a movie review within `movieYearSlack` years (further apart is usually another film of the same name: Ghost in the Shell 1995
-    ///   vs 2017), or a TV review of the same year (a TV movie: Mr. Monk's Last Case).
+    /// - a movie: a movie review within `movieYearSlack` years (further apart is usually another
+    ///   film of the same name: Ghost in the Shell 1995 vs 2017), or a TV review of the same year
+    ///   (a TV movie: Mr. Monk's Last Case).
     func fits(_ item: CatalogItem) -> Bool {
         let yearGap = year.flatMap { reviewYear in item.year.map { abs(reviewYear - $0) } } ?? 0
         return switch item.kind {

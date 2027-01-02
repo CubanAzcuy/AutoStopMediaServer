@@ -1,5 +1,6 @@
-/// A value that can be read now and followed as it changes, as Kotlin's `StateFlow`. Setting a value equal to the current one does nothing. Safe
-/// from any thread. A reader that falls behind gets only the newest value.
+/// A value that can be read now and followed as it changes, as Kotlin's `StateFlow`. Setting a
+/// value equal to the current one does nothing. Safe from any thread. A reader that falls behind
+/// gets only the newest value.
 public final class StateHolder<Value: Equatable & Sendable>: Sendable {
     private let state: Locked<State>
 
@@ -56,9 +57,10 @@ public final class StateHolder<Value: Equatable & Sendable>: Sendable {
 
     /// Gives the newest value to each reader that doesn't have it, until there is none left.
     ///
-    /// Nothing is yielded under the lock: yielding waits for the reading task's own lock, which a thread that cancels that task holds while
-    /// `remove` waits for ours. One thread delivers at a time, so no reader gets an older value after a newer one; a change made meanwhile is
-    /// taken up by that thread's next round.
+    /// Nothing is yielded under the lock: yielding waits for the reading task's own lock, which a
+    /// thread that cancels that task holds while `remove` waits for ours. One thread delivers at a
+    /// time, so no reader gets an older value after a newer one; a change made meanwhile is taken
+    /// up by that thread's next round.
     private func deliver() {
         let isTaken = state.withLock { state in
             defer { state.delivering = true }

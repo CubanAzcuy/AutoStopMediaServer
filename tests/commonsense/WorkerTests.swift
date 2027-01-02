@@ -225,8 +225,8 @@ final class WorkerTests: XCTestCase {
         XCTAssertEqual(api.checks, 2)
     }
 
-    /// The Kotlin app's "a saved run is reused only for the same titles": here a sync always carries on its own, and a page read is reused only
-    /// for the same address.
+    /// The Kotlin app's "a saved run is reused only for the same titles": here a sync always
+    /// carries on its own, and a page read is reused only for the same address.
     func testASavedPageRunIsReusedOnlyForTheSameAddress() async throws {
         let store = try await catalog([heat])
         let page = "https://www.commonsensemedia.org/movie-reviews/heat"

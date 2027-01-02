@@ -4,8 +4,9 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// The phone's title page, made of the same parts as the TV's: the backdrop across the top with the title art on it, the facts, Play as wide
-// as the screen with the other buttons under it, then the description. It scrolls under a glass bar with a back button.
+// The phone's title page, made of the same parts as the TV's: the backdrop across the top with the
+// title art on it, the facts, Play as wide as the screen with the other buttons under it, then the
+// description. It scrolls under a glass bar with a back button.
 
 /// The backdrop's height, as a part of the screen's width.
 private let backdropShare: CGFloat = 0.68
@@ -20,8 +21,8 @@ func PhoneTitle(_ info: MovieItemInfo) {
         Modifier.empty.fillMaxWidth().height(width * backdropShare + top),
         contentAlignment: .bottomStart,
     ) {
-        // A point short of the fade's foot, where nothing is left of it anyway: the box's last row of pixels escapes the fade and showed as a
-        // dark line.
+        // A point short of the fade's foot, where nothing is left of it anyway: the box's last row
+        // of pixels escapes the fade and showed as a dark line.
         RemoteImage(
             info.backdropUrl,
             contentDescription: nil,
@@ -85,7 +86,8 @@ func PhoneButtons(
     }
 }
 
-/// A button's name under its small icon, short enough for a fifth of a phone (the icon shows whether it's set).
+/// A button's name under its small icon, short enough for a fifth of a phone (the icon shows
+/// whether it's set).
 private func phoneLabel(_ button: DetailsButton) -> String {
     switch button.action {
         case .watched: "Watched"

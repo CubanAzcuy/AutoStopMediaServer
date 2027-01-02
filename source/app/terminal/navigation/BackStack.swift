@@ -2,7 +2,8 @@ import CoreNavigation
 import SwiftMultiplatformNavigation
 import SwiftMultiplatformRuntime
 
-/// One screen on the terminal's back stack: its key, and what its presenters keep while it is there (`rememberRetained`).
+/// One screen on the terminal's back stack: its key, and what its presenters keep while it is there
+/// (`rememberRetained`).
 final class StackEntry {
     let number: Int
     let key: any NavKey
@@ -17,7 +18,8 @@ final class StackEntry {
     }
 }
 
-/// The screens that are open, the last one showing. A screen that leaves the stack loses what it kept. Main thread only.
+/// The screens that are open, the last one showing. A screen that leaves the stack loses what it
+/// kept. Main thread only.
 final class TerminalBackStack {
     private let state: MutableState<[StackEntry]>
     private var made = 0

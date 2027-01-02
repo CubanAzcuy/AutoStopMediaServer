@@ -2,8 +2,8 @@ import CorePresenter
 import CoreUILogic
 import SdkApi
 
-/// The add-server screen. The background and title stay; only `panel` changes. `background`: the server type focused or picked; the screen
-/// colours itself to match.
+/// The add-server screen. The background and title stay; only `panel` changes. `background`: the
+/// server type focused or picked; the screen colours itself to match.
 public struct ServerAddState: UiState {
     public var background: ServerKind
     public var panel: ServerAddPanel
@@ -14,8 +14,8 @@ public struct ServerAddState: UiState {
     }
 }
 
-/// What kind of thing the screen is drawn on, as far as the presenter cares: a TV starts Jellyfin's sign-in with Quick Connect, since typing a
-/// password with a remote is slow.
+/// What kind of thing the screen is drawn on, as far as the presenter cares: a TV starts Jellyfin's
+/// sign-in with Quick Connect, since typing a password with a remote is slow.
 public enum ServerAddDevice: Equatable, Sendable { case tv, phone, desk }
 
 /// The two ways to sign in to a Jellyfin server.
@@ -29,7 +29,8 @@ public enum ServerAddPanel: Hashable, Sendable {
     case searching(ServerKind, LoadingMessage)
     /// Servers that answered (pick one).
     case serversFound(ServerKind, servers: [DiscoveredServer])
-    /// The Plex account's servers, each ticked or not; `ticked` holds ids. `error`: why the last try connected none.
+    /// The Plex account's servers, each ticked or not; `ticked` holds ids. `error`: why the last
+    /// try connected none.
     case accountServers(
         ServerKind,
         servers: [DiscoveredServer],
@@ -48,8 +49,9 @@ public enum ServerAddPanel: Hashable, Sendable {
     case signInPassword(SignInPasswordPanelState)
 }
 
-/// `code` is nil while it's being asked for. `url` is the page where it's entered (for a QR code). With `error` the code can't be used any more.
-/// `offersPassword`: a name and password can be used instead.
+/// `code` is nil while it's being asked for. `url` is the page where it's entered (for a QR code).
+/// With `error` the code can't be used any more. `offersPassword`: a name and password can be used
+/// instead.
 public struct SignInCodePanelState: Hashable, Sendable {
     public var kind: ServerKind
     public var serverName: String

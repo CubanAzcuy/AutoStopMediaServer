@@ -2,7 +2,8 @@ import CoreUI
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Checking the address and starting sign-in. Back cancels. With a `notice` it is over: signed in to `name`, and the notice says what failed.
+/// Checking the address and starting sign-in. Back cancels. With a `notice` it is over: signed in
+/// to `name`, and the notice says what failed.
 @Composable
 func ConnectingPanel(name: String, hazeState: HazeState, notice: String? = nil) {
     let ink = LocalGlassColors.current.onGlass

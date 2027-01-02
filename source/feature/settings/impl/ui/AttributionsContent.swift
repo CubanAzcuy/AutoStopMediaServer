@@ -5,7 +5,8 @@ import SwiftMultiplatformRuntime
 
 private let intro = "Art and open-source software used by this app, with their licenses."
 
-/// The intro, the two tabs and the picked tab's credits, `top` under the screen's bar: every form's content.
+/// The intro, the two tabs and the picked tab's credits, `top` under the screen's bar: every form's
+/// content.
 @Composable
 func AttributionsContent(
     _ tabs: [Toggle],

@@ -13,8 +13,9 @@ struct ApifyFailure: Error, CustomStringConvertible {
     var description: String { "Apify said \(status) for \(path)" }
 }
 
-/// The Apify calls the Common Sense lookups need, typed: start the actor, read the run, read its results, stop it. On the app's HTTP client
-/// (`http`); `token` goes in a header, never the URL, and isn't sent on to another address (redirects aren't followed).
+/// The Apify calls the Common Sense lookups need, typed: start the actor, read the run, read its
+/// results, stop it. On the app's HTTP client (`http`); `token` goes in a header, never the URL,
+/// and isn't sent on to another address (redirects aren't followed).
 struct ApifyApi {
     /// The Common Sense Media scraper the app uses (as in the Apify console).
     static let actor = "jungle_synthesizer~commonsensemedia-parental-content-rating-scraper"
@@ -22,8 +23,9 @@ struct ApifyApi {
     let token: String
     let http: any HttpClient
 
-    /// Starts the actor on `input` (titles to search for, or review pages to read) with `memoryMegabytes` (it charges per GB at the start).
-    /// Apify stops it after `timeoutSeconds` whatever it's doing, and it never costs more than `maxChargeUsd`.
+    /// Starts the actor on `input` (titles to search for, or review pages to read) with
+    /// `memoryMegabytes` (it charges per GB at the start). Apify stops it after `timeoutSeconds`
+    /// whatever it's doing, and it never costs more than `maxChargeUsd`.
     func startRun(
         input: CommonSenseInput,
         timeoutSeconds: Int,
@@ -78,8 +80,8 @@ struct ApifyApi {
     }
 }
 
-/// The actor's input: `titles` to search for, or `startUrls` (review pages) to read as they are; it stops after `maxItems` reviews. Nils are
-/// left out of the JSON.
+/// The actor's input: `titles` to search for, or `startUrls` (review pages) to read as they are; it
+/// stops after `maxItems` reviews. Nils are left out of the JSON.
 struct CommonSenseInput: Codable, Equatable {
     var titles: [String]?
     var startUrls: [StartUrl]?
@@ -126,7 +128,8 @@ private struct OddRow: Decodable {
     }
 }
 
-/// Reads the rows one by one, so one odd row doesn't lose the rest; a row with no title is skipped too.
+/// Reads the rows one by one, so one odd row doesn't lose the rest; a row with no title is skipped
+/// too.
 func readItems(_ rows: Data) throws -> ApifyResults {
     let read = try JSONDecoder().decode([OddRow].self, from: rows)
     let items = read.compactMap(\.item).filter { !$0.title.allSatisfy(\.isWhitespace) }

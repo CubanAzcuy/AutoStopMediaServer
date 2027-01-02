@@ -9,7 +9,8 @@ public struct LibraryOwner: Hashable, Sendable {
     }
 }
 
-/// What says how old a viewer should be for a saved title: its MPAA / TV rating, its Common Sense age, and an age set by hand (`ownAge`).
+/// What says how old a viewer should be for a saved title: its MPAA / TV rating, its Common Sense
+/// age, and an age set by hand (`ownAge`).
 public struct AgeFacts: Hashable, Sendable {
     public var officialRating: String?
     public var commonSenseAge: Int?
@@ -65,8 +66,8 @@ public struct CatalogItem: Codable, Hashable, Sendable {
     }
 }
 
-/// Where a saved title stands on Common Sense: never `lookedUp`; looked up and not found (no `reviewUrl`); or linked to the review at
-/// `reviewUrl`, which says `commonSenseAge`.
+/// Where a saved title stands on Common Sense: never `lookedUp`; looked up and not found (no
+/// `reviewUrl`); or linked to the review at `reviewUrl`, which says `commonSenseAge`.
 public struct CatalogRating: Hashable, Sendable {
     public var item: CatalogItem
     public var lookedUp: Bool
@@ -89,8 +90,8 @@ public struct CatalogRating: Hashable, Sendable {
     }
 }
 
-/// The users' libraries and the Common Sense reviews linked to their titles. A review is saved once (by its page) and linked per server, so the
-/// same film on two servers shares it.
+/// The users' libraries and the Common Sense reviews linked to their titles. A review is saved once
+/// (by its page) and linked per server, so the same film on two servers shares it.
 public protocol CatalogStore: Sendable {
     /// Replaces `owner`'s saved `kind` titles with `items`: titles no longer on the server go.
     func saveLibrary(owner: LibraryOwner, kind: CatalogKind, items: [CatalogItem]) async throws
@@ -98,12 +99,13 @@ public protocol CatalogStore: Sendable {
     /// `owner`'s titles never looked up on Common Sense (found or not), A–Z.
     func notLookedUp(owner: LibraryOwner) async throws -> [CatalogItem]
 
-    /// What a lookup on `baseUrl` found: `found` maps item ids to their reviews; `notFound` item ids were looked up and had none (they aren't
-    /// asked about again).
+    /// What a lookup on `baseUrl` found: `found` maps item ids to their reviews; `notFound` item
+    /// ids were looked up and had none (they aren't asked about again).
     func saveCommonSense(baseUrl: String, found: [String: CommonSenseReview], notFound: [String])
         async throws
 
-    /// The backup lookup's candidates: review pages that might be each item's (item id → page URLs). Replaces any saved for `baseUrl`.
+    /// The backup lookup's candidates: review pages that might be each item's (item id → page
+    /// URLs). Replaces any saved for `baseUrl`.
     func saveCandidates(baseUrl: String, candidates: [String: [String]]) async throws
 
     /// The saved candidates for `baseUrl` (item id → page URLs).
@@ -120,10 +122,12 @@ public protocol CatalogStore: Sendable {
     /// `owner`'s saved titles' age facts, by item id (for the sub accounts' age limit).
     func ageFacts(owner: LibraryOwner) async throws -> [String: AgeFacts]
 
-    /// Every one of `owner`'s saved titles with where it stands on Common Sense, A–Z; updates as it changes.
+    /// Every one of `owner`'s saved titles with where it stands on Common Sense, A–Z; updates as it
+    /// changes.
     func observeRatings(owner: LibraryOwner) -> AsyncStream<[CatalogRating]>
 
-    /// Sets `itemId`'s age by hand on `baseUrl` (it wins over Common Sense and the rating); nil clears it.
+    /// Sets `itemId`'s age by hand on `baseUrl` (it wins over Common Sense and the rating); nil
+    /// clears it.
     func setOwnAge(baseUrl: String, itemId: String, age: Int?) async throws
 
     /// `itemId`'s age set by hand on `baseUrl`; nil while there's none.

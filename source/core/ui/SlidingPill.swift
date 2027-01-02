@@ -2,21 +2,25 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// The one pill behind a bar's selected tab, shared by `GlassTabBar` and `ToggleGroup`: it slides to the tab picked, and a finger or a mouse
-// can take hold of it and drag it to another. The bar draws its tabs in a row and puts `slidingPill` at the end of the row's modifiers.
+// The one pill behind a bar's selected tab, shared by `GlassTabBar` and `ToggleGroup`: it slides to
+// the tab picked, and a finger or a mouse can take hold of it and drag it to another. The bar draws
+// its tabs in a row and puts `slidingPill` at the end of the row's modifiers.
 
 /// How long a pill let go on a tab waits for that tab to become the selected one.
 private let refusalWait: UInt64 = 500_000_000
 
-/// What the pill's gesture and drawing need to know, as the screen last had it. Kept outside the composition: the finger reads it while moving.
+/// What the pill's gesture and drawing need to know, as the screen last had it. Kept outside the
+/// composition: the finger reads it while moving.
 final class SlidingPillPlaces {
     var selected = 0
     var count = 0
     var rightToLeft = false
-    /// The bar is too narrow for its tabs and scrolls: only a drag that starts on the pill is the pill's.
+    /// The bar is too narrow for its tabs and scrolls: only a drag that starts on the pill is the
+    /// pill's.
     var scrolls = false
     var onSelect: (Int) -> Void = { _ in }
-    /// The tabs' places as laid out, for tabs of their own widths; nil for tabs that share the bar's width equally.
+    /// The tabs' places as laid out, for tabs of their own widths; nil for tabs that share the
+    /// bar's width equally.
     var measured: [Int: TabSlot]?
     /// How much each tab has grown, which its pill grows with.
     var swells: [Int: MutableState<Float>] = [:]
@@ -48,14 +52,17 @@ final class SlidingPillPlaces {
     }
 }
 
-/// The pill's motion: its place counted in tabs, how far it is lifted and how far stretched, all read while drawing only.
+/// The pill's motion: its place counted in tabs, how far it is lifted and how far stretched, all
+/// read while drawing only.
 struct SlidingPillMotion {
     let at: Animatable<Float>
-    /// While dragged `at` is the finger itself; `slip` is how far away the pill was when taken, and is made up once.
+    /// While dragged `at` is the finger itself; `slip` is how far away the pill was when taken, and
+    /// is made up once.
     let slip: Animatable<Float>
     let lift: Animatable<Float>
     let stretch: Animatable<Float>
-    /// The tab under a dragged pill, and after it is let go until that tab is the selected one; -1 otherwise.
+    /// The tab under a dragged pill, and after it is let go until that tab is the selected one; -1
+    /// otherwise.
     let under: MutableState<Int>
     /// Counts the drags let go: a caller may refuse the tab the pill was let go on.
     let released: MutableState<Int>
@@ -99,8 +106,9 @@ private let settleSpring = AnimationSpec.spring(
     visibilityThreshold: 0.001,
 )
 
-/// The pill of a bar of `count` tabs, on `selected`. `measured`: each tab says where it is (`places.place`), else they share the width.
-/// `onSelect` is called with the tab a drag is let go on.
+/// The pill of a bar of `count` tabs, on `selected`. `measured`: each tab says where it is
+/// (`places.place`), else they share the width. `onSelect` is called with the tab a drag is let go
+/// on.
 @Composable
 func rememberSlidingPill(
     selected: Int,
@@ -134,7 +142,8 @@ func rememberSlidingPill(
         motion.under.value = -1
         _ = await motion.at.animateTo(Float(selected), animationSpec: travelSpring)
     }
-    // A caller may refuse the tab the pill was let go on. It answers in its own time, so wait for that before going back.
+    // A caller may refuse the tab the pill was let go on. It answers in its own time, so wait for
+    // that before going back.
     LaunchedEffect(motion.released.value) { _ in
         try? await Task.sleep(nanoseconds: refusalWait)
         if Task.isCancelled { return }
@@ -146,11 +155,13 @@ func rememberSlidingPill(
 }
 
 extension Modifier {
-    /// Draws the pill behind the row's tabs and takes the drags that move it. The chain is the same whatever the pill is doing.
+    /// Draws the pill behind the row's tabs and takes the drags that move it. The chain is the same
+    /// whatever the pill is doing.
     __consuming func slidingPill(_ pill: SlidingPill, look: SlidingPillLook) -> Modifier {
         drawBehind { canvas in drawPill(canvas, pill: pill, look: look) }
             .pointerInput(ObjectIdentifier(pill.places), pill.places.scrolls) { input in
-                // A bar that doesn't scroll is in no sideways scroll container: a drag along it is the pill's.
+                // A bar that doesn't scroll is in no sideways scroll container: a drag along it is
+                // the pill's.
                 if !pill.places.scrolls { input.claimGestures(.horizontal) }
                 try await input.awaitEachGesture { gesture in
                     try await followPill(input: input, gesture: gesture, pill: pill)
@@ -188,14 +199,15 @@ private func drawPill(_ canvas: DrawScope, pill: SlidingPill, look: SlidingPillL
     )
 }
 
-/// Pointer handlers run on the main thread already (see `PointerInputActor`), so what the main actor owns is touched at once, in the same
-/// frame as the touch; an `await` would hop and lose that.
+/// Pointer handlers run on the main thread already (see `PointerInputActor`), so what the main
+/// actor owns is touched at once, in the same frame as the touch; an `await` would hop and lose
+/// that.
 func onMainActor<T: Sendable>(_ body: @MainActor () -> T) -> T {
     MainActor.assumeIsolated(body)
 }
 
-/// One finger on the bar, from down to up. On the pill it lifts it; moving sideways takes the pill along, with a tick at each tab, and letting
-/// go picks the tab it is on. A tap is left to the tab.
+/// One finger on the bar, from down to up. On the pill it lifts it; moving sideways takes the pill
+/// along, with a tick at each tab, and letting go picks the tab it is on. A tap is left to the tab.
 @PointerInputActor
 private func followPill(
     input: PointerInputScope,
@@ -218,7 +230,8 @@ private func followPill(
     var moved = false
     var last = first
     while true {
-        // Once it drags, the events are taken before the tab under the finger sees them, so its press ends there.
+        // Once it drags, the events are taken before the tab under the finger sees them, so its
+        // press ends there.
         let event = try await gesture.awaitPointerEvent(moved ? .initial : .main)
         guard let change = event.changes.first(where: { $0.id == first.id }) else { break }
         if !change.pressed {

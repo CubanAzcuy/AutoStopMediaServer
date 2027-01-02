@@ -2,10 +2,12 @@ import FeaturePlayerApi
 import SdkApi
 
 extension SubtitleTrack {
-    /// This track as a file for the player to load; nil when it isn't one it can (no URL, or not text).
+    /// This track as a file for the player to load; nil when it isn't one it can (no URL, or not
+    /// text).
     func toSidecar() -> SidecarSubtitle? {
         guard let address = url else { return nil }
-        // The URL's extension says what the server sends (Jellyfin converts); without one, the file's codec.
+        // The URL's extension says what the server sends (Jellyfin converts); without one, the
+        // file's codec.
         let path = address.prefix { $0 != "?" }
         let file = path.split(separator: "/").last ?? ""
         let parts = file.split(separator: ".")

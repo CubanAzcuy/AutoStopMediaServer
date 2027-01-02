@@ -7,9 +7,11 @@ import SwiftMultiplatformRuntime
 /// The Back button and the space after it.
 private let backRoom: CGFloat = 52
 
-/// Presentational only: the grid look's search. The field at the top (open), then what matches as the same posters as Home, or a line saying why
-/// there are none. Focus stays in the field while results come in; Down reaches them. The phone style has a bar with a way back; the TV style
-/// worked by touch or a mouse has its posters scroll under the field and Back (`PointerGridSearch`).
+/// Presentational only: the grid look's search. The field at the top (open), then what matches as
+/// the same posters as Home, or a line saying why there are none. Focus stays in the field while
+/// results come in; Down reaches them. The phone style has a bar with a way back; the TV style
+/// worked by touch or a mouse has its posters scroll under the field and Back
+/// (`PointerGridSearch`).
 @Composable
 public func GridSearchScreen(screen: Screen<GridSearchState, GridSearchEvent>) {
     let hazeState = LocalHazeState.current
@@ -44,7 +46,8 @@ private func StackedGridSearch(
         ? glassTopBarHeight()
         : line != nil
             ? 0 : max(32 + WindowInsets.statusBars.asPaddingValues().top, windowButtonsInset().top)
-    // The phone's page starts under the platform's bar, where it has one: this takes it back up, so the title stands once.
+    // The phone's page starts under the platform's bar, where it has one: this takes it back up, so
+    // the title stands once.
     ProvideTopBarScroll {
         Box(underPlatformTopBar().fillMaxSize()) {
             Box(

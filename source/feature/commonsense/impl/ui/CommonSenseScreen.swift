@@ -4,8 +4,9 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Presentational only: Sync now, the titles not found, every title; the sheets over them. `CommonSenseList` is the one for the form now
-/// (the general one beside this file, the phone's in the folder `phone`; the build writes the chooser).
+/// Presentational only: Sync now, the titles not found, every title; the sheets over them.
+/// `CommonSenseList` is the one for the form now (the general one beside this file, the phone's in
+/// the folder `phone`; the build writes the chooser).
 @Composable
 public func CommonSenseScreen(screen: Screen<CommonSenseState, CommonSenseEvent>) {
     let state = screen.state

@@ -13,8 +13,9 @@ import SwiftMultiplatformRuntime
 /// How long typing has to pause before it searches.
 private let typingPause: Duration = .milliseconds(400)
 
-/// Searches the server as the user types (after a short pause), or when they press search. What they say (or ask) is a description, not a
-/// title: the `LanguageModel` (Gemini) names its likeliest titles first, and the server is searched for each. Without a model to ask (no key in
+/// Searches the server as the user types (after a short pause), or when they press search. What
+/// they say (or ask) is a description, not a title: the `LanguageModel` (Gemini) names its
+/// likeliest titles first, and the server is searched for each. Without a model to ask (no key in
 /// this build), the words are searched as they are.
 @Instantiable
 public struct SearchPresenter: Presenter, Instantiable {
@@ -51,7 +52,8 @@ public struct SearchPresenter: Presenter, Instantiable {
         )
         // Why OK on a card didn't play it.
         let notice = remember(session) { mutableStateOf(String?.none) }
-        // The player's been asked for and the tab hasn't been back since: another OK doesn't open a second one.
+        // The player's been asked for and the tab hasn't been back since: another OK doesn't open a
+        // second one.
         let playerAsked = remember { mutableStateOf(false) }
         // The result cards as last made: a letter typed doesn't make them again.
         let made = remember(session) { SearchMadeResults() }
@@ -153,7 +155,8 @@ public struct SearchPresenter: Presenter, Instantiable {
         }
     }
 
-    /// A new letter starts the pause again. Spoken text goes through the model, not straight to the server.
+    /// A new letter starts the pause again. Spoken text goes through the model, not straight to the
+    /// server.
     @Composable
     private func SearchesWhenTypingPauses(
         _ typed: String,

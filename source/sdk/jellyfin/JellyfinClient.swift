@@ -1,8 +1,8 @@
 import SdkApi
 import SwiftMultiplatformHttp
 
-/// Our own small Jellyfin client, shared by the Jellyfin APIs (server, library): who this app and box are, plus the error mapping and model
-/// conversion they all use. Make one per app.
+/// Our own small Jellyfin client, shared by the Jellyfin APIs (server, library): who this app and
+/// box are, plus the error mapping and model conversion they all use. Make one per app.
 public final class JellyfinClient: Sendable {
     let http: any HttpClient
     /// What this box plays; asked for each time (see `JellyfinCapabilities`).
@@ -33,7 +33,8 @@ public final class JellyfinClient: Sendable {
         )
     }
 
-    /// The headers every request to the server carries, the player's included: this app's identity, and the token when signed in.
+    /// The headers every request to the server carries, the player's included: this app's identity,
+    /// and the token when signed in.
     public func requestHeaders(accessToken: String?) -> [String: String] {
         ["Authorization": authorization.value(accessToken: accessToken)]
     }
@@ -48,7 +49,8 @@ public final class JellyfinClient: Sendable {
         operations(baseUrl: session.baseUrl, accessToken: session.accessToken)
     }
 
-    /// Runs one call and turns any failure into an `ApiError`. `address` is named in "unreachable" errors.
+    /// Runs one call and turns any failure into an `ApiError`. `address` is named in "unreachable"
+    /// errors.
     func call<Value: Sendable>(_ address: String?, _ block: () async throws -> Value) async
         -> ApiResult<Value>
     {
@@ -59,7 +61,8 @@ public final class JellyfinClient: Sendable {
         }
     }
 
-    /// `block` as `sessions`' current session, any failure as an `ApiError` (see `call`). The API classes each call it through their own `run`.
+    /// `block` as `sessions`' current session, any failure as an `ApiError` (see `call`). The API
+    /// classes each call it through their own `run`.
     func run<Value: Sendable>(
         _ sessions: SessionProvider,
         _ block: (Session) async throws -> Value,
@@ -96,7 +99,8 @@ public final class JellyfinClient: Sendable {
     }
 }
 
-/// An id as the app keeps it: the server writes a UUID as 32 digits, the SDK showed it in the usual 8-4-4-4-12.
+/// An id as the app keeps it: the server writes a UUID as 32 digits, the SDK showed it in the usual
+/// 8-4-4-4-12.
 func jellyfinId(_ id: String?) -> String? {
     guard let id else { return nil }
     guard id.count == 32, id.allSatisfy(\.isHexDigit) else { return id.lowercased() }
@@ -106,8 +110,9 @@ func jellyfinId(_ id: String?) -> String? {
 }
 
 extension BaseItemDto {
-    /// Jellyfin item → `MediaItem`; nil for kinds we don't show (music, folders, collections…), so lists use `compactMap`. The metadata fields
-    /// need `listFields` in the request; versions come only with media sources (the full item, from `details`).
+    /// Jellyfin item → `MediaItem`; nil for kinds we don't show (music, folders, collections…), so
+    /// lists use `compactMap`. The metadata fields need `listFields` in the request; versions come
+    /// only with media sources (the full item, from `details`).
     func toMediaItem(_ session: Session, libraryId: String?) -> MediaItem? {
         guard let itemType = itemType, let id = jellyfinId(id) else { return nil }
         let name = name ?? ""
@@ -164,7 +169,8 @@ extension BaseItemDto {
         )
     }
 
-    /// A bonus video → `Extra`. `fallback` is its kind when the server doesn't say (local trailers).
+    /// A bonus video → `Extra`. `fallback` is its kind when the server doesn't say (local
+    /// trailers).
     func toExtra(_ baseUrl: String, fallback: ExtraKind = .other) -> Extra {
         let kind: ExtraKind =
             switch extraType {
@@ -188,8 +194,9 @@ extension BaseItemDto {
         )
     }
 
-    /// The item's pictures, see `Artwork`. A URL is only made when the server sent that picture's tag, so there are no guessed URLs that 404 (a
-    /// guessed "/Items/null/…" once gave a card no picture). The tag also busts caches when the picture changes. Images need no token.
+    /// The item's pictures, see `Artwork`. A URL is only made when the server sent that picture's
+    /// tag, so there are no guessed URLs that 404 (a guessed "/Items/null/…" once gave a card no
+    /// picture). The tag also busts caches when the picture changes. Images need no token.
     func toArtwork(_ baseUrl: String) -> Artwork {
         let tags = imageTags ?? [:]
         let own = imageUrl(baseUrl, id, "Primary", tags["Primary"])
@@ -222,8 +229,8 @@ extension BaseItemDto {
         return "\(baseUrl)/Items/\(itemId)/Images/\(type)?tag=\(tag)"
     }
 
-    /// An extra's pictures with its own frame as the `Artwork.thumb`: a video's Primary is a screenshot from it (in `Artwork.poster` here), where
-    /// the backdrop is the movie's.
+    /// An extra's pictures with its own frame as the `Artwork.thumb`: a video's Primary is a
+    /// screenshot from it (in `Artwork.poster` here), where the backdrop is the movie's.
     private func asStill(_ artwork: Artwork) -> Artwork {
         var still = artwork
         still.thumb = artwork.poster ?? artwork.thumb

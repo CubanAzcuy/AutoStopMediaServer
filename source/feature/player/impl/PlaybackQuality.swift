@@ -18,7 +18,8 @@ public enum QualityWish: String, CaseIterable, Sendable {
     }
 }
 
-/// The ways there are to stream, best first: the film's own picture, or converted at 8, 4 or 2 Mbps.
+/// The ways there are to stream, best first: the film's own picture, or converted at 8, 4 or 2
+/// Mbps.
 enum Rung: Int, CaseIterable, Comparable {
     case original, p1080, p720, p480
 
@@ -43,13 +44,16 @@ struct Situation {
     /// The film's own bitrate; nil: unknown.
     var filmBitrate: Int?
     var trouble: StreamTrouble?
-    /// What plays is the server converting the film at its own size (counted as 1080p, the first smaller rung being 1080p itself).
+    /// What plays is the server converting the film at its own size (counted as 1080p, the first
+    /// smaller rung being 1080p itself).
     var fullSizeConversion = false
     /// Auto has already stepped down once for the server.
     var steppedForServer = false
-    /// The best rung auto played before it stepped down for the network: as high as it goes back up by itself. Nil: it didn't.
+    /// The best rung auto played before it stepped down for the network: as high as it goes back up
+    /// by itself. Nil: it didn't.
     var networkCeiling: Rung?
-    /// Bits a second the network has carried lately with nothing stalling (the player says so only then); nil: not said.
+    /// Bits a second the network has carried lately with nothing stalling (the player says so only
+    /// then); nil: not said.
     var roomBps: Int?
 
     /// The first rung from `rung` down that there is.
@@ -60,12 +64,14 @@ struct Situation {
 
 /// What to stream; nil: stay as it is.
 ///
-/// Auto takes the server's order and chooses nothing in front of it: the file as it is, else repackaged, else converted, asked
-/// for at no more than the network carries. It steps down only when the player says it keeps stalling (see `repeatedStalls` in
-/// video.js), one rung: for the network, only to less than the film itself; for the server, only where it converts the picture,
-/// since a smaller one is less work for it, from the film's own size to 1080p first, and once only. After a step for the network it
-/// goes back up, one rung at a time and no higher than it was, when the player says the network has long carried half as much again
-/// as the rung above needs with nothing stalling.
+/// Auto takes the server's order and chooses nothing in front of it: the file as it is, else
+/// repackaged, else converted, asked for at no more than the network carries. It steps down only
+/// when the player says it keeps stalling (see `repeatedStalls` in video.js), one rung: for the
+/// network, only to less than the film itself; for the server, only where it converts the picture,
+/// since a smaller one is less work for it, from the film's own size to 1080p first, and once only.
+/// After a step for the network it goes back up, one rung at a time and no higher than it was, when
+/// the player says the network has long carried half as much again as the rung above needs with
+/// nothing stalling.
 func chooseQuality(_ s: Situation) -> Rung? {
     var choice: Rung?
     switch s.wish {
@@ -101,7 +107,8 @@ func chooseQuality(_ s: Situation) -> Rung? {
     return choice == s.playing && !s.fullSizeConversion ? nil : choice
 }
 
-/// Whether the server's stream at `url` carries the film's own picture, going by what its address says.
+/// Whether the server's stream at `url` carries the film's own picture, going by what its address
+/// says.
 func copiesPicture(_ url: String) -> Bool {
     let url = url.lowercased()
     if url.contains("allowvideostreamcopy=false") { return false }
@@ -123,8 +130,9 @@ func rung(of stream: PlaybackStream) -> Rung? {
     }
 }
 
-/// The stream of a rung: the smaller ones by their size, so that the plain converted one is only for when something fails. The
-/// film's own picture is the file only where the server puts it first.
+/// The stream of a rung: the smaller ones by their size, so that the plain converted one is only
+/// for when something fails. The film's own picture is the file only where the server puts it
+/// first.
 func index(of rung: Rung, in streams: [PlaybackStream]) -> Int? {
     if rung == .original && streams.first?.method == .directPlay { return 0 }
     return streams.firstIndex { stream in
@@ -138,12 +146,13 @@ func index(of rung: Rung, in streams: [PlaybackStream]) -> Int? {
     }
 }
 
-/// Whether there is anything to choose between: only the server of a web page offers smaller streams.
+/// Whether there is anything to choose between: only the server of a web page offers smaller
+/// streams.
 func hasQualities(_ streams: [PlaybackStream]) -> Bool { streams.contains { $0.height != nil } }
 
-/// How `stream` reaches the player, in a word: the file as it is, the film's picture in the server's stream, or converted, and
-/// why.
-/// With the file's own `format` ("mkv, hevc, dts") after it, and for a repackaged one what made the server do it.
+/// How `stream` reaches the player, in a word: the file as it is, the film's picture in the
+/// server's stream, or converted, and why. With the file's own `format` ("mkv, hevc, dts") after
+/// it, and for a repackaged one what made the server do it.
 func how(_ stream: PlaybackStream, format: String = "") -> String {
     let file = format.isEmpty ? "" : " (\(format))"
     if stream.method == .directPlay { return "Direct" + file }
@@ -162,7 +171,8 @@ func fileFormat(_ version: MediaVersion?, audioId: String?) -> String {
         .joined(separator: ", ")
 }
 
-/// Why the server repackages a file it can copy the picture of, from the reasons in its address; empty when it names none.
+/// Why the server repackages a file it can copy the picture of, from the reasons in its address;
+/// empty when it names none.
 private func repackagingReasons(_ url: String) -> String {
     let words: [(reason: String, word: String)] = [
         ("containernotsupported", "the container"), ("audiocodecnotsupported", "the sound codec"),
@@ -177,7 +187,8 @@ private func repackagingReasons(_ url: String) -> String {
     return named(transcodeReasons(url), by: words).joined(separator: " and ")
 }
 
-/// The server's reasons, each as it is written: `TranscodeReasons=A,B` in any case, its comma written out or not.
+/// The server's reasons, each as it is written: `TranscodeReasons=A,B` in any case, its comma
+/// written out or not.
 private func transcodeReasons(_ url: String) -> [String] {
     let parts = url.lowercased().split(whereSeparator: { $0 == "?" || $0 == "&" })
     let list =
@@ -206,8 +217,8 @@ private func named(_ reasons: [String], by words: [(reason: String, word: String
     words.filter { reasons.contains($0.reason) }.map(\.word)
 }
 
-/// Why the server converts the picture, from the reasons it writes into its address: each one it gives, so that a stats paste says
-/// which rule the file broke.
+/// Why the server converts the picture, from the reasons it writes into its address: each one it
+/// gives, so that a stats paste says which rule the file broke.
 private func conversionReason(_ url: String) -> String {
     let reasons = transcodeReasons(url)
     let words: [(reason: String, word: String)] = [
@@ -230,7 +241,8 @@ private func conversionReason(_ url: String) -> String {
     return reasons.isEmpty ? "by the server" : reasons.joined(separator: ", ")
 }
 
-/// What is happening, for the menu (and for a picture of it sent to whoever looks into a stutter): no address.
+/// What is happening, for the menu (and for a picture of it sent to whoever looks into a stutter):
+/// no address.
 func statusLine(how: String, stats: StreamStats?) -> String {
     var parts = [how]
     if let stats {

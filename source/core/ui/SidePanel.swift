@@ -3,8 +3,9 @@ import SwiftMultiplatformRuntime
 
 private let panelCorner: CGFloat = 28
 
-/// A glass side panel that slides in from `side` and out again. It doesn't block what is beside it. Put list options and
-/// `CircleGlassButton`s in `content`. The app's own, as the library's `SidePanel` is darker.
+/// A glass side panel that slides in from `side` and out again. It doesn't block what is beside it.
+/// Put list options and `CircleGlassButton`s in `content`. The app's own, as the library's
+/// `SidePanel` is darker.
 @Composable
 public func HourGlassSidePanel(
     visible: Bool,

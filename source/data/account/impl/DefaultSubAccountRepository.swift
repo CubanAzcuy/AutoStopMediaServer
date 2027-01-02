@@ -4,7 +4,8 @@ import SafeDI
 import SdkApi
 import SdkSession
 
-/// `SubAccountRepository` for the signed-in session's owner, whoever that is at each call; PINs hashed with `PinHasher`.
+/// `SubAccountRepository` for the signed-in session's owner, whoever that is at each call; PINs
+/// hashed with `PinHasher`.
 @Instantiable(fulfillingAdditionalTypes: [SubAccountRepository.self])
 public final class DefaultSubAccountRepository: SubAccountRepository, Instantiable {
     /// Whose PIN and sub accounts: the signed-in owner.

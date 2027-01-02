@@ -30,13 +30,15 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let scene = scene as? UIWindowScene else { return }
         #if targetEnvironment(macCatalyst)
         // The screens draw up to the window's top: no title over them, only the window's buttons.
-        // An empty unified toolbar makes the title bar as high as the app's top bar, with the window's buttons in the middle of its height,
-        // as in Xcode and Safari: the app's bar then stands on their line.
+        // An empty unified toolbar makes the title bar as high as the app's top bar, with the
+        // window's buttons in the middle of its height, as in Xcode and Safari: the app's bar then
+        // stands on their line.
         scene.titlebar?.titleVisibility = .hidden
         scene.titlebar?.toolbar = NSToolbar(identifier: "main")
         scene.titlebar?.toolbarStyle = .unified
         #endif
-        // The library's controller: status bar, home indicator and first responder follow what the app's screens ask.
+        // The library's controller: status bar, home indicator and first responder follow what the
+        // app's screens ask.
         let window = UIWindow(windowScene: scene)
         window.rootViewController = ComposeUIViewController { App(component) }
         window.makeKeyAndVisible()

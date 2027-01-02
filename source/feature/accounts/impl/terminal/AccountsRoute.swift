@@ -3,7 +3,8 @@ import CorePresenter
 import SafeDI
 import SwiftMultiplatformRuntime
 
-/// The saved accounts: pick one to sign in, with its PIN when it has one. `canLeave`: there is a screen to go back to.
+/// The saved accounts: pick one to sign in, with its PIN when it has one. `canLeave`: there is a
+/// screen to go back to.
 @Composable
 public func AccountsRoute(
     _ presenter: Instantiator<AccountsPresenter>,

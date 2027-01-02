@@ -1,4 +1,5 @@
-// The browser's stand-in for Tile's composables. The package's compiler flags read `import TileUI` as this module.
+// The browser's stand-in for Tile's composables. The package's compiler flags read `import TileUI`
+// as this module.
 import CorePictures
 import CorePicturesWeb
 import SwiftMultiplatform
@@ -38,7 +39,8 @@ private func LoadingPicture(
 ) {
     let state = remember { mutableStateOf(AsyncImageLoadState.loading) }
     let source = PictureSigning.source(url)
-    // Where the page shows it from: the address itself, or what the cache made of a picture that needs a header.
+    // Where the page shows it from: the address itself, or what the cache made of a picture that
+    // needs a header.
     let shown = remember { mutableStateOf(source.headers.isEmpty ? url : "") }
     DisposableEffect(source) {
         guard !source.headers.isEmpty else { return {} }
@@ -97,7 +99,8 @@ public func rememberAsyncImagePainter(request: ImageRequest) -> AsyncImagePainte
     return AsyncImagePainter(currentPainter: painter)
 }
 
-/// Tile's painter is a Painter itself; this one holds it, and `Image` takes it as it is once the picture is there.
+/// Tile's painter is a Painter itself; this one holds it, and `Image` takes it as it is once the
+/// picture is there.
 @Composable
 public func Image(
     painter: AsyncImagePainter,

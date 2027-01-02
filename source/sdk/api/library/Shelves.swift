@@ -1,5 +1,5 @@
-/// What a shelf is. The UI turns each key into its own (localized) title; the server only decides which shelves there are and their order. Add a
-/// kind of shelf by adding a key.
+/// What a shelf is. The UI turns each key into its own (localized) title; the server only decides
+/// which shelves there are and their order. Add a kind of shelf by adding a key.
 public enum ShelfKey: Hashable, Sendable {
     /// Part-way through, and next episodes (Jellyfin: resume items; Plex: On Deck).
     case continueWatching
@@ -22,7 +22,8 @@ public struct Shelf: Hashable, Sendable {
     }
 }
 
-/// Shelves of items to show as cards, each `ShelfKey` at most once, in display order. Shelves with no items are left out.
+/// Shelves of items to show as cards, each `ShelfKey` at most once, in display order. Shelves with
+/// no items are left out.
 public struct Shelves: Hashable, Sendable, RandomAccessCollection {
     private var shelves: [Shelf] = []
 

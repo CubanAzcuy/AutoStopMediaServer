@@ -1,5 +1,6 @@
-/// The title's ids in the public databases, as the server matched it: what other services (Trakt) know it by. Nil when the server has no match.
-/// For an episode they're the episode's own; its show's come with the show.
+/// The title's ids in the public databases, as the server matched it: what other services (Trakt)
+/// know it by. Nil when the server has no match. For an episode they're the episode's own; its
+/// show's come with the show.
 public struct ExternalIds: Hashable, Sendable {
     public var tmdb: Int?
     /// "tt0133093".
@@ -16,7 +17,8 @@ public struct ExternalIds: Hashable, Sendable {
 
     public static let none = ExternalIds()
 
-    /// From "tmdb://603", "imdb://tt0133093", "tvdb://81189" style ids (Plex's guids); others are skipped.
+    /// From "tmdb://603", "imdb://tt0133093", "tvdb://81189" style ids (Plex's guids); others are
+    /// skipped.
     public static func fromGuids(_ guids: [String]) -> ExternalIds {
         ExternalIds(
             tmdb: value(of: "tmdb", in: guids).flatMap { Int($0) },

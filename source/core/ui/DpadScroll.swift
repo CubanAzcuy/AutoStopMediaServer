@@ -5,8 +5,9 @@ import SwiftMultiplatformRuntime
 private let scrollStep: CGFloat = 0.6
 
 extension Modifier {
-    /// Long text read with the remote: focusable, and Up and Down scroll it by `scrollState`. A plain `verticalScroll` doesn't move for the
-    /// D-pad. At the top or bottom the key is left alone, so focus can move on. Put a focusRequester before it.
+    /// Long text read with the remote: focusable, and Up and Down scroll it by `scrollState`. A
+    /// plain `verticalScroll` doesn't move for the D-pad. At the top or bottom the key is left
+    /// alone, so focus can move on. Put a focusRequester before it.
     @Composable
     public func dpadScrollable(_ scrollState: ScrollState) -> Modifier {
         let scope = rememberCoroutineScope()

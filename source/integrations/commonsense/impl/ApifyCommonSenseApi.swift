@@ -17,8 +17,9 @@ public struct NoApifyToken: Error, CustomStringConvertible {
     public var description: String { "no Apify token in this build (local.properties apify.token)" }
 }
 
-/// `CommonSenseApi` through the Apify actor (`ApifyApi.actor`): one run per lookup, whatever the number of titles (each run costs $0.10 to
-/// start, then $0.0005 a review). Checking reads the results as they come; the run can carry on after it has everything, so the caller stops it.
+/// `CommonSenseApi` through the Apify actor (`ApifyApi.actor`): one run per lookup, whatever the
+/// number of titles (each run costs $0.10 to start, then $0.0005 a review). Checking reads the
+/// results as they come; the run can carry on after it has everything, so the caller stops it.
 public struct ApifyCommonSenseApi: CommonSenseApi {
     private let apify: ApifyApi
 
@@ -34,7 +35,8 @@ public struct ApifyCommonSenseApi: CommonSenseApi {
         try await run(.pages(pages), count: pages.count)
     }
 
-    /// One run for `count` titles or pages; every page read is charged, even one that doesn't exist.
+    /// One run for `count` titles or pages; every page read is charged, even one that doesn't
+    /// exist.
     private func run(_ input: CommonSenseInput, count: Int) async throws -> CommonSenseLookup {
         guard !apify.token.allSatisfy(\.isWhitespace) else { throw NoApifyToken() }
         // Rounded to a millionth: a price, not 0.11599999999999999.

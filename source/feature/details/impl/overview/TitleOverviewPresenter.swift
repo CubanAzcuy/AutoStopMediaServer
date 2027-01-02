@@ -9,8 +9,9 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
-/// An age-limited sub account's overview of a title: what it is, its age, and play. A show plays the next episode to watch (the one part-way
-/// through, else the first not watched). Everything comes through the account's library (its age limit, its own watching and favourites).
+/// An age-limited sub account's overview of a title: what it is, its age, and play. A show plays
+/// the next episode to watch (the one part-way through, else the first not watched). Everything
+/// comes through the account's library (its age limit, its own watching and favourites).
 @Instantiable
 public struct TitleOverviewPresenter: Presenter, Instantiable {
     @Forwarded private let arguments: DetailsArguments
@@ -49,7 +50,8 @@ public struct TitleOverviewPresenter: Presenter, Instantiable {
             itemId: itemId,
         )
         let time = rememberWatchTime(library?.watchClock, session: session, navigator: navigator)
-        // The player's been asked for and this hasn't been back since: another OK doesn't open a second one.
+        // The player's been asked for and this hasn't been back since: another OK doesn't open a
+        // second one.
         let playerAsked = remember { mutableStateOf(false) }
 
         // Each time it's shown: coming back from the player, where it stopped changed.

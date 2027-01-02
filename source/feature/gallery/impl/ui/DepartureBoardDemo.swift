@@ -22,10 +22,12 @@ struct BoardDemoState: Equatable {
     var language: Language { english ? .english : .japanese }
 }
 
-/// The loading departure board as it will sit in the app: in the bottom-right corner, 32dp from the edges, half the screen wide by default
-/// (the size row tries 40%, 45%, 50% and 55%). The rows in the middle switch its look, frame, platform badge, server colour and
-/// destination; the message line loops on its own. In the phone style the board is under the rows, the screen wide: `BoardDemoBody` is
-/// the one for the form now (the general one beside this file, the phone's in the folder `phone`; the build writes the chooser).
+/// The loading departure board as it will sit in the app: in the bottom-right corner, 32dp from the
+/// edges, half the screen wide by default (the size row tries 40%, 45%, 50% and 55%). The rows in
+/// the middle switch its look, frame, platform badge, server colour and destination; the message
+/// line loops on its own. In the phone style the board is under the rows, the screen wide:
+/// `BoardDemoBody` is the one for the form now (the general one beside this file, the phone's in
+/// the folder `phone`; the build writes the chooser).
 @Composable
 func DepartureBoardDemo(onBack: @escaping () -> Void) {
     let state = remember { mutableStateOf(BoardDemoState()) }

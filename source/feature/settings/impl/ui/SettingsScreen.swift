@@ -4,8 +4,9 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-/// Presentational only: the rows in the middle, the first focused for a remote. In the phone style under a top bar with Back:
-/// `SettingsList` is the one for the form now (the general one beside this file, the phone's in the folder `phone`; the build writes the chooser).
+/// Presentational only: the rows in the middle, the first focused for a remote. In the phone style
+/// under a top bar with Back: `SettingsList` is the one for the form now (the general one beside
+/// this file, the phone's in the folder `phone`; the build writes the chooser).
 @Composable
 public func SettingsScreen(screen: Screen<SettingsState, SettingsEvent>) {
     let state = screen.state

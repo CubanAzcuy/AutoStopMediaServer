@@ -6,8 +6,9 @@ private let chipShape = Shape.rounded(8)
 private let chipIconSize: CGFloat = 16
 private let chipLockSize: CGFloat = 14
 
-/// What will play as a row of small dark chips, like a player's info strip: `4K HDR10 (HEVC)` `🔈 English (DTS 5.1)` `▭ Off`. OK on a chip
-/// calls `onOpen` with its setting (open `PlaybackOptionsSheet` for it). A chip with nothing else to pick (one audio track, one version)
+/// What will play as a row of small dark chips, like a player's info strip: `4K HDR10 (HEVC)` `🔈
+/// English (DTS 5.1)` `▭ Off`. OK on a chip calls `onOpen` with its setting (open
+/// `PlaybackOptionsSheet` for it). A chip with nothing else to pick (one audio track, one version)
 /// shows a lock and isn't focusable.
 @Composable
 public func PlaybackChips(
@@ -101,8 +102,9 @@ private func ChipContent(_ setting: PlaybackSetting, text: String, changeable: B
     }
 }
 
-/// What will play, one line per setting: its name, the pick and its details, and a › when there's something else to pick. OK on a line calls
-/// `onOpen` with its setting: open `PlaybackOptionsSheet` for it.
+/// What will play, one line per setting: its name, the pick and its details, and a › when there's
+/// something else to pick. OK on a line calls `onOpen` with its setting: open
+/// `PlaybackOptionsSheet` for it.
 @Composable
 public func PlaybackSummary(
     _ choices: PlaybackChoices,
@@ -125,8 +127,8 @@ public func PlaybackSummary(
     }
 }
 
-/// The options for `setting` in a sheet, the picked one ticked and focused first. OK picks one (`onSelect`, by id) and closes; Back closes.
-/// Show it while something is being picked.
+/// The options for `setting` in a sheet, the picked one ticked and focused first. OK picks one
+/// (`onSelect`, by id) and closes; Back closes. Show it while something is being picked.
 @Composable
 public func PlaybackOptionsSheet(
     _ setting: PlaybackSetting,
@@ -151,7 +153,8 @@ public func PlaybackOptionsSheet(
     }
 }
 
-/// `choice`'s options, the picked one focused when it appears. The sheet scrolls them, and to the focused one.
+/// `choice`'s options, the picked one focused when it appears. The sheet scrolls them, and to the
+/// focused one.
 @Composable
 private func OptionList(_ choice: PlaybackChoice, onPicked: @escaping (String?) -> Void) {
     let pickedFocus = remember { FocusRequester() }
@@ -160,7 +163,8 @@ private func OptionList(_ choice: PlaybackChoice, onPicked: @escaping (String?) 
         for (index, option) in choice.options.enumerated() {
             key(option.id ?? "\u{0}off") {
                 let spare = remember { FocusRequester() }
-                // The chip's wording ("4K Dolby Vision P7 (HEVC)"), so the options match what's shown.
+                // The chip's wording ("4K Dolby Vision P7 (HEVC)"), so the options match what's
+                // shown.
                 ChoiceLine(
                     name: nil,
                     value: option.short,

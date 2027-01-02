@@ -5,14 +5,16 @@ private let sheetCorner: CGFloat = 28
 /// The most of the window's height a sheet from the bottom or in the middle takes.
 private let sheetHeightShare: CGFloat = 0.85
 
-/// A sheet in its own window: options to pick from, the full text of something, details. Show it with `if open { … }`; it's gone when
-/// `onDismiss` runs, which Back and a tap outside call. It is a panel at the `side` in the TV style, a sheet from the bottom in the phone style
+/// A sheet in its own window: options to pick from, the full text of something, details. Show it
+/// with `if open { … }`; it's gone when `onDismiss` runs, which Back and a tap outside call. It is
+/// a panel at the `side` in the TV style, a sheet from the bottom in the phone style
 /// (`LayoutStyle`).
 ///
 /// `spacing` is between the items; the Kotlin sheets have none and space with `Spacer`s.
 ///
-/// Its own window keeps the focus inside and gives it back when it closes. Focus starts nowhere in a new window: give the first item a
-/// `FocusRequester` and call `requestWhenReady` in a `LaunchedEffect`.
+/// Its own window keeps the focus inside and gives it back when it closes. Focus starts nowhere in
+/// a new window: give the first item a `FocusRequester` and call `requestWhenReady` in a
+/// `LaunchedEffect`.
 @Composable
 public func HourGlassSheet(
     onDismiss: @escaping () -> Void,
@@ -41,9 +43,11 @@ private func OwnSheet(
         device: LocalDeviceKind.current,
         window: LocalWindowClass.current,
     )
-    // A bottom or centred sheet lies over the page's text: glass over that page, blurred, and darker than a side panel.
+    // A bottom or centred sheet lies over the page's text: glass over that page, blurred, and
+    // darker than a side panel.
     let shade = LocalGlassColors.current.shade(placement == .side ? 0.75 : 0.8)
-    // The page's own glass source. The sheet's window is another, and not every device blurs behind a window.
+    // The page's own glass source. The sheet's window is another, and not every device blurs behind
+    // a window.
     let hazeState = LocalHazeState.current
     var properties = DialogProperties(
         usePlatformDefaultWidth: false,
@@ -86,7 +90,8 @@ private func SheetWindow(
             .focusProperties { $0.canFocus = false }
             .clickable(interactionSource: outside, indication: nil, onClick: onDismiss)
     ) {}
-    // A panel in the middle stays clear of the system's bars as a whole; one that touches an edge keeps only its content clear.
+    // A panel in the middle stays clear of the system's bars as a whole; one that touches an edge
+    // keeps only its content clear.
     Box(
         placement == .center
             ? Modifier.empty.fillMaxSize().safeDrawingPadding() : Modifier.empty.fillMaxSize(),

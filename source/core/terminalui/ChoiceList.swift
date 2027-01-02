@@ -1,7 +1,8 @@
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-/// A short list to choose from with the arrows; Enter picks, Space ticks. It takes the keys while nothing else has the focus.
+/// A short list to choose from with the arrows; Enter picks, Space ticks. It takes the keys while
+/// nothing else has the focus.
 @Composable
 public func ChoiceList(
     _ choices: [Choice],

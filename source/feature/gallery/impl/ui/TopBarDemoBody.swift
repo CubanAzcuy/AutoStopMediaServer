@@ -6,7 +6,8 @@ import SwiftMultiplatformRuntime
 private let barTabs = ["Home", "Movies", "Shows", "Music"]
 private let outline = Shape.rounded(12)
 
-/// The Scaffold with the top bar picked in the demo: the TV style, and what every form without its own version draws.
+/// The Scaffold with the top bar picked in the demo: the TV style, and what every form without its
+/// own version draws.
 @Composable
 func TopBarDemoBody(
     state: MutableState<TopBarDemoState>,

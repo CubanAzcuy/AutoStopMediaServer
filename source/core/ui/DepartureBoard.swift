@@ -2,10 +2,11 @@ import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformRuntime
 
-// A departure board like the ones on Tokyo train platforms (laid out after the "発車ごあんない" board watch, lettered like the old
-// split-flap boards): a light or glass frame, and a dark panel with "行先: destination" over a message line. The changing text flips to
-// new text character by character, drawn as black-and-white split-flap tiles or as LED dots (`BoardStyle`). The fixed text is in the
-// accent, the server's colour.
+// A departure board like the ones on Tokyo train platforms (laid out after the "発車ごあんない" board
+// watch, lettered like the old split-flap boards): a light or glass frame, and a dark panel with
+// "行先: destination" over a message line. The changing text flips to new text character by
+// character, drawn as black-and-white split-flap tiles or as LED dots (`BoardStyle`). The fixed
+// text is in the accent, the server's colour.
 
 private let frameColor = Color(0xFFE6_E4EA)
 private let frameEdge = Color(0xFF8C_8794)
@@ -19,9 +20,10 @@ private let ledRed = Color(0xFFFF_2D2D)
 private let white = Color(0xFFFF_FFFF)
 private let clear = Color(0x0000_0000)
 
-/// The board: "行先: destination" on the first line, the message under it. Both flip to new text whenever they change, in `style`.
-/// It scales to the width it's given (designed at 760), so it works as a small corner indicator too. `frame` glass needs `hazeState`.
-/// `size` caps how wide it gets; padding in `modifier` stays outside that cap.
+/// The board: "行先: destination" on the first line, the message under it. Both flip to new text
+/// whenever they change, in `style`. It scales to the width it's given (designed at 760), so it
+/// works as a small corner indicator too. `frame` glass needs `hazeState`. `size` caps how wide it
+/// gets; padding in `modifier` stays outside that cap.
 @Composable
 public func DepartureBoard(
     destination: String,
@@ -163,7 +165,8 @@ private func PlatformBadge(number: String, style: BadgeStyle, accent: Color, uni
     }
 }
 
-/// A `DepartureBoard` that loops through `phrases` on the message line. The destination flips whenever it changes.
+/// A `DepartureBoard` that loops through `phrases` on the message line. The destination flips
+/// whenever it changes.
 @Composable
 public func LoadingBoard(
     destination: String,
@@ -201,11 +204,13 @@ public func LoadingBoard(
     )
 }
 
-/// Flipping text on a row of `cells` equal-width cells, one character each (as many as `text` has, unless told otherwise): text longer
-/// than that is cut off, and cells past its end stay blank. When `text` changes, every changed cell folds shut, shows a couple of random
-/// characters and lands on the new one, staggered left to right.
+/// Flipping text on a row of `cells` equal-width cells, one character each (as many as `text` has,
+/// unless told otherwise): text longer than that is cut off, and cells past its end stay blank.
+/// When `text` changes, every changed cell folds shut, shows a couple of random characters and
+/// lands on the new one, staggered left to right.
 ///
-/// Flap: `color` letters on dark split-flap tiles, `gap` apart. LED: `color` letters broken into dots `ledPitch` apart, no tiles.
+/// Flap: `color` letters on dark split-flap tiles, `gap` apart. LED: `color` letters broken into
+/// dots `ledPitch` apart, no tiles.
 @Composable
 public func FlapText(
     _ text: String,
@@ -248,7 +253,8 @@ public func FlapText(
     }
 }
 
-/// One cell. With `tiles`, a dark tile with a split line across the middle behind the character. The fold is read only while drawing.
+/// One cell. With `tiles`, a dark tile with a split line across the middle behind the character.
+/// The fold is read only while drawing.
 @Composable
 private func FlapCell(
     target: Character,
@@ -262,7 +268,8 @@ private func FlapCell(
     let shown = remember { mutableStateOf(target) }
     let fold = remember { Animatable(Float(1)) }
     LaunchedEffect(target) { _ in
-        // Flips cut short leave the flap part shut: it opens again even when there is nothing left to change.
+        // Flips cut short leave the flap part shut: it opens again even when there is nothing left
+        // to change.
         if shown.value == target {
             await fold.animateTo(1, animationSpec: .tween(durationMillis: Flaps.openMillis))
             return
@@ -317,8 +324,8 @@ private func FlapCell(
 }
 
 extension Modifier {
-    /// Makes text look like an LED dot matrix: draws a fine grid of the panel colour over it, so strokes break into dots. `pitch` is the
-    /// dot spacing; 0 draws no grid.
+    /// Makes text look like an LED dot matrix: draws a fine grid of the panel colour over it, so
+    /// strokes break into dots. `pitch` is the dot spacing; 0 draws no grid.
     public __consuming func ledDots(pitch: CGFloat = 3) -> Modifier {
         drawWithContent { scope in
             scope.drawContent()

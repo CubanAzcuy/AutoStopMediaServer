@@ -39,7 +39,8 @@ public struct HomePresenter: Presenter, Instantiable {
         let made = rememberRetained(key: session) { HomeMadeCards() }
         // Why OK on a title didn't play it.
         let notice = remember(session) { mutableStateOf(String?.none) }
-        // The player's been asked for and Home hasn't been back since: another OK doesn't open a second one.
+        // The player's been asked for and Home hasn't been back since: another OK doesn't open a
+        // second one.
         let playerAsked = remember { mutableStateOf(false) }
         StartedEffect(0) { playerAsked.value = false }
         let watchTime = rememberWatchTime(
@@ -51,8 +52,9 @@ public struct HomePresenter: Presenter, Instantiable {
         if let graph, let library {
             let load = HomeLoad(session: ObjectIdentifier(graph), attempt: attempt.value)
             let timed = watchTime.timed
-            // The grid (what was watched is swapped) and a timed account (what fits has changed) load every time Home is shown; everyone else
-            // once, so coming back keeps what it loaded.
+            // The grid (what was watched is swapped) and a timed account (what fits has changed)
+            // load every time Home is shown; everyone else once, so coming back keeps what it
+            // loaded.
             if graph.active.isGrid || timed {
                 StartedEffect(load) {
                     await reload(graph.active, library, timed: timed, feed: feed, error: error)
@@ -182,8 +184,9 @@ public struct HomePresenter: Presenter, Instantiable {
         }
     }
 
-    /// Where OK on `item` goes: a movie or show to its details page; an episode (or another video) plays from where it stopped. The grid plays
-    /// everything; the simple look opens everything's overview (episodes too).
+    /// Where OK on `item` goes: a movie or show to its details page; an episode (or another video)
+    /// plays from where it stopped. The grid plays everything; the simple look opens everything's
+    /// overview (episodes too).
     private func destinationOf(_ item: MediaItem, active: AccountSession) -> any NavKey {
         if active.isGrid { return playerFor(item) }
         if active.isSimpleApp || item.type == .movie || item.type == .series {

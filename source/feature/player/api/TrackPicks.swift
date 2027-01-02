@@ -4,10 +4,12 @@ import DataLibraryApi
 import SdkApi
 import SwiftMultiplatformRuntime
 
-// In Kotlin this is in feature/main/api; here it is with the player, which the title page opens with the picks.
+// In Kotlin this is in feature/main/api; here it is with the player, which the title page opens
+// with the picks.
 
-/// Which version, audio and subtitles a title plays with, for a presenter: `picks`, `start` once the title is loaded, then `pick` for each
-/// change. A change is remembered for the title, for next time.
+/// Which version, audio and subtitles a title plays with, for a presenter: `picks`, `start` once
+/// the title is loaded, then `pick` for each change. A change is remembered for the title, for next
+/// time.
 public final class TrackPicks {
     private let state: MutableState<Picks> = mutableStateOf(
         Picks(versionId: nil, audioId: nil, subtitleId: nil)
@@ -49,7 +51,8 @@ public func rememberTrackPicks() -> TrackPicks {
 }
 
 extension Picks {
-    /// With `id` picked for `setting`: another version is another file, so it's back to that one's default tracks.
+    /// With `id` picked for `setting`: another version is another file, so it's back to that one's
+    /// default tracks.
     func with(_ setting: PlaybackSetting, _ id: String?, _ versions: [MediaVersion]) -> Picks {
         var picks = self
         switch setting {

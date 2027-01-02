@@ -2,10 +2,11 @@ import CorePresenter
 import CoreUILogic
 import FeatureMainApi
 
-/// The Search tab, under Main's search field (the TV style) or with a field of its own (the phone style). The screen shows one of: `working`
-/// (after search was pressed or something was said: what it's doing, "Searching for “dune”…"), `results`, `error` (it failed), or a hint
-/// (nothing asked yet). Typing searches quietly: the last results stay until new ones come. `modelNote` says how the on-device model is doing,
-/// if it matters.
+/// The Search tab, under Main's search field (the TV style) or with a field of its own (the phone
+/// style). The screen shows one of: `working` (after search was pressed or something was said: what
+/// it's doing, "Searching for “dune”…"), `results`, `error` (it failed), or a hint (nothing asked
+/// yet). Typing searches quietly: the last results stay until new ones come. `modelNote` says how
+/// the on-device model is doing, if it matters.
 public struct SearchState: UiState {
     /// What's in the search field.
     public var query: String
@@ -17,8 +18,9 @@ public struct SearchState: UiState {
     public var notice: String?
     /// A timed account's "Time's up": why (blocks the page until OK); nil otherwise.
     public var timeUp: String?
-    /// The button that asks the model what the words in the field describe; nil: not offered. The Kotlin app asks the model what was said into
-    /// the mic; here there is no speech recogniser yet, so typed words can be asked this way.
+    /// The button that asks the model what the words in the field describe; nil: not offered. The
+    /// Kotlin app asks the model what was said into the mic; here there is no speech recogniser
+    /// yet, so typed words can be asked this way.
     public var askModel: String?
 
     public init(
@@ -42,8 +44,9 @@ public struct SearchState: UiState {
     }
 }
 
-/// What a search found: `heading` says what was searched ("Results for dune", or "Best matches" for a spoken search), `heard` what was asked and
-/// `guesses` the titles the model named for it (asked only), and the `cards`; when there are none, `nothingFound` says so.
+/// What a search found: `heading` says what was searched ("Results for dune", or "Best matches" for
+/// a spoken search), `heard` what was asked and `guesses` the titles the model named for it (asked
+/// only), and the `cards`; when there are none, `nothingFound` says so.
 public struct SearchResults: Hashable, Sendable {
     public var heading: String
     public var heard: String?

@@ -2,12 +2,13 @@ import CorePresenter
 import CoreUILogic
 import SdkApi
 
-/// The accounts list once it's read (`loadingMessage` until then): one row per saved user on a saved server, each followed by its sub
-/// accounts, servers with no one saved as a row of their own, then Add server. `pinPrompt`: asking for a PIN before signing in; nil
-/// otherwise.
+/// The accounts list once it's read (`loadingMessage` until then): one row per saved user on a
+/// saved server, each followed by its sub accounts, servers with no one saved as a row of their
+/// own, then Add server. `pinPrompt`: asking for a PIN before signing in; nil otherwise.
 public struct AccountsState: UiState {
     public var loadingMessage: LoadingMessage?
-    /// OK on a row: sign in (asking for its PIN first, when it has one; with no user, sign someone in to that server).
+    /// OK on a row: sign in (asking for its PIN first, when it has one; with no user, sign someone
+    /// in to that server).
     public var rows: [AccountRow] = []
     public var pinPrompt: PinPrompt?
     /// A timed sub account, PIN right: how long it may watch.
@@ -42,8 +43,9 @@ public struct TimeOption: Hashable, Sendable {
     public var minutes: Int
 }
 
-/// One row: the server (`kind` and `serverName`) and, under it, the user (`user`; nil when the server has no one saved: the row then signs
-/// someone in). A sub account's row has `subAccount`. `signedIn`: the account in use. `locked`: signing in asks for a PIN.
+/// One row: the server (`kind` and `serverName`) and, under it, the user (`user`; nil when the
+/// server has no one saved: the row then signs someone in). A sub account's row has `subAccount`.
+/// `signedIn`: the account in use. `locked`: signing in asks for a PIN.
 public struct AccountRow: Hashable, Sendable {
     public var baseUrl: String
     public var kind: ServerKind
@@ -54,8 +56,8 @@ public struct AccountRow: Hashable, Sendable {
     public var locked: Bool
 }
 
-/// A sub account under the row's user: its name, and its mode and age limit (`ageLabel`: "Simple · Timed · Up to age 8"). `timed`: signing in
-/// asks how long it may watch.
+/// A sub account under the row's user: its name, and its mode and age limit (`ageLabel`: "Simple ·
+/// Timed · Up to age 8"). `timed`: signing in asks how long it may watch.
 public struct SubAccountRow: Hashable, Sendable {
     public var id: String
     public var name: String
@@ -70,7 +72,8 @@ public struct AccountUser: Hashable, Sendable {
     public var imageUrl: String?
 }
 
-/// Asking for a PIN: `title` ("Enter Alex's PIN"), `message` (why it's asked, or why the last try failed).
+/// Asking for a PIN: `title` ("Enter Alex's PIN"), `message` (why it's asked, or why the last try
+/// failed).
 public struct PinPrompt: Hashable, Sendable {
     public var title: String
     public var message: String?

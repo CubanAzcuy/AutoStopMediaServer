@@ -9,7 +9,8 @@ public struct PlexServerApi: ServerApi {
     /// For a server that doesn't give its name.
     private static let unnamedServer = "Plex server"
 
-    /// How many seconds one address gets to answer in connect(account:server:) before the next is tried.
+    /// How many seconds one address gets to answer in connect(account:server:) before the next is
+    /// tried.
     private static let reachTimeout = 4.0
 
     public let kind = ServerKind.plex
@@ -39,7 +40,8 @@ public struct PlexServerApi: ServerApi {
         }
     }
 
-    /// The PIN is for the account wherever it's started; `server` only says where the session points after.
+    /// The PIN is for the account wherever it's started; `server` only says where the session
+    /// points after.
     public func startSignIn(server: ServerInfo?) async -> ApiResult<SignInChallenge> {
         await client.call(server?.baseUrl) {
             let pin = try await client.plex.createApi().authenticationApi.createPin().content
@@ -52,7 +54,8 @@ public struct PlexServerApi: ServerApi {
         }
     }
 
-    /// nil while the code is waiting to be typed in. An expired code is an error (`notFound`: plex.tv forgets it).
+    /// nil while the code is waiting to be typed in. An expired code is an error (`notFound`:
+    /// plex.tv forgets it).
     public func checkSignIn(challenge: SignInChallenge) async -> ApiResult<Session?> {
         await client.call(challenge.serverUrl) { () async throws -> Session? in
             guard let pinId = Int64(challenge.pollId) else {

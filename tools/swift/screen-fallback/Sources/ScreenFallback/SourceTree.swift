@@ -1,6 +1,7 @@
 import Foundation
 
-/// The Swift files under a folder, as paths from it with `/` between, sorted. Folders whose name starts with a dot are passed over.
+/// The Swift files under a folder, as paths from it with `/` between, sorted. Folders whose name
+/// starts with a dot are passed over.
 public func swiftFiles(under folder: String) -> [String] {
     let base = URL(fileURLWithPath: folder).standardizedFileURL
     guard

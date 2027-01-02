@@ -50,7 +50,8 @@ extension DatabaseFile: Instantiable {
     }
 }
 
-// The keys of the outside services, written into the build by BuildKeysPlugin. A blank one turns its service off.
+// The keys of the outside services, written into the build by BuildKeysPlugin. A blank one turns
+// its service off.
 
 @Instantiable
 extension TraktKeys: Instantiable {

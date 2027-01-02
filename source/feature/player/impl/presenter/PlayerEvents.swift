@@ -78,8 +78,8 @@ extension PlayerPresenter {
         }
     }
 
-    /// Swaps this player for the episode's (BACK still goes to where the first one started). Without time for it, only leaves: the
-    /// screen underneath says the time's up.
+    /// Swaps this player for the episode's (BACK still goes to where the first one started).
+    /// Without time for it, only leaves: the screen underneath says the time's up.
     func goTo(_ episode: MediaItem?, _ scene: PlayerScene) {
         guard let episode else { return }
         let allowed = mayPlay(episode, clock: scene.session.watchClock)

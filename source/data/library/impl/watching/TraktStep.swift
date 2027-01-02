@@ -6,8 +6,8 @@ import SdkApi
 /// - `adjust`: a title Trakt says was watched shows as watched (whatever the server says);
 /// - `report`: playing scrobbles (start, pause, stop), only when that changes;
 /// - `setPlayed`: marking watched or not goes to Trakt's history too.
-/// Trakt knows titles by their TMDB / IMDb / TVDB ids; an episode by its show's and its numbers, so a show's ids are looked up (`server`) and,
-/// once the server has answered, kept.
+/// Trakt knows titles by their TMDB / IMDb / TVDB ids; an episode by its show's and its numbers, so
+/// a show's ids are looked up (`server`) and, once the server has answered, kept.
 actor TraktStep {
     /// Show lookups running at once.
     private static let lookupsAtOnce = 4
@@ -80,7 +80,8 @@ actor TraktStep {
         return mediaOf(title, shows: await showsOf([title]))
     }
 
-    /// `title` as Trakt knows it (an episode by its show's ids, in `shows`); nil when there are no ids.
+    /// `title` as Trakt knows it (an episode by its show's ids, in `shows`); nil when there are no
+    /// ids.
     private func mediaOf(_ title: MediaItem, shows: [String: TraktIds]) -> TraktMedia? {
         switch title.type {
             case .movie:

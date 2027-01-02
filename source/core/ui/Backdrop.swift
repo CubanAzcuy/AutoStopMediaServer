@@ -18,13 +18,14 @@ public struct FocusedItem: Equatable, Sendable {
     }
 }
 
-/// Which title is in focus, and its colours, so the background can follow. One for the app, provided as `LocalBackdrop`;
-/// `BackdropBackground` watches it. Used on the main thread.
+/// Which title is in focus, and its colours, so the background can follow. One for the app,
+/// provided as `LocalBackdrop`; `BackdropBackground` watches it. Used on the main thread.
 public final class Backdrop: @unchecked Sendable {
     /// How long focus must stay on one title before the background follows it.
     private static let settle: UInt64 = 200_000_000
 
-    /// Each picture's colours once worked out. By its address, not the title's id: two servers can use the same ids.
+    /// Each picture's colours once worked out. By its address, not the title's id: two servers can
+    /// use the same ids.
     public let cache = BackdropColorCache()
 
     let focused = mutableStateOf(nil as FocusedItem?)
@@ -58,7 +59,8 @@ public final class Backdrop: @unchecked Sendable {
             colors.value = known
             return
         }
-        // 25 colours don't need more pixels; Tile reads its disk cache if a card already showed this address.
+        // 25 colours don't need more pixels; Tile reads its disk cache if a card already showed
+        // this address.
         let request = ImageRequest(urlString: url).resized(.fixed(sampledWidth, sampledHeight))
         let result = await SingletonImageLoader.get().execute(request)
         guard !Task.isCancelled, let bitmap = result.success?.image.toSwiftMultiplatformBitmap()
@@ -72,8 +74,9 @@ public final class Backdrop: @unchecked Sendable {
 public let LocalBackdrop = staticCompositionLocalOf { nil as Backdrop? }
 
 extension Modifier {
-    /// On a title's card: the background follows its colours when it gets the focus, the pointer or a finger. It is left that way when they
-    /// go, or it would flicker between cards. Does nothing without a `LocalBackdrop`.
+    /// On a title's card: the background follows its colours when it gets the focus, the pointer or
+    /// a finger. It is left that way when they go, or it would flicker between cards. Does nothing
+    /// without a `LocalBackdrop`.
     public __consuming func showsInBackdrop(
         id: String,
         imageUrl: String?,

@@ -10,11 +10,12 @@ public enum HourGlassTextFieldDefaults {
     public static let errorColor = Color(0xFFFF_6B6B)
 }
 
-/// A text field for use inside a glass container. It doesn't blur again: a slightly lighter inset, with the `label` above and the
-/// `supportingText` (or `errorText`) below.
+/// A text field for use inside a glass container. It doesn't blur again: a slightly lighter inset,
+/// with the `label` above and the `supportingText` (or `errorText`) below.
 ///
-/// With a remote the field is a focus stop like a button; passing over it doesn't open the keyboard. OK starts typing. The keyboard's
-/// action key stops typing, gives the field the focus back and calls `onImeAction`. With touch or a pointer a tap just starts typing.
+/// With a remote the field is a focus stop like a button; passing over it doesn't open the
+/// keyboard. OK starts typing. The keyboard's action key stops typing, gives the field the focus
+/// back and calls `onImeAction`. With touch or a pointer a tap just starts typing.
 @Composable
 public func HourGlassTextField(
     value: String,
@@ -127,7 +128,8 @@ private func OwnTextField(
                 ),
             )
         }
-        // With a remote the row is the focus stop; otherwise the text itself is, and the row only shows the pointer over it.
+        // With a remote the row is the focus stop; otherwise the text itself is, and the row only
+        // shows the pointer over it.
         let stop =
             remote
             ? resting.focusRequester(outer)
@@ -173,7 +175,8 @@ private func OwnTextField(
     }
 }
 
-/// OK on the field: move focus into the text, then show the keyboard, which needs a frame after the focus.
+/// OK on the field: move focus into the text, then show the keyboard, which needs a frame after the
+/// focus.
 @Composable
 private func FieldTypingEffect(
     isEditing: Bool,
@@ -197,7 +200,8 @@ private func FieldTypingEffect(
     }
 }
 
-/// The field's box: its fill and edge by what it is doing, and the small lift under a remote's focus.
+/// The field's box: its fill and edge by what it is doing, and the small lift under a remote's
+/// focus.
 @Composable
 private func fieldSurface(
     isError: Bool,
@@ -276,7 +280,8 @@ private func FieldText(
     }
     let typed = Modifier.empty
         .fillMaxWidth()
-        // With a remote, only focusable while typing, so passing over the field never opens the keyboard.
+        // With a remote, only focusable while typing, so passing over the field never opens the
+        // keyboard.
         .focusProperties { $0.canFocus = enabled && (!remote || editing.value) }
         .focusRequester(inner)
         .onFocusChanged { state in
@@ -312,7 +317,8 @@ private func fieldKeyboardActions(_ action: @escaping () -> Void) -> KeyboardAct
     KeyboardActions(onDone: action, onGo: action, onNext: action, onSearch: action, onSend: action)
 }
 
-/// While typing with a remote: OK brings back a keyboard closed with Back, up and down stop typing and move on.
+/// While typing with a remote: OK brings back a keyboard closed with Back, up and down stop typing
+/// and move on.
 private func fieldKey(
     _ event: KeyEvent,
     keyboard: SoftwareKeyboardController?,

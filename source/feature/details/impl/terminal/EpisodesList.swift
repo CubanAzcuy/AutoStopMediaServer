@@ -2,7 +2,8 @@ import CoreTerminalUI
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
-/// The left panel of an open show: its episodes, one selected. `nothing`: said when there is no row.
+/// The left panel of an open show: its episodes, one selected. `nothing`: said when there is no
+/// row.
 @Composable
 func EpisodesList(
     state: MovieDetailsState,

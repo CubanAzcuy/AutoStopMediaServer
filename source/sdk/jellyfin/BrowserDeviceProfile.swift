@@ -2,15 +2,19 @@
 private let streamingBitrate = 120_000_000
 private let staticBitrate = 100_000_000
 
-/// The device profile jellyfin-web 10.11.0 sends for a desktop or phone browser (`browserDeviceProfile.js`), in its order.
+/// The device profile jellyfin-web 10.11.0 sends for a desktop or phone browser
+/// (`browserDeviceProfile.js`), in its order.
 ///
 /// Left out, and why:
-/// - TVs, game consoles, Edge before Chromium, the native shells and their containers (ts, m2ts, avi…): no page of ours runs there.
+/// - TVs, game consoles, Edge before Chromium, the native shells and their containers (ts, m2ts,
+///   avi…): no page of ours runs there.
 /// - Audio-only profiles: the app plays no music.
-/// - The settings of jellyfin-web's own (DTS, TrueHD, Hi10p, channels, burn-in, fMP4 preference): the app has none, so their
-///   defaults hold.
-/// - ASS / SSA subtitles as files: the website draws them itself, we can't, so the server makes VTT of them.
-/// - DVD and DVB picture subtitles: the page draws PGS only, so the server puts these into the video.
+/// - The settings of jellyfin-web's own (DTS, TrueHD, Hi10p, channels, burn-in, fMP4 preference):
+///   the app has none, so their defaults hold.
+/// - ASS / SSA subtitles as files: the website draws them itself, we can't, so the server makes VTT
+///   of them.
+/// - DVD and DVB picture subtitles: the page draws PGS only, so the server puts these into the
+///   video.
 /// - iOS before 13 (its H.264 level in TS): no browser that runs the app is that old.
 func browserProfile(_ browser: JellyfinBrowser) -> DeviceProfile {
     let abilities = BrowserAbilities(browser)
@@ -220,8 +224,9 @@ private struct BrowserAbilities {
     }
 }
 
-/// What the sound may be: AAC that isn't HE-AAC where that isn't played, and only a file's first sound track. A browser picks
-/// among a file's tracks through `audioTracks`, which Chrome and Firefox don't give and our player doesn't use.
+/// What the sound may be: AAC that isn't HE-AAC where that isn't played, and only a file's first
+/// sound track. A browser picks among a file's tracks through `audioTracks`, which Chrome and
+/// Firefox don't give and our player doesn't use.
 private func audioCodecProfiles(_ abilities: BrowserAbilities) -> [CodecProfile] {
     let first = condition("Equals", "IsSecondaryAudio", "false")
     var aac: [ProfileCondition] = []
@@ -258,7 +263,8 @@ private func videoCodecProfiles(_ abilities: BrowserAbilities) -> [CodecProfile]
         av1Level = level
     }
 
-    // Chrome on a computer, Edge from 121, Safari and Firefox on a Mac show HDR, on any screen: they map it down themselves.
+    // Chrome on a computer, Edge from 121, Safari and Firefox on a Mac show HDR, on any screen:
+    // they map it down themselves.
     let hdr =
         (kind.safari && (kind.mac || (kind.iOS && kind.version >= 11)))
         || (kind.edge && kind.version >= 121)

@@ -5,10 +5,12 @@ import SwiftMultiplatformRuntime
 private let spotlightShape = Shape.rounded(8)
 private let spotlightPanelShape = Shape.rounded(4)
 
-/// A big looping row of backdrop cards, the focused one in the middle: each with its title, facts and overview on a glass panel.
+/// A big looping row of backdrop cards, the focused one in the middle: each with its title, facts
+/// and overview on a glass panel.
 ///
-/// `initialFocus`: set while the starting (centre) card should take focus when it appears; it then calls `onInitialFocus`. Pass nil once
-/// that's happened (e.g. coming back to the screen). Made to span the window's width: the cards centre on it.
+/// `initialFocus`: set while the starting (centre) card should take focus when it appears; it then
+/// calls `onInitialFocus`. Pass nil once that's happened (e.g. coming back to the screen). Made to
+/// span the window's width: the cards centre on it.
 @Composable
 public func SpotlightRow(
     _ items: [ShelfCard],
@@ -56,7 +58,8 @@ private func SpotlightCards(
     let returnCard = rememberReturnCard(listState, spot, ids: ids, loops: loops)
     // Padding: the starting card begins centred.
     let side = max((windowWidth - CGFloat(size.width)) / 2, 0)
-    // With a finger or a pointer no card has the focus: the background follows the card the row rests on. A TV's follows the focus.
+    // With a finger or a pointer no card has the focus: the background follows the card the row
+    // rests on. A TV's follows the focus.
     if LocalDeviceKind.current != .tv { CentredCardInBackdrop(listState, items) }
     // Each card focus moves to scrolls to the centre. Only this row.
     CompositionLocalProvider(LocalBringIntoViewSpec.provides(centerOnFocus)) {
@@ -65,7 +68,8 @@ private func SpotlightCards(
                 modifier.fillMaxWidth().height(CGFloat(size.height) + 8).shelfFocus(spot),
                 state: listState,
                 contentPadding: EdgeInsets(left: side, top: 4, right: side, bottom: 4),
-                // Closer on a phone, where the card is as wide as the content: more of its neighbours shows.
+                // Closer on a phone, where the card is as wide as the content: more of its
+                // neighbours shows.
                 horizontalArrangement: .spacedBy(gap),
                 // A swipe ends with a card in the centre.
                 flingBehavior: rememberRowSnap(listState, centre: true, firm: true),
@@ -75,7 +79,8 @@ private func SpotlightCards(
                     contentType: { _ in "spotlight" },
                 ) { virtualIndex in
                     let item = items[virtualIndex % items.count]
-                    // Only the starting (centre) card gets the requester; it's the one focused on load.
+                    // Only the starting (centre) card gets the requester; it's the one focused on
+                    // load.
                     SpotlightCard(
                         item,
                         size: size,
@@ -95,7 +100,8 @@ private func SpotlightCards(
     }
 }
 
-/// The background takes the colours of the card in the row's middle, each time the row comes to rest.
+/// The background takes the colours of the card in the row's middle, each time the row comes to
+/// rest.
 @Composable
 private func CentredCardInBackdrop(_ listState: LazyListState, _ items: [ShelfCard]) {
     let backdrop = LocalBackdrop.current
@@ -129,8 +135,8 @@ private func rememberSpotlightState(_ count: Int, _ startIndex: Int) -> LazyList
     remember(count) { LazyListState(firstVisibleItemIndex: startIndex) }
 }
 
-/// One spotlight card: the backdrop, and its title, badges, facts and overview on a glass panel. It grows no bigger when focused; the white edge
-/// shows it.
+/// One spotlight card: the backdrop, and its title, badges, facts and overview on a glass panel. It
+/// grows no bigger when focused; the white edge shows it.
 @Composable
 private func SpotlightCard(
     _ item: ShelfCard,
@@ -144,10 +150,12 @@ private func SpotlightCard(
 ) {
     let source = remember { MutableInteractionSource() }
     let spare = remember { FocusRequester() }
-    // The card's own glass source: the title panel blurs this card's picture, not the screen's background behind the whole row.
+    // The card's own glass source: the title panel blurs this card's picture, not the screen's
+    // background behind the whole row.
     let cardHaze = remember { HazeState() }
-    // Where glass can't blur live (Android 12 and older, Linux) it blurs a copy of a picture: give it this card's own (small: it is only
-    // blurred) and where it is drawn, or the panel would show the screen's background.
+    // Where glass can't blur live (Android 12 and older, Linux) it blurs a copy of a picture: give
+    // it this card's own (small: it is only blurred) and where it is drawn, or the panel would show
+    // the screen's background.
     let cardFrame = rememberGlassFrame()
     let cardPicture = rememberRemoteBitmap(
         liveGlassSupported ? nil : item.backdropUrl ?? item.wideUrl,
@@ -190,7 +198,8 @@ private func SpotlightCard(
         ProvideGlassBackground(cardPicture, frame: cardFrame) {
             let ink = LocalGlassColors.current.onGlass
             Box(Modifier.empty.fillMaxSize().padding(8), contentAlignment: .bottomStart) {
-                // A darker shade of the picture's colour, not the default lightening tint: white text stays readable over a bright patch.
+                // A darker shade of the picture's colour, not the default lightening tint: white
+                // text stays readable over a bright patch.
                 HourGlassCard(
                     hazeState: cardHaze,
                     modifier: Modifier.empty.fillMaxWidth(compact ? 0.92 : 0.7),

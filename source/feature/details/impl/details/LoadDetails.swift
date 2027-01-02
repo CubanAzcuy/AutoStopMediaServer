@@ -1,7 +1,8 @@
 import DataLibraryApi
 import SdkApi
 
-/// A title's page as loaded. `picks`: what it starts with (the account's last ones, else the server's defaults).
+/// A title's page as loaded. `picks`: what it starts with (the account's last ones, else the
+/// server's defaults).
 struct DetailsPage: Equatable, Sendable {
     var item: MediaItem
     var picks: Picks
@@ -40,7 +41,8 @@ enum DetailsPart: Sendable {
     case episodes([MediaItem])
 }
 
-/// What a load hands over: first the page, as soon as the item is there, then each part that was still on its way.
+/// What a load hands over: first the page, as soon as the item is there, then each part that was
+/// still on its way.
 enum DetailsArrival: Sendable {
     case page(DetailsPage)
     case part(DetailsPart)
@@ -53,7 +55,8 @@ private enum DetailsAnswer: Sendable {
     case part(DetailsPart)
 }
 
-/// What changes by watching: the user's state for the title (resume point, watched, favourite), and a show's episodes.
+/// What changes by watching: the user's state for the title (resume point, watched, favourite), and
+/// a show's episodes.
 struct Watching: Equatable, Sendable {
     var userData: UserData
     var episodes: [MediaItem]
@@ -63,8 +66,9 @@ struct Watching: Equatable, Sendable {
 struct LoadDetails: Sendable {
     let library: any LibraryRepository
 
-    /// The item, its extras and similar titles, all asked at once (a show's episodes after the item). The page is handed over as soon as the
-    /// item is there, with what else has come by then; the rest follows. Only the item itself is needed: if the others fail, those shelves
+    /// The item, its extras and similar titles, all asked at once (a show's episodes after the
+    /// item). The page is handed over as soon as the item is there, with what else has come by
+    /// then; the rest follows. Only the item itself is needed: if the others fail, those shelves
     /// are just empty. Returns why the item couldn't be loaded, else nil.
     @MainActor
     func callAsFunction(_ itemId: String, arrived: (DetailsArrival) -> Void) async -> ApiError? {
