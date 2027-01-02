@@ -68,14 +68,14 @@ struct TopBarList {
 
 private func isPastFirstItem(_ list: LazyListState) -> Bool { list.firstVisibleItemIndex > 0 }
 
-private func glassAmount(_ list: LazyListState) -> Float {
+private func listGlassAmount(_ list: LazyListState) -> Float {
     topBarGlass(
         firstItem: list.firstVisibleItemIndex,
         offset: Double(list.firstVisibleItemScrollOffset),
     )
 }
 
-private func glassAmount(_ grid: LazyGridState) -> Float {
+private func gridGlassAmount(_ grid: LazyGridState) -> Float {
     topBarGlass(
         firstItem: grid.firstVisibleItemIndex,
         offset: Double(grid.firstVisibleItemScrollOffset),
@@ -86,14 +86,14 @@ private func glassAmount(_ grid: LazyGridState) -> Float {
 @Composable
 public func TopBarFollowsList(_ list: LazyListState) {
     TopBarRegisters(ObjectIdentifier(list), headerGone: { isPastFirstItem(list) }) {
-        glassAmount(list)
+        listGlassAmount(list)
     }
 }
 
 /// The top bar fades its glass in as `grid` scrolls.
 @Composable
 public func TopBarFollowsGrid(_ grid: LazyGridState) {
-    TopBarRegisters(ObjectIdentifier(grid)) { glassAmount(grid) }
+    TopBarRegisters(ObjectIdentifier(grid)) { gridGlassAmount(grid) }
 }
 
 /// The top bar fades its glass in as `column` scrolls.
