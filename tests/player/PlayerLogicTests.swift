@@ -144,6 +144,33 @@ final class PlayerLogicTests: XCTestCase {
         XCTAssertNil(chooseQuality(Situation(playing: .p1080, offered: all, filmBitrate: 80_000_000, trouble: .server, steppedForServer: true)))
     }
 
+    func testAutoGoesBackUpAfterTheNetworkOnlyWithRoomAndNoHigherThanItWas() {
+        func next(_ playing: Rung, ceiling: Rung? = .original, room: Int?, offered: Set<Rung>? = nil, film: Int? = 30_000_000) -> Rung? {
+            chooseQuality(Situation(playing: playing, offered: offered ?? all, filmBitrate: film, networkCeiling: ceiling, roomBps: room))
+        }
+        // One rung at a time, with half as much again as the rung above needs.
+        XCTAssertEqual(next(.p480, room: 6_000_000), .p720)
+        XCTAssertNil(next(.p480, room: 5_999_999))
+        XCTAssertEqual(next(.p720, room: 12_000_000), .p1080)
+        XCTAssertEqual(next(.p1080, room: 45_000_000), .original)
+        XCTAssertNil(next(.p1080, room: 44_999_999))
+        // The film's own picture needs its own bitrate; not known, it isn't gone back to.
+        XCTAssertNil(next(.p1080, room: 900_000_000, film: nil))
+        // Never above where it stepped down from, and not at all without a step down for the network.
+        XCTAssertNil(next(.p720, ceiling: .p720, room: 900_000_000))
+        XCTAssertEqual(next(.p480, ceiling: .p720, room: 900_000_000), .p720)
+        XCTAssertNil(next(.p720, ceiling: nil, room: 900_000_000))
+        XCTAssertNil(next(.p720, room: nil))
+        // A rung the server doesn't offer is passed over.
+        XCTAssertEqual(next(.p480, room: 12_000_000, offered: [.original, .p1080, .p480]), .p1080)
+        // Trouble comes first: no going up then.
+        XCTAssertNil(chooseQuality(Situation(playing: .p720, offered: all, filmBitrate: 30_000_000, trouble: .frames,
+                                             networkCeiling: .original, roomBps: 900_000_000)))
+        // The viewer's own pick is never changed.
+        XCTAssertEqual(chooseQuality(Situation(wish: .p720, playing: .p720, offered: all, filmBitrate: 30_000_000,
+                                               networkCeiling: .original, roomBps: 900_000_000)), nil)
+    }
+
     func testAllTheServersReasonsAreNamedEachMatchedWhole() {
         var stream = PlaybackStream(method: .transcode, format: .hls, url: "https://media.example/m.m3u8?TranscodeReasons=VideoCodecTagNotSupported")
         stream.converted = true

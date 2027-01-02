@@ -10,6 +10,9 @@ import SdkApi
 import SdkSession
 import SwiftMultiplatformRuntime
 
+/// How long the stream left by a smooth switch is kept converting: the new one is ready well before (the web page gives up at 30 s).
+let smoothSwitchEndMs: UInt64 = 60_000
+
 // What the video player is told: which stream to play, and whether going back is allowed.
 extension PlayerPresenter {
     /// The picked stream plays (another one switches, keeping the place).
@@ -26,13 +29,22 @@ extension PlayerPresenter {
             let kept = held.kept.value
             if let made = controller.value, let playing = kept.streams.playing, let title = kept.item {
                 scene.reporter.switching(to: playing, position: .milliseconds(made.positionMs))
-                if let ending = endConversion(scene.conversions, for: playing, library: scene.session.repository) {
+                if kept.switchSmoothly {
+                    // The stream playing goes on until the new one is ready, so its conversion ends only a while later.
+                    if let left = scene.conversions.leaving(for: playing) {
+                        let library = scene.session.repository
+                        Task {
+                            try? await Task.sleep(nanoseconds: smoothSwitchEndMs * 1_000_000)
+                            await library.endConversion(playSessionId: left)
+                        }
+                    }
+                } else if let ending = endConversion(scene.conversions, for: playing, library: scene.session.repository) {
                     await ending.value
                     guard !Task.isCancelled else { return }
                 }
                 scene.conversions.opened(playing)
                 made.play(playing, startMs: held.startMs.value, title: title.name, startPaused: held.paused.value,
-                          subtitle: sidecarOf(title, kept.streams, kind: kind))
+                          subtitle: sidecarOf(title, kept.streams, kind: kind), smoothly: kept.switchSmoothly)
             }
         }
     }

@@ -152,6 +152,8 @@ public enum PlayerEvent: UiEvent {
     case hideControls
     /// The stream stalls, runs low or drops frames.
     case streamTrouble(StreamTrouble)
+    /// The network has carried this many bits a second lately with nothing stalling.
+    case streamRoom(Int)
     case qualityPicked(QualityWish)
     /// A mouse over the picture (a web page): while it moves the controls stay up.
     case pointer(PointerState)

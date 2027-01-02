@@ -24,7 +24,13 @@ final class FakeEngine: VideoEngine {
     /// Each change to what the system's keys may do.
     var sessionGoesBack: [Bool] = []
     var released = false
+    /// What was gone over to without a pause.
+    var switched: [VideoSource] = []
 
+    func switchTo(_ source: VideoSource) {
+        switched.append(source)
+        positionMs = source.startPositionMs
+    }
     func open(_ source: VideoSource) {
         opened.append(source)
         pausedAtOpen.append(false)

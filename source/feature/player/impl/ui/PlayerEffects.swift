@@ -19,8 +19,12 @@ func TellPlayback(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -
     let hasAudio = nowPlaying.settings[.audio] != nil
     let trouble = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.trouble } }.value
 
+    let room = remember(ObjectIdentifier(engine)) { derivedStateOf { engine.roomBps } }.value
     LaunchedEffect(trouble) { _ in
         if let trouble { send.value(.streamTrouble(trouble)) }
+    }
+    LaunchedEffect(room) { _ in
+        if let room { send.value(.streamRoom(room)) }
     }
     LaunchedEffect(status) { _ in
         for event in playbackEvents(from: before.value, to: status) { send.value(event) }
