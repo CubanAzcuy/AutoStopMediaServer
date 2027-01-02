@@ -19,7 +19,6 @@ let openMillis = 260
 /// field collapsed (focus left while empty). `listening`: voice input is on, so the field glows red
 /// and the mic pulses. `expandedWidth`: width when open; nil fills the width it's given (the tray
 /// uses this to match its own size). `height`: open or closed; nil fills the height it's given.
-/// composelint:ignore ModifierNotUsedAtRoot, ModifierReused - one is drawn
 @Composable
 public func HourGlassSearchField(
     hazeState: HazeState,
@@ -40,7 +39,7 @@ public func HourGlassSearchField(
         onQueryChange: onQueryChange,
         onSubmit: onSubmit,
         modifier: modifier,
-    ) {
+    ) { placed in
         OwnSearchField(
             hazeState: hazeState,
             query: query,
@@ -53,7 +52,7 @@ public func HourGlassSearchField(
             expandedWidth: expandedWidth,
             height: height,
             showsMic: showsMic,
-            modifier: modifier,
+            modifier: placed,
         )
     }
 }

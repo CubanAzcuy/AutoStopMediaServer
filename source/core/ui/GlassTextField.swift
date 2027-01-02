@@ -17,7 +17,6 @@ public enum HourGlassTextFieldDefaults {
 /// With a remote the field is a focus stop like a button; passing over it doesn't open the
 /// keyboard. OK starts typing. The keyboard's action key stops typing, gives the field the focus
 /// back and calls `onImeAction`. With touch or a pointer a tap just starts typing.
-/// composelint:ignore ModifierNotUsedAtRoot, ModifierReused - one is drawn
 @Composable
 public func HourGlassTextField(
     value: String,
@@ -47,7 +46,7 @@ public func HourGlassTextField(
         keyboardOptions: keyboardOptions,
         modifier: modifier,
         onImeAction: onImeAction,
-    ) {
+    ) { placed in
         OwnTextField(
             value: value,
             onValueChange: onValueChange,
@@ -62,7 +61,7 @@ public func HourGlassTextField(
             keyboardOptions: keyboardOptions,
             onImeAction: onImeAction,
             height: height,
-            modifier: modifier,
+            modifier: placed,
         )
     }
 }

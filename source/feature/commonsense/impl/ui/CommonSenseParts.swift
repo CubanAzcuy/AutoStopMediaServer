@@ -33,7 +33,7 @@ func KindFilter(
         kinds.map(\.label),
         selected: kinds.firstIndex(of: picked) ?? 0,
         onSelect: { onEvent(.kindPicked(kinds[$0])) },
-    ) {
+    ) { placed in
         ToggleGroup(
             kinds.enumerated()
                 .map { index, kind in
@@ -41,6 +41,7 @@ func KindFilter(
                 },
             hazeState: hazeState,
             onClick: { onEvent(.kindPicked(kinds[$0.key])) },
+            modifier: placed,
         )
     }
 }

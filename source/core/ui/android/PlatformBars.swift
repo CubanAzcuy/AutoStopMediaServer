@@ -19,9 +19,9 @@ func PlatformTabBar(
     _ tabs: [TabItem],
     onClick: @escaping (TabItem) -> Void,
     modifier: Modifier = .empty,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
-    own()
+    own(modifier)
 }
 
 @Composable
@@ -31,10 +31,11 @@ func platformTabBarHeight() -> CGFloat? { nil }
 public func PlatformTopTabs(
     _ tabs: [TabItem],
     onClick: @escaping (TabItem) -> Void,
+    modifier: Modifier = .empty,
     end: (() -> Void)? = nil,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
-    own()
+    own(modifier)
 }
 
 @Composable

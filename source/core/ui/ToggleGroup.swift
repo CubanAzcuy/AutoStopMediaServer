@@ -22,7 +22,7 @@ private let toggleCorner: CGFloat = 14
 let traySideRoom: CGFloat = 16
 
 /// One of a few tabs: the platform's segmented control (`PlatformSegmented`), else the app's glass
-/// tray (`OwnToggleGroup`), which alone takes `modifier` and `solidBlur`. `inTray`: it stands where
+/// tray (`OwnToggleGroup`), which alone takes `solidBlur`. `inTray`: it stands where
 /// the search field opens, and takes that much height.
 @Composable
 public func ToggleGroup(
@@ -38,16 +38,17 @@ public func ToggleGroup(
         toggles.map(\.label),
         selected: toggles.firstIndex(where: \.selected) ?? 0,
         onSelect: { onClick(toggles[$0]) },
+        modifier: modifier,
         requestInitialFocus: requestInitialFocus,
         inTray: inTray,
-    ) {
+    ) { placed in
         OwnToggleGroup(
             toggles,
             hazeState: hazeState,
             onClick: onClick,
             requestInitialFocus: requestInitialFocus,
             solidBlur: solidBlur,
-            modifier: modifier,
+            modifier: placed,
         )
     }
 }

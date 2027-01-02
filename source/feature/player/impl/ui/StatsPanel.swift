@@ -205,10 +205,10 @@ private func StatsButton(_ label: String, onClick: @escaping () -> Void) {
         onClick: onClick,
         enabled: true,
         content: { ink in StatsText(label, color: ink) },
-    ) {
+    ) { placed in
         StatsText(
             label,
-            modifier: Modifier.empty.clickable { onClick() }
+            modifier: placed.clickable { onClick() }
                 .background(Color(1, 1, 1, 0.18), shape: .rounded(4))
                 .padding(horizontal: 8, vertical: 4),
         )

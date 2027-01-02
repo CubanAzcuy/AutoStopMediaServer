@@ -47,8 +47,14 @@ private func PlaybackChip(
         content: { ink in
             ChipContent(setting, text: text, changeable: changeable, ink: ink)
         },
-    ) {
-        OwnPlaybackChip(setting, text: text, changeable: changeable, onClick: onClick)
+    ) { placed in
+        OwnPlaybackChip(
+            setting,
+            text: text,
+            changeable: changeable,
+            modifier: placed,
+            onClick: onClick,
+        )
     }
 }
 
@@ -57,13 +63,14 @@ private func OwnPlaybackChip(
     _ setting: PlaybackSetting,
     text: String,
     changeable: Bool,
+    modifier: Modifier = .empty,
     onClick: @escaping () -> Void,
 ) {
     let source = remember { MutableInteractionSource() }
     let lit = isLit(source) && changeable
     let ink = lit ? Color(0xFF00_0000) : Color(0xFFFF_FFFF)
     Row(
-        Modifier.empty
+        modifier
             .clip(chipShape)
             .background(lit ? Color(0xFFFF_FFFF) : Color(0, 0, 0, 0.55))
             .clickable(

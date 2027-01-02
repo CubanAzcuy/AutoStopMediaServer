@@ -40,8 +40,8 @@ func WideBars(
                     BarEnd(account: state.account, hazeState: hazeState, events: events)
                 }
             },
-        ) {
-            Box(Modifier.empty.onKeyEvent { event in down(event, to: contentFocus) }) {
+        ) { placed in
+            Box(placed.onKeyEvent { event in down(event, to: contentFocus) }) {
                 CenterAlignedTopAppBar(
                     center: {
                         Tray(state, hazeState: hazeState, tray: tray, events: events)

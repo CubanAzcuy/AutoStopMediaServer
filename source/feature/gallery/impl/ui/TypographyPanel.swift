@@ -275,10 +275,12 @@ private func PanelHeading(_ text: String, small: Bool = false, onClick: (() -> V
             content: { chipInk in
                 BasicText(text, style: style.copy(color: chipInk))
             },
-        ) {
+        ) { placed in
             BasicText(
                 text,
-                modifier: resting.focusProperties { $0.canFocus = false }.clickable { onClick() },
+                modifier: placed.then(resting)
+                    .focusProperties { $0.canFocus = false }
+                    .clickable { onClick() },
                 style: style.copy(color: ink),
             )
         }

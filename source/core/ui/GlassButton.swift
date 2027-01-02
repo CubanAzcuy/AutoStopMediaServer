@@ -11,7 +11,6 @@ private let buttonShape = Shape.rounded(14)
 /// A standalone glass button: the platform's own (`PlatformGlassButton`), else the app's, where
 /// focus, hover and press lift it and brighten its edge. An optional `icon` sits before the label.
 /// `prominent`: the screen's main one, tinted where the platform does that.
-/// composelint:ignore ModifierNotUsedAtRoot, ModifierReused - one is drawn
 @Composable
 public func HourGlassButton(
     _ label: String,
@@ -32,7 +31,7 @@ public func HourGlassButton(
         iconSpacing: iconSpacing,
         modifier: modifier,
         icon: icon,
-    ) {
+    ) { placed in
         OwnGlassButton(
             label,
             hazeState: hazeState,
@@ -40,7 +39,7 @@ public func HourGlassButton(
             enabled: enabled,
             contentAlignment: contentAlignment,
             iconSpacing: iconSpacing,
-            modifier: modifier,
+            modifier: placed,
             icon: icon,
         )
     }

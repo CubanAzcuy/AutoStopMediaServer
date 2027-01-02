@@ -45,7 +45,7 @@ func PlatformGlassButton(
     iconSpacing: CGFloat,
     modifier: Modifier = .empty,
     icon: (() -> Void)?,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
     let style = platformButtonStyle(prominent: prominent)
     #if targetEnvironment(macCatalyst)
@@ -89,7 +89,7 @@ func PlatformCircleButton(
     prominent: Bool,
     modifier: Modifier = .empty,
     icon: @escaping () -> Void,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
     let focused = remember { mutableStateOf(false) }
     let opened = focused.value && !label.isEmpty
@@ -117,15 +117,21 @@ func PlatformCircleButton(
 func platformCircleButtonSize() -> CGFloat? { circleSize }
 
 /// A small chip to press: the system's small button. `content` gets the button's ink.
-/// composelint:ignore ModifierMissing - `own` is placed by its caller
 @Composable
 public func PlatformChipButton(
     onClick: @escaping () -> Void,
     enabled: Bool,
     content: @escaping (Color) -> Void,
-    own: () -> Void,
+    modifier: Modifier = .empty,
+    own: (Modifier) -> Void,
 ) {
-    Button(action: onClick, style: chipStyle, controlSize: chipControlSize, enabled: enabled) {
+    Button(
+        action: onClick,
+        modifier: modifier,
+        style: chipStyle,
+        controlSize: chipControlSize,
+        enabled: enabled,
+    ) {
         InButtonInk(content)
     }
 }
@@ -146,9 +152,9 @@ func PlatformGlassButton(
     iconSpacing: CGFloat,
     modifier: Modifier = .empty,
     icon: (() -> Void)?,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
-    own()
+    own(modifier)
 }
 
 @Composable
@@ -159,9 +165,9 @@ func PlatformCircleButton(
     prominent: Bool,
     modifier: Modifier = .empty,
     icon: @escaping () -> Void,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
-    own()
+    own(modifier)
 }
 
 @Composable
@@ -172,9 +178,10 @@ public func PlatformChipButton(
     onClick: @escaping () -> Void,
     enabled: Bool,
     content: @escaping (Color) -> Void,
-    own: () -> Void,
+    modifier: Modifier = .empty,
+    own: (Modifier) -> Void,
 ) {
-    own()
+    own(modifier)
 }
 
 #endif

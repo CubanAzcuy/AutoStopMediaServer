@@ -14,7 +14,7 @@ func PlatformSearchField(
     onQueryChange: @escaping (String) -> Void,
     onSubmit: @escaping (String) -> Void,
     modifier: Modifier = .empty,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
     if LocalLayoutStyle.current == .phone {
         SearchField(
@@ -23,22 +23,22 @@ func PlatformSearchField(
             onSubmit: { onSubmit(query) },
         )
     } else {
-        own()
+        own(modifier)
     }
 }
 
 /// One of a few, all shown: the system's segmented control. `requestInitialFocus`: a keyboard
 /// starts at the selected segment. `inTray`: it stands where the app's tray would, and takes that
 /// much height.
-/// composelint:ignore ModifierMissing - `own` is placed by its caller
 @Composable
 public func PlatformSegmented(
     _ labels: [String],
     selected: Int,
     onSelect: @escaping (Int) -> Void,
+    modifier: Modifier = .empty,
     requestInitialFocus: Bool = false,
     inTray: Bool = false,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
     let focus = remember { FocusRequester() }
     // The control is only as wide as its labels need. In the tray's place it may be wider than a
@@ -47,7 +47,7 @@ public func PlatformSegmented(
         inTray
         ? Modifier.empty.height(trayHeight).widthIn(min: segmentsWidth)
         : Modifier.empty.widthIn(max: segmentsWidth).fillMaxWidth()
-    Box(place, contentAlignment: .center) {
+    Box(modifier.then(place), contentAlignment: .center) {
         SegmentedControl(
             selection: Binding(get: { selected }, set: onSelect),
             segments: labels,

@@ -35,11 +35,12 @@ func AttributionsContent(
             selected: tabs.firstIndex(where: \.selected) ?? 0,
             onSelect: { onTab(tabs[$0].key) },
             requestInitialFocus: true,
-        ) {
+        ) { placed in
             ToggleGroup(
                 tabs,
                 hazeState: hazeState,
                 onClick: { onTab($0.key) },
+                modifier: placed,
                 requestInitialFocus: true,
             )
         }

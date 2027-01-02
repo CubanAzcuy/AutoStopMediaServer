@@ -175,7 +175,6 @@ private func PinDots(filled: Int, ink: Color) {
 
 /// One key: the platform's own button (`PlatformGlassButton`), else the app's, white with black ink
 /// when focused, faint otherwise.
-/// composelint:ignore ModifierNotUsedAtRoot, ModifierReused - one is drawn
 @Composable
 private func PinKey(
     _ label: String,
@@ -193,10 +192,10 @@ private func PinKey(
         iconSpacing: 0,
         modifier: modifier.width(width),
         icon: nil,
-    ) {
+    ) { placed in
         HourGlassRow(
             onClick: onClick,
-            modifier: modifier.size(width, height),
+            modifier: placed.size(width, height),
             contentAlignment: .center,
             cornerRadius: keyCorner,
             restingAlpha: 0.1,

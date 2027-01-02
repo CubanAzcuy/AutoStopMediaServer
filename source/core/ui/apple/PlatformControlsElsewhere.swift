@@ -44,9 +44,9 @@ func PlatformTextField(
     keyboardOptions: KeyboardOptions,
     modifier: Modifier = .empty,
     onImeAction: (() -> Void)?,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
-    own()
+    own(modifier)
 }
 
 @Composable
@@ -55,9 +55,9 @@ func PlatformSearchField(
     onQueryChange: @escaping (String) -> Void,
     onSubmit: @escaping (String) -> Void,
     modifier: Modifier = .empty,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
-    own()
+    own(modifier)
 }
 
 @Composable
@@ -65,11 +65,12 @@ public func PlatformSegmented(
     _ labels: [String],
     selected: Int,
     onSelect: @escaping (Int) -> Void,
+    modifier: Modifier = .empty,
     requestInitialFocus: Bool = false,
     inTray: Bool = false,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
-    own()
+    own(modifier)
 }
 
 @Composable

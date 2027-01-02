@@ -68,20 +68,19 @@ public func BackButtonRoom(modifier: Modifier = .empty, inPhoneStyle: Bool = fal
 /// The place of the Back button that is first in a header's column. On a Mac it stands on the line
 /// of the window's buttons and right of them: the column must begin at the window's top then,
 /// `columnStart` from its left edge. Elsewhere the button stands as it is.
-/// composelint:ignore ModifierMissing - a slot for its content
 @Composable
-public func HeaderBackSlot(columnStart: CGFloat, content: @escaping () -> Void) {
-    if let line = windowButtonsLine() {
-        Box(
+public func HeaderBackSlot(
+    columnStart: CGFloat,
+    modifier: Modifier = .empty,
+    content: @escaping () -> Void,
+) {
+    let place =
+        windowButtonsLine()
+        .map {
             Modifier.empty.padding(start: max(windowButtonsInset().leading - columnStart, 0))
-                .height(line),
-            contentAlignment: .centerStart,
-        ) {
-            content()
-        }
-    } else {
-        content()
-    }
+                .height($0)
+        } ?? .empty
+    Box(modifier.then(place), contentAlignment: .centerStart) { content() }
 }
 
 /// `GlassBackButton` at the one place every screen has it: that of a top bar's navigation icon. On

@@ -99,10 +99,10 @@ private func StepArrow(_ arrow: String, onClick: @escaping () -> Void) {
         onClick: onClick,
         enabled: true,
         content: { chipInk in BasicText(arrow, style: style.copy(color: chipInk)) },
-    ) {
+    ) { placed in
         BasicText(
             arrow,
-            modifier: Modifier.empty
+            modifier: placed
                 .clip(rowShape)
                 .focusProperties { $0.canFocus = false }
                 .clickable { onClick() }

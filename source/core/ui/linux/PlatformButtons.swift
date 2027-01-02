@@ -12,9 +12,9 @@ func PlatformGlassButton(
     iconSpacing: CGFloat,
     modifier: Modifier = .empty,
     icon: (() -> Void)?,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
-    own()
+    own(modifier)
 }
 
 @Composable
@@ -25,9 +25,9 @@ func PlatformCircleButton(
     prominent: Bool,
     modifier: Modifier = .empty,
     icon: @escaping () -> Void,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
-    own()
+    own(modifier)
 }
 
 @Composable
@@ -38,7 +38,8 @@ public func PlatformChipButton(
     onClick: @escaping () -> Void,
     enabled: Bool,
     content: @escaping (Color) -> Void,
-    own: () -> Void,
+    modifier: Modifier = .empty,
+    own: (Modifier) -> Void,
 ) {
-    own()
+    own(modifier)
 }

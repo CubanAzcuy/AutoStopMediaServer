@@ -118,7 +118,7 @@ func PlatformTextField(
     keyboardOptions: KeyboardOptions,
     modifier: Modifier = .empty,
     onImeAction: (() -> Void)?,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
     let text = Binding(get: { value }, set: onValueChange)
     let typography = LocalTypography.current

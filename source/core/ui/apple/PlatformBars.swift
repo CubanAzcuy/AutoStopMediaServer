@@ -73,11 +73,11 @@ func PlatformTabBar(
     _ tabs: [TabItem],
     onClick: @escaping (TabItem) -> Void,
     modifier: Modifier = .empty,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
     TabView(selection: tabSelection(tabs, onClick: onClick), modifier: modifier.fillMaxSize()) {
-        for tab in tabs {  // composelint:ignore MissingKeyInLoop - only describes a tab
-            Tab(tab.label, systemImage: symbolOf(tab.icon)) {}
+        for tab in tabs {
+            key(tab.key) { Tab(tab.label, systemImage: symbolOf(tab.icon)) {} }
         }
     }
 }
@@ -92,14 +92,14 @@ func platformTabBarHeight() -> CGFloat? {
 
 /// The tabs at the top in the TV style: in a full-size iPad window the library's floating pill,
 /// with `end` in line with it. A narrower window, a phone turned on its side and a Mac keep `own`,
-/// the app's bar, its tabs a segmented control.
-/// composelint:ignore ModifierMissing - `own` is placed by its caller
+/// the app's bar, its tabs a segmented control. `own` is given `modifier` to put on itself.
 @Composable
 public func PlatformTopTabs(
     _ tabs: [TabItem],
     onClick: @escaping (TabItem) -> Void,
+    modifier: Modifier = .empty,
     end: (() -> Void)? = nil,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
     let configuration = LocalConfiguration.current
     #if targetEnvironment(macCatalyst)
@@ -114,22 +114,24 @@ public func PlatformTopTabs(
         // under it.
         var colors = LocalColorScheme.current
         colors.background = Color(0, 0, 0, 0)
-        ComposeTheme(colorScheme: colors) {
-            TabView(selection: tabSelection(tabs, onClick: onClick)) {
-                for tab in tabs {  // composelint:ignore MissingKeyInLoop - only describes a tab
-                    Tab(tab.label, systemImage: symbolOf(tab.icon)) {}
+        let side = screenSidePadding()
+        Box(modifier) {
+            ComposeTheme(colorScheme: colors) {
+                TabView(selection: tabSelection(tabs, onClick: onClick)) {
+                    for tab in tabs {
+                        key(tab.key) { Tab(tab.label, systemImage: symbolOf(tab.icon)) {} }
+                    }
                 }
             }
-        }
-        let side = screenSidePadding()
-        Box(Modifier.empty.fillMaxSize(), contentAlignment: .topEnd) {
-            Box(
-                Modifier.empty.windowInsetsPadding(.statusBars)
-                    .padding(top: padAvatarTop, end: side)
-            ) { end?() }
+            Box(Modifier.empty.fillMaxSize(), contentAlignment: .topEnd) {
+                Box(
+                    Modifier.empty.windowInsetsPadding(.statusBars)
+                        .padding(top: padAvatarTop, end: side)
+                ) { end?() }
+            }
         }
     } else {
-        own()
+        own(modifier)
     }
 }
 
@@ -196,9 +198,9 @@ func PlatformTabBar(
     _ tabs: [TabItem],
     onClick: @escaping (TabItem) -> Void,
     modifier: Modifier = .empty,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
-    own()
+    own(modifier)
 }
 
 @Composable
@@ -208,10 +210,11 @@ func platformTabBarHeight() -> CGFloat? { nil }
 public func PlatformTopTabs(
     _ tabs: [TabItem],
     onClick: @escaping (TabItem) -> Void,
+    modifier: Modifier = .empty,
     end: (() -> Void)? = nil,
-    own: () -> Void,
+    own: (Modifier) -> Void,
 ) {
-    own()
+    own(modifier)
 }
 
 @Composable
