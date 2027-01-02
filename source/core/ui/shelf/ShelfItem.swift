@@ -59,7 +59,8 @@ func ShelfItem(
 
 /// What a widened poster shows over its picture: its badges in the top corner, and its title on a
 /// glass panel in the display font, as wide as the title up to 70% of the card.
-@Composable  // composelint:ignore MultipleContentEmitters - overlays on the card
+/// composelint:ignore MultipleContentEmitters - overlays on the card
+@Composable
 private func FocusedPanel(_ item: ShelfCard, cardHaze: HazeState, width: CGFloat) {
     let colors = LocalGlassColors.current
     let typography = LocalAppTypography.current

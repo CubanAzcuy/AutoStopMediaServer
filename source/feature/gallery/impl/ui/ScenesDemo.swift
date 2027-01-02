@@ -25,7 +25,8 @@ func ScenesDemo(onBack: @escaping () -> Void) {
     }
 }
 
-@Composable  // composelint:ignore MultipleContentEmitters - the page's rows
+// composelint:ignore MultipleContentEmitters - the page's rows
+@Composable
 private func SceneBoards(hazeState: HazeState) {
     let lines = remember { DefaultLoadingPhrases().phrases(.japanese) }
     let english = remember { DefaultLoadingPhrases().phrases(.english) }

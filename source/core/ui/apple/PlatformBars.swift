@@ -93,7 +93,8 @@ func platformTabBarHeight() -> CGFloat? {
 /// The tabs at the top in the TV style: in a full-size iPad window the library's floating pill,
 /// with `end` in line with it. A narrower window, a phone turned on its side and a Mac keep `own`,
 /// the app's bar, its tabs a segmented control.
-@Composable  // composelint:ignore ModifierMissing - `own` is placed by its caller
+/// composelint:ignore ModifierMissing - `own` is placed by its caller
+@Composable
 public func PlatformTopTabs(
     _ tabs: [TabItem],
     onClick: @escaping (TabItem) -> Void,

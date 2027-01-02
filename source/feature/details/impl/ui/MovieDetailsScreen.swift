@@ -14,7 +14,8 @@ import SwiftMultiplatformRuntime
 /// to pick) open over it in their own windows. `DetailsBody` and `TitleBack` are the ones for the
 /// form now (the general ones beside this file, the phone's in the folder `phone`; the build writes
 /// the choosers).
-@Composable  // composelint:ignore ModifierMissing - a whole screen
+/// composelint:ignore ModifierMissing - a whole screen
+@Composable
 public func MovieDetailsScreen(screen: Screen<MovieDetailsState, MovieDetailsEvent>) {
     let hazeState = LocalHazeState.current
     let state = screen.state

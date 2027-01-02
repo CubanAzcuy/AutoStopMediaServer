@@ -8,7 +8,8 @@ import SwiftMultiplatformRuntime
 
 /// Presentational only: the Home tab's content, under the shell's bar. The spotlight row, then a
 /// row per shelf; or the grid look's one grid.
-@Composable  // composelint:ignore ModifierMissing - a whole screen
+/// composelint:ignore ModifierMissing - a whole screen
+@Composable
 public func HomeScreen(screen: Screen<HomeState, HomeEvent>) {
     let hazeState = LocalHazeState.current
     let state = screen.state

@@ -175,7 +175,8 @@ private func PinDots(filled: Int, ink: Color) {
 
 /// One key: the platform's own button (`PlatformGlassButton`), else the app's, white with black ink
 /// when focused, faint otherwise.
-@Composable  // composelint:ignore ModifierNotUsedAtRoot, ModifierReused - one is drawn
+/// composelint:ignore ModifierNotUsedAtRoot, ModifierReused - one is drawn
+@Composable
 private func PinKey(
     _ label: String,
     width: CGFloat,

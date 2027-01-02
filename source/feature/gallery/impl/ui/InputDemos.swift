@@ -81,7 +81,8 @@ private struct TextFieldDemoState: DemoState {
 }
 
 /// The address and the password, each saying what it was submitted with.
-@Composable  // composelint:ignore MultipleContentEmitters - the page's rows
+/// composelint:ignore MultipleContentEmitters - the page's rows
+@Composable
 private func SignInFields(
     fields: TextFieldDemoState,
     update: @escaping Update<TextFieldDemoState>,

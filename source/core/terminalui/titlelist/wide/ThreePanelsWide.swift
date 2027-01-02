@@ -3,7 +3,8 @@ import SwiftMultiplatformTerminal
 
 /// A list, the page of what is selected in it, and the box under both, in a wide window: the list
 /// beside the page. `ThreePanels` is this or the narrow one, as the window is.
-@Composable  // composelint:ignore ModifierMissing - a screen's whole layout
+/// composelint:ignore ModifierMissing - a screen's whole layout
+@Composable
 public func ThreePanelsWide(
     left: @escaping (Modifier) -> Void,
     right: @escaping (Modifier) -> Void,

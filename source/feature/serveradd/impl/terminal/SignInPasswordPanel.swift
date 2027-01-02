@@ -4,7 +4,8 @@ import SwiftMultiplatformRuntime
 import SwiftMultiplatformTerminal
 
 /// A name and a password. The password is never drawn.
-@Composable  // composelint:ignore MultipleContentEmitters - the panel's lines
+/// composelint:ignore MultipleContentEmitters - the panel's lines
+@Composable
 func SignInPasswordPanel(_ state: SignInPasswordPanelState, send: EventSink<ServerAddEvent>) {
     Text("Sign in to \(state.serverName)", style: .bold)
     Panel("Name", modifier: Modifier.fillMaxWidth()) {

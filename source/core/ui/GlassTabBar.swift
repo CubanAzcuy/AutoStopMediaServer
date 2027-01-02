@@ -36,7 +36,8 @@ private func barBottom() -> CGFloat {
 
 /// The phone style's bottom bar (`LocalLayoutStyle`): the platform's own (`PlatformTabBar`), else
 /// `OwnTabBar`.
-@Composable  // composelint:ignore ModifierNotUsedAtRoot, ModifierReused - one is drawn
+/// composelint:ignore ModifierNotUsedAtRoot, ModifierReused - one is drawn
+@Composable
 public func GlassTabBar(
     _ tabs: [TabItem],
     hazeState: HazeState,

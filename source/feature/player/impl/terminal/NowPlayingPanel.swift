@@ -13,7 +13,8 @@ private let barCells = 40
 /// What is playing: its picks, state, place and length, and the keys. With the video drawn on the
 /// terminal the screen is the player's while this is here: nothing of it is seen then, and every
 /// key still works.
-@Composable  // composelint:ignore MultipleContentEmitters - the panel's lines
+/// composelint:ignore MultipleContentEmitters - the panel's lines
+@Composable
 func NowPlayingPanel(
     _ nowPlaying: NowPlaying,
     playing: TerminalPlaying,

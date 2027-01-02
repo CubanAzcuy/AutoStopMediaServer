@@ -19,7 +19,8 @@ let avatarTop = TopAppBarDefaults.topPadding + (TopAppBarDefaults.height - avata
 /// float in a bar at the bottom; in the TV style the glass tray is at the top with the avatar at
 /// its end. The screens fill the window and keep their content clear of the bars themselves, so it
 /// scrolls behind the glass.
-@Composable  // composelint:ignore ModifierMissing - a whole screen
+/// composelint:ignore ModifierMissing - a whole screen
+@Composable
 public func MainScreen(screen: Screen<MainState, MainEvent>, content: @escaping () -> Void) {
     // What the showing tab's list has scrolled under the phone's top bar.
     let topBarScroll = remember { TopBarScroll() }

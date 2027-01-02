@@ -68,7 +68,8 @@ public func BackButtonRoom(modifier: Modifier = .empty, inPhoneStyle: Bool = fal
 /// The place of the Back button that is first in a header's column. On a Mac it stands on the line
 /// of the window's buttons and right of them: the column must begin at the window's top then,
 /// `columnStart` from its left edge. Elsewhere the button stands as it is.
-@Composable  // composelint:ignore ModifierMissing - a slot for its content
+/// composelint:ignore ModifierMissing - a slot for its content
+@Composable
 public func HeaderBackSlot(columnStart: CGFloat, content: @escaping () -> Void) {
     if let line = windowButtonsLine() {
         Box(

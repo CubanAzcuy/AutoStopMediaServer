@@ -26,7 +26,8 @@ private struct UriHandlerLinks: ExternalLinks {
 /// (simple or grid look) gets the overview: only the top of the page, nothing to wander off into.
 /// Everyone else gets the details page. (Kotlin's `MovieDetails` and `TitleOverview` routes: here
 /// one key, `TitleDetails`, opens both.)
-@Composable  // composelint:ignore ModifierMissing - a whole screen
+/// composelint:ignore ModifierMissing - a whole screen
+@Composable
 public func TitleDetailsRoute(
     _ details: Instantiator<MovieDetailsPresenter>,
     _ overview: Instantiator<TitleOverviewPresenter>,

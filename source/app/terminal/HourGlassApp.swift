@@ -6,7 +6,8 @@ import SwiftMultiplatformTerminal
 
 /// The whole app in a terminal: the screen on top of the back stack, each with what it keeps while
 /// it is there.
-@Composable  // composelint:ignore ModifierMissing - a whole screen
+/// composelint:ignore ModifierMissing - a whole screen
+@Composable
 public func HourGlassTerminal(_ wiring: TerminalWiring, startingAt first: any NavKey = Start()) {
     let backStack = remember { TerminalBackStack(first: first) }
     DisposableEffect(0) { { backStack.clear() } }

@@ -15,7 +15,8 @@ import SwiftMultiplatformRuntime
 /// style type-ahead on a keyboard, and, where there is no remote, a find field (Ctrl or Cmd with F,
 /// or "/", goes to it). `LibraryGrid` is the one for the form now (the general one beside this
 /// file, the phone's in the folder `phone`; the build writes the chooser).
-@Composable  // composelint:ignore ModifierMissing - a whole screen
+/// composelint:ignore ModifierMissing - a whole screen
+@Composable
 public func LibraryScreen(screen: Screen<LibraryState, LibraryEvent>, type: LibraryType) {
     let hazeState = LocalHazeState.current
     let phone = LocalLayoutStyle.current == .phone
