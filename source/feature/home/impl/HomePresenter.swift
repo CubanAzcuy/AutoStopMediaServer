@@ -10,6 +10,20 @@ import SdkSession
 import SwiftMultiplatformNavigation
 import SwiftMultiplatformRuntime
 
+/// What the presenter keeps between compositions.
+private struct HomeMemory {
+    let feed: MutableState<HomeFeed?>
+    let error: MutableState<String?>
+    let attempt: MutableState<Int>
+    /// The cards as last made, handed on while what they're made from is the same.
+    let made: HomeMadeCards
+    /// Why OK on a title didn't play it.
+    let notice: MutableState<String?>
+    /// The player's been asked for and Home hasn't been back since: another OK doesn't open a
+    /// second one.
+    let playerAsked: MutableState<Bool>
+}
+
 /// The Home tab: the spotlight and the shelves, or the grid look's one grid.
 @Instantiable
 public struct HomePresenter: Presenter, Instantiable {
@@ -32,17 +46,8 @@ public struct HomePresenter: Presenter, Instantiable {
         let graph = rememberSignedIn(signInManager)
         let session = graph.map { ObjectIdentifier($0) }
         let library = graph.map { libraryProviders.library(for: $0) }
-        let feed = rememberRetained(key: session) { mutableStateOf(HomeFeed?.none) }
-        let error = rememberRetained(key: session) { mutableStateOf(String?.none) }
-        let attempt = rememberRetained { mutableStateOf(0) }
-        // The cards as last made, handed on while what they're made from is the same.
-        let made = rememberRetained(key: session) { HomeMadeCards() }
-        // Why OK on a title didn't play it.
-        let notice = remember(session) { mutableStateOf(String?.none) }
-        // The player's been asked for and Home hasn't been back since: another OK doesn't open a
-        // second one.
-        let playerAsked = remember { mutableStateOf(false) }
-        StartedEffect(0) { playerAsked.value = false }
+        let memory = self.rememberMemory(session: session)
+        StartedEffect(0) { memory.playerAsked.value = false }
         let watchTime = rememberWatchTime(
             library?.watchClock,
             session: session,
@@ -50,63 +55,107 @@ public struct HomePresenter: Presenter, Instantiable {
         )
 
         if let graph, let library {
-            let load = HomeLoad(session: ObjectIdentifier(graph), attempt: attempt.value)
-            let timed = watchTime.timed
-            // The grid (what was watched is swapped) and a timed account (what fits has changed)
-            // load every time Home is shown; everyone else once, so coming back keeps what it
-            // loaded.
-            if graph.active.isGrid || timed {
-                StartedEffect(load) {
-                    await reload(graph.active, library, timed: timed, feed: feed, error: error)
-                }
-            } else {
-                StartedOnceEffect(load) {
-                    await reload(graph.active, library, timed: timed, feed: feed, error: error)
-                }
-            }
+            self.LoadsHome(graph, library, timed: watchTime.timed, memory: memory)
         }
 
         let eventSink = rememberEventSink { (event: HomeEvent) in
-            switch event {
-                case .itemClicked(let itemId):
-                    guard let graph, let library, let item = feed.value?.item(itemId) else {
-                        return
-                    }
-                    let destination = destinationOf(item, active: graph.active)
-                    if !(destination is TitlePlayer) {
-                        navigator.push(destination)
-                    } else if !library.watchClock.fitsNow(item) {
-                        // A faded poster says why instead of playing.
-                        notice.value = cantPlayNote(item)
-                    } else if !playerAsked.value {
-                        playerAsked.value = true
-                        navigator.push(destination)
-                    }
-                case .retryClicked:
-                    if error.value != nil {
-                        error.value = nil
-                        attempt.value += 1
-                    }
-                case .noticeClosed: notice.value = nil
-                case .searchClicked: navigator.push(GridSearch())
-                case .timeUpOk: watchTime.confirmTimeUp()
-            }
+            self.handle(
+                event,
+                navigator: navigator,
+                graph: graph,
+                library: library,
+                memory: memory,
+                watchTime: watchTime,
+            )
         }
 
         return Screen(
             HomeState(
                 stage: stageOf(
-                    feed.value,
-                    error: error.value,
+                    memory.feed.value,
+                    error: memory.error.value,
                     kind: graph?.active.kind,
                     clock: library?.watchClock,
-                    made: made,
+                    made: memory.made,
                 ),
-                notice: notice.value,
+                notice: memory.notice.value,
                 timeUp: watchTime.timeUp?.timeUpMessage,
             ),
             eventSink,
         )
+    }
+
+    @Composable
+    private func rememberMemory(session: ObjectIdentifier?) -> HomeMemory {
+        let feed = rememberRetained(key: session) { mutableStateOf(HomeFeed?.none) }
+        let error = rememberRetained(key: session) { mutableStateOf(String?.none) }
+        let attempt = rememberRetained { mutableStateOf(0) }
+        let made = rememberRetained(key: session) { HomeMadeCards() }
+        let notice = remember(session) { mutableStateOf(String?.none) }
+        let playerAsked = remember { mutableStateOf(false) }
+        return HomeMemory(
+            feed: feed,
+            error: error,
+            attempt: attempt,
+            made: made,
+            notice: notice,
+            playerAsked: playerAsked,
+        )
+    }
+
+    /// The grid (what was watched is swapped) and a timed account (what fits has changed) load
+    /// every time Home is shown; everyone else once, so coming back keeps what it loaded.
+    @Composable
+    private func LoadsHome(
+        _ graph: SessionGraph,
+        _ library: SessionLibrary,
+        timed: Bool,
+        memory: HomeMemory,
+    ) {
+        let load = HomeLoad(session: ObjectIdentifier(graph), attempt: memory.attempt.value)
+        if graph.active.isGrid || timed {
+            StartedEffect(load) {
+                await reload(graph.active, library, timed: timed, memory: memory)
+            }
+        } else {
+            StartedOnceEffect(load) {
+                await reload(graph.active, library, timed: timed, memory: memory)
+            }
+        }
+    }
+
+    private func handle(
+        _ event: HomeEvent,
+        navigator: any Navigator,
+        graph: SessionGraph?,
+        library: SessionLibrary?,
+        memory: HomeMemory,
+        watchTime: WatchTime,
+    ) {
+        switch event {
+            case .itemClicked(let itemId):
+                guard let graph, let library, let item = memory.feed.value?.item(itemId) else {
+                    return
+                }
+                let destination = destinationOf(item, active: graph.active)
+                if !(destination is TitlePlayer) {
+                    navigator.push(destination)
+                } else if !library.watchClock.fitsNow(item) {
+                    // A faded poster says why instead of playing.
+                    memory.notice.value = cantPlayNote(item)
+                } else if !memory.playerAsked.value {
+                    memory.playerAsked.value = true
+                    navigator.push(destination)
+                }
+            case .retryClicked:
+                if memory.error.value != nil {
+                    memory.error.value = nil
+                    memory.attempt.value += 1
+                }
+            case .noticeClosed: memory.notice.value = nil
+            case .searchClicked: navigator.push(GridSearch())
+            case .timeUpOk: watchTime.confirmTimeUp()
+        }
     }
 
     @MainActor
@@ -114,9 +163,10 @@ public struct HomePresenter: Presenter, Instantiable {
         _ active: AccountSession,
         _ library: SessionLibrary,
         timed: Bool,
-        feed: MutableState<HomeFeed?>,
-        error: MutableState<String?>,
+        memory: HomeMemory,
     ) async {
+        let feed = memory.feed
+        let error = memory.error
         let loadHomeFeed = LoadHomeFeed(
             active: active,
             library: library.repository,

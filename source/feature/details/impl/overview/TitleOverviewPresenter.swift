@@ -37,172 +37,93 @@ public struct TitleOverviewPresenter: Presenter, Instantiable {
     @Composable
     public func present(navigator: any Navigator) -> Screen<TitleOverviewState, TitleOverviewEvent>
     {
-        let itemId = arguments.itemId
         let graph = rememberSignedIn(signInManager)
         let session = graph.map { ObjectIdentifier($0) }
         let library = graph.map { libraryProviders.library(for: $0) }
-        let kept = rememberRetained(key: session) { mutableStateOf(OverviewKept()) }
-        let overviewOpen = rememberRetained { mutableStateOf(false) }
-        let attempt = rememberRetained { mutableStateOf(0) }
+        let memory = self.rememberMemory(session: session)
         let rating = rememberAgeRating(
             catalogStore,
             baseUrl: graph?.active.baseUrl,
-            itemId: itemId,
+            itemId: arguments.itemId,
         )
         let time = rememberWatchTime(library?.watchClock, session: session, navigator: navigator)
-        // The player's been asked for and this hasn't been back since: another OK doesn't open a
-        // second one.
-        let playerAsked = remember { mutableStateOf(false) }
-
-        // Each time it's shown: coming back from the player, where it stopped changed.
         if let graph, let library {
-            StartedEffect(
-                OverviewLoad(
-                    session: ObjectIdentifier(graph),
-                    itemId: itemId,
-                    attempt: attempt.value,
-                )
-            ) {
-                playerAsked.value = false
-                let loaded = await LoadOverview(library: library.repository)(itemId)
-                guard !Task.isCancelled else { return }
-                switch loaded {
-                    case .error(let error): kept.value.error = error.message
-                    case .content(let title): kept.value = OverviewKept(title: title)
-                }
-            }
+            self.LoadsOverview(graph: graph, library: library.repository, memory: memory)
         }
 
         let eventSink = rememberEventSink { (event: TitleOverviewEvent) in
-            self.handle(
-                event,
-                navigator: navigator,
-                library: library,
-                kept: kept,
-                overviewOpen: overviewOpen,
-                attempt: attempt,
-                playerAsked: playerAsked,
-                time: time,
-            )
+            OverviewEvents(navigator: navigator, library: library, memory: memory, time: time)
+                .handle(event)
         }
 
-        let shown = kept.value.title
+        var state = self.stateOf(memory.kept.value, graph: graph, rating: rating)
+        state.timeNote =
+            memory.kept.value.notice
+            ?? time.minutesLeft.map {
+                timeNoteOf(memory.kept.value.title, minutesLeft: $0, clock: library?.watchClock)
+            }
+        state.overviewOpen = memory.overviewOpen.value
+        state.timeUp = time.timeUp
+        return Screen(state, eventSink)
+    }
+
+    @Composable
+    private func rememberMemory(session: ObjectIdentifier?) -> OverviewMemory {
+        let kept = rememberRetained(key: session) { mutableStateOf(OverviewKept()) }
+        let overviewOpen = rememberRetained { mutableStateOf(false) }
+        let attempt = rememberRetained { mutableStateOf(0) }
+        let playerAsked = remember { mutableStateOf(false) }
+        return OverviewMemory(
+            kept: kept,
+            overviewOpen: overviewOpen,
+            attempt: attempt,
+            playerAsked: playerAsked,
+        )
+    }
+
+    /// Each time it's shown: coming back from the player, where it stopped changed.
+    @Composable
+    private func LoadsOverview(
+        graph: SessionGraph,
+        library: any LibraryRepository,
+        memory: OverviewMemory,
+    ) {
+        let itemId = arguments.itemId
+        StartedEffect(
+            OverviewLoad(
+                session: ObjectIdentifier(graph),
+                itemId: itemId,
+                attempt: memory.attempt.value,
+            )
+        ) {
+            memory.playerAsked.value = false
+            let loaded = await LoadOverview(library: library)(itemId)
+            guard !Task.isCancelled else { return }
+            switch loaded {
+                case .error(let error): memory.kept.value.error = error.message
+                case .content(let title): memory.kept.value = OverviewKept(title: title)
+            }
+        }
+    }
+
+    /// The title and its age; what depends on the time left is added after.
+    private func stateOf(_ kept: OverviewKept, graph: SessionGraph?, rating: AgeRating)
+        -> TitleOverviewState
+    {
+        let shown = kept.title
         var state = TitleOverviewState()
-        if shown == nil && kept.value.error == nil {
+        if shown == nil && kept.error == nil {
             state.loadingMessage = phrases.message(
                 .details,
                 accent: graph?.active.kind == .plex ? .plex : .jellyfin,
             )
         }
-        state.error = kept.value.error
+        state.error = kept.error
         state.info = shown.map { itemInfoOf($0.item) }
         state.review = rating.review
         state.ownAge = rating.ownAge
         state.buttons = shown.map(buttonsOf) ?? []
-        state.timeNote =
-            kept.value.notice
-            ?? time.minutesLeft.map {
-                timeNoteOf(shown, minutesLeft: $0, clock: library?.watchClock)
-            }
-        state.overviewOpen = overviewOpen.value
-        state.timeUp = time.timeUp
-        return Screen(state, eventSink)
-    }
-
-    private func handle(
-        _ event: TitleOverviewEvent,
-        navigator: any Navigator,
-        library: SessionLibrary?,
-        kept: MutableState<OverviewKept>,
-        overviewOpen: MutableState<Bool>,
-        attempt: MutableState<Int>,
-        playerAsked: MutableState<Bool>,
-        time: WatchTime,
-    ) {
-        switch event {
-            case .buttonClicked(let action):
-                guard let library, let shown = kept.value.title else { return }
-                switch action {
-                    case .play, .restart:
-                        play(
-                            shown,
-                            fromStart: action == .restart,
-                            navigator: navigator,
-                            library: library,
-                            kept: kept,
-                            playerAsked: playerAsked,
-                            minutesLeft: time.minutesLeft,
-                        )
-                    case .favorite:
-                        let favorite = !shown.item.userData.isFavorite
-                        Task { @MainActor in
-                            _ = await library.repository.setFavorite(
-                                itemId: shown.item.id,
-                                favorite: favorite,
-                            )
-                            kept.value.title?.item.userData.isFavorite = favorite
-                        }
-                    case .trailer, .watched, .mediaInfo: break  // not offered here
-                }
-            case .overviewShown(let open): overviewOpen.value = open
-            case .timeUpOk: time.confirmTimeUp()
-            case .retryClicked:
-                if kept.value.error != nil {
-                    kept.value.error = nil
-                    attempt.value += 1
-                }
-            case .backClicked: navigator.back()
-        }
-    }
-
-    /// From where it stopped, or the start (not once rewind is off); only what fits the time left.
-    private func play(
-        _ shown: OverviewTitle,
-        fromStart: Bool,
-        navigator: any Navigator,
-        library: SessionLibrary,
-        kept: MutableState<OverviewKept>,
-        playerAsked: MutableState<Bool>,
-        minutesLeft: Int?,
-    ) {
-        if playerAsked.value { return }
-        let target = shown.toPlay
-        let resume = target.userData.resumePosition
-        let from = fromStart ? nil : resume
-        let length = target.lengthFrom(from)
-        if let rewindOff = rewindRefusal(
-            library.watchClock.session,
-            startMs: from?.milliseconds ?? 0,
-            resume: resume,
-        ) {
-            kept.value.notice = rewindOff
-        } else if library.watchClock.fits(length ?? .seconds(Int64(Int32.max))) {
-            playerAsked.value = true
-            kept.value.notice = nil
-            Task { @MainActor in
-                navigator.push(
-                    await self.playerFor(target, from: from, library: library.repository)
-                )
-            }
-        } else {
-            kept.value.notice = doesntFitNote(length, minutesLeft: minutesLeft)
-        }
-    }
-
-    /// The player for `target`, with the account's picks for it.
-    private func playerFor(_ target: MediaItem, from: Duration?, library: any LibraryRepository)
-        async -> TitlePlayer
-    {
-        let picks = (try? await library.choice(itemId: target.id))
-            .picksFor(target.versions)
-        return TitlePlayer(
-            itemId: target.id,
-            startMs: from?.milliseconds ?? 0,
-            versionId: picks.versionId,
-            audioId: picks.audioId,
-            subtitleId: picks.subtitleId,
-            fromDetails: true,
-        )
+        return state
     }
 
     /// Play (or Resume, or a show's next episode), Restart when part-way, and Favourite.

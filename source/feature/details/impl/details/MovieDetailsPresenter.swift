@@ -63,8 +63,6 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
         let session = graph.map { ObjectIdentifier($0) }
         let library = graph.map { libraryProviders.library(for: $0) }
         let memory = self.rememberMemory(session: session)
-        let kept = memory.kept
-        let tracks = memory.tracks
         // Shows up mid-visit if a background sync rates it.
         let rating = rememberAgeRating(
             catalogStore,
@@ -95,8 +93,8 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
 
         return Screen(
             self.stateOf(
-                kept.value,
-                picks: tracks.picks,
+                memory.kept.value,
+                picks: memory.tracks.picks,
                 graph: graph,
                 rating: rating,
                 timeUp: time.timeUp,
