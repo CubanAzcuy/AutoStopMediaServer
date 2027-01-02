@@ -1,4 +1,3 @@
-// composelint:ignore-file FrequentlyChangedStateReadInComposition - read later, in closures
 import CoreUILogic
 import SwiftMultiplatform
 import SwiftMultiplatformGlass
@@ -64,26 +63,37 @@ struct TopBarList {
     let headerGone: () -> Bool
 }
 
+// How far each kind of list has scrolled. Not composables: the bar calls them while it draws, so a
+// scroll recomposes nothing.
+
+private func isPastFirstItem(_ list: LazyListState) -> Bool { list.firstVisibleItemIndex > 0 }
+
+private func glassAmount(_ list: LazyListState) -> Float {
+    topBarGlass(
+        firstItem: list.firstVisibleItemIndex,
+        offset: Double(list.firstVisibleItemScrollOffset),
+    )
+}
+
+private func glassAmount(_ grid: LazyGridState) -> Float {
+    topBarGlass(
+        firstItem: grid.firstVisibleItemIndex,
+        offset: Double(grid.firstVisibleItemScrollOffset),
+    )
+}
+
 /// The top bar fades its glass in as `list` scrolls.
 @Composable
 public func TopBarFollowsList(_ list: LazyListState) {
-    TopBarRegisters(ObjectIdentifier(list), headerGone: { list.firstVisibleItemIndex > 0 }) {
-        topBarGlass(
-            firstItem: list.firstVisibleItemIndex,
-            offset: Double(list.firstVisibleItemScrollOffset),
-        )
+    TopBarRegisters(ObjectIdentifier(list), headerGone: { isPastFirstItem(list) }) {
+        glassAmount(list)
     }
 }
 
 /// The top bar fades its glass in as `grid` scrolls.
 @Composable
 public func TopBarFollowsGrid(_ grid: LazyGridState) {
-    TopBarRegisters(ObjectIdentifier(grid)) {
-        topBarGlass(
-            firstItem: grid.firstVisibleItemIndex,
-            offset: Double(grid.firstVisibleItemScrollOffset),
-        )
-    }
+    TopBarRegisters(ObjectIdentifier(grid)) { glassAmount(grid) }
 }
 
 /// The top bar fades its glass in as `column` scrolls.
