@@ -2,6 +2,7 @@ import CorePresenter
 import CoreUI
 import SdkApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The widest the panel gets in a tablet's or desktop's window.

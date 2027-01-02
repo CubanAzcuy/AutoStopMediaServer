@@ -1,6 +1,7 @@
 import CoreUI
 import SdkApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 private let tickSize: CGFloat = 24

@@ -1,6 +1,7 @@
 import CoreUI
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The phone's list; a tap shows the entry's text in a sheet.

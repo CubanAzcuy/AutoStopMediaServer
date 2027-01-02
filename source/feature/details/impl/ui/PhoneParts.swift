@@ -2,6 +2,7 @@ import CoreStorageApi
 import CoreUI
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 // The phone's title page, made of the same parts as the TV's: the backdrop across the top with the

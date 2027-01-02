@@ -1,5 +1,6 @@
 import CoreUI
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// Jellyfin by name and password. Enter in the name goes on to the password, Enter there signs in.

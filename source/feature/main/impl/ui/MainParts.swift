@@ -3,6 +3,7 @@ import CoreUI
 import CoreUILogic
 import FeatureMainApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The tabs as the bars show them; an item's key is the tab's place in `state.tabs`.

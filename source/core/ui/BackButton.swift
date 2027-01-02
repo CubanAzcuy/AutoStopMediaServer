@@ -1,5 +1,6 @@
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The height of `GlassBackButton`: the library's round button, at its own size.

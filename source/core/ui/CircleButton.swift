@@ -1,4 +1,5 @@
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// A button around an icon: the platform's own (`PlatformCircleButton`), else the library's

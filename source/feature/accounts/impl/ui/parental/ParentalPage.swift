@@ -2,6 +2,7 @@ import CorePresenter
 import CoreUI
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The lines' width on a TV, as in the Kotlin app.

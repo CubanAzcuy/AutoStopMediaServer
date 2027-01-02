@@ -1,4 +1,5 @@
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// One section of the app, on the phone's `GlassTabBar` or the top `TabBar`. `key` also gives the

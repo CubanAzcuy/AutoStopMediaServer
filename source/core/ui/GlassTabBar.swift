@@ -1,5 +1,6 @@
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 private let capsule = Shape.rounded(31)

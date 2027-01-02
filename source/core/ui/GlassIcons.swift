@@ -1,4 +1,5 @@
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 // Icons drawn in code, so no icon library is needed. Each is its own composable, sized

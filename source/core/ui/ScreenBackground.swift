@@ -1,4 +1,5 @@
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The blur source of the app's one background (`BackdropBackground` at the root), for the glass on

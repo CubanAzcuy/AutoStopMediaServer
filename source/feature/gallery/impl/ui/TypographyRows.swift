@@ -1,6 +1,7 @@
 import CoreUI
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 private let rowShape = Shape.rounded(12)

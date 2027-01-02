@@ -4,6 +4,7 @@ import CoreUILogic
 import DataLibraryApi
 import FeatureMainApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// How much of the width the description takes (the rest of the header uses all of it).

@@ -1,4 +1,5 @@
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 
 // Pictures as `ImageBitmap`s. The work itself is on plain pixels (`PixelImage`), the same on every
 // platform.

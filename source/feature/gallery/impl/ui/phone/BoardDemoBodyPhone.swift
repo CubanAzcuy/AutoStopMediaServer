@@ -1,6 +1,7 @@
 import CoreUI
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The board demo in the phone style: a demo page with the rows, then the board, the screen wide.

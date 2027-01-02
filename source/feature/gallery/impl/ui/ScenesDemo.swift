@@ -1,6 +1,7 @@
 import CoreUI
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The drawn parts: both servers' backgrounds, the departure board in both styles, the marks and

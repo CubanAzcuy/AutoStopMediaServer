@@ -1,6 +1,7 @@
 import CoreUI
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// A demo's page in the phone style: the hint and the content under a bar with the title and Back.

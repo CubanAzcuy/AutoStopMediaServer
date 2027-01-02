@@ -1,4 +1,5 @@
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// A page under a `ScreenHeader` that scrolls as a whole, header included, under a `BackBar`. TV:

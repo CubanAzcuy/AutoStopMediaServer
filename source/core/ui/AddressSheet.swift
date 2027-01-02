@@ -1,4 +1,5 @@
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// A sheet asking for a web address: `title`, what to enter (`message`), the field (`address`,

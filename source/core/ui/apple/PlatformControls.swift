@@ -1,4 +1,6 @@
 import SwiftMultiplatform
+import SwiftMultiplatformCupertino
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 // The controls with a native counterpart. On an iPhone, an iPad and a Mac they are the library's

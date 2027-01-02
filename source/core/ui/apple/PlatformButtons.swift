@@ -1,4 +1,5 @@
 import SwiftMultiplatform
+import SwiftMultiplatformCupertino
 import SwiftMultiplatformRuntime
 
 // The app's buttons, looking as the system's own. On an iPhone and an iPad they are the library's

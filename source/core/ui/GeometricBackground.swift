@@ -1,5 +1,6 @@
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// A title's colour field: small is enough, it is smooth and drawn stretched.

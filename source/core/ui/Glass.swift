@@ -1,5 +1,6 @@
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The long side, in pixels, of the copy glass keeps of the picture behind it: it is only blurred

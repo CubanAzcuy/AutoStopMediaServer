@@ -2,6 +2,7 @@ import CoreStorageApi
 import CoreUI
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// Ratings and content levels are out of this many.

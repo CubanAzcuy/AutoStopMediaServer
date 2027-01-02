@@ -2,6 +2,7 @@ import CorePresenter
 import CoreUI
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 let commonSenseHint = "Pick any title to add or fix its review, or to set its age yourself"

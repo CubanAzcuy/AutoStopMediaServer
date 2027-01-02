@@ -2,6 +2,7 @@ import CorePresenter
 import CoreUI
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 private let lineWidth: CGFloat = 720

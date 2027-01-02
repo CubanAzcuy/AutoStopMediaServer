@@ -3,6 +3,7 @@ import CoreUI
 import CoreUILogic
 import FeaturePlayerApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 // The player's controls that aren't the PlaybackBar: the clock, the bar to drag, the settings

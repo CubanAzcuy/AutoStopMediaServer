@@ -1,6 +1,7 @@
 import CoreUI
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 private let sizeNames = ["Size 2×", "Size 2.25×", "Size 2.5×", "Size 2.75×"]

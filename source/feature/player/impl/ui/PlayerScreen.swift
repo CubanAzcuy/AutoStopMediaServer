@@ -3,6 +3,7 @@ import CoreUI
 import CoreUILogic
 import FeaturePlayerApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 import SwiftMultiplatformVideo
 

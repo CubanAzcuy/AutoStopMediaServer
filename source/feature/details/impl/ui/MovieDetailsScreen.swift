@@ -4,6 +4,7 @@ import CoreUILogic
 import DataLibraryApi
 import FeatureMainApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// Presentational only (a `Screen` in: its state to draw, its sink for events): a movie's details

@@ -1,6 +1,7 @@
 import CorePresenter
 import CoreUI
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The typed line's text, on its white bar.

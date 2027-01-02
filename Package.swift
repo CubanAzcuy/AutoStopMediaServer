@@ -73,7 +73,7 @@ func screenFallbackPlugin() -> [Target.PluginUsage] {
 /// library that draws them.
 func renderDependencies() -> [Target.Dependency] {
     switch render {
-        case .native: ["CoreUI", ui]
+        case .native: ["CoreUI", ui, glass]
         case .terminal: ["CoreTerminalUI", terminal]
         case .none: []
     }
@@ -273,6 +273,29 @@ func tests(_ name: String, _ folder: String, _ dependencies: [Target.Dependency]
 let ui: Target.Dependency =
     isWeb
     ? "CoreMultiplatformWeb" : .product(name: "SwiftMultiplatform", package: "swift-multiplatform")
+/// The glass and the blur, a product of its own; in a browser `CoreGlassWeb` stands for it (see the
+/// end of this file).
+let glass: Target.Dependency =
+    isWeb
+    ? "CoreGlassWeb"
+    : .product(name: "SwiftMultiplatformGlass", package: "swift-multiplatform")
+/// The controls of Apple's devices, and Material 3's of Android and Linux. Not for a browser,
+/// whose UI library has both.
+let designControls: [Target.Dependency] =
+    isWeb
+    ? []
+    : [
+        .product(
+            name: "SwiftMultiplatformCupertino",
+            package: "swift-multiplatform",
+            condition: .when(platforms: [.iOS, .tvOS, .macOS, .macCatalyst]),
+        ),
+        .product(
+            name: "SwiftMultiplatformMaterial3",
+            package: "swift-multiplatform",
+            condition: .when(platforms: [.android, .linux]),
+        ),
+    ]
 let tvMaterial = Target.Dependency.product(
     name: "SwiftMultiplatformTvMaterial",
     package: "swift-multiplatform",
@@ -515,7 +538,8 @@ let package = Package(
                 module(
                     "CoreUI",
                     "source/core/ui",
-                    ["CoreBasics", "CoreUILogic", "CorePresenter", "SdkApi", ui, runtime]
+                    ["CoreBasics", "CoreUILogic", "CorePresenter", "SdkApi", ui, glass, runtime]
+                        + designControls
                         + (isWeb
                             ? [
                                 "CorePictures", "CorePicturesWeb", "CoreDeviceWeb", "CoreFontsWeb",
@@ -945,6 +969,16 @@ switch render == .native ? platform : nil {
                 path: "source/core/multiplatform/web",
             )
         )
+        package.targets.append(
+            .target(
+                name: "CoreGlassWeb",
+                dependencies: ["SwiftMultiplatformWeb", "SwiftMultiplatformWebHaze"]
+                    .map {
+                        .product(name: $0, package: "swift-multiplatform-web")
+                    },
+                path: "source/core/multiplatform/webglass",
+            )
+        )
         // In place of the picture library's two modules, with its names (see the compiler flags at
         // the end of this file).
         package.targets.append(
@@ -1048,7 +1082,8 @@ if isTestingLogic {
     package.products = []
 }
 
-// The compiler reads `import SwiftMultiplatform` as `CoreMultiplatformWeb`, and the picture
+// The compiler reads `import SwiftMultiplatform` as `CoreMultiplatformWeb`, the glass product as
+// `CoreGlassWeb` (one module can stand for one name only), and the picture
 // library's modules as the browser's stand-ins. A package's own module aliases don't reach a
 // product's own target.
 if isWeb {
@@ -1057,7 +1092,8 @@ if isWeb {
             (target.swiftSettings ?? []) + [
                 .unsafeFlags(
                     [
-                        "SwiftMultiplatform=CoreMultiplatformWeb", "TileCore=CoreTileWeb",
+                        "SwiftMultiplatform=CoreMultiplatformWeb",
+                        "SwiftMultiplatformGlass=CoreGlassWeb", "TileCore=CoreTileWeb",
                         "TileUI=CoreTileUIWeb",
                         "SwiftMultiplatformNavigationUI=SwiftMultiplatformWebNavigation",
                     ]

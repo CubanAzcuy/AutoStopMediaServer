@@ -1,5 +1,9 @@
 import SwiftMultiplatform
 
+#if os(Android) || os(Linux)
+import SwiftMultiplatformMaterial3
+#endif
+
 /// Whether an element shows its "focused" look: it has the focus (remote, keyboard) or a pointer is
 /// over it. A finger or a button down on it is shown by `pressIndication()` instead, as Material
 /// does: a look that changed under a finger would redraw the element mid-press. A pointer that the

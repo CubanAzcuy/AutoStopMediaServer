@@ -1,4 +1,5 @@
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// "Are you sure?": `title`, `message`, then `cancelLabel` (focused, the safe one) and

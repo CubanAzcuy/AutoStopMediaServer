@@ -3,6 +3,7 @@ import CoreUI
 import CoreUILogic
 import DataLibraryApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// Presentational only: the Home tab's content, under the shell's bar. The spotlight row, then a

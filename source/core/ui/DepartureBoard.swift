@@ -1,5 +1,6 @@
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 // A departure board like the ones on Tokyo train platforms (laid out after the "発車ごあんない" board

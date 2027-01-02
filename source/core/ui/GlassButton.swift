@@ -1,4 +1,5 @@
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 // The app's own glass button. The library has a `GlassButton` too, which only answers focus; this

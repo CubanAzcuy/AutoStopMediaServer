@@ -2,6 +2,7 @@ import CorePresenter
 import CoreUI
 import SdkApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// What Jellyfin's two ways in, or Back, takes of the panel's height with the space beside it.

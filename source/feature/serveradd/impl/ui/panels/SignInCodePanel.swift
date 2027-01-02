@@ -1,6 +1,7 @@
 import CoreUI
 import SdkApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The code to approve: Quick Connect on Jellyfin, plex.tv/link for Plex. The presenter polls until

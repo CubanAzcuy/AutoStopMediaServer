@@ -1,5 +1,6 @@
 import CoreUI
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// Copying the sign-in code, where the platform offers it: each platform's folder in `ui` answers

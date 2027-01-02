@@ -4,6 +4,7 @@ import CoreUILogic
 import DataLibraryApi
 import FeatureMainApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// Presentational only: an age-limited account's overview. The backdrop, then, low on the left: the

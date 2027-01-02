@@ -4,6 +4,7 @@ import CoreUILogic
 import DataLibraryApi
 import FeatureMainApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The overview in the phone style: the same parts down the screen.

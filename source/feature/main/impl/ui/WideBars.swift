@@ -3,6 +3,7 @@ import CoreUI
 import CoreUILogic
 import FeatureMainApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The TV style's bar: the glass tray of tabs at the top, with the gear and the avatar at its end.

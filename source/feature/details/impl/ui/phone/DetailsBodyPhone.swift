@@ -4,6 +4,7 @@ import CoreUILogic
 import DataLibraryApi
 import FeatureMainApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The phone's page: the same parts down the screen, what will play as lines (a row of chips

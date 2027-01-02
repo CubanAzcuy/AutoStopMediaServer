@@ -3,6 +3,7 @@ import CoreUI
 import CoreUILogic
 import FeatureMainApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The phone style's bars: one at the top that names the section, with the avatar at its end, and

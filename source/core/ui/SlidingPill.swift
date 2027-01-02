@@ -1,5 +1,6 @@
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 // The one pill behind a bar's selected tab, shared by `GlassTabBar` and `ToggleGroup`: it slides to

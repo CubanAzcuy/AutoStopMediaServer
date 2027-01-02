@@ -1,5 +1,6 @@
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The header of a screen with Back: `BarGlass` and, on it, `CornerBackButton`; then `over`, for

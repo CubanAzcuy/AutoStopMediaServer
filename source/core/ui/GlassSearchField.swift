@@ -1,4 +1,5 @@
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 // The app's own search field. The library has a `GlassSearchField` too; this one has the mic, the

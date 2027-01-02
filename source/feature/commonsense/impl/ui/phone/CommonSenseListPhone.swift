@@ -2,6 +2,7 @@ import CorePresenter
 import CoreUI
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The titles in the phone style: under a bar with Back, the find field and the filter first in the

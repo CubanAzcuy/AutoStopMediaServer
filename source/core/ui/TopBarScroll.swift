@@ -1,5 +1,6 @@
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 // How to use: a screen under a `GlassTopBar` calls `TopBarFollowsList(its LazyListState)` (or

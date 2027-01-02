@@ -2,6 +2,7 @@ import CorePresenter
 import CoreUI
 import CoreUILogic
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The Back button and the space after it.

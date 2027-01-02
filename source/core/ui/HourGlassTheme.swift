@@ -1,4 +1,5 @@
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 public let LocalDeviceKind = compositionLocalOf { DeviceKind.phone }

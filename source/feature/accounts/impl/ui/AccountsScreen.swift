@@ -2,6 +2,7 @@ import CorePresenter
 import CoreUI
 import SdkApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The rows' width on a TV, as in the Kotlin app.

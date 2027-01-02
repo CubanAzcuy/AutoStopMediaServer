@@ -3,6 +3,7 @@ import CoreUI
 import CoreUILogic
 import FeatureMainApi
 import SwiftMultiplatform
+import SwiftMultiplatformGlass
 import SwiftMultiplatformRuntime
 
 /// The avatar's size at the top of the screen.
