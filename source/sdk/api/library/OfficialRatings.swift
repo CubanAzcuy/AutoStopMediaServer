@@ -1,20 +1,22 @@
+/// Each rating's age, by its name in capitals.
+private let officialRatingAges: [String: Int] = [
+    "TV-Y": 4,
+    "G": 5, "TV-G": 5, "E": 5,
+    "TV-Y7": 7, "TV-Y7-FV": 7,
+    "PG": 10, "TV-PG": 10, "E10+": 10,
+    "PG-13": 13, "T": 13,
+    "TV-14": 14,
+    "R": 17, "TV-MA": 17, "M": 17,
+    "NC-17": 18, "AO": 18,
+]
+
 /// The age an MPAA or US TV rating stands for: the age from which it's meant to be fine without a
 /// parent. Nil for ratings that don't say (NR, Unrated, other countries' ratings).
 public func officialRatingAge(_ officialRating: String?) -> Int? {
     guard let officialRating else { return nil }
     var rating = officialRating.trimmed.uppercased()
     if rating.hasPrefix("US-") { rating.removeFirst(3) }
-    return switch rating {
-        case "TV-Y": 4
-        case "G", "TV-G", "E": 5
-        case "TV-Y7", "TV-Y7-FV": 7
-        case "PG", "TV-PG", "E10+": 10
-        case "PG-13", "T": 13
-        case "TV-14": 14
-        case "R", "TV-MA", "M": 17
-        case "NC-17", "AO": 18
-        default: nil
-    }
+    return officialRatingAges[rating]
 }
 
 /// What a server is asked to stay within for an age limit: the US ratings up to one step above

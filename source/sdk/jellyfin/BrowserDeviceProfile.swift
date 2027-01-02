@@ -18,65 +18,18 @@ private let staticBitrate = 100_000_000
 /// - iOS before 13 (its H.264 level in TS): no browser that runs the app is that old.
 func browserProfile(_ browser: JellyfinBrowser) -> DeviceProfile {
     let abilities = BrowserAbilities(browser)
-    let kind = abilities.kind
-    var direct: [DirectPlayProfile] = []
-    if !abilities.webmVideo.isEmpty {
-        direct.append(directPlay("webm", video: abilities.webmVideo, audio: abilities.webmAudio))
-    }
-    if !abilities.mp4Video.isEmpty {
-        direct.append(directPlay("mp4,m4v", video: abilities.mp4Video, audio: abilities.fileAudio))
-        if abilities.can(Question.mkv) || abilities.can(Question.mkvShort)
-            || (kind.edge && kind.windows)
-        {
-            direct.append(directPlay("mkv", video: abilities.mp4Video, audio: abilities.fileAudio))
-        }
-    }
-    if kind.safari || kind.chrome || kind.edge {
-        direct.append(directPlay("mov", video: ["h264"], audio: abilities.fileAudio))
-    }
-
-    // Fragmented MP4 first where it is sure to play (jellyfin-web's default for these browsers).
-    var fragmented = kind.safari || kind.firefox || kind.chrome || kind.edge
-    let nativeHls = abilities.can(Question.hlsOld) || abilities.can(Question.hlsApple)
-    if kind.safari && !(kind.iOS && kind.version >= 11 || kind.mac) { fragmented = false }
+    var direct = fileProfiles(abilities)
     var transcoding: [TranscodingProfile] = []
-    var streams = [("ts", abilities.tsVideo, abilities.tsAudio)]
-    if fragmented {
-        streams.insert(("mp4", abilities.fragmentedVideo, abilities.fragmentedAudio), at: 0)
+    for stream in hlsStreams(abilities) {
+        direct.append(directPlay("hls", video: stream.video, audio: stream.audio))
+        transcoding.append(transcodingProfile(stream, abilities))
     }
-    for (container, video, audio) in streams where !video.isEmpty && !audio.isEmpty {
-        direct.append(directPlay("hls", video: video, audio: audio))
-        transcoding.append(
-            TranscodingProfile(
-                type: "Video",
-                context: "Streaming",
-                streamingProtocol: "hls",
-                container: container,
-                videoCodec: video.joined(separator: ","),
-                audioCodec: audio.joined(separator: ","),
-                maxAudioChannels: String(abilities.channels),
-                minSegments: kind.iOS || kind.mac ? "2" : "1",
-                breakOnNonKeyFrames: kind.iOS || kind.mac || !nativeHls,
-            )
-        )
-    }
-
     var codecProfiles = audioCodecProfiles(abilities)
     // Safari plays Opus in stereo only: the stream carries it only then.
     if abilities.safariOpus {
         let stereo = [condition("LessThanEqual", "AudioChannels", "2")]
         codecProfiles.append(CodecProfile(type: "VideoAudio", codec: "opus", conditions: stereo))
-        var opusOnly: [TranscodingProfile] = []
-        for index in transcoding.indices {
-            var codecs = transcoding[index].audioCodec.split(separator: ",").map(String.init)
-            guard codecs.contains("opus") else { continue }
-            var opus = transcoding[index]
-            opus.audioCodec = "opus"
-            opus.applyConditions = stereo
-            opusOnly.append(opus)
-            codecs.removeAll { $0 == "opus" }
-            transcoding[index].audioCodec = codecs.joined(separator: ",")
-        }
+        let opusOnly = splitOpus(from: &transcoding, conditions: stereo)
         transcoding += opusOnly
     }
     codecProfiles += videoCodecProfiles(abilities)
@@ -98,130 +51,89 @@ func browserProfile(_ browser: JellyfinBrowser) -> DeviceProfile {
     )
 }
 
-/// The codec lists jellyfin-web builds from the answers.
-private struct BrowserAbilities {
-    var kind: BrowserKind
-    var plays: Set<String>
-    var channels = 2
-    var safariOpus = false
-    var fileAudio: [String] = []
-    var webmAudio = ["vorbis"]
-    var tsAudio: [String] = []
-    var fragmentedAudio: [String] = []
-    var mp4Video: [String] = []
-    var webmVideo: [String] = []
-    var tsVideo: [String] = []
-    var fragmentedVideo: [String] = []
-
-    var hevc: Bool { Question.hevc.contains(where: can) }
-    var av1: Bool { Question.av1.allSatisfy(can) }
-
-    init(_ browser: JellyfinBrowser) {
-        kind = BrowserKind(userAgent: browser.userAgent, touchPoints: browser.touchPoints)
-        plays = browser.plays
-        channels = physicalChannels(browser.speakers)
-        safariOpus = kind.safari && kind.version >= 17 && can(Question.opusInCaf)
-        addAudio()
-        addVideo()
+/// What a file is played as it is in.
+private func fileProfiles(_ abilities: BrowserAbilities) -> [DirectPlayProfile] {
+    let kind = abilities.kind
+    var direct: [DirectPlayProfile] = []
+    if !abilities.webmVideo.isEmpty {
+        direct.append(directPlay("webm", video: abilities.webmVideo, audio: abilities.webmAudio))
     }
-
-    func can(_ question: String) -> Bool { plays.contains(question) }
-
-    private var ac3: Bool { can(Question.ac3) }
-    private var eac3: Bool { can(Question.eac3) }
-
-    private func physicalChannels(_ speakers: Int) -> Int {
-        let surround = kind.safari || kind.chrome || kind.edge || kind.firefox
-        if (ac3 || eac3) && surround { return max(speakers, 6) }
-        if speakers > 2 { return surround ? speakers : 2 }
-        if speakers > 0 { return speakers }
-        return surround ? 6 : 2
-    }
-
-    private mutating func addAudio() {
-        let mp3 = can(Question.mp3In4D) || can(Question.mp3In6B) || can(Question.mp3Named)
-        // The first of the stream's codecs is what sound is converted to.
-        if can(Question.aac) {
-            fileAudio.append("aac")
-            tsAudio.append("aac")
-            fragmentedAudio.append("aac")
-        }
-        if mp3 { fileAudio.append("mp3") }
-        if kind.safari || mp3 { tsAudio.append("mp3") }
-        if can(Question.mp3InHlsOld) || can(Question.mp3InHlsApple) {
-            fragmentedAudio.append("mp3")
-        }
-        if ac3 {
-            let dolby = eac3 ? ["ac3", "eac3"] : ["ac3"]
-            for codec in dolby {
-                fileAudio.append(codec)
-                if kind.edge { fragmentedAudio.append(codec) }
-            }
-            if can(Question.ac3InHlsOld) || can(Question.ac3InHlsApple) {
-                tsAudio += dolby
-                let missing = dolby.filter { !fragmentedAudio.contains($0) }
-                fragmentedAudio += missing
-            }
-        }
-        if mp3 && !kind.android
-            && (kind.chrome || kind.edge || (kind.firefox && kind.version >= 83))
+    if !abilities.mp4Video.isEmpty {
+        direct.append(directPlay("mp4,m4v", video: abilities.mp4Video, audio: abilities.fileAudio))
+        if abilities.can(Question.mkv) || abilities.can(Question.mkvShort)
+            || (kind.edge && kind.windows)
         {
-            fileAudio.append("mp2")
-            tsAudio.append("mp2")
-            fragmentedAudio.append("mp2")
-        }
-        if can(Question.dtsMinus) || can(Question.dtsPlus) { fileAudio += ["dca", "dts"] }
-        if can(Question.opus) || safariOpus {
-            fileAudio.append("opus")
-            webmAudio.append("opus")
-            fragmentedAudio.append("opus")
-        }
-        if can(Question.flac) {
-            fileAudio.append("flac")
-            fragmentedAudio.append("flac")
-        }
-        if kind.iOS || (kind.mac && kind.safari) || can(Question.alac) {
-            fileAudio.append("alac")
-            fragmentedAudio.append("alac")
+            direct.append(directPlay("mkv", video: abilities.mp4Video, audio: abilities.fileAudio))
         }
     }
+    if kind.safari || kind.chrome || kind.edge {
+        direct.append(directPlay("mov", video: ["h264"], audio: abilities.fileAudio))
+    }
+    return direct
+}
 
-    private mutating func addVideo() {
-        // WebM is unreliable on Safari 17 on.
-        let webm = !kind.safari || (kind.version >= 15 && kind.version < 17)
-        if av1
-            && (kind.safari
-                || (!kind.mobile && (kind.edge || kind.firefox || kind.chrome || kind.opera)))
-        {
-            fragmentedVideo.append("av1")
-        }
-        if hevc
-            && (kind.edge || kind.safari || (kind.chrome && (!kind.android || kind.version >= 105))
-                || (kind.opera && !kind.mobile) || (kind.firefox && kind.version >= 134))
-        {
-            fragmentedVideo.append("hevc")
-        }
-        if can(Question.h264) {
-            mp4Video.append("h264")
-            tsVideo.append("h264")
-            fragmentedVideo.append("h264")
-        }
-        if hevc { mp4Video.append("hevc") }
-        if can(Question.vc1) { mp4Video.append("vc1") }
-        if can(Question.vp8) { webmVideo.append("vp8") }
-        if can(Question.vp9) {
-            if !kind.iOS && !(kind.firefox && kind.mac) { mp4Video.append("vp9") }
-            if kind.safari || kind.edge || kind.chrome || kind.firefox {
-                fragmentedVideo.append("vp9")
-            }
-            if webm { webmVideo.append("vp9") }
-        }
-        if av1 {
-            mp4Video.append("av1")
-            if webm { webmVideo.append("av1") }
-        }
-        if !kind.safari && can(Question.vp8) { fileAudio.append("vorbis") }
+/// One HLS stream a browser can take: its container and codecs.
+private struct HlsStream {
+    let container: String
+    let video: [String]
+    let audio: [String]
+}
+
+private func hlsStreams(_ abilities: BrowserAbilities) -> [HlsStream] {
+    let kind = abilities.kind
+    // Fragmented MP4 first where it is sure to play (jellyfin-web's default for these browsers).
+    var fragmented = kind.safari || kind.firefox || kind.chrome || kind.edge
+    if kind.safari && !(kind.iOS && kind.version >= 11 || kind.mac) { fragmented = false }
+    var streams = [
+        HlsStream(container: "ts", video: abilities.tsVideo, audio: abilities.tsAudio)
+    ]
+    if fragmented {
+        let first = HlsStream(
+            container: "mp4",
+            video: abilities.fragmentedVideo,
+            audio: abilities.fragmentedAudio,
+        )
+        streams.insert(first, at: 0)
     }
+    return streams.filter { !$0.video.isEmpty && !$0.audio.isEmpty }
+}
+
+private func transcodingProfile(_ stream: HlsStream, _ abilities: BrowserAbilities)
+    -> TranscodingProfile
+{
+    let kind = abilities.kind
+    let nativeHls = abilities.can(Question.hlsOld) || abilities.can(Question.hlsApple)
+    return TranscodingProfile(
+        type: "Video",
+        context: "Streaming",
+        streamingProtocol: "hls",
+        container: stream.container,
+        videoCodec: stream.video.joined(separator: ","),
+        audioCodec: stream.audio.joined(separator: ","),
+        maxAudioChannels: String(abilities.channels),
+        minSegments: kind.iOS || kind.mac ? "2" : "1",
+        breakOnNonKeyFrames: kind.iOS || kind.mac || !nativeHls,
+    )
+}
+
+/// Takes Opus out of the streams that have it, and gives those streams again with Opus alone,
+/// under `conditions`.
+private func splitOpus(
+    from transcoding: inout [TranscodingProfile],
+    conditions: [ProfileCondition],
+) -> [TranscodingProfile] {
+    var opusOnly: [TranscodingProfile] = []
+    for index in transcoding.indices {
+        var codecs = transcoding[index].audioCodec.split(separator: ",").map(String.init)
+        guard codecs.contains("opus") else { continue }
+        var opus = transcoding[index]
+        opus.audioCodec = "opus"
+        opus.applyConditions = conditions
+        opusOnly.append(opus)
+        codecs.removeAll { $0 == "opus" }
+        transcoding[index].audioCodec = codecs.joined(separator: ",")
+    }
+    return opusOnly
 }
 
 /// What the sound may be: AAC that isn't HE-AAC where that isn't played, and only a file's first
@@ -242,64 +154,15 @@ private func audioCodecProfiles(_ abilities: BrowserAbilities) -> [CodecProfile]
 }
 
 private func videoCodecProfiles(_ abilities: BrowserAbilities) -> [CodecProfile] {
-    let kind = abilities.kind
-    var h264Level = 42
-    if abilities.can(Question.h264Level51) { h264Level = 51 }
-    if abilities.can(Question.h264Level52) { h264Level = 52 }
-    var h264Profiles = "high|main|baseline|constrained baseline"
-    if abilities.can(Question.h264High10) && !kind.safari && !kind.iOS && !kind.mobile {
-        h264Profiles += "|high 10"
-    }
-
-    var hevcLevel = 120
-    var hevcProfiles = "main"
-    if Question.hevcMain41.contains(where: abilities.can) { hevcLevel = 123 }
-    for (level, types) in Question.hevcMain10Levels where types.contains(where: abilities.can) {
-        hevcLevel = level
-        hevcProfiles = "main|main 10"
-    }
+    let plain = showsHdr(abilities.kind) ? "SDR|HDR10|HLG" : "SDR"
+    let ranges = dolbyRanges(abilities, plain: plain)
     var av1Level = 15
     for (level, types) in Question.av1Levels where types.allSatisfy(abilities.can) {
         av1Level = level
     }
-
-    // Chrome on a computer, Edge from 121, Safari and Firefox on a Mac show HDR, on any screen:
-    // they map it down themselves.
-    let hdr =
-        (kind.safari && (kind.mac || (kind.iOS && kind.version >= 11)))
-        || (kind.edge && kind.version >= 121)
-        || (kind.chrome && !kind.mobile)
-        || (kind.firefox && kind.mac && !kind.iOS && kind.version >= 100)
-    let plain = hdr ? "SDR|HDR10|HLG" : "SDR"
-    var hevcRanges = plain
-    var av1Ranges = plain
-    // Dolby Vision is Safari's alone.
-    if kind.safari && (kind.mac || (kind.iOS && kind.version >= 13)) {
-        if abilities.can(Question.dolbyVision5) { hevcRanges += "|DOVI" }
-        if abilities.can(Question.dolbyVision8) {
-            hevcRanges += "|DOVIWithHDR10|DOVIWithHLG|DOVIWithSDR"
-        }
-        if abilities.can(Question.dolbyVisionAv1) {
-            av1Ranges += "|DOVI|DOVIWithHDR10|DOVIWithHLG|DOVIWithSDR"
-        }
-    }
-
-    let progressive = condition("NotEquals", "IsInterlaced", "true")
-    var hevc =
-        pictureLimits(profiles: hevcProfiles, ranges: hevcRanges, level: hevcLevel) + [progressive]
-    if kind.safari {
-        hevc.append(condition("EqualsAny", "VideoCodecTag", "hvc1|dvh1", required: true))
-        hevc.append(condition("LessThanEqual", "VideoFramerate", "60", required: true))
-    }
     return [
-        CodecProfile(
-            type: "Video",
-            codec: "h264",
-            conditions: pictureLimits(profiles: h264Profiles, ranges: "SDR", level: h264Level) + [
-                progressive
-            ],
-        ),
-        CodecProfile(type: "Video", codec: "hevc", conditions: hevc),
+        h264CodecProfile(abilities),
+        hevcCodecProfile(abilities, ranges: ranges.hevc),
         CodecProfile(
             type: "Video",
             codec: "vp9",
@@ -308,9 +171,72 @@ private func videoCodecProfiles(_ abilities: BrowserAbilities) -> [CodecProfile]
         CodecProfile(
             type: "Video",
             codec: "av1",
-            conditions: pictureLimits(profiles: "main", ranges: av1Ranges, level: av1Level),
+            conditions: pictureLimits(profiles: "main", ranges: ranges.av1, level: av1Level),
         ),
     ]
+}
+
+/// Chrome on a computer, Edge from 121, Safari and Firefox on a Mac show HDR, on any screen: they
+/// map it down themselves.
+private func showsHdr(_ kind: BrowserKind) -> Bool {
+    (kind.safari && (kind.mac || (kind.iOS && kind.version >= 11)))
+        || (kind.edge && kind.version >= 121)
+        || (kind.chrome && !kind.mobile)
+        || (kind.firefox && kind.mac && !kind.iOS && kind.version >= 100)
+}
+
+/// `plain`, and for Safari, Dolby Vision's alone, what it says it shows of that.
+private func dolbyRanges(_ abilities: BrowserAbilities, plain: String)
+    -> (hevc: String, av1: String)
+{
+    let kind = abilities.kind
+    var hevc = plain
+    var av1 = plain
+    if kind.safari && (kind.mac || (kind.iOS && kind.version >= 13)) {
+        if abilities.can(Question.dolbyVision5) { hevc += "|DOVI" }
+        if abilities.can(Question.dolbyVision8) {
+            hevc += "|DOVIWithHDR10|DOVIWithHLG|DOVIWithSDR"
+        }
+        if abilities.can(Question.dolbyVisionAv1) {
+            av1 += "|DOVI|DOVIWithHDR10|DOVIWithHLG|DOVIWithSDR"
+        }
+    }
+    return (hevc, av1)
+}
+
+private func h264CodecProfile(_ abilities: BrowserAbilities) -> CodecProfile {
+    let kind = abilities.kind
+    var level = 42
+    if abilities.can(Question.h264Level51) { level = 51 }
+    if abilities.can(Question.h264Level52) { level = 52 }
+    var profiles = "high|main|baseline|constrained baseline"
+    if abilities.can(Question.h264High10) && !kind.safari && !kind.iOS && !kind.mobile {
+        profiles += "|high 10"
+    }
+    let progressive = condition("NotEquals", "IsInterlaced", "true")
+    return CodecProfile(
+        type: "Video",
+        codec: "h264",
+        conditions: pictureLimits(profiles: profiles, ranges: "SDR", level: level) + [progressive],
+    )
+}
+
+private func hevcCodecProfile(_ abilities: BrowserAbilities, ranges: String) -> CodecProfile {
+    var level = 120
+    var profiles = "main"
+    if Question.hevcMain41.contains(where: abilities.can) { level = 123 }
+    for (main10, types) in Question.hevcMain10Levels where types.contains(where: abilities.can) {
+        level = main10
+        profiles = "main|main 10"
+    }
+    let progressive = condition("NotEquals", "IsInterlaced", "true")
+    var conditions =
+        pictureLimits(profiles: profiles, ranges: ranges, level: level) + [progressive]
+    if abilities.kind.safari {
+        conditions.append(condition("EqualsAny", "VideoCodecTag", "hvc1|dvh1", required: true))
+        conditions.append(condition("LessThanEqual", "VideoFramerate", "60", required: true))
+    }
+    return CodecProfile(type: "Video", codec: "hevc", conditions: conditions)
 }
 
 /// What the codecs with levels are held to.

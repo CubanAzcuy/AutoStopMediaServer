@@ -101,6 +101,22 @@ public struct PlexLibraryApi: LibraryApi {
         }
     }
 
+    /// The version's file as it is; nil when Plex names no file.
+    private func directStream(
+        _ media: PlexMedia,
+        server: PlexApiClient,
+        headers: [String: String],
+    ) throws -> PlaybackStream? {
+        guard let key = media.part.first?.key else { return nil }
+        return PlaybackStream(
+            method: .directPlay,
+            format: .file,
+            url: try server.partUrl(key),
+            headers: headers,
+            container: media.container,
+        )
+    }
+
     /// Direct play (the version's file as it is), then Plex's HLS stream (copying what this device
     /// plays, re-encoding the rest). Plex doesn't take a device profile here, so direct play is
     /// always offered first; if this box can't play it, the player falls back to the next. Headers:
@@ -126,16 +142,8 @@ public struct PlexLibraryApi: LibraryApi {
             let playSessionId = UUID().uuidString.lowercased()
             // Both, always, so either can be picked: the file as it is, then Plex's HLS stream.
             var streams: [PlaybackStream] = []
-            if let key = media.part.first?.key {
-                streams.append(
-                    PlaybackStream(
-                        method: .directPlay,
-                        format: .file,
-                        url: try server.partUrl(key),
-                        headers: headers,
-                        container: media.container,
-                    )
-                )
+            if let direct = try directStream(media, server: server, headers: headers) {
+                streams.append(direct)
             }
             var transcodeHeaders = headers
             transcodeHeaders["X-Plex-Session-Identifier"] = playSessionId

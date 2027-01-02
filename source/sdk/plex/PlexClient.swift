@@ -79,7 +79,6 @@ public struct PlexClient: Sendable {
         guard let itemType = toItemType(metadata.type), !metadata.ratingKey.isBlank else {
             return nil
         }
-        let server = server(session)
         let episode = itemType == .episode
         return MediaItem(
             id: metadata.ratingKey,
@@ -104,9 +103,7 @@ public struct PlexClient: Sendable {
                 critic: metadata.rating.map { Int(($0 * 10).rounded()) },
             ),
             artwork: toArtwork(metadata, session: session),
-            versions: metadata.media.map { media in
-                media.toMediaVersion(fileUrl: { try? server.partUrl($0) })
-            },
+            versions: versions(metadata, session: session),
             runtime: metadata.duration.map { Duration.milliseconds($0) },
             userData: UserData(
                 played: (metadata.viewCount ?? 0) > 0,
@@ -114,20 +111,35 @@ public struct PlexClient: Sendable {
                     $0 > 0 ? Duration.milliseconds($0) : nil
                 },
             ),
-            // Main cast first, then the crew.
-            people: toPeople(metadata.roles, session: session, kind: .actor)
-                + toPeople(metadata.directors, session: session, kind: .director)
-                + toPeople(metadata.writers, session: session, kind: .writer)
-                + toPeople(metadata.producers, session: session, kind: .producer),
-            chapters: metadata.chapters.map { chapter in
-                Chapter(
-                    start: .milliseconds(chapter.startTimeOffset),
-                    name: chapter.tag.nonBlank,
-                    imageUrl: imageUrl(session, path: chapter.thumb),
-                )
-            },
+            people: everyone(in: metadata, session: session),
+            chapters: chapterMarks(metadata, session: session),
             externalIds: ExternalIds.fromGuids(metadata.guids.map(\.id)),
         )
+    }
+
+    private func versions(_ metadata: PlexMetadata, session: Session) -> [MediaVersion] {
+        let server = server(session)
+        return metadata.media.map { media in
+            media.toMediaVersion(fileUrl: { try? server.partUrl($0) })
+        }
+    }
+
+    /// Main cast first, then the crew.
+    private func everyone(in metadata: PlexMetadata, session: Session) -> [Person] {
+        toPeople(metadata.roles, session: session, kind: .actor)
+            + toPeople(metadata.directors, session: session, kind: .director)
+            + toPeople(metadata.writers, session: session, kind: .writer)
+            + toPeople(metadata.producers, session: session, kind: .producer)
+    }
+
+    private func chapterMarks(_ metadata: PlexMetadata, session: Session) -> [Chapter] {
+        metadata.chapters.map { chapter in
+            Chapter(
+                start: .milliseconds(chapter.startTimeOffset),
+                name: chapter.tag.nonBlank,
+                imageUrl: imageUrl(session, path: chapter.thumb),
+            )
+        }
     }
 
     /// An extra (Plex metadata with an extraType) → `Extra`; nil without an id.

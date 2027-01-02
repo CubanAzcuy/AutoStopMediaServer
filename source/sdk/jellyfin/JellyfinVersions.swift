@@ -31,26 +31,7 @@ extension MediaSourceInfo {
 
 extension MediaStream {
     fileprivate func toVideoTrack() -> VideoTrack {
-        // Jellyfin's VideoRangeType names the layer and its fallback together (e.g. DOVIWithHDR10 =
-        // a Dolby Vision layer over an HDR10 base, profile 8.1).
-        let (range, dolbyVision): (DynamicRange, DolbyVision?) =
-            switch videoRangeType {
-                case "HDR10": (.hdr10, nil)
-                case "HDR10Plus": (.hdr10Plus, nil)
-                case "HLG": (.hlg, nil)
-                case "DOVI": (.dolbyVision, dolby(fallback: nil))
-                case "DOVIWithHDR10": (.dolbyVision, dolby(fallback: .hdr10))
-                case "DOVIWithHDR10Plus": (.dolbyVision, dolby(fallback: .hdr10Plus))
-                case "DOVIWithHLG": (.dolbyVision, dolby(fallback: .hlg))
-                case "DOVIWithSDR": (.dolbyVision, dolby(fallback: .sdr))
-                case "DOVIWithEL": (.dolbyVision, dolby(fallback: .hdr10, enhancementLayer: true))
-                case "DOVIWithELHDR10Plus":
-                    (.dolbyVision, dolby(fallback: .hdr10Plus, enhancementLayer: true))
-                // Dolby Vision metadata Jellyfin couldn't use: the profile says what's there, no
-                // known fallback.
-                case "DOVIInvalid": (.dolbyVision, dolby(fallback: nil))
-                default: (.sdr, nil)
-            }
+        let (range, dolbyVision) = videoRange()
         return VideoTrack(
             id: String(index ?? 0),
             codec: codec,
@@ -62,6 +43,33 @@ extension MediaStream {
             bitDepth: bitDepth,
             frameRate: realFrameRate,
         )
+    }
+
+    /// Jellyfin's VideoRangeType names the layer and its fallback together (e.g. DOVIWithHDR10 = a
+    /// Dolby Vision layer over an HDR10 base, profile 8.1).
+    private func videoRange() -> (DynamicRange, DolbyVision?) {
+        switch videoRangeType {
+            case "HDR10": (.hdr10, nil)
+            case "HDR10Plus": (.hdr10Plus, nil)
+            case "HLG": (.hlg, nil)
+            default: dolbyRange().map { (.dolbyVision, $0) } ?? (.sdr, nil)
+        }
+    }
+
+    /// The Dolby Vision layer the range type names; nil when it names none.
+    private func dolbyRange() -> DolbyVision? {
+        switch videoRangeType {
+            // Dolby Vision metadata Jellyfin couldn't use (DOVIInvalid): the profile says what's
+            // there, no known fallback.
+            case "DOVI", "DOVIInvalid": dolby(fallback: nil)
+            case "DOVIWithHDR10": dolby(fallback: .hdr10)
+            case "DOVIWithHDR10Plus": dolby(fallback: .hdr10Plus)
+            case "DOVIWithHLG": dolby(fallback: .hlg)
+            case "DOVIWithSDR": dolby(fallback: .sdr)
+            case "DOVIWithEL": dolby(fallback: .hdr10, enhancementLayer: true)
+            case "DOVIWithELHDR10Plus": dolby(fallback: .hdr10Plus, enhancementLayer: true)
+            default: nil
+        }
     }
 
     private func dolby(fallback: DynamicRange?, enhancementLayer: Bool = false) -> DolbyVision {

@@ -140,33 +140,43 @@ extension BaseItemDto {
             versions: (mediaSources ?? [])
                 .map { $0.toMediaVersion(baseUrl: session.baseUrl, itemId: id) },
             runtime: runTimeTicks.map(ticksToDuration),
-            userData: userData.map { data in
-                UserData(
-                    played: data.played ?? false,
-                    isFavorite: data.isFavorite ?? false,
-                    resumePosition: data.playbackPositionTicks.flatMap {
-                        $0 > 0 ? ticksToDuration($0) : nil
-                    },
-                )
-            } ?? .none,
+            userData: userWatched,
             people: (people ?? []).map { $0.toPerson(session.baseUrl) },
-            chapters: (chapters ?? []).enumerated()
-                .map { index, chapter in
-                    Chapter(
-                        start: ticksToDuration(chapter.startPositionTicks ?? 0),
-                        name: chapter.name.flatMap(nonBlank),
-                        imageUrl: chapter.imageTag.map {
-                            "\(session.baseUrl)/Items/\(id)/Images/Chapter/\(index)?tag=\($0)"
-                        },
-                    )
-                },
-            remoteTrailers: (remoteTrailers ?? [])
-                .compactMap { trailer in
-                    trailer.url.flatMap(nonBlank)
-                        .map { RemoteTrailer(url: $0, name: trailer.name) }
-                },
+            chapters: chapterMarks(session.baseUrl, itemId: id),
+            remoteTrailers: trailerLinks,
             externalIds: ExternalIds.fromProviders(providerIds ?? [:]),
         )
+    }
+
+    private var userWatched: UserData {
+        guard let data = userData else { return .none }
+        return UserData(
+            played: data.played ?? false,
+            isFavorite: data.isFavorite ?? false,
+            resumePosition: data.playbackPositionTicks.flatMap {
+                $0 > 0 ? ticksToDuration($0) : nil
+            },
+        )
+    }
+
+    private var trailerLinks: [RemoteTrailer] {
+        (remoteTrailers ?? [])
+            .compactMap { trailer in
+                trailer.url.flatMap(nonBlank).map { RemoteTrailer(url: $0, name: trailer.name) }
+            }
+    }
+
+    private func chapterMarks(_ baseUrl: String, itemId: String) -> [Chapter] {
+        (chapters ?? []).enumerated()
+            .map { index, chapter in
+                Chapter(
+                    start: ticksToDuration(chapter.startPositionTicks ?? 0),
+                    name: chapter.name.flatMap(nonBlank),
+                    imageUrl: chapter.imageTag.map {
+                        "\(baseUrl)/Items/\(itemId)/Images/Chapter/\(index)?tag=\($0)"
+                    },
+                )
+            }
     }
 
     /// A bonus video → `Extra`. `fallback` is its kind when the server doesn't say (local

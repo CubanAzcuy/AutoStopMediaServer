@@ -55,21 +55,23 @@ func deviceProfile(_ capabilities: JellyfinCapabilities) -> DeviceProfile {
                 audioCodec: audio.joined(separator: ","),
             )
         ],
-        transcodingProfiles: [
-            TranscodingProfile(
-                type: "Video",
-                context: "Streaming",
-                streamingProtocol: "hls",
-                container: "ts",
-                videoCodec: transcodeVideo.joined(separator: ","),
-                audioCodec: transcodeAudio.joined(separator: ","),
-                maxAudioChannels: "6",
-            )
-        ],
+        transcodingProfiles: [hlsTranscoding(video: transcodeVideo, audio: transcodeAudio)],
         codecProfiles: capabilities.videoDecoders.map { codecProfile($0, ranges: ranges) },
         subtitleProfiles: textSubtitles + [SubtitleProfile(format: "vtt", method: "Hls")]
             + (capabilities.drawsPictureSubtitles
                 ? imageSubtitleFormats.map { SubtitleProfile(format: $0, method: "Embed") } : []),
+    )
+}
+
+private func hlsTranscoding(video: [String], audio: [String]) -> TranscodingProfile {
+    TranscodingProfile(
+        type: "Video",
+        context: "Streaming",
+        streamingProtocol: "hls",
+        container: "ts",
+        videoCodec: video.joined(separator: ","),
+        audioCodec: audio.joined(separator: ","),
+        maxAudioChannels: "6",
     )
 }
 

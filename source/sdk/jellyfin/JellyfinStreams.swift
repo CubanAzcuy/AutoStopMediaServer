@@ -16,101 +16,124 @@ extension JellyfinLibraryApi {
         subtitleId: String?,
     ) async -> ApiResult<[PlaybackStream]> {
         await run { session in
-            let headers = client.requestHeaders(accessToken: session.accessToken)
             let asked = StreamRequest(
                 itemId: try itemId.toUUIDString(),
                 versionId: versionId,
                 audioId: audioId,
                 subtitleId: subtitleId,
             )
-            let browser = await client.capabilities().browser != nil
-            // A web page asks for no more than the network carries, as Jellyfin's own web client
-            // does.
-            let limit = browser ? await bitrateLimit(session) : nil
-            // A browser asks its three questions at once, so that opening waits for one answer's
-            // time and not for three.
-            async let repackagedAnswer = spareInfo(
-                session,
-                asked,
-                browser: browser,
-                converting: false,
-                limit: limit,
-            )
-            async let convertedAnswer = spareInfo(
-                session,
-                asked,
-                browser: browser,
-                converting: true,
-                limit: limit,
-            )
-            let (source, playSessionId) = try await playbackInfo(
-                session,
-                asked,
-                directPlay: true,
-                limit: limit,
-            )
-            let asItIs = directPlay(
-                source,
-                session: session,
-                itemId: asked.itemId,
-                playSessionId: playSessionId,
-                headers: headers,
-            )
-            // When the file plays as it is, Jellyfin offers nothing else: ask again without direct
-            // play for its HLS stream too (repackaged, re-encoded only where it must), so it can be
-            // picked.
-            var fromServer = serverStream(
-                source,
-                session: session,
-                playSessionId: playSessionId,
-                headers: headers,
-            )
-            if fromServer == nil {
-                var second = await repackagedAnswer
-                if !browser {
-                    second = try? await playbackInfo(
-                        session,
-                        asked,
-                        directPlay: false,
-                        limit: limit,
-                    )
-                }
-                if let (hlsSource, hlsSession) = second {
-                    fromServer = serverStream(
-                        hlsSource,
-                        session: session,
-                        playSessionId: hlsSession,
-                        headers: headers,
-                    )
-                }
-            }
-            // Both, always, so either can be picked; whichever Jellyfin expects to work first (it
-            // plays first).
-            var ordered =
-                source.supportsDirectPlay == true ? [asItIs, fromServer] : [fromServer, asItIs]
-            // For a browser one more to fall back on, as Jellyfin's web client asks after an error:
-            // everything encoded anew.
-            if let (converted, convertedSession) = await convertedAnswer,
-                var stream = serverStream(
-                    converted,
-                    session: session,
-                    playSessionId: convertedSession,
-                    headers: headers,
-                ),
-                stream.url != fromServer?.url
-            {
-                stream.converted = true
-                ordered.append(stream)
-            }
-            // And the same made smaller, to pick by hand or step down to, of whichever stream is
-            // encoded anew.
-            if browser,
-                let anew = ordered.compactMap({ $0 }).last(where: { $0.method != .directPlay })
-            {
-                ordered += smaller(anew)
-            }
-            return ordered.compactMap { $0 }
+            return streams(try await ask(session, asked), of: asked.itemId, session: session)
         }
+    }
+
+    /// What the server says about playing the item: the plan with direct play, and the other plans
+    /// asked for beside it.
+    private func ask(_ session: Session, _ asked: StreamRequest) async throws -> StreamAnswers {
+        let browser = await client.capabilities().browser != nil
+        // A web page asks for no more than the network carries, as Jellyfin's own web client does.
+        let limit = browser ? await bitrateLimit(session) : nil
+        // A browser asks its three questions at once, so that opening waits for one answer's time
+        // and not for three.
+        async let repackagedAnswer = spareInfo(
+            session,
+            asked,
+            browser: browser,
+            converting: false,
+            limit: limit,
+        )
+        async let convertedAnswer = spareInfo(
+            session,
+            asked,
+            browser: browser,
+            converting: true,
+            limit: limit,
+        )
+        let first = try await playbackInfo(session, asked, directPlay: true, limit: limit)
+        // When the file plays as it is, Jellyfin offers nothing else: ask again without direct play
+        // for its HLS stream too (repackaged, re-encoded only where it must), so it can be picked.
+        var second: (MediaSourceInfo, String?)?
+        if first.0.transcodingUrl == nil {
+            if browser {
+                second = await repackagedAnswer
+            } else {
+                second = try? await playbackInfo(session, asked, directPlay: false, limit: limit)
+            }
+        }
+        return StreamAnswers(
+            first: first,
+            second: second,
+            converted: await convertedAnswer,
+            browser: browser,
+        )
+    }
+
+    private func streams(_ answers: StreamAnswers, of itemId: String, session: Session)
+        -> [PlaybackStream]
+    {
+        let headers = client.requestHeaders(accessToken: session.accessToken)
+        let (source, playSessionId) = answers.first
+        let asItIs = directPlay(
+            source,
+            session: session,
+            itemId: itemId,
+            playSessionId: playSessionId,
+            headers: headers,
+        )
+        let fromServer =
+            serverStream(answered: answers.first, session: session, headers: headers)
+            ?? serverStream(answered: answers.second, session: session, headers: headers)
+        // Both, always, so either can be picked; whichever Jellyfin expects to work first (it plays
+        // first).
+        let both =
+            source.supportsDirectPlay == true ? [asItIs, fromServer] : [fromServer, asItIs]
+        let converted = serverStream(
+            answered: answers.converted,
+            session: session,
+            headers: headers,
+        )
+        return offered(
+            both,
+            fromServer: fromServer,
+            converted: converted,
+            browser: answers.browser,
+        )
+    }
+
+    /// `both`, and what a browser may fall back on or pick besides.
+    private func offered(
+        _ both: [PlaybackStream?],
+        fromServer: PlaybackStream?,
+        converted: PlaybackStream?,
+        browser: Bool,
+    ) -> [PlaybackStream] {
+        var ordered = both.compactMap { $0 }
+        // For a browser one more to fall back on, as Jellyfin's web client asks after an error:
+        // everything encoded anew.
+        if var stream = converted, stream.url != fromServer?.url {
+            stream.converted = true
+            ordered.append(stream)
+        }
+        // And the same made smaller, to pick by hand or step down to, of whichever stream is
+        // encoded anew.
+        if browser, let anew = ordered.last(where: { $0.method != .directPlay }) {
+            ordered += smaller(anew)
+        }
+        return ordered
+    }
+
+    /// The server's stream in an answer to `playbackInfo`, when there was one.
+    private func serverStream(
+        answered: (MediaSourceInfo, String?)?,
+        session: Session,
+        headers: [String: String],
+    ) -> PlaybackStream? {
+        guard let (source, playSessionId) = answered else { return nil }
+        return serverStream(
+            source,
+            session: session,
+            playSessionId: playSessionId,
+            headers: headers,
+        )
     }
 
     /// One of the questions only a browser asks ahead; nil for another client, or when it wasn't
@@ -336,4 +359,13 @@ private struct StreamRequest: Sendable {
     let versionId: String?
     let audioId: String?
     let subtitleId: String?
+}
+
+/// The server's plans for one request, each with its play session.
+private struct StreamAnswers {
+    let first: (MediaSourceInfo, String?)
+    /// The plan without direct play, when the first has no stream from the server.
+    let second: (MediaSourceInfo, String?)?
+    let converted: (MediaSourceInfo, String?)?
+    let browser: Bool
 }

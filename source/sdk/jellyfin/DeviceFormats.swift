@@ -139,22 +139,43 @@ private func jellyfinDecoder(_ codec: String, _ decoder: DeviceFormats.Decoder)
 /// Jellyfin's name for an Android codec profile (the numbers are
 /// `MediaCodecInfo.CodecProfileLevel`'s).
 private func jellyfinProfile(_ codec: String, _ profile: Int) -> String? {
-    switch (codec, profile) {
-        case ("h264", 0x01), ("h264", 0x10000): "baseline"
-        case ("h264", 0x02): "main"
-        case ("h264", 0x04): "extended"
-        case ("h264", 0x08), ("h264", 0x80000): "high"
-        case ("h264", 0x10): "high 10"
-        case ("h264", 0x20): "high 4:2:2"
-        case ("h264", 0x40): "high 4:4:4"
-        case ("hevc", 0x01): "main"
-        case ("hevc", 0x02), ("hevc", 0x1000), ("hevc", 0x2000): "main 10"
-        case ("hevc", 0x04): "main still picture"
-        case ("av1", 0x01), ("av1", 0x02), ("av1", 0x1000), ("av1", 0x2000): "main"
-        case ("vp9", 0x01): "profile 0"
-        case ("vp9", 0x02): "profile 1"
-        case ("vp9", 0x04), ("vp9", 0x1000), ("vp9", 0x4000): "profile 2"
-        case ("vp9", 0x08), ("vp9", 0x2000), ("vp9", 0x8000): "profile 3"
+    switch codec {
+        case "h264": h264Profile(profile)
+        case "hevc": hevcProfile(profile)
+        case "vp9": vp9Profile(profile)
+        case "av1": [0x01, 0x02, 0x1000, 0x2000].contains(profile) ? "main" : nil
+        default: nil
+    }
+}
+
+private func h264Profile(_ profile: Int) -> String? {
+    switch profile {
+        case 0x01, 0x10000: "baseline"
+        case 0x02: "main"
+        case 0x04: "extended"
+        case 0x08, 0x80000: "high"
+        case 0x10: "high 10"
+        case 0x20: "high 4:2:2"
+        case 0x40: "high 4:4:4"
+        default: nil
+    }
+}
+
+private func hevcProfile(_ profile: Int) -> String? {
+    switch profile {
+        case 0x01: "main"
+        case 0x02, 0x1000, 0x2000: "main 10"
+        case 0x04: "main still picture"
+        default: nil
+    }
+}
+
+private func vp9Profile(_ profile: Int) -> String? {
+    switch profile {
+        case 0x01: "profile 0"
+        case 0x02: "profile 1"
+        case 0x04, 0x1000, 0x4000: "profile 2"
+        case 0x08, 0x2000, 0x8000: "profile 3"
         default: nil
     }
 }
