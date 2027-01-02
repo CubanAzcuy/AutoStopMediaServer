@@ -9,12 +9,16 @@ private let mostListRows = 10
 /// above the page.
 @Composable
 public func ThreePanelsNarrow(
+    modifier: Modifier = .empty,
     left: @escaping (Modifier) -> Void,
     right: @escaping (Modifier) -> Void,
     bottom: @escaping () -> Void,
 ) {
     let rows = LocalTerminal.current.rows
-    left(Modifier.fillMaxWidth().height(min(mostListRows, max(fewestListRows, rows / 3))))
-    right(Modifier.weight(1).fillMaxWidth())
-    bottom()
+    // It takes the room the caller's other lines leave.
+    Column(modifier.weight(1).fillMaxWidth()) {
+        left(Modifier.fillMaxWidth().height(min(mostListRows, max(fewestListRows, rows / 3))))
+        right(Modifier.weight(1).fillMaxWidth())
+        bottom()
+    }
 }

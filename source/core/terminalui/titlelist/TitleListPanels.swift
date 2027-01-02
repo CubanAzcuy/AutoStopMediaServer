@@ -7,7 +7,6 @@ import SwiftMultiplatformTerminal
 /// the list's place (`titles.show`). What it keeps is in the store it is composed in.
 /// `opensEveryRow`: every row is a show, so Enter opens its episodes without asking its page.
 /// `ownKeys`: the list's own keys, asked after the arrows; true when it took the key.
-/// composelint:ignore ModifierMissing - a screen's whole layout
 @Composable
 public func TitleListPanels(
     _ rows: ListRows,
@@ -15,6 +14,7 @@ public func TitleListPanels(
     place: TitleListPlace,
     titles: TitleSlots,
     opensEveryRow: Bool,
+    modifier: Modifier = .empty,
     ownKeys: @escaping (KeyEvent) -> Bool,
 ) {
     // swiftlint:disable:next compose_view_model_injection - where the view model is got
@@ -33,26 +33,27 @@ public func TitleListPanels(
         onWantedTaken: { place.wanted.value = nil },
     )
 
-    if let show = kept.openShow.value {
-        OpenedShow(show, kept: kept, titles: titles)
-        return ()
+    Column(modifier.weight(1).fillMaxWidth()) {
+        if let show = kept.openShow.value {
+            OpenedShow(show, kept: kept, titles: titles)
+        } else {
+            let listKeys = TitleListKeys(
+                list: list,
+                count: cards.count,
+                ownKeys: ownKeys,
+                find: find,
+                place: place,
+                scroll: scroll,
+                pageKeys: pageKeys,
+                titles: titles,
+                kept: kept,
+                selected: selected,
+                opensEveryRow: opensEveryRow,
+            )
+            ListPanels(rows, keys: listKeys)
+            StatusLine(keys: place.keyLine)
+        }
     }
-
-    let listKeys = TitleListKeys(
-        list: list,
-        count: cards.count,
-        ownKeys: ownKeys,
-        find: find,
-        place: place,
-        scroll: scroll,
-        pageKeys: pageKeys,
-        titles: titles,
-        kept: kept,
-        selected: selected,
-        opensEveryRow: opensEveryRow,
-    )
-    ListPanels(rows, keys: listKeys)
-    StatusLine(keys: place.keyLine)
 }
 
 /// The rows, the selected one's page and the box.
