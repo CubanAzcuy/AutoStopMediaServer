@@ -24,8 +24,10 @@ final class CoreUILogicTests: XCTestCase {
 
     func testAPhoneTurnedSidewaysKeepsThePhonesLayout() {
         XCTAssertEqual(WindowClass(width: 915, height: 412, device: .phone), .compact)
-        XCTAssertEqual(WindowClass(width: 411, height: 797, device: .phone), .compact)  // a Pixel Fold, folded
-        XCTAssertEqual(WindowClass(width: 841, height: 701, device: .phone), .expanded)  // and unfolded
+        // a Pixel Fold, folded
+        XCTAssertEqual(WindowClass(width: 411, height: 797, device: .phone), .compact)
+        // and unfolded
+        XCTAssertEqual(WindowClass(width: 841, height: 701, device: .phone), .expanded)
         XCTAssertEqual(WindowClass(width: 915, height: 412, device: .desk), .expanded)
         XCTAssertEqual(WindowClass(width: 960, height: 540, device: .tv), .expanded)
     }

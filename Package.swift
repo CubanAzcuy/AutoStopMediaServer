@@ -295,7 +295,8 @@ let storage = Target.Dependency.product(
     package: "swift-multiplatform-storage",
 )
 let database = Target.Dependency.product(name: "GRDBSq", package: "grdb-sq")
-let di = Target.Dependency.product(name: "SafeDI", package: "SafeDI")  // it checks the tree of dependencies and writes the code that makes it
+// it checks the tree of dependencies and writes the code that makes it
+let di = Target.Dependency.product(name: "SafeDI", package: "SafeDI")
 let navigation = Target.Dependency.product(
     name: "SwiftMultiplatformNavigation",
     package: "swift-multiplatform-navigation",
@@ -465,8 +466,10 @@ let terminalTargets: [Target] =
 
 let package = Package(
     name: "HourGlass",
-    platforms: [.iOS("17.4"), .tvOS("17.4"), .macOS("14.4")],  // 17.4 and 14.4 are the video library's
-    products: [.library(name: "SharedApp", targets: ["SharedApp"])],  // for the Xcode project in platform/ios
+    // 17.4 and 14.4 are the video library's
+    platforms: [.iOS("17.4"), .tvOS("17.4"), .macOS("14.4")],
+    // for the Xcode project in platform/ios
+    products: [.library(name: "SharedApp", targets: ["SharedApp"])],
     dependencies: [
         library("swift-multiplatform"), library("swift-multiplatform-navigation"),
         library("swift-multiplatform-http"), library("swift-multiplatform-udp"),

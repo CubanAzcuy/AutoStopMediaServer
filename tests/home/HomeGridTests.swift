@@ -22,7 +22,8 @@ final class HomeGridTests: XCTestCase {
     private var random = SystemRandomNumberGenerator()
 
     func testHalfMoviesHalfTvTheLongestThatFitAndFavouritesFirst() {
-        let movies = (1...40).map { title("m\($0)", .movie, 30 + $0) }  // 31..70 min: only up to 60 fit
+        // 31..70 min: only up to 60 fit
+        let movies = (1...40).map { title("m\($0)", .movie, 30 + $0) }
         let episodes = (1...40).map { title("e\($0)", .episode, 10 + $0 % 20) }  // 10..29 min
         let favorites = [title("fav", .movie, 45), title("favE", .episode, 22)]
         let grid = HomeGrid.pick(

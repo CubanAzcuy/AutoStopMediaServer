@@ -61,7 +61,8 @@ public func Scaffold(
         let height = constraints.maxH.isFinite ? constraints.maxH : body.map(\.height).max() ?? 0
         return scope.layout(width, height) { _ in
             for placeable in body { placeable.place(x: 0, y: 0) }
-            for placeable in bar { placeable.place(x: 0, y: 0) }  // placed last, so it's above the content
+            // placed last, so it's above the content
+            for placeable in bar { placeable.place(x: 0, y: 0) }
         }
     }
 }

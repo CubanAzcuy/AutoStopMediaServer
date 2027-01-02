@@ -27,7 +27,8 @@ final class SearchTests: XCTestCase {
         let screen = await onSearch(world)
         XCTAssertTrue(screen.frame.contains("enter search, then open"), screen.frame)
         screen.type("e")
-        await screen.untilShows("╭─ Results for e · 3 ─")  // Dune, Heat, Severance: movies and shows together
+        // Dune, Heat, Severance: movies and shows together
+        await screen.untilShows("╭─ Results for e · 3 ─")
         screen.type("at")
         await screen.untilShows("╭─ Results for eat · 1 ─")
         XCTAssertTrue(screen.frame.contains("│❯ ✓ Heat (1995)"), screen.frame)

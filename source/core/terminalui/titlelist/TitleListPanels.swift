@@ -52,13 +52,16 @@ public func TitleListPanels(
             case .backTab: place.toPreviousTab()
             case .control("d"): scroll.handle(.pageDown)
             case .control("u"): scroll.handle(.pageUp)
-            case .control("p"): pageKeys.play()  // The page's own Play: for a show, the episode its presenter picks.
+            // The page's own Play: for a show, the episode its presenter picks.
+            case .control("p"): pageKeys.play()
             // The same Play with the video shown the other way, which is then the way Enter plays.
             case .control("t"):
                 titles.useOtherPicture()
                 pageKeys.play()
-            case .right: return find.text.isEmpty && open()  // Into a show, when there is nothing in the box for the arrow to move in.
-            case .escape:  // Escape empties the box first; with nothing in it, it is the screen's Back.
+            // Into a show, when there is nothing in the box for the arrow to move in.
+            case .right: return find.text.isEmpty && open()
+            // Escape empties the box first; with nothing in it, it is the screen's Back.
+            case .escape:
                 guard !find.text.isEmpty else { return false }
                 find.onChange("")
             default: return false

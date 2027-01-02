@@ -94,7 +94,8 @@ public struct MovieDetailsPresenter: Presenter, Instantiable {
             ) {
                 await load(itemId, library: library.repository, kept: kept, tracks: tracks)
             }
-            StartedEffect(ObjectIdentifier(graph)) { _ = await library.repository.downloadSpeed() }  // so that Play need not wait for it
+            // so that Play need not wait for it
+            StartedEffect(ObjectIdentifier(graph)) { _ = await library.repository.downloadSpeed() }
         }
 
         let eventSink = rememberEventSink { (event: MovieDetailsEvent) in
