@@ -26,46 +26,65 @@ func BufferingSign(_ nowPlaying: NowPlaying, hazeState: HazeState) {
         }
     }
     .value
-    let shown = remember { mutableStateOf(false) }
-    let long = remember { mutableStateOf(false) }
+    let wait = rememberWait(waiting)
+    if waiting && wait != .short, let message = nowPlaying.waitMessage {
+        WaitingBoard(nowPlaying, message: message, long: wait == .long, hazeState: hazeState)
+    }
+}
+
+/// How long the video has been waited for.
+private enum Wait {
+    case short, shown, long
+}
+
+@Composable
+private func rememberWait(_ waiting: Bool) -> Wait {
+    let wait = remember { mutableStateOf(Wait.short) }
     LaunchedEffect(waiting) { _ in
-        shown.value = false
-        long.value = false
+        wait.value = .short
         guard waiting else { return }
         do {
             try await Task.sleep(nanoseconds: signAfterMs * 1_000_000)
-            shown.value = true
+            wait.value = .shown
             try await Task.sleep(nanoseconds: longWaitMs * 1_000_000)
-            long.value = true
+            wait.value = .long
         } catch {}
     }
-    if waiting && shown.value, let message = nowPlaying.waitMessage {
-        Column(
-            Modifier.empty.fillMaxSize(),
-            verticalArrangement: .center,
-            horizontalAlignment: .center,
-        ) {
-            if !playbackSpinner {
-                LoadingBoard(
-                    destination: message.destination,
-                    phrases: message.phrases,
-                    accent: message.accent.color,
-                    size: .small,
-                    frame: .glass,
-                    hazeState: hazeState,
-                )
-            }
-            if long.value {
-                BasicText(
-                    nowPlaying.stream.method == .transcode
-                        ? "The server is converting this video. It can take a while."
-                        : "Still loading from the server.",
-                    modifier: Modifier.empty.padding(top: playbackSpinner ? 120 : 16)
-                        .background(Color(0, 0, 0, 0.6), shape: .rounded(10))
-                        .padding(horizontal: 16, vertical: 8),
-                    style: LocalAppTypography.current.labelLarge.copy(color: Color(0xFFFF_FFFF)),
-                )
-            }
+    return wait.value
+}
+
+@Composable
+private func WaitingBoard(
+    _ nowPlaying: NowPlaying,
+    message: LoadingMessage,
+    long: Bool,
+    hazeState: HazeState,
+) {
+    Column(
+        Modifier.empty.fillMaxSize(),
+        verticalArrangement: .center,
+        horizontalAlignment: .center,
+    ) {
+        if !playbackSpinner {
+            LoadingBoard(
+                destination: message.destination,
+                phrases: message.phrases,
+                accent: message.accent.color,
+                size: .small,
+                frame: .glass,
+                hazeState: hazeState,
+            )
+        }
+        if long {
+            BasicText(
+                nowPlaying.stream.method == .transcode
+                    ? "The server is converting this video. It can take a while."
+                    : "Still loading from the server.",
+                modifier: Modifier.empty.padding(top: playbackSpinner ? 120 : 16)
+                    .background(Color(0, 0, 0, 0.6), shape: .rounded(10))
+                    .padding(horizontal: 16, vertical: 8),
+                style: LocalAppTypography.current.labelLarge.copy(color: Color(0xFFFF_FFFF)),
+            )
         }
     }
 }

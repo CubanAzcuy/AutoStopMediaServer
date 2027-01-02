@@ -58,61 +58,81 @@ private func Icon(_ data: String) {
     }
 }
 
-/// Setting a volume also ends muting.
 @Composable
 private func VolumeBar(_ player: any VideoPlayerEngine, onUse: @escaping () -> Void) {
     let source = remember { MutableInteractionSource() }
     let focused = source.collectIsFocusedAsState().value
     let used = rememberUpdatedState(onUse)
-    func set(_ volume: Float) {
-        player.setVolume(min(max(volume, 0), 1))
-        player.setMuted(false)
-        used.value()
-    }
-    let drawn = Modifier.empty.width(88).height(24)
-        .testTag("volume")
-        .focusable(interactionSource: source)
+    let drawn = volumeInput(
+        Modifier.empty.width(88).height(24)
+            .testTag("volume")
+            .focusable(interactionSource: source),
+        player: player,
+        used: used,
+    )
+    let volume = player.snapshot.value.isMuted ? 0 : CGFloat(player.snapshot.value.volume)
+    Canvas(drawn) { scope in drawVolume(scope, volume: volume, focused: focused) }
+}
+
+/// Setting a volume also ends muting.
+private func setVolume(
+    _ volume: Float,
+    of player: any VideoPlayerEngine,
+    used: UpdatedRef<() -> Void>,
+) {
+    player.setVolume(min(max(volume, 0), 1))
+    player.setMuted(false)
+    used.value()
+}
+
+/// Left and right keys step the volume; a tap or a drag sets it.
+private func volumeInput(
+    _ modifier: Modifier = .empty,
+    player: any VideoPlayerEngine,
+    used: UpdatedRef<() -> Void>,
+) -> Modifier {
+    modifier
         .onKeyEvent { event in
             guard event.key == Key.DirectionLeft || event.key == Key.DirectionRight else {
                 return false
             }
             if event.type == .keyDown {
-                set(
-                    player.snapshot.value.volume
-                        + (event.key == Key.DirectionRight ? volumeStep : -volumeStep)
-                )
+                let step = event.key == Key.DirectionRight ? volumeStep : -volumeStep
+                setVolume(player.snapshot.value.volume + step, of: player, used: used)
             }
             return true
         }
         .pointerInput(ObjectIdentifier(player)) { scope in
             try await scope.detectTapGestures(onTap: { point in
-                set(Float(point.x / CGFloat(max(scope.size.width, 1))))
+                let volume = Float(point.x / CGFloat(max(scope.size.width, 1)))
+                setVolume(volume, of: player, used: used)
             })
         }
         .pointerInput(ObjectIdentifier(player)) { scope in
             try await scope.detectHorizontalDragGestures(onHorizontalDrag: { change, _ in
                 change.consume()
-                set(Float(change.position.x / CGFloat(max(scope.size.width, 1))))
+                let volume = Float(change.position.x / CGFloat(max(scope.size.width, 1)))
+                setVolume(volume, of: player, used: used)
             })
         }
-    let volume = player.snapshot.value.isMuted ? 0 : CGFloat(player.snapshot.value.volume)
-    Canvas(drawn) { scope in
-        let width = scope.size.width
-        let middle = scope.size.height / 2
-        for (length, color) in [
-            (width, Color(1, 1, 1, 0.25)), (width * volume, Color(1, 1, 1, 1)),
-        ] where length > 0 {
-            scope.drawRoundRect(
-                color,
-                topLeft: CGPoint(x: 0, y: middle - 2),
-                size: CGSize(width: length, height: 4),
-                cornerRadius: 2,
-            )
-        }
-        scope.drawCircle(
-            Color(0xFFFF_FFFF),
-            radius: focused ? 9 : 6,
-            center: CGPoint(x: width * volume, y: middle),
+}
+
+private func drawVolume(_ scope: DrawScope, volume: CGFloat, focused: Bool) {
+    let width = scope.size.width
+    let middle = scope.size.height / 2
+    for (length, color) in [
+        (width, Color(1, 1, 1, 0.25)), (width * volume, Color(1, 1, 1, 1)),
+    ] where length > 0 {
+        scope.drawRoundRect(
+            color,
+            topLeft: CGPoint(x: 0, y: middle - 2),
+            size: CGSize(width: length, height: 4),
+            cornerRadius: 2,
         )
     }
+    scope.drawCircle(
+        Color(0xFFFF_FFFF),
+        radius: focused ? 9 : 6,
+        center: CGPoint(x: width * volume, y: middle),
+    )
 }

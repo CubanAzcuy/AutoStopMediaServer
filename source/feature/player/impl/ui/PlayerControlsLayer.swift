@@ -85,28 +85,56 @@ private func ControlsLaidOut(
                 modifier: Modifier.empty.align(.topEnd).padding(edge),
             )
         }
-        Column(
-            Modifier.empty.align(.bottomCenter).fillMaxWidth()
-                .onSizeChanged { onControlsHeight($0.height) }
-                .padding(start: edge, end: edge, bottom: edge),
-            verticalArrangement: .spacedBy(phone ? 12 : 16),
-            horizontalAlignment: .center,
-        ) {
-            PlayingTime(
+        BottomControls(
+            nowPlaying,
+            eventSink: eventSink,
+            hazeState: hazeState,
+            position: position,
+            onPosition: onPosition,
+            withButtons: withButtons.value,
+            onSettings: onSettings,
+            onHeight: onControlsHeight,
+            modifier: Modifier.empty.align(.bottomCenter),
+        )
+    }
+}
+
+/// The time and the bar, and under them the buttons.
+@Composable
+private func BottomControls(
+    _ nowPlaying: NowPlaying,
+    eventSink: @escaping (PlayerEvent) -> Void,
+    hazeState: HazeState,
+    position: ReadState<Int64>,
+    onPosition: @escaping (Int64) -> Void,
+    withButtons: Bool,
+    onSettings: @escaping () -> Void,
+    onHeight: @escaping (CGFloat) -> Void,
+    modifier: Modifier = .empty,
+) {
+    let phone = LocalLayoutStyle.current == .phone
+    let edge = screenSidePadding()
+    Column(
+        modifier.fillMaxWidth()
+            .onSizeChanged { onHeight($0.height) }
+            .padding(start: edge, end: edge, bottom: edge),
+        verticalArrangement: .spacedBy(phone ? 12 : 16),
+        horizontalAlignment: .center,
+    ) {
+        PlayingTime(
+            nowPlaying,
+            eventSink: eventSink,
+            position: position,
+            onPosition: onPosition,
+        )
+        if withButtons {
+            ControlButtons(
                 nowPlaying,
                 eventSink: eventSink,
-                position: position,
-                onPosition: onPosition,
+                hazeState: hazeState,
+                withSettings: !phone,
+                onSettings: onSettings,
             )
-            if withButtons.value {
-                ControlButtons(
-                    nowPlaying,
-                    eventSink: eventSink,
-                    hazeState: hazeState,
-                    withSettings: !phone,
-                    onSettings: onSettings,
-                )
-            }
         }
     }
 }
@@ -158,6 +186,33 @@ private func PlayingTime(
     }
 }
 
+/// What the bar's buttons around play / pause do; nil: that button isn't there.
+private struct BarSteps {
+    let rewind: (() -> Void)?
+    let previousChapter: (() -> Void)?
+    let nextChapter: (() -> Void)?
+}
+
+private func barSteps(_ nowPlaying: NowPlaying, eventSink: @escaping (PlayerEvent) -> Void)
+    -> BarSteps
+{
+    let chapters = nowPlaying.chapterStartsMs
+    // Like a tape: each press 1.5×, 3×, 6×, then playing again; play stops it.
+    let rewind: (() -> Void)? =
+        nowPlaying.rewindAllowed ? { eventSink(.tapePressed(.rewind)) } : nil
+    // An episode: previous goes to the episode before; a movie: its previous chapter.
+    let previousChapter: (() -> Void)? =
+        nowPlaying.hasPreviousEpisode
+        ? { eventSink(.previousEpisode) }
+        : !chapters.isEmpty && nowPlaying.rewindAllowed ? { eventSink(.previousChapter) } : nil
+    // An episode: next goes to the next episode; a movie: its next chapter.
+    let nextChapter: (() -> Void)? =
+        nowPlaying.hasNextEpisode
+        ? { eventSink(.nextEpisode) }
+        : !chapters.isEmpty ? { eventSink(.nextChapter) } : nil
+    return BarSteps(rewind: rewind, previousChapter: previousChapter, nextChapter: nextChapter)
+}
+
 /// The row of buttons, with the settings at its far end; play / pause takes the focus as it
 /// appears.
 @Composable
@@ -174,31 +229,18 @@ private func ControlButtons(
         derivedStateOf { engine.status == .playing || engine.status == .buffering }
     }
     .value
-    let chapters = nowPlaying.chapterStartsMs
-    // Like a tape: each press 1.5×, 3×, 6×, then playing again; play stops it.
-    let rewind: (() -> Void)? =
-        nowPlaying.rewindAllowed ? { eventSink(.tapePressed(.rewind)) } : nil
-    // An episode: previous goes to the episode before; a movie: its previous chapter.
-    let previousChapter: (() -> Void)? =
-        nowPlaying.hasPreviousEpisode
-        ? { eventSink(.previousEpisode) }
-        : !chapters.isEmpty && nowPlaying.rewindAllowed ? { eventSink(.previousChapter) } : nil
-    // An episode: next goes to the next episode; a movie: its next chapter.
-    let nextChapter: (() -> Void)? =
-        nowPlaying.hasNextEpisode
-        ? { eventSink(.nextEpisode) }
-        : !chapters.isEmpty ? { eventSink(.nextChapter) } : nil
+    let steps = barSteps(nowPlaying, eventSink: eventSink)
 
     Box(Modifier.empty.fillMaxWidth()) {
         PlaybackBar(
             hazeState: hazeState,
-            onPrevious: rewind,
+            onPrevious: steps.rewind,
             onPlayPause: { eventSink(.playPause) },
             onNext: { eventSink(.tapePressed(.fastForward)) },
             modifier: Modifier.empty.align(.center),
             isPlaying: nowPlaying.scan == nil && playing && !nowPlaying.ended,
-            onPreviousChapter: previousChapter,
-            onNextChapter: nextChapter,
+            onPreviousChapter: steps.previousChapter,
+            onNextChapter: steps.nextChapter,
             playPauseRequester: focusMap.requester(.playPause),
         )
         // Volume and full screen at the near end, where the platform has no buttons of its own; not
@@ -221,7 +263,12 @@ private func ControlButtons(
             )
         }
     }
-    // Again when rewinding goes off: the focused button may be one that just went.
+    FocusesPlayPause(nowPlaying, focusMap: focusMap)
+}
+
+/// Again when rewinding goes off: the focused button may be one that just went.
+@Composable
+private func FocusesPlayPause(_ nowPlaying: NowPlaying, focusMap: FocusMap) {
     LaunchedEffect(nowPlaying.controls == .all, nowPlaying.rewindAllowed) { _ in
         if nowPlaying.controls == .all {
             _ = await focusMap.requester(.playPause).requestWhenReady()

@@ -69,11 +69,35 @@ func PlaybackTimeline(
     let dragged = remember { mutableStateOf(Float(-1)) }
     let seek = rememberUpdatedState(onSeek)
     let touch = rememberUpdatedState(onTouch)
-    let drawn = modifier.fillMaxWidth().height(barHeight)
-        .semantics { $0.contentDescription = "Timeline" }
+    let drawn = scrubbed(
+        modifier.fillMaxWidth().height(barHeight)
+            .semantics { $0.contentDescription = "Timeline" },
+        durationMs: durationMs,
+        dragged: dragged,
+        seek: seek,
+        touch: touch,
+    )
+    Canvas(drawn) { scope in
+        let played =
+            dragged.value >= 0
+            ? CGFloat(dragged.value)
+            : part(of: durationMs, at: position.value)
+        drawTimeline(scope, played: played, ahead: part(of: durationMs, at: loaded.value))
+    }
+}
+
+/// A tap seeks there; a drag follows the finger and seeks when let go.
+private func scrubbed(
+    _ modifier: Modifier = .empty,
+    durationMs: Int64,
+    dragged: MutableState<Float>,
+    seek: UpdatedRef<(Int64) -> Void>,
+    touch: UpdatedRef<() -> Void>,
+) -> Modifier {
+    modifier
         .pointerInput(durationMs) { scope in
             try await scope.detectTapGestures(onTap: { point in
-                let fraction = min(max(point.x / CGFloat(max(scope.size.width, 1)) * 1, 0), 1)
+                let fraction = along(point.x, width: scope.size.width)
                 seek.value(Int64(Double(fraction) * Double(durationMs)))
             })
         }
@@ -81,9 +105,7 @@ func PlaybackTimeline(
             try await scope.detectHorizontalDragGestures(
                 onDragStart: { point in
                     touch.value()
-                    dragged.value = Float(
-                        min(max(point.x / CGFloat(max(scope.size.width, 1)), 0), 1)
-                    )
+                    dragged.value = Float(along(point.x, width: scope.size.width))
                 },
                 onDragEnd: {
                     if dragged.value >= 0 {
@@ -94,37 +116,41 @@ func PlaybackTimeline(
                 onDragCancel: { dragged.value = -1 },
                 onHorizontalDrag: { change, _ in
                     change.consume()
-                    dragged.value = Float(
-                        min(max(change.position.x / CGFloat(max(scope.size.width, 1)), 0), 1)
-                    )
+                    dragged.value = Float(along(change.position.x, width: scope.size.width))
                 },
             )
         }
-    Canvas(drawn) { scope in
-        let width = scope.size.width
-        let middle = scope.size.height / 2
-        let played =
-            dragged.value >= 0
-            ? CGFloat(dragged.value)
-            : min(max(CGFloat(position.value) / CGFloat(max(durationMs, 1)), 0), 1)
-        let ahead = min(max(CGFloat(loaded.value) / CGFloat(max(durationMs, 1)), 0), 1)
-        for (length, color) in [
-            (width, Color(1, 1, 1, 0.25)), (width * ahead, Color(1, 1, 1, 0.3)),
-            (width * played, Color(1, 1, 1, 1)),
-        ] where length > 0 {
-            scope.drawRoundRect(
-                color,
-                topLeft: CGPoint(x: 0, y: middle - trackThickness / 2),
-                size: CGSize(width: length, height: trackThickness),
-                cornerRadius: trackThickness / 2,
-            )
-        }
-        scope.drawCircle(
-            Color(0xFFFF_FFFF),
-            radius: thumbRadius,
-            center: CGPoint(x: width * played, y: middle),
+}
+
+/// How far along a bar of `width` the point `x` is, from 0 to 1.
+private func along(_ x: CGFloat, width: CGFloat) -> CGFloat {
+    min(max(x / CGFloat(max(width, 1)), 0), 1)
+}
+
+private func part(of durationMs: Int64, at positionMs: Int64) -> CGFloat {
+    min(max(CGFloat(positionMs) / CGFloat(max(durationMs, 1)), 0), 1)
+}
+
+/// The track, what is loaded, what has played, and the thumb.
+private func drawTimeline(_ scope: DrawScope, played: CGFloat, ahead: CGFloat) {
+    let width = scope.size.width
+    let middle = scope.size.height / 2
+    for (length, color) in [
+        (width, Color(1, 1, 1, 0.25)), (width * ahead, Color(1, 1, 1, 0.3)),
+        (width * played, Color(1, 1, 1, 1)),
+    ] where length > 0 {
+        scope.drawRoundRect(
+            color,
+            topLeft: CGPoint(x: 0, y: middle - trackThickness / 2),
+            size: CGSize(width: length, height: trackThickness),
+            cornerRadius: trackThickness / 2,
         )
     }
+    scope.drawCircle(
+        Color(0xFFFF_FFFF),
+        radius: thumbRadius,
+        center: CGPoint(x: width * played, y: middle),
+    )
 }
 
 /// Opens the playback settings (version, audio, subtitles, stream).

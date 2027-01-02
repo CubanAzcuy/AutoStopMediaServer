@@ -69,36 +69,18 @@ private func PlayerContent(
     // How much of the top the title takes, for the stats to stay below it.
     let titleHeight = remember { mutableStateOf(CGFloat(0)) }
 
-    TellPlayback(nowPlaying, eventSink: eventSink)
-    ApplyTrackPicks(nowPlaying)
-    FullScreenWhileShown(engine)
-    WatchStats(engine, nowPlaying.stats != nil || sheet.value != nil)
-    // Leaving after the end waits while the playback panel is open.
-    LaunchedEffect(sheet.value != nil) { _ in send.value(.optionsShown(sheet.value != nil)) }
-    // BACK hides the controls first; with none up (or at the end) it leaves.
-    BackHandler(enabled: controls != .hidden && !nowPlaying.ended) { send.value(.hideControls) }
+    ActsOnPlayback(nowPlaying, eventSink: eventSink, send: send, sheetOpen: sheet.value != nil)
     let keys = keysOver(nowPlaying, engine: engine, send: { send.value($0) })
 
     // Black round the picture: the surface only clears where the video is.
     Box(Modifier.empty.fillMaxSize().background(Color(0xFF00_0000)).then(keys)) {
-        if let library = engine as? LibraryVideoEngine {
-            VideoSurface(engine: library.player, modifier: Modifier.empty.fillMaxSize())
-        }
-        // Ended: black over the last frame, under the controls.
-        if nowPlaying.ended { Box(Modifier.empty.fillMaxSize().background(Color(0xFF00_0000))) {} }
+        PlayingPicture(engine, ended: nowPlaying.ended)
         PictureInput(engine, shown: controls != .hidden, send: { send.value($0) })
-        if let facts = nowPlaying.stats {
-            // Under the buttons of a Mac's window too, which stay when the controls go.
-            StatsPanel(
-                facts,
-                engine: engine,
-                top: max(
-                    controls != .hidden ? titleHeight.value + 8 : 16,
-                    windowButtonsInset().top,
-                ),
-                onClose: { send.value(.statsShown(false)) },
-            )
-        }
+        StatsOver(
+            nowPlaying,
+            titleHeight: titleHeight.readOnly,
+            onClose: { send.value(.statsShown(false)) },
+        )
         // Under the controls and over the stats, always shown (the video's surface draws no
         // subtitles itself).
         PlayerSubtitles(
@@ -108,32 +90,16 @@ private func PlayerContent(
             modifier: Modifier.empty.fillMaxSize(),
         )
         BufferingSign(nowPlaying, hazeState: hazeState)
-        // The tape running fast: "▶▶ 3×" in the corner, controls up or not (like a VCR's screen).
-        if let scan = nowPlaying.scan {
-            TapeScanLabel(
-                scan.label,
-                modifier: Modifier.empty.align(.topEnd).safeDrawingPadding()
-                    .padding(screenSidePadding()),
-            )
-        }
-        // Only a fade: the controls are a layer over the whole picture, so growing in from a corner
-        // reads as a slide.
-        AnimatedVisibility(
-            controls != .hidden,
-            modifier: Modifier.empty.fillMaxSize(),
-            enter: fadeIn(),
-            exit: fadeOut(),
-        ) { _ in
-            ControlsOverVideo(
-                nowPlaying,
-                eventSink: eventSink,
-                hazeState: hazeState,
-                onSettings: { sheet.value = .settings },
-                onControlsHeight: { controlsHeight.value = $0 },
-                onTitleHeight: { titleHeight.value = $0 },
-                onBack: onBack,
-            )
-        }
+        TapeCorner(nowPlaying, modifier: Modifier.empty.align(.topEnd))
+        FadingControls(
+            nowPlaying,
+            eventSink: eventSink,
+            hazeState: hazeState,
+            onSettings: { sheet.value = .settings },
+            onControlsHeight: { controlsHeight.value = $0 },
+            onTitleHeight: { titleHeight.value = $0 },
+            onBack: onBack,
+        )
         // Over the controls: it must not be missed.
         WantsAClick(engine, hazeState: hazeState)
     }
@@ -145,6 +111,98 @@ private func PlayerContent(
         onShow: { sheet.value = $0 },
         position: { nowPlaying.player.controller.positionMs },
     )
+}
+
+/// What goes on beside the picture: telling the presenter, the tracks, the screen and BACK.
+@Composable
+private func ActsOnPlayback(
+    _ nowPlaying: NowPlaying,
+    eventSink: @escaping (PlayerEvent) -> Void,
+    send: UpdatedRef<(PlayerEvent) -> Void>,
+    sheetOpen: Bool,
+) {
+    let engine = nowPlaying.player.controller.engine
+    TellPlayback(nowPlaying, eventSink: eventSink)
+    ApplyTrackPicks(nowPlaying)
+    FullScreenWhileShown(engine)
+    WatchStats(engine, nowPlaying.stats != nil || sheetOpen)
+    // Leaving after the end waits while the playback panel is open.
+    LaunchedEffect(sheetOpen) { _ in send.value(.optionsShown(sheetOpen)) }
+    // BACK hides the controls first; with none up (or at the end) it leaves.
+    BackHandler(enabled: nowPlaying.controls != .hidden && !nowPlaying.ended) {
+        send.value(.hideControls)
+    }
+}
+
+/// The tape running fast: "▶▶ 3×" in the corner, controls up or not (like a VCR's screen).
+@Composable
+private func TapeCorner(_ nowPlaying: NowPlaying, modifier: Modifier = .empty) {
+    if let scan = nowPlaying.scan {
+        TapeScanLabel(
+            scan.label,
+            modifier: modifier.safeDrawingPadding().padding(screenSidePadding()),
+        )
+    }
+}
+
+@Composable
+private func PlayingPicture(_ engine: any VideoEngine, ended: Bool) {
+    if let library = engine as? LibraryVideoEngine {
+        VideoSurface(engine: library.player, modifier: Modifier.empty.fillMaxSize())
+    }
+    // Ended: black over the last frame, under the controls.
+    if ended { Box(Modifier.empty.fillMaxSize().background(Color(0xFF00_0000))) {} }
+}
+
+/// The stats panel, while it's asked for.
+@Composable
+private func StatsOver(
+    _ nowPlaying: NowPlaying,
+    titleHeight: ReadState<CGFloat>,
+    onClose: @escaping () -> Void,
+) {
+    if let facts = nowPlaying.stats {
+        // Under the buttons of a Mac's window too, which stay when the controls go.
+        StatsPanel(
+            facts,
+            engine: nowPlaying.player.controller.engine,
+            top: max(
+                nowPlaying.controls != .hidden ? titleHeight.value + 8 : 16,
+                windowButtonsInset().top,
+            ),
+            onClose: onClose,
+        )
+    }
+}
+
+/// Only a fade: the controls are a layer over the whole picture, so growing in from a corner reads
+/// as a slide.
+@Composable
+private func FadingControls(
+    _ nowPlaying: NowPlaying,
+    eventSink: @escaping (PlayerEvent) -> Void,
+    hazeState: HazeState,
+    onSettings: @escaping () -> Void,
+    onControlsHeight: @escaping (CGFloat) -> Void,
+    onTitleHeight: @escaping (CGFloat) -> Void,
+    onBack: @escaping () -> Void,
+) {
+    AnimatedVisibility(
+        nowPlaying.controls != .hidden,
+        modifier: Modifier.empty.fillMaxSize(),
+        enter: fadeIn(),
+        exit: fadeOut(),
+    ) { _ in
+        ControlsOverVideo(
+            nowPlaying,
+            eventSink: eventSink,
+            hazeState: hazeState,
+            onSettings: onSettings,
+            onControlsHeight: onControlsHeight,
+            onTitleHeight: onTitleHeight,
+            onBack: onBack,
+        )
+    }
 }
 
 /// What the keys do over the picture.
