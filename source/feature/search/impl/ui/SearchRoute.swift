@@ -5,7 +5,11 @@ import SwiftMultiplatformRuntime
 
 /// The Search tab.
 @Composable
-public func SearchRoute(_ presenters: Instantiator<SearchPresenter>, navigator: any Navigator) {
+public func SearchRoute(
+    _ presenters: Instantiator<SearchPresenter>,
+    navigator: any Navigator,
+    modifier: Modifier = .empty,
+) {
     let screen = rememberPresenter { presenters.instantiate() }.present(navigator: navigator)
-    SearchScreen(screen: screen)
+    SearchScreen(screen: screen, modifier: modifier)
 }

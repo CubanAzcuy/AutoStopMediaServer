@@ -30,6 +30,7 @@ public func MainRoute(
     _ presenters: Instantiator<MainPresenter>,
     key mainKey: Main,
     navigator: any Navigator,
+    modifier: Modifier = .empty,
     onOpenTitle: ((any NavKey) -> Void)? = nil,
     entries: @escaping (any Navigator) -> (AnyNavKey) -> NavEntry,
 ) {
@@ -55,7 +56,7 @@ public func MainRoute(
         if let bottom, let tab = MainTab(key: bottom) { screen.eventSink(.tabShown(tab)) }
     }
 
-    MainScreen(screen: screen) {
+    MainScreen(screen: screen, modifier: modifier) {
         if let session = screen.state.session {
             // What is under the bar belongs to this sign-in: another one starts empty.
             RetainedFor(session) {

@@ -5,10 +5,14 @@ import SwiftMultiplatformRuntime
 /// The gallery (`ComponentGallery`), opening each demo through `navigator`. No presenter: it shows
 /// no data.
 @Composable
-public func ComponentGalleryRoute(navigator: any Navigator) {
+public func ComponentGalleryRoute(
+    navigator: any Navigator,
+    modifier: Modifier = .empty,
+) {
     ComponentGalleryScreen(
         onOpen: { demo in navigator.push(demo.key) },
         onBack: { navigator.back() },
+        modifier: modifier,
     )
 }
 

@@ -30,7 +30,8 @@ public func MainScreen(
     let palette: GeometricPalette = screen.state.serverKind == .plex ? .plex : .purple
     // The platform's bar on a Mac too: the tabs are in it there.
     CompositionLocalProvider(LocalSystemTopBar.provides(true)) {
-        BackdropBackground(modifier: modifier.then(underPlatformTopBar()), palette: palette) { hazeState in
+        BackdropBackground(modifier: modifier.then(underPlatformTopBar()), palette: palette) {
+            hazeState in
             CompositionLocalProvider(
                 LocalHazeState.provides(hazeState),
                 LocalTopBarScroll.provides(topBarScroll),

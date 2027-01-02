@@ -41,7 +41,8 @@ public func TitleDetailsRoute(
     let palette: GeometricPalette = graph?.active.kind == .plex ? .plex : .purple
     // The background and the page both reach up under the platform's top bar: the background alone
     // would leave a plain band there.
-    BackdropBackground(modifier: modifier.then(underPlatformTopBar()), palette: palette) { hazeState in
+    BackdropBackground(modifier: modifier.then(underPlatformTopBar()), palette: palette) {
+        hazeState in
         CompositionLocalProvider(LocalHazeState.provides(hazeState)) {
             PlatformAccent(palette: palette) {
                 if let graph {

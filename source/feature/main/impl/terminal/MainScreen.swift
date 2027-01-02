@@ -12,9 +12,10 @@ func MainScreen(
     _ state: MainState,
     tab: BrowseTab,
     eventSink: EventSink<MainEvent>,
+    modifier: Modifier = .empty,
     list: @escaping () -> Void,
 ) {
-    Column(Modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth(), spacing: 2) {
             for each in BrowseTab.allCases where !state.homeOnly || each == tab {
                 key(each) {

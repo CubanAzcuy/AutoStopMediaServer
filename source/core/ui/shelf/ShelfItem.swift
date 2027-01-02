@@ -77,7 +77,8 @@ private func FocusedPanel(_ item: ShelfCard, cardHaze: HazeState, width: CGFloat
             MediaBadgeRow(item.badges, height: 14)
         }
         Box(
-            Modifier.empty.fillMaxSize().padding(start: 6, bottom: item.shownProgress == nil ? 6 : 14),
+            Modifier.empty.fillMaxSize()
+                .padding(start: 6, bottom: item.shownProgress == nil ? 6 : 14),
             contentAlignment: .bottomStart,
         ) {
             HourGlassCard(

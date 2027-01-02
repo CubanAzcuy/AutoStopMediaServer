@@ -58,12 +58,18 @@ func NowPlayingPanel(
         if outside?.picture != .thisTerminal {
             Text("The video is in mpv's window. Its own keys work there too.", style: .dim)
         }
-        if let audio = nowPlaying.settings.audio?.selected {
-            Text("Audio      \(audio.short)", style: .dim)
-        }
-        if let subtitles = nowPlaying.settings.subtitles?.selected {
-            Text("Subtitles  \(subtitles.short)", style: .dim)
-        }
+        PickedTracks(nowPlaying)
         PlayingKeys(nowPlaying, send: send, onSkip: { skips.value += 1 })
+    }
+}
+
+/// The sound and the subtitles picked, a line each.
+@Composable
+private func PickedTracks(_ nowPlaying: NowPlaying) {
+    if let audio = nowPlaying.settings.audio?.selected {
+        Text("Audio      \(audio.short)", style: .dim)
+    }
+    if let subtitles = nowPlaying.settings.subtitles?.selected {
+        Text("Subtitles  \(subtitles.short)", style: .dim)
     }
 }

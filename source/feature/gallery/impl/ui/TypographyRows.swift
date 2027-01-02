@@ -102,7 +102,8 @@ private func StepArrow(_ arrow: String, onClick: @escaping () -> Void) {
     ) { placed in
         BasicText(
             arrow,
-            modifier: placed
+            modifier:
+                placed
                 .clip(rowShape)
                 .focusProperties { $0.canFocus = false }
                 .clickable { onClick() }

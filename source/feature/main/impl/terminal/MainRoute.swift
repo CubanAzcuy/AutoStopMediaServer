@@ -4,6 +4,7 @@ import CoreTerminalUI
 import FeatureMainApi
 import SafeDI
 import SwiftMultiplatformRuntime
+import SwiftMultiplatformTerminal
 
 /// Signed in: the tabs, and under them the list that shows. `list`: draws one tab's list, which is
 /// another feature's: it is given the tab, what a list is told by this screen, and the navigator
@@ -14,6 +15,7 @@ public func MainRoute(
     _ presenters: Instantiator<MainPresenter>,
     key: Main,
     navigator: any Navigator,
+    modifier: Modifier = .empty,
     list: @escaping (BrowseTab, TitleListPlace, any Navigator) -> Void,
 ) {
     // swiftlint:disable:next compose_view_model_injection - where the view model is got
@@ -24,7 +26,7 @@ public func MainRoute(
     let tab = kept.tab.value
     // The shell hears which list shows, as from its own stack.
     LaunchedEffect(tab) { _ in main.eventSink(.tabShown(tab.mainTab)) }
-    MainScreen(main.state, tab: tab, eventSink: main.eventSink) {
+    MainScreen(main.state, tab: tab, eventSink: main.eventSink, modifier: modifier) {
         CompositionLocalProvider(LocalViewModelStoreOwner.provides(kept.list(tab))) {
             list(
                 tab,

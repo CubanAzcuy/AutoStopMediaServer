@@ -109,7 +109,8 @@ private func SignInFields(
             keyboardOptions: KeyboardOptions(keyboardType: .password, imeAction: .done),
             onImeAction: {
                 update {
-                    $0.with { next in next.submitted = "Password: \(next.password.count) characters" }
+                    $0.with { next in next.submitted = "Password: \(next.password.count) characters"
+                    }
                 }
             },
         )

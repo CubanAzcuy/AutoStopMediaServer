@@ -92,8 +92,8 @@ private func SheetWindow(
                 .focusProperties { $0.canFocus = false }
                 .clickable(interactionSource: outside, indication: nil, onClick: onDismiss)
         ) {}
-        // A panel in the middle stays clear of the system's bars as a whole; one that touches an edge
-        // keeps only its content clear.
+        // A panel in the middle stays clear of the system's bars as a whole; one that touches an
+        // edge keeps only its content clear.
         Box(
             placement == .center
                 ? Modifier.empty.fillMaxSize().safeDrawingPadding() : Modifier.empty.fillMaxSize(),

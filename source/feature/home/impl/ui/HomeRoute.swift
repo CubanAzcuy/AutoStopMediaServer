@@ -4,7 +4,11 @@ import SafeDI
 import SwiftMultiplatformRuntime
 
 @Composable
-public func HomeRoute(_ presenters: Instantiator<HomePresenter>, navigator: any Navigator) {
+public func HomeRoute(
+    _ presenters: Instantiator<HomePresenter>,
+    navigator: any Navigator,
+    modifier: Modifier = .empty,
+) {
     let screen = rememberPresenter { presenters.instantiate() }.present(navigator: navigator)
-    HomeScreen(screen: screen)
+    HomeScreen(screen: screen, modifier: modifier)
 }

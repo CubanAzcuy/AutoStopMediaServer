@@ -8,7 +8,8 @@ import SwiftMultiplatformRuntime
 public func CommonSenseRoute(
     _ presenters: Instantiator<CommonSensePresenter>,
     navigator: any Navigator,
+    modifier: Modifier = .empty,
 ) {
     let screen = rememberPresenter { presenters.instantiate() }.present(navigator: navigator)
-    CommonSenseScreen(screen: screen)
+    CommonSenseScreen(screen: screen, modifier: modifier)
 }

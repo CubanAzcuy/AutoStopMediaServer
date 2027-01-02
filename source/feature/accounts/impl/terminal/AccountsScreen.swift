@@ -16,6 +16,7 @@ func AccountsScreen(
     _ state: AccountsState,
     canLeave: Bool,
     eventSink send: EventSink<AccountsEvent>,
+    modifier: Modifier = .empty,
 ) {
     let notices = LocalNotices.current
     let rows = state.rows
@@ -30,7 +31,7 @@ func AccountsScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize()) {
         Panel("Accounts", modifier: Modifier.weight(1).fillMaxWidth()) {
             Column(Modifier.fillMaxSize().padding(horizontal: 1), spacing: 1) {
                 if let notice = state.notice { Text(notice, color: .yellow) }
