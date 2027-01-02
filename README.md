@@ -45,6 +45,8 @@ platform/linux/docker-build.sh       # Linux, in a Docker container
 cd platform/ios && xcodegen generate # Apple: then build HourGlass.xcodeproj in Xcode
 ```
 
+Code passes `tools/lint.sh`: swift-format, SwiftLint (`brew install swiftlint`) and the Compose rules of the library's `ComposeLint.swift`.
+
 ### The web app (no screens yet)
 
 `COMPOSE_PLATFORM=web` builds everything below the screens as WebAssembly, served as plain files. There are no screens yet: the product
