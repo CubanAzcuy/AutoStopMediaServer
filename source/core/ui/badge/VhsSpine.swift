@@ -55,7 +55,7 @@ public func VhsSpine(_ title: String, look: SpineLook, modifier: Modifier = .emp
         if look.color == nil {
             RentalLabel(title, category: look.category, width: width,
                         modifier: Modifier.empty.weight(1).fillMaxWidth().padding(vertical: pad))
-            Barcode(seed: title, modifier: Modifier.empty.fillMaxWidth().height(width * 0.9).padding(horizontal: width * 0.18))
+            Barcode(seed: title, modifier: Modifier.empty.width(width * 0.64).height(width * 0.9))
         } else {
             Box(Modifier.empty.weight(1).fillMaxWidth().padding(horizontal: width * 0.08, vertical: pad), contentAlignment: .center) {
                 TitleDownSpine(title, logoUrl: look.logoUrl, ink: ink, width: width)
@@ -65,8 +65,9 @@ public func VhsSpine(_ title: String, look: SpineLook, modifier: Modifier = .emp
         Column(Modifier.empty.fillMaxWidth().padding(pad), verticalArrangement: .spacedBy(width * 0.06), horizontalAlignment: .center) {
             for badge in look.badges {
                 // 40% of the spine's width (16 on a 40 spine), for reading from the couch. A wide
-                // one ("TV-MA", "DV 7") shrinks to fit across the spine rather than being cut off.
-                key(badge) { MediaBadgeView(badge, modifier: Modifier.empty.shrinkToFitWidth(), height: width * 0.4) }
+                // one ("TV-MA", "DV 7") shrinks to fit across the spine rather than being cut off. A resolution is two
+                // letters, which always fit: it isn't measured for that.
+                key(badge) { MediaBadgeView(badge, modifier: badge.isResolution ? .empty : Modifier.empty.shrinkToFitWidth(), height: width * 0.4) }
             }
         }
         CassetteFoot(width: width)
@@ -149,11 +150,12 @@ public func VhsMark(ink: Color = Color(1, 1, 1), height: CGFloat = 16, boxed: Bo
 }
 
 /// The black plastic of the cassette below the box, with the notch the reels' door leaves. Drawn
-/// on a Spacer with drawWithCache: the shapes are worked out once per size, no Canvas node.
+/// on a Spacer with drawWithCache: the shapes are worked out once per size, no Canvas node. Its size is said in numbers, so that
+/// on the web it is drawn along with the spine, without waiting for the page to measure it.
 @Composable
 private func CassetteFoot(width: CGFloat) {
     Spacer(Modifier.empty
-        .fillMaxWidth()
+        .width(width)
         .height(width * 0.2)
         .drawWithCache { cache in
             // The notch: a lighter slot in the middle, and a darker lip along the top.
@@ -202,6 +204,10 @@ private func Barcode(seed: String, modifier: Modifier) {
             }
         }
     })
+}
+
+extension MediaBadge {
+    fileprivate var isResolution: Bool { if case .quality = self { true } else { false } }
 }
 
 extension Modifier {
