@@ -35,7 +35,6 @@ public func PlatformSheetRows(_ choices: [PlatformChoice], own: () -> Void) {
 func PlatformTextField(
     value: String,
     onValueChange: @escaping (String) -> Void,
-    modifier: Modifier = .empty,
     label: String?,
     placeholder: String?,
     supportingText: String?,
@@ -43,6 +42,7 @@ func PlatformTextField(
     enabled: Bool,
     secure: Bool,
     keyboardOptions: KeyboardOptions,
+    modifier: Modifier = .empty,
     onImeAction: (() -> Void)?,
     own: () -> Void,
 ) {

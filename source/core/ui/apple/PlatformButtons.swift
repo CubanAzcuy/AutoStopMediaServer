@@ -40,10 +40,10 @@ func platformButtonStyle(prominent: Bool) -> ButtonStyle {
 func PlatformGlassButton(
     _ label: String,
     onClick: @escaping () -> Void,
-    modifier: Modifier = .empty,
     enabled: Bool,
     prominent: Bool,
     iconSpacing: CGFloat,
+    modifier: Modifier = .empty,
     icon: (() -> Void)?,
     own: () -> Void,
 ) {
@@ -85,9 +85,9 @@ func PlatformGlassButton(
 func PlatformCircleButton(
     _ label: String,
     onClick: @escaping () -> Void,
-    modifier: Modifier = .empty,
     labelBeforeIcon: Bool,
     prominent: Bool,
+    modifier: Modifier = .empty,
     icon: @escaping () -> Void,
     own: () -> Void,
 ) {
@@ -140,10 +140,10 @@ private func InButtonInk(_ content: @escaping (Color) -> Void) {
 func PlatformGlassButton(
     _ label: String,
     onClick: @escaping () -> Void,
-    modifier: Modifier = .empty,
     enabled: Bool,
     prominent: Bool,
     iconSpacing: CGFloat,
+    modifier: Modifier = .empty,
     icon: (() -> Void)?,
     own: () -> Void,
 ) {
@@ -154,9 +154,9 @@ func PlatformGlassButton(
 func PlatformCircleButton(
     _ label: String,
     onClick: @escaping () -> Void,
-    modifier: Modifier = .empty,
     labelBeforeIcon: Bool,
     prominent: Bool,
+    modifier: Modifier = .empty,
     icon: @escaping () -> Void,
     own: () -> Void,
 ) {

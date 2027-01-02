@@ -95,8 +95,8 @@ private func BootLine(
     _ text: String,
     sizes: BootSizes,
     highlighted: Bool,
-    cursor: Bool = false,
     modifier: Modifier = .empty,
+    cursor: Bool = false,
 ) {
     let ink = highlighted ? highlightInk : Color(0xFFFF_FFFF)
     let style = TextStyle(

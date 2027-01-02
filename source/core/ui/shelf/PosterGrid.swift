@@ -173,6 +173,9 @@ private func PosterCard(
     Column(Modifier.empty.fillMaxWidth(), spacing: compact ? 4 : 8) {
         CardSurface(
             source: source,
+            shape: gridPosterShape,
+            label: item.title,
+            onClick: onClick,
             modifier: Modifier.empty.fillMaxWidth().aspectRatio(2.0 / 3.0)
                 .cardFocus(
                     spot,
@@ -180,9 +183,6 @@ private func PosterCard(
                     index: index,
                     requester: isReturn ? spot.requester : spare,
                 ),
-            shape: gridPosterShape,
-            label: item.title,
-            onClick: onClick,
             liftedScale: 1.06,
             available: item.available,
         ) {

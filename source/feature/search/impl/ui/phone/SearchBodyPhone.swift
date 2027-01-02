@@ -70,8 +70,8 @@ private func PhoneFind(
         onValueChange: { onEvent(.queryChanged($0, submitted: false)) },
         placeholder: "Search",
         hazeState: hazeState,
-        onSubmit: { onEvent(.queryChanged(query, submitted: true)) },
         modifier: modifier,
+        onSubmit: { onEvent(.queryChanged(query, submitted: true)) },
     )
 }
 

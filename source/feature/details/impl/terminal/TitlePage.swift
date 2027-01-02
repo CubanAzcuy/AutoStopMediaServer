@@ -12,8 +12,8 @@ func TitlePage(
     otherPictureLabel: String,
     keys: TitlePageKeys?,
     scroll: ScrollState,
-    modifier: Modifier = .empty,
     onEvent: EventSink<MovieDetailsEvent>,
+    modifier: Modifier = .empty,
 ) {
     let isLoaded = state.itemInfo != nil
     let hasEpisodes = state.shelves.contains { $0.shelf == .episodes }

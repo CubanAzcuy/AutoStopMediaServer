@@ -37,7 +37,6 @@ public func HourGlassTextField(
     PlatformTextField(
         value: value,
         onValueChange: onValueChange,
-        modifier: modifier,
         label: label,
         placeholder: placeholder,
         supportingText: supportingText,
@@ -45,12 +44,12 @@ public func HourGlassTextField(
         enabled: enabled,
         secure: visualTransformation != nil,
         keyboardOptions: keyboardOptions,
+        modifier: modifier,
         onImeAction: onImeAction,
     ) {
         OwnTextField(
             value: value,
             onValueChange: onValueChange,
-            modifier: modifier,
             label: label,
             placeholder: placeholder,
             supportingText: supportingText,
@@ -62,6 +61,7 @@ public func HourGlassTextField(
             keyboardOptions: keyboardOptions,
             onImeAction: onImeAction,
             height: height,
+            modifier: modifier,
         )
     }
 }
@@ -81,7 +81,6 @@ final class TextFieldState {
 private func OwnTextField(
     value: String,
     onValueChange: @escaping (String) -> Void,
-    modifier: Modifier = .empty,
     label: String?,
     placeholder: String?,
     supportingText: String?,
@@ -93,6 +92,7 @@ private func OwnTextField(
     keyboardOptions: KeyboardOptions,
     onImeAction: (() -> Void)?,
     height: CGFloat,
+    modifier: Modifier = .empty,
 ) {
     let remote = LocalInputStyle.current == .remote
     let ink = LocalGlassColors.current.onGlass

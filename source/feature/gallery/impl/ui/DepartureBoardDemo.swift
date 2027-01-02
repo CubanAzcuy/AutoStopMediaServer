@@ -34,8 +34,8 @@ func DepartureBoardDemo(onBack: @escaping () -> Void) {
     let state = remember { mutableStateOf(BoardDemoState()) }
     PrepareScene(.plex)
     GeometricBackground(
-        palette: state.value.plex ? .plex : .purple,
         modifier: underPlatformTopBar(),
+        palette: state.value.plex ? .plex : .purple,
     ) { hazeState in
         BoardDemoBody(
             state: state.value,

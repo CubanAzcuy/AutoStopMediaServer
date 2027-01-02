@@ -24,8 +24,8 @@ public func SpotlightRow(
         SpotlightCards(
             items,
             onClick: onClick,
-            modifier: modifier,
             initialFocus: initialFocus,
+            modifier: modifier,
             onInitialFocus: onInitialFocus,
         )
     }
@@ -35,8 +35,8 @@ public func SpotlightRow(
 private func SpotlightCards(
     _ items: [ShelfCard],
     onClick: @escaping (ShelfCard) -> Void,
-    modifier: Modifier = .empty,
     initialFocus: FocusRequester?,
+    modifier: Modifier = .empty,
     onInitialFocus: @escaping () -> Void,
 ) {
     let windowWidth = LocalWindowInfo.current.containerSize.width
@@ -201,6 +201,9 @@ private func SpotlightCard(
     FollowsInBackdrop(id: item.id, imageUrl: item.widePicture, source: source)
     CardSurface(
         source: source,
+        shape: spotlightShape,
+        label: item.title,
+        onClick: onClick,
         modifier: Modifier.empty.focusRequester(initialFocus ?? spare)
             .size(CGFloat(size.width), CGFloat(size.height))
             .cardFocus(
@@ -209,9 +212,6 @@ private func SpotlightCard(
                 index: index,
                 requester: isReturn ? spot.requester : FocusRequester.Default,
             ),
-        shape: spotlightShape,
-        label: item.title,
-        onClick: onClick,
         liftedScale: 1,
     ) {
         RemoteImage(

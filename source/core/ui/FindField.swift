@@ -13,9 +13,9 @@ public func FindField(
     onValueChange: @escaping (String) -> Void,
     placeholder: String,
     hazeState: HazeState,
+    modifier: Modifier = .empty,
     onSubmit: @escaping () -> Void = {},
     requester: FocusRequester? = nil,
-    modifier: Modifier = .empty,
 ) {
     let colors = LocalGlassColors.current
     let spare = remember { FocusRequester() }

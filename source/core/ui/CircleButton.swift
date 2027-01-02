@@ -18,9 +18,9 @@ public func HourGlassCircleButton(
     PlatformCircleButton(
         label,
         onClick: onClick,
-        modifier: modifier,
         labelBeforeIcon: labelBeforeIcon,
         prominent: prominent,
+        modifier: modifier,
         icon: icon,
     ) {
         CircleGlassButton(

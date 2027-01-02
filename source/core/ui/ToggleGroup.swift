@@ -45,9 +45,9 @@ public func ToggleGroup(
             toggles,
             hazeState: hazeState,
             onClick: onClick,
-            modifier: modifier,
             requestInitialFocus: requestInitialFocus,
             solidBlur: solidBlur,
+            modifier: modifier,
         )
     }
 }
@@ -63,9 +63,9 @@ private func OwnToggleGroup(
     _ toggles: [Toggle],
     hazeState: HazeState,
     onClick: @escaping (Toggle) -> Void,
-    modifier: Modifier = .empty,
     requestInitialFocus: Bool,
     solidBlur: Bool,
+    modifier: Modifier = .empty,
 ) {
     // One requester per tab, always attached: adding or removing one on selection moves the focus a
     // tab along.
@@ -227,8 +227,8 @@ private func ToggleItems(
                     places: pill.places,
                     lit: lit,
                     focusRequester: requesters[index],
-                    modifier: compact ? Modifier.empty.weight(1) : .empty,
                     sidePadding: compact ? 8 : 22,
+                    modifier: compact ? Modifier.empty.weight(1) : .empty,
                     onClick: { onClick(toggle) },
                 )
             }
@@ -244,8 +244,8 @@ private func ToggleItem(
     places: SlidingPillPlaces,
     lit: Bool,
     focusRequester: FocusRequester,
-    modifier: Modifier = .empty,
     sidePadding: CGFloat,
+    modifier: Modifier = .empty,
     onClick: @escaping () -> Void,
 ) {
     let colors = LocalGlassColors.current

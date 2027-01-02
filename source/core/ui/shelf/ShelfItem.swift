@@ -30,6 +30,9 @@ func ShelfItem(
     Column(Modifier.empty.width(CGFloat(width)), spacing: 6) {
         CardSurface(
             source: source,
+            shape: posterShape,
+            label: item.title,
+            onClick: onClick,
             modifier: Modifier.empty.size(CGFloat(width), CGFloat(size.height))
                 .cardFocus(
                     spot,
@@ -37,9 +40,6 @@ func ShelfItem(
                     index: index,
                     requester: isReturn ? spot.requester : spare,
                 ),
-            shape: posterShape,
-            label: item.title,
-            onClick: onClick,
             available: item.available,
         ) {
             ShelfPicture(

@@ -182,9 +182,9 @@ private func StatsHeader(_ lines: [String], size: StatsPanelSize, onClose: @esca
 @Composable
 private func StatsText(
     _ text: String,
+    modifier: Modifier = .empty,
     size: CGFloat = statsTextSize,
     lineHeight: CGFloat = statsLineHeight,
-    modifier: Modifier = .empty,
     color: Color = Color(0xFFFF_FFFF),
 ) {
     BasicText(

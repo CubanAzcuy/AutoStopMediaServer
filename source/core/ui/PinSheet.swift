@@ -187,10 +187,10 @@ private func PinKey(
     PlatformGlassButton(
         label,
         onClick: onClick,
-        modifier: modifier.width(width),
         enabled: true,
         prominent: false,
         iconSpacing: 0,
+        modifier: modifier.width(width),
         icon: nil,
     ) {
         HourGlassRow(

@@ -44,7 +44,6 @@ public func HourGlassSearchField(
             hazeState: hazeState,
             query: query,
             onQueryChange: onQueryChange,
-            modifier: modifier,
             onVoiceClick: onVoiceClick,
             onSubmit: onSubmit,
             startExpanded: startExpanded,
@@ -53,6 +52,7 @@ public func HourGlassSearchField(
             expandedWidth: expandedWidth,
             height: height,
             showsMic: showsMic,
+            modifier: modifier,
         )
     }
 }
@@ -107,7 +107,6 @@ private func OwnSearchField(
     hazeState: HazeState,
     query: String,
     onQueryChange: @escaping (String) -> Void,
-    modifier: Modifier = .empty,
     onVoiceClick: @escaping () -> Void,
     onSubmit: @escaping (String) -> Void,
     startExpanded: Bool,
@@ -116,6 +115,7 @@ private func OwnSearchField(
     expandedWidth: CGFloat?,
     height: CGFloat?,
     showsMic: Bool,
+    modifier: Modifier = .empty,
 ) {
     let state = remember { SearchFieldState(startExpanded: startExpanded, query: query) }
     let (typed, atOnce) = howTypingStarts()

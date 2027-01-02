@@ -21,9 +21,9 @@ public enum CircleIcon: Equatable, Sendable {
 // swiftlint:disable:next cyclomatic_complexity
 public func Glyph(
     _ icon: CircleIcon,
+    modifier: Modifier = .empty,
     size: CGFloat = glassIconSize,
     color: Color? = nil,
-    modifier: Modifier = .empty,
 ) {
     let sized = modifier.size(size)
     switch icon {

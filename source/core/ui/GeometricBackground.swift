@@ -11,8 +11,8 @@ private let colorFieldHeight = 108
 /// focus: for screens about a server, not a title. A new palette fades in over the old one.
 @Composable
 public func GeometricBackground(
-    palette: GeometricPalette = .purple,
     modifier: Modifier = .empty,
+    palette: GeometricPalette = .purple,
     content: @escaping (HazeState) -> Void,
 ) {
     FocusableSceneBackground(palette: palette, colors: nil, modifier: modifier, content: content)

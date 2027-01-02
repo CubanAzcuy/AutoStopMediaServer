@@ -31,7 +31,7 @@ public func TitlePageRoute(
         otherPictureLabel: otherPictureLabel,
         keys: keys,
         scroll: scroll,
-        modifier: modifier,
         onEvent: page.eventSink,
+        modifier: modifier,
     )
 }

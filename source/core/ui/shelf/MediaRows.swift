@@ -30,8 +30,8 @@ public func PosterShelf(
             items,
             kind: .poster,
             onClick: onClick,
-            modifier: modifier,
             changesBackdrop: changesBackdrop,
+            modifier: modifier,
         )
     }
 }
@@ -51,8 +51,8 @@ public func WideShelf(
             items,
             kind: .wide,
             onClick: onClick,
-            modifier: modifier,
             changesBackdrop: changesBackdrop,
+            modifier: modifier,
         )
     }
 }
@@ -101,8 +101,8 @@ public func WrappedShelf(
             title,
             items,
             onClick: onClick,
-            modifier: modifier,
             changesBackdrop: changesBackdrop,
+            modifier: modifier,
         )
     }
 }
@@ -112,8 +112,8 @@ private func WrappedCards(
     _ title: String,
     _ items: [ShelfCard],
     onClick: @escaping (ShelfCard) -> Void,
-    modifier: Modifier = .empty,
     changesBackdrop: Bool,
+    modifier: Modifier = .empty,
 ) {
     let size = posterCardSize(device: LocalDeviceKind.current, window: LocalWindowClass.current)
     let side = screenSidePadding()
@@ -167,8 +167,8 @@ private func CardRow(
     _ items: [ShelfCard],
     kind: ShelfKind,
     onClick: @escaping (ShelfCard) -> Void,
-    modifier: Modifier = .empty,
     changesBackdrop: Bool,
+    modifier: Modifier = .empty,
 ) {
     let device = LocalDeviceKind.current
     let window = LocalWindowClass.current

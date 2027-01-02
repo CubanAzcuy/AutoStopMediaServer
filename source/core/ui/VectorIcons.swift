@@ -24,8 +24,8 @@ public func LockIcon(
         data: lockData,
         size: size,
         color: color,
-        modifier: modifier,
         contentDescription: contentDescription,
+        modifier: modifier,
     )
 }
 
@@ -36,20 +36,20 @@ public func PlusIcon(size: CGFloat, color: Color, modifier: Modifier = .empty) {
         data: plusData,
         size: size,
         color: color,
-        modifier: modifier,
         contentDescription: nil,
+        modifier: modifier,
     )
 }
 
 /// An arrow pointing back.
 @Composable
-public func BackIcon(color: Color, size: CGFloat = 20, modifier: Modifier = .empty) {
+public func BackIcon(color: Color, modifier: Modifier = .empty, size: CGFloat = 20) {
     VectorIcon(
         data: backData,
         size: size,
         color: color,
-        modifier: modifier,
         contentDescription: nil,
+        modifier: modifier,
     )
 }
 
@@ -60,8 +60,8 @@ public func RewindIcon(size: CGFloat, color: Color, modifier: Modifier = .empty)
         data: rewindData,
         size: size,
         color: color,
-        modifier: modifier,
         contentDescription: nil,
+        modifier: modifier,
     )
 }
 
@@ -72,8 +72,8 @@ public func FastForwardIcon(size: CGFloat, color: Color, modifier: Modifier = .e
         data: fastForwardData,
         size: size,
         color: color,
-        modifier: modifier,
         contentDescription: nil,
+        modifier: modifier,
     )
 }
 
@@ -82,8 +82,8 @@ private func VectorIcon(
     data: String,
     size: CGFloat,
     color: Color,
-    modifier: Modifier = .empty,
     contentDescription: String?,
+    modifier: Modifier = .empty,
 ) {
     let path = remember(data) { PathParser().parsePathString(data).toPath() }
     Canvas(

@@ -22,7 +22,7 @@ public func PeopleRow(
 ) {
     let side = CGFloat(personCardSize(device: LocalDeviceKind.current))
     // A face doesn't open another screen, so there's nothing to come back to.
-    CaptionedRow(title, people, modifier: modifier, spacing: peopleGap, opensScreen: false) {
+    CaptionedRow(title, people, spacing: peopleGap, opensScreen: false, modifier: modifier) {
         person,
         ink,
         spot,
@@ -55,7 +55,7 @@ public func StillRow(
     modifier: Modifier = .empty,
 ) {
     let size = wideCardSize(device: LocalDeviceKind.current, window: LocalWindowClass.current)
-    CaptionedRow(title, stills, modifier: modifier, spacing: cardGap, opensScreen: true) {
+    CaptionedRow(title, stills, spacing: cardGap, opensScreen: true, modifier: modifier) {
         still,
         ink,
         spot,
@@ -84,7 +84,7 @@ public func StillRow(
 
 /// A shelf's title, lined up with its first card. `sideGap` nil: the screen's side padding.
 @Composable
-public func ShelfTitle(_ title: String, sideGap: CGFloat? = nil, modifier: Modifier = .empty) {
+public func ShelfTitle(_ title: String, modifier: Modifier = .empty, sideGap: CGFloat? = nil) {
     let side = sideGap ?? screenSidePadding()
     OnBackgroundText(
         title,
@@ -101,9 +101,9 @@ public func ShelfTitle(_ title: String, sideGap: CGFloat? = nil, modifier: Modif
 private func CaptionedRow<Item: Identifiable & Hashable>(
     _ title: String,
     _ items: [Item],
-    modifier: Modifier = .empty,
     spacing: CGFloat,
     opensScreen: Bool,
+    modifier: Modifier = .empty,
     card:
         @escaping (
             _ item: Item, _ ink: ReadState<Color>, _ spot: ShelfSpot, _ index: Int,
@@ -173,6 +173,9 @@ private func CaptionedCard(
     Column(Modifier.empty.width(width), spacing: 6) {
         CardSurface(
             source: source,
+            shape: shape,
+            label: title,
+            onClick: onClick,
             modifier: Modifier.empty.size(width, height)
                 .cardFocus(
                     spot,
@@ -180,9 +183,6 @@ private func CaptionedCard(
                     index: index,
                     requester: isReturn ? spot.requester : spare,
                 ),
-            shape: shape,
-            label: title,
-            onClick: onClick,
             liftedScale: 1.06,
         ) {
             RemoteImage(

@@ -38,7 +38,7 @@ func AccountsScreen(
                     WaitingLine("Reading the saved accounts…", style: .dim)
                 } else if !asksPin {
                     Text("Who is watching?")
-                    WhoIsWatching(rows, modifier: Modifier.weight(1), eventSink: send)
+                    WhoIsWatching(rows, eventSink: send, modifier: Modifier.weight(1))
                 }
             }
         }
@@ -57,8 +57,8 @@ func AccountsScreen(
 @Composable
 private func WhoIsWatching(
     _ rows: [AccountRow],
-    modifier: Modifier = .empty,
     eventSink send: EventSink<AccountsEvent>,
+    modifier: Modifier = .empty,
 ) {
     let notices = LocalNotices.current
     ChoiceList(

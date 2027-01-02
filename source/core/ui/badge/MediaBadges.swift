@@ -188,7 +188,7 @@ public func MediaBadgeRow(
 
 /// One badge, by its kind.
 @Composable
-func MediaBadgeView(_ badge: MediaBadge, modifier: Modifier = .empty, height: CGFloat) {
+func MediaBadgeView(_ badge: MediaBadge, height: CGFloat, modifier: Modifier = .empty) {
     switch badge {
         case .ageRating(let rating): AgeRatingBadge(rating, modifier: modifier, height: height)
         case .quality(let resolution):

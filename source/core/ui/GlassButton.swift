@@ -26,20 +26,20 @@ public func HourGlassButton(
     PlatformGlassButton(
         label,
         onClick: onClick,
-        modifier: modifier,
         enabled: enabled,
         prominent: prominent,
         iconSpacing: iconSpacing,
+        modifier: modifier,
         icon: icon,
     ) {
         OwnGlassButton(
             label,
             hazeState: hazeState,
             onClick: onClick,
-            modifier: modifier,
             enabled: enabled,
             contentAlignment: contentAlignment,
             iconSpacing: iconSpacing,
+            modifier: modifier,
             icon: icon,
         )
     }
@@ -50,10 +50,10 @@ private func OwnGlassButton(
     _ label: String,
     hazeState: HazeState,
     onClick: @escaping () -> Void,
-    modifier: Modifier = .empty,
     enabled: Bool,
     contentAlignment: Alignment,
     iconSpacing: CGFloat,
+    modifier: Modifier = .empty,
     icon: (() -> Void)?,
 ) {
     let source = remember { MutableInteractionSource() }

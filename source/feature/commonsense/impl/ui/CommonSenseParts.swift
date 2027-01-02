@@ -106,10 +106,10 @@ private func titleSection(
         Line(
             line.title,
             detail: line.detail,
-            age: line.age,
-            isOwnAge: line.isOwnAge,
             onClick: { onEvent(.titleClicked(line.itemId)) },
             modifier: lineModifier,
+            age: line.age,
+            isOwnAge: line.isOwnAge,
         )
     }
 }
@@ -131,10 +131,10 @@ private func Heading(_ text: String) {
 private func Line(
     _ label: String,
     detail: String?,
-    age: Int? = nil,
-    isOwnAge: Bool = false,
     onClick: @escaping () -> Void,
     modifier: Modifier = .empty,
+    age: Int? = nil,
+    isOwnAge: Bool = false,
 ) {
     HourGlassRow(onClick: onClick, modifier: modifier) { ink in
         let typography = LocalAppTypography.current

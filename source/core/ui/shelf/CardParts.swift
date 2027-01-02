@@ -25,10 +25,10 @@ func FollowsInBackdrop(id: String, imageUrl: String?, source: MutableInteraction
 @Composable
 func CardSurface(
     source: MutableInteractionSource,
-    modifier: Modifier = .empty,
     shape: Shape,
     label: String,
     onClick: @escaping () -> Void,
+    modifier: Modifier = .empty,
     liftedScale: Float = 1.05,
     available: Bool = true,
     content: @escaping () -> Void,

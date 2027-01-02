@@ -27,9 +27,9 @@ func PicturePage(_ pictures: Pictures) {
                 AsyncImage(
                     urlString: address,
                     contentDescription: "picture \(number)",
-                    modifier: Modifier.empty.size(40),
                     placeholder: ColorPainter(Color(0.5, 0.5, 0.5)),
                     error: ColorPainter(Color(1, 0, 0)),
+                    modifier: Modifier.empty.size(40),
                     contentScale: .crop,
                 )
             }

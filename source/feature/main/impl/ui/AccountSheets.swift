@@ -57,8 +57,8 @@ private func OwnAccountRows(_ choices: [PlatformChoice]) {
             key(choice.label) {
                 SheetRow(
                     choice.label,
-                    detail: choice.detail,
                     modifier: index == 0 ? Modifier.empty.focusRequester(firstRow) : .empty,
+                    detail: choice.detail,
                     onClick: choice.action,
                 )
             }
@@ -93,8 +93,8 @@ func LeaveSheet(_ confirm: LeaveConfirm, onAnswer: @escaping (Bool) -> Void) {
 @Composable
 private func SheetRow(
     _ label: String,
-    detail: String? = nil,
     modifier: Modifier = .empty,
+    detail: String? = nil,
     onClick: @escaping () -> Void,
 ) {
     let typography = LocalAppTypography.current

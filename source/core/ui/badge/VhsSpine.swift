@@ -107,8 +107,8 @@ private func SpineBadges(_ badges: [MediaBadge], width: CGFloat, pad: CGFloat) {
             key(badge) {
                 MediaBadgeView(
                     badge,
-                    modifier: badge.isResolution ? .empty : Modifier.empty.shrinkToFitWidth(),
                     height: width * 0.4,
+                    modifier: badge.isResolution ? .empty : Modifier.empty.shrinkToFitWidth(),
                 )
             }
         }

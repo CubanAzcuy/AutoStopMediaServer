@@ -13,7 +13,7 @@ func ServerButtonsDemo(onBack: @escaping () -> Void) {
     let palette = remember { mutableStateOf(GeometricPalette.purple) }
     // Draw the Plex palette ahead of time, off the main thread, so the first swap is instant.
     PrepareScene(.plex)
-    GeometricBackground(palette: palette.value, modifier: underPlatformTopBar()) { hazeState in
+    GeometricBackground(modifier: underPlatformTopBar(), palette: palette.value) { hazeState in
         DemoPage(.serverButtons, hazeState: hazeState, onBack: onBack, spacing: 20) {
             // Same width, content on the left: the icons line up in a column.
             HourGlassButton(

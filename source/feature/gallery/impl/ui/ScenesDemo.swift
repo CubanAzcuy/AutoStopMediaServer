@@ -10,7 +10,7 @@ import SwiftMultiplatformRuntime
 func ScenesDemo(onBack: @escaping () -> Void) {
     let plex = remember { mutableStateOf(false) }
     PrepareScene(.plex)
-    GeometricBackground(palette: plex.value ? .plex : .purple, modifier: underPlatformTopBar()) {
+    GeometricBackground(modifier: underPlatformTopBar(), palette: plex.value ? .plex : .purple) {
         hazeState in
         DemoPage(.scenes, hazeState: hazeState, onBack: onBack) {
             HourGlassButton(

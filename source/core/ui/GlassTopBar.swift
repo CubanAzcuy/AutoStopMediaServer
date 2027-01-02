@@ -44,10 +44,10 @@ public func GlassTopBar(
         OwnTopBar(
             title,
             hazeState: hazeState,
-            modifier: modifier,
             start: start,
             end: end,
             titleOnScroll: titleOnScroll,
+            modifier: modifier,
         )
     }
 }
@@ -113,10 +113,10 @@ private func FaintEdge(amount: @escaping () -> Float) {
 private func OwnTopBar(
     _ title: String,
     hazeState: HazeState,
-    modifier: Modifier = .empty,
     start: (() -> Void)?,
     end: (() -> Void)?,
     titleOnScroll: Bool,
+    modifier: Modifier = .empty,
 ) {
     let colors = LocalGlassColors.current
     let side = screenSidePadding()

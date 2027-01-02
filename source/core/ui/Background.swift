@@ -89,8 +89,8 @@ public func ColorFieldBackground(
 /// picture changes, so the screen on top keeps its focus.
 @Composable
 public func BackdropBackground(
-    palette: GeometricPalette = .purple,
     modifier: Modifier = .empty,
+    palette: GeometricPalette = .purple,
     content: @escaping (HazeState) -> Void,
 ) {
     let backdrop = LocalBackdrop.current
